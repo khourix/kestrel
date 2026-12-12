@@ -1,7 +1,8 @@
 """Posts WarWatch's key changes to a Telegram channel, after the page is deployed.
 
 Added November 2026. Reads the deployed brief (data/v1/brief.json), picks the feed items marked "key" (contract.tier: a tripwire,
-a build-up level change, a base that differed on two radar passes, raised advice) from the last two days that were not posted
+a build-up level change, a base that differed on two radar passes, raised advice, and from December 2026 an official alert at its
+authority's top level: GDACS Red, USGS PAGER red or orange) from the last two days that were not posted
 before, and sends each as one plain message with a link to its page. At most DAILY_CAP a day, oldest first, so a busy day never
 floods the channel. What was sent is kept in a small state file the workflow carries between runs (actions/cache).
 
@@ -25,7 +26,7 @@ KEEP = 600             # sent keys kept in the state file
 
 
 def item_key(f):
-    return f"{f['date'][:10]}|{f['kind']}|{f.get('theatre', '')}|{f['title']}"
+    return f"{f['date'][:10]}|{f['kind']}|{f.get('theatre', '')}|{f['title']}" + (f"|{f['where']}" if f.get("where") else "")
 
 
 def link(f):
@@ -33,13 +34,13 @@ def link(f):
     v, i, tab = to.get("view"), to.get("id"), to.get("tab")
     if v == "theatre" and i:
         return f"{SITE}{i}/" + (f"{tab}/" if tab and tab != "now" else "")
-    if v in ("base", "signal") and i:
+    if v in ("base", "signal", "country") and i:
         return f"{SITE}{v}/{i}/"
     return SITE
 
 
 def message(f, names):
-    name = names.get(f.get("theatre"), "")
+    name = f.get("where") or names.get(f.get("theatre"), "")   # an official alert names its place (contract.feed, December 2026)
     head = f"{name} · {f['title']}" if name else f["title"]
     lines = [head]
     if f.get("detail"):

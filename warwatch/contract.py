@@ -432,13 +432,14 @@ def _fire_items(data, since):
 def feed(data):
     """What happened on each of the last FEED_DAYS days, newest first: timing tells fired, US and UK travel steps, CrisisWatch
     ratings and strike waves (data["hist"], built from the hash-chained records), base changes on satellite radar (every pass
-    replayed), unusual fires (one item per theatre and day) and CrisisWatch alerts."""
+    replayed), unusual fires (one item per theatre and day) and CrisisWatch alerts. Added December 2026: the open official
+    alerts (GDACS, USGS, WHO, IODA) from countrydata.alert_feed, kind "alert", which name a place ("where") and a hazard."""
     day = data["generated"][:10]
     since = (dt.date.fromisoformat(day) - dt.timedelta(days=FEED_DAYS - 1)).isoformat()
     out, seen = [], set()
 
     def add(item):
-        key = (item["date"][:10], item["theatre"], item["kind"], item["title"])
+        key = (item["date"][:10], item["theatre"], item["kind"], item["title"], item.get("where", ""))
         if item["date"][:10] >= since and key not in seen:
             seen.add(key)
             out.append(item)
@@ -494,12 +495,15 @@ def feed(data):
             continue
         for item in _safe("level changes", level_items, data, t) or []:
             add(item)
+    for item in data.get("alert_feed") or []:   # official alerts (countrydata.alert_feed), when the country pages were built first
+        add(item)
     for f in out:
         f["tier"] = tier(f)
     return sorted(out, key=lambda f: f["date"], reverse=True)
 
 
 RANK = {"Normal": 0, "Watch": 1, "Elevated": 2, "Critical": 3}
+ALERT_KEY = ("Red", "PAGER red", "PAGER orange")   # an official alert's levels that are key (tier): the authority's own top ones
 WORD = {"Normal": "Steady"}
 
 
@@ -520,10 +524,14 @@ def level_items(data, t):
 def tier(f):
     """Added November 2026: "key" for the few changes worth a notification (a tripwire or strike wave, a build-up level change, a
     base that differed on two radar passes, a government raising its advice or ordering departures, a CrisisWatch alert), "routine"
-    for the rest (heat, a single pass, advice rewritten, monthly ratings). The bell counts key items only."""
+    for the rest (heat, a single pass, advice rewritten, monthly ratings). The bell counts key items only. Added December 2026: an
+    official alert is key only at the authority's own top level (ALERT_KEY: a GDACS Red alert, a USGS PAGER red or orange
+    estimate), a few a year; Orange GDACS events, smaller quakes, WHO notices and outages are routine."""
     k, title, detail = f["kind"], f["title"], f.get("detail", "")
     if k in ("tell", "level"):
         return "key"
+    if k == "alert":
+        return "key" if f.get("level") in ALERT_KEY else "routine"
     if k == "base":
         return "key" if "two passes" in detail else "routine"
     if k == "official":

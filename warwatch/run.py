@@ -271,14 +271,16 @@ def main():
     # the page itself is the app, written at every address by pages.py after the web build (audit S3: the old page is gone)
     with open(os.path.join(os.path.dirname(os.path.abspath(a.out)), "feed.xml"), "w", encoding="utf-8") as f:   # This week, for feed readers
         f.write(dashboard.feed_xml(data))
+    # data/v1/countries.json and country/<id>.json, from the lake's newest files (countrydata.py). They must never break the build.
+    # First, so the brief's feed can carry the official alerts (data["alert_feed"]); without them the feed is as before.
+    try:
+        print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data), "files")
+    except Exception as e:
+        print("country pages skipped:", str(e)[:200])
     try:   # data/v1/: the JSON the new app reads (contract.py). Like the card, it must never break the build.
         print("data contract:", contract.write(os.path.dirname(os.path.abspath(a.out)), data), "files")
     except Exception as e:
         print("data contract skipped:", str(e)[:200])
-    try:   # data/v1/countries.json and country/<id>.json, from the lake's newest files (countrydata.py). They must never break the build.
-        print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo), "files")
-    except Exception as e:
-        print("country pages skipped:", str(e)[:200])
     try:   # the link-preview cards; the workflow screenshots them into og.jpg and og/<theatre>.jpg. They must never break the build.
         print("share cards:", share.write_cards(os.path.dirname(os.path.abspath(a.out)), data, topo))
     except Exception as e:

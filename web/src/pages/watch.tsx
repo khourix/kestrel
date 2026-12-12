@@ -7,6 +7,7 @@ import {
   levelWord,
   groupTone,
   feedDetail,
+  hazardWord,
   fmtZ,
   fmtChange,
   shortDate,
@@ -25,6 +26,7 @@ import { usePrefs, fmtTime } from '../app/settings'
 import { toRoute } from './views'
 import { feedKey, type Since } from '../app/since'
 import { Tabs, Explain, NowMark, Spark, hoverTheatre, useHoveredTheatre } from '../components/ui'
+import { Glyph } from '../components/glyph'
 import { ChartTable } from '../components/charttable'
 import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, ArrowLeft } from 'lucide-react'
 import { useFollow } from '../app/follow'
@@ -993,14 +995,16 @@ const KIND_WORD: Record<FeedItem['kind'], string> = {
   fire: 'Heat',
   official: 'Official',
   level: 'Build-up',
+  alert: 'Official alert',
 }
-/* a small glyph per kind, the same marks the timeline and the map use */
+/* a small glyph per kind, the same marks the timeline and the map use; an official alert draws its hazard's glyph (glyph.tsx) */
 const GLYPH: Record<FeedItem['kind'], ReactNode> = {
   tell: <i className="h-2 w-2 rounded-full bg-z2 shadow-[0_0_7px_color-mix(in_srgb,var(--z2)_60%,transparent)]" />,
   base: <i className="h-2 w-2 rotate-45 bg-z3" />,
   fire: <i className="h-[7px] w-[7px] rounded-full border-[1.5px] border-z3" />,
   official: <i className="h-[7px] w-[9px] rounded-r1 border-[1.5px] border-fg2" />,
   level: <i className="h-[9px] w-[9px] rounded-r1 border-[1.5px] border-z2" />,
+  alert: <Glyph kind="" size={13} />,
 }
 const dayLabel = (d: string, today: string, long = false) => {
   const n = Math.round((Date.parse(today + 'T12:00Z') - Date.parse(d + 'T12:00Z')) / 864e5),
@@ -1124,7 +1128,7 @@ export function Feed({
               className="group grid w-full scroll-mt-9 grid-cols-[16px_minmax(0,1fr)] gap-x-3 px-4 py-2 text-left transition-colors duration-hover hover:bg-s2 focus-visible:relative focus-visible:z-raised focus-visible:outline-offset-[-2px]"
             >
               <span className="grid h-[18px] w-4 place-items-center" aria-hidden>
-                {GLYPH[f.kind] ?? GLYPH.official}
+                {f.kind === 'alert' ? <Glyph kind={f.hazard || ''} size={13} /> : (GLYPH[f.kind] ?? GLYPH.official)}
               </span>
               <span className="min-w-0">
                 <span className="block text-xs leading-normal">
@@ -1135,14 +1139,15 @@ export function Feed({
                     {isNew ? 'New. ' : ''}
                     {isWave(f) ? 'Strike wave' : (KIND_WORD[f.kind] ?? 'Change')}:{' '}
                   </span>
-                  {name(f.theatre) && (
+                  {(f.kind === 'alert' ? f.where : name(f.theatre)) && (
                     <>
-                      <b className="font-medium">{name(f.theatre)}</b> ·{' '}
+                      <b className="font-medium">{f.kind === 'alert' ? f.where : name(f.theatre)}</b> ·{' '}
                     </>
                   )}
                   {f.title}
                 </span>
                 <span className="mt-px block text-2xs leading-normal text-fg3 group-hover:text-fg2">
+                  {hazardWord(f) && `${hazardWord(f)} · `}
                   {feedDetail(f.detail).replace(/\.$/, '')}
                   {also.length > 0 && ` · also ${also.map(x => shortDate(x)).join(', ')}`}
                 </span>
@@ -1350,7 +1355,7 @@ export function SinceBlock({
 }
 
 /* ---------------------------------------------------------------- the 30-day timeline */
-const LANES: [Exclude<FeedItem['kind'], 'level'>, string, string][] = [
+const LANES: [Exclude<FeedItem['kind'], 'level' | 'alert'>, string, string][] = [
   ['tell', 'Tripwires', 'var(--z2)'],
   ['base', 'Bases', 'var(--z3)'],
   ['fire', 'Heat', 'color-mix(in srgb, var(--z3) 55%, var(--z0))'],

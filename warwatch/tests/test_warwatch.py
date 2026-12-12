@@ -2846,6 +2846,18 @@ class TelegramPoster(unittest.TestCase):
         again, _ = T.pick(self._brief(), st, "2026-11-26")
         self.assertEqual(again, [])
 
+    def test_an_official_alert_names_its_place_and_links_the_country(self):
+        """Added December 2026: an alert row (contract.feed, kind "alert") names a place, not a theatre; two outages on one day
+        share a title, so the place is part of the key."""
+        import telegram_post as T
+        b = {"theatres": [], "feed": [{"date": "2026-12-12", "kind": "alert", "theatre": "", "title": t, "detail": d, "where": w,
+                                       "to": {"view": "country", "id": c}, "tier": "key"}
+                                      for t, d, w, c in (("Tropical Cyclone X", "GDACS Red alert", "Philippines", "phl"),
+                                                         ("Internet outage", "IODA", "Gabon", "gab"), ("Internet outage", "IODA", "Chad", "tcd"))]}
+        out, _ = T.pick(b, {"sent": [], "day": "2026-12-12", "count": 0}, "2026-12-12")
+        self.assertEqual(len(out), 3)
+        self.assertEqual(out[0][1], "Philippines · Tropical Cyclone X\nGDACS Red alert\nhttps://khourix.github.io/warwatch/country/phl/")
+
     def test_routine_old_and_over_the_cap_are_held(self):
         import telegram_post as T
         self.assertEqual(T.pick(self._brief(tier="routine"), {"sent": []}, "2026-11-26")[0], [])
