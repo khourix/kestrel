@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Popover, usePopover } from '../components/popover'
 import { Tabs } from '../components/ui'
-import { Bell, Satellite, Flame, ShieldAlert, FileText, Plane, Anchor, TrendingUp } from 'lucide-react'
+import { Bell, Satellite, Flame, ShieldAlert, FileText, Plane, Anchor, TrendingUp, TriangleAlert } from 'lucide-react'
+import { Glyph } from '../components/glyph'
 import {
   ago,
   daysBetween,
   parseGen,
   feedDetail,
+  hazardWord,
   isKey,
   type Brief,
   type FeedItem,
@@ -30,6 +32,8 @@ type Note = {
   to: Route
   live?: boolean
   key: boolean
+  hazard?: string // an official alert's hazard, for its glyph
+  where?: string // an official alert's place, in place of a theatre
 }
 /* each kind keeps the colour its mark has on the 30-day timeline and the map: tripwires and build-up amber, bases and heat orange,
    official steps grey, a report at sea ivory (what happened, as the map's Reports). An emergency squawk is an alarm, so red, always
@@ -40,6 +44,7 @@ const KIND: Record<Kind, [typeof Bell, string, string]> = {
   fire: [Flame, 'var(--z3)', 'Heat'],
   official: [FileText, 'var(--fg2)', 'Official'],
   level: [TrendingUp, 'var(--z2)', 'Build-up'],
+  alert: [TriangleAlert, 'var(--fg2)', 'Official alerts'],
   air: [Plane, 'var(--crit)', 'Live'],
   sea: [Anchor, 'var(--happened)', 'Live'],
 }
@@ -90,12 +95,14 @@ function notes(brief: Brief, live?: LiveMap): Note[] {
   for (const f of brief.feed)
     if (daysBetween(now, f.date) <= 7)
       out.push({
-        id: `${f.date.slice(0, 10)}|${f.theatre}|${f.kind}|${f.title}`,
+        id: `${f.date.slice(0, 10)}|${f.theatre}|${f.kind}|${f.title}${f.where ? '|' + f.where : ''}`,
         kind: f.kind,
+        hazard: f.hazard,
+        where: f.where,
         date: f.date,
         theatre: f.theatre,
         title: f.title,
-        detail: feedDetail(f.detail),
+        detail: (hazardWord(f) ? hazardWord(f) + ' · ' : '') + feedDetail(f.detail),
         to: toRoute(f.to),
         key: isKey(f),
       })
@@ -218,7 +225,7 @@ export function NotificationBell({
                               className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-r2 border border-line"
                               style={{ color: tone }}
                             >
-                              <I size={14} />
+                              {n.hazard ? <Glyph kind={n.hazard} size={14} className="" /> : <I size={14} />}
                             </span>
                             <span className="min-w-0 flex-1">
                               <span className="block text-xs leading-snug text-fg">
@@ -228,7 +235,9 @@ export function NotificationBell({
                                     aria-label="new"
                                   />
                                 )}
-                                {name(n.theatre) && <b className="font-medium">{name(n.theatre)} · </b>}
+                                {(n.where || name(n.theatre)) && (
+                                  <b className="font-medium">{n.where || name(n.theatre)} · </b>
+                                )}
                                 {n.title}
                               </span>
                               <span className="block text-2xs text-fg3">{n.detail}</span>

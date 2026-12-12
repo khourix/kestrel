@@ -538,6 +538,46 @@ def world_alerts(pages):
     return sorted(marks, key=lambda m: (m["date"] or "", m["source"]), reverse=True)
 
 
+def _places(names):
+    """['Kenya'] -> 'Kenya'; two or three -> 'Kenya, Nigeria and Uganda'; more -> '5 countries'"""
+    if len(names) > 3:
+        return f"{len(names)} countries"
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def alert_feed(marks, pages):
+    """The open official alerts (world_alerts) as rows for What changed (contract.feed): one row per alert on the day it was
+    issued (GDACS's first day, the quake's time, WHO's publication, IODA's latest outage start), linked to the first
+    country's page, and in a theatre's feed when one of its countries is in that theatre. A WHO notice on several countries,
+    which the map shows on each capital, is one row naming them all. Rows carry the hazard (for the glyph), the place, and
+    the authority's level; contract.tier makes only contract.ALERT_KEY levels key. An alert that has closed is not in the lake's newest
+    files, so it leaves the feed too: IODA keeps OUTAGE_DAYS, WHO WHO_DAYS, GDACS GDACS_DAYS after an event ends."""
+    rows, at = [], {}
+    for m in marks:
+        if not m.get("date"):
+            continue
+        key = (m["source"], m["url"], m["title"], m["date"]) if m["source"] == "WHO" else id(m)
+        r = at.get(key)
+        if r:
+            r["countries"] += [c for c in m["countries"] if c not in r["countries"]]
+            continue
+        at[key] = r = {"m": m, "countries": list(m["countries"])}
+        rows.append(r)
+    out = []
+    for r in rows:
+        m, cs = r["m"], sorted(r["countries"], key=lambda c: c["name"])
+        theatre = next((t["id"] for c in cs for t in (pages.get(c["id"]) or {}).get("theatres") or []), "")
+        title, detail = m["title"], {"GDACS": f"GDACS {m['level']} alert",
+                                     "USGS": "USGS" + (f", {m['level']}" if m["level"] else ""),
+                                     "WHO": "WHO Disease Outbreak News"}.get(m["source"], m["source"])
+        if m["source"] == "IODA":   # the map's title names the country, which the row already shows before it
+            title, detail = "Internet outage", ". ".join(x[0].upper() + x[1:] for x in m["lines"]) + ". IODA"
+        out.append({"date": m["date"], "kind": "alert", "theatre": theatre, "title": title, "detail": detail,
+                    "to": {"view": "country", "id": cs[0]["id"]}, "hazard": m["kind"], "where": _places([c["name"] for c in cs]),
+                    "level": m["level"]})
+    return out
+
+
 def demo_snapshots():
     """A few feed entries in the lake's shapes, for run.py --demo, which reads nothing from the network. Clearly not real."""
     return {
@@ -559,8 +599,9 @@ def demo_snapshots():
     }
 
 
-def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None):
-    """Writes data/v1/countries.json, data/v1/alerts.json and data/v1/country/<id>.json under out_dir. -> files written."""
+def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None, into=None):
+    """Writes data/v1/countries.json, data/v1/alerts.json and data/v1/country/<id>.json under out_dir. -> files written.
+    into: a dict (run.py's data) that gets "alert_feed", the alerts as rows for What changed (alert_feed), before the brief."""
     now = now or dt.datetime.now(dt.timezone.utc)
     rows = K.load()
     if demo:
@@ -574,8 +615,9 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
         snaps, info = read_lake(latest(manifests), repo or os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"), get)
     index, pages = build(rows, snaps, info, now, topo)
     generated = now.strftime("%Y-%m-%d %H:%M UTC")
+    marks = world_alerts(pages)
     files = {"countries.json": contract._head("countries", generated, countries=index, sources=info),
-             "alerts.json": contract._head("alerts", generated, alerts=world_alerts(pages), sources=info)}
+             "alerts.json": contract._head("alerts", generated, alerts=marks, sources=info)}
     for cid, body in pages.items():
         files[f"country/{cid}.json"] = contract._head("country", generated, sources=info, **body)
     root = os.path.join(out_dir, "data", "v1")
@@ -587,4 +629,6 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
             json.dump(obj, f, separators=(",", ":"), ensure_ascii=False)
+    if into is not None:
+        into["alert_feed"] = alert_feed(marks, pages)
     return len(files)

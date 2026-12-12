@@ -110,6 +110,17 @@ it sits on that country's capital, one mark per country. A mark's card gives the
 and dates, a link to its report and a door to each country's page. Each theatre page lists its
 countries the same way.
 
+**In What changed and the bell** each open alert is one row on the day it was issued: GDACS's first
+day, the quake's time, WHO's publication, or the latest outage IODA saw. The row names the place (one
+country, up to three, or "16 countries"), draws the hazard's glyph with its word, credits the
+authority, and opens the country's page. A WHO notice on several countries is one row naming them all.
+When one of its countries is in a theatre, the row is in that theatre's feed too. Only an authority's
+own top level is a key change that rings the bell and posts to the Telegram channel: a GDACS Red
+alert, or a USGS PAGER red or orange estimate. Those come a few times a year. Orange GDACS events,
+smaller quakes, WHO notices and outages are routine rows under All. An alert that has closed drops out
+of the lake's newest files, so it drops out of the feed too: an outage after 7 days, a WHO notice after
+90, a GDACS event 7 days after its last day.
+
 **Outside forecast** is two other institutions' figures, side by side and credited. VIEWS (Uppsala
 University and PRIO) gives the expected deaths in state-based armed conflict this month and over the
 next twelve, its own `main_mean`, from the newest run the lake holds. UCDP's monthly candidate release

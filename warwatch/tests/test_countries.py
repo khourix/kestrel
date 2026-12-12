@@ -386,6 +386,39 @@ class CountryPages(unittest.TestCase):
         self.assertEqual([(m["title"], len(m["lines"])) for m in geo], [("Internet outage in Georgia", 1)])
         self.assertEqual([m["date"] for m in marks], sorted((m["date"] for m in marks), reverse=True))
 
+    def test_alerts_become_rows_for_what_changed(self):
+        rows = D.alert_feed(D.world_alerts(self.pages), self.pages)
+        brief = contract._head("brief", "x", headline="", counts={}, regions=[], theatres=[], feed=rows, model={}, health=None, replay=None)
+        brief["global"] = {}
+        self.assertEqual(contract.validate(brief), [])   # each row has the feed's own fields
+        ebola = [r for r in rows if r["title"] == "Ebola disease caused by Bundibugyo virus"]
+        self.assertEqual(len(ebola), 1)   # one WHO notice on three countries: one row naming them, though the map marks each capital
+        self.assertEqual((ebola[0]["where"], ebola[0]["to"], ebola[0]["theatre"], ebola[0]["detail"], ebola[0]["hazard"]),
+                         ("Democratic Republic of the Congo, Kenya and Nigeria", {"view": "country", "id": "cod"}, "drc",
+                          "WHO Disease Outbreak News", "outbreak"))
+        kir = next(r for r in rows if r["where"] == "Kiribati")
+        self.assertEqual((kir["title"], kir["theatre"]), ("Internet outage", ""))   # not in a theatre: on World only
+        self.assertEqual(kir["detail"], "An outage lasting 59 hours, seen by routing (BGP). An outage lasting 2 hours, seen by active probing. IODA")
+        quake = next(r for r in rows if r["hazard"] == "earthquake")
+        self.assertEqual((quake["where"], quake["theatre"], quake["detail"]), ("Iran", "iran", "USGS, PAGER green"))
+        drought = next(r for r in rows if r["hazard"] == "drought")
+        self.assertEqual((drought["where"], drought["detail"]), ("4 countries", "GDACS Orange alert"))
+        self.assertTrue(all(r["date"] for r in rows))
+
+    def test_only_an_authority_s_top_level_rings_the_bell(self):
+        row = {"date": "2026-12-12", "kind": "alert", "theatre": "", "title": "x", "detail": "", "to": {}}
+        tiers = {lv: contract.tier(dict(row, level=lv)) for lv in ("Red", "Orange", "PAGER red", "PAGER orange", "PAGER yellow", None)}
+        self.assertEqual(tiers, {"Red": "key", "Orange": "routine", "PAGER red": "key", "PAGER orange": "key", "PAGER yellow": "routine", None: "routine"})
+
+    def test_the_feed_keeps_two_outages_on_one_day(self):
+        """Every outage row is titled "Internet outage", so the feed tells them apart by place."""
+        rows = [{"date": "2026-12-12", "kind": "alert", "theatre": "", "title": "Internet outage", "detail": "IODA",
+                 "to": {"view": "country", "id": c}, "hazard": "internet outage", "where": n, "level": None}
+                for c, n in (("gab", "Gabon"), ("pry", "Paraguay"))]
+        f = contract.feed({"generated": "2026-12-12 17:00 UTC", "theatres": {}, "hist": {}, "map": {}, "alert_feed": rows})
+        self.assertEqual(sorted(x["where"] for x in f if x["kind"] == "alert"), ["Gabon", "Paraguay"])
+        self.assertTrue(all(x["tier"] == "routine" for x in f if x["kind"] == "alert"))
+
     def test_the_outside_forecast_is_views_own_figure_from_this_month(self):
         v = self.pages["irn"]["outlook"]["views"]
         self.assertEqual((v["month"], v["expected"], v["data"], v["run"]), ("2026-12", 12.0, "2026-10", "fatalities003_2026_10_t01"))

@@ -29,6 +29,8 @@ export function feedKey(f: FeedItem): string {
       return `${d}|${f.theatre}|fire`
     case 'base':
       return `${d}|base|${f.to?.id || f.title}`
+    case 'alert': // every outage is titled "Internet outage": the place tells them apart
+      return `${d}|alert|${f.where || f.to?.id}|${f.title}`
     default:
       return `${d}|${f.theatre}|${f.kind}|${f.title}`
   }
@@ -97,7 +99,7 @@ export function diff(prev: Snap, b: Brief): Since {
   /* counts are rows, so a count matches the rows its chip shows */
   const seen = new Set(prev.feed),
     fresh = new Set<string>()
-  const counts: Since['counts'] = { tell: 0, base: 0, fire: 0, official: 0, level: 0 }
+  const counts: Since['counts'] = { tell: 0, base: 0, fire: 0, official: 0, level: 0, alert: 0 }
   let key = 0
   for (const f of b.feed) {
     const k = feedKey(f)

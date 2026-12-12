@@ -8,15 +8,21 @@ import type { Route } from '../app/address'
 import { parsePath, pathFor, isLegacyPath } from '../app/address'
 export { parsePath, legacyHash } from '../app/address'
 /* tier (added November 2026, contract.tier): 'key' for the few changes worth a notification, 'routine' for the rest; older data has
-   none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a build-up level change. */
+   none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a build-up level change.
+   kind 'alert' (added December 2026, countrydata.alert_feed) is an official alert: GDACS, USGS, WHO or IODA. It names a place
+   (where: one country, a few, or "16 countries"), a hazard for its glyph, and the authority's own level; its theatre is '' when
+   none of its countries is in one, and it links to a country page. */
 export type FeedItem = {
   date: string
-  kind: 'tell' | 'base' | 'fire' | 'official' | 'level'
+  kind: 'tell' | 'base' | 'fire' | 'official' | 'level' | 'alert'
   theatre: string
   title: string
   detail: string
   to: { view: string; id: string; tab?: string }
   tier?: 'key' | 'routine'
+  hazard?: string
+  where?: string
+  level?: string | null
 }
 /* the one way WarWatch says how many signals it reads (audit B2; share.signals_phrase says it the same way on the cards and previews) */
 export const signalsPhrase = (signals: number, scored: number) =>
@@ -670,6 +676,12 @@ export const groupTone = (z: number | null | undefined) =>
   z == null || z < 1 ? 'var(--z0)' : z < 2 ? 'var(--z1)' : z < 3 ? 'var(--z2)' : 'var(--z3)'
 /* feed details written before the rename still say "Timing tell" */
 export const feedDetail = (d: string) => d.replace(/^Timing tell/, 'Tripwire')
+/* an official alert's hazard as a word beside its glyph (a hazard is told by shape and word, never colour), unless its title
+   already starts with it ("Internet outage", "Drought across 4 countries") */
+export const hazardWord = (f: FeedItem) =>
+  f.kind === 'alert' && f.hazard && !f.title.toLowerCase().startsWith(f.hazard)
+    ? f.hazard[0].toUpperCase() + f.hazard.slice(1)
+    : ''
 export const zColor = (z: number | null | undefined) =>
   z == null
     ? 'transparent'
