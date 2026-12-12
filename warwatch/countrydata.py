@@ -467,6 +467,22 @@ def sees(row, advice, news, info, theatres, day):
     return out
 
 
+def overall(graded):
+    """One word for how well WarWatch sees a country, from the families sees() graded, for the map's "Sees poorly" layer and the
+    country list. A theatre's own signals are the most WarWatch has: good, or fair where the news is thin. Outside every theatre
+    only the global feeds speak, and the news is the one that would carry trouble, so thin news (fewer than NEWS_FAIR events) is
+    poor, plenty with all four governments' advice good, and the rest fair. With GDELT unread it says unknown, never poor."""
+    g = {s["family"]: s["grade"] for s in graded}
+    news, theatre, advice = g.get("News events"), g.get("Theatre signals"), g.get("Travel advice")
+    if theatre == "good":
+        return "fair" if news == "poor" else "good"
+    if news == "unknown":
+        return "unknown"
+    if news == "poor":
+        return "poor"
+    return "good" if news == "good" and advice == "good" else "fair"
+
+
 def build(rows, snaps, info, now, topo=None):
     """-> (index list, {id: page body})."""
     adv = {g: f(snaps.get(s), rows) if s in snaps else {} for g, s, f in
@@ -491,8 +507,10 @@ def build(rows, snaps, info, now, topo=None):
         th = theatres_of(r)
         top = max((a["level"] for a in advice if a["level"]), default=None)
         fc = views.get(r["iso2"]) if views is not None else None
+        seen = sees(r, advice, news, info, th, day)
         index.append({"id": cid, "iso2": r["iso2"], "name": r["name"], "continent": r["continent"], "theatres": [t["id"] for t in th],
-                      "advice": top, "alerts": len(al), "expected": fc["expected"] if fc else None})
+                      "advice": top, "alerts": len(al), "expected": fc["expected"] if fc else None,
+                      "sees": overall(seen), "map": r["map_name"] or None})
         outlook = {"views": fc,
                    "ucdp": {"month": ucdp[1], "deaths": ucdp[0].get(r["iso2"], 0), "version": ucdp[2], "url": UCDP_URL}
                    if ucdp is not None and ucdp[1] else None}
@@ -501,7 +519,7 @@ def build(rows, snaps, info, now, topo=None):
         pages[cid] = {"id": cid, "iso2": r["iso2"], "iso3": r["iso3"], "name": r["name"], "continent": r["continent"],
                       "capital": r["capital"] or None, "ll": ll, "box": box, "population": int(r["population"] or 0),
                       "neighbours": [{"id": by2[n]["iso3"].lower(), "name": by2[n]["name"]} for n in r["neighbours"].split() if n in by2],
-                      "theatres": th, "advice": advice, "alerts": al, "outlook": outlook, "sees": sees(r, advice, news, info, th, day)}
+                      "theatres": th, "advice": advice, "alerts": al, "outlook": outlook, "sees": seen}
     return index, pages
 
 
