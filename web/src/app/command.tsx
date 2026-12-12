@@ -17,9 +17,11 @@ import {
   MapPin,
   Newspaper,
   RefreshCw,
+  Flag,
 } from 'lucide-react'
 import {
   useSignals,
+  useCountries,
   short,
   baseState,
   fmtZ,
@@ -40,7 +42,7 @@ import { EASE, T } from './motion'
    terms. Typing ranks a name that starts with the words first, then a word inside it. Arrow keys move, Enter opens, Escape closes.
    Recent picks are kept in this browser ("ww-recent"); with storage blocked the list simply stays empty. */
 
-type Pick = { k: 'theatre' | 'base' | 'signal' | 'term'; id: string; label: string }
+type Pick = { k: 'theatre' | 'base' | 'signal' | 'term' | 'country'; id: string; label: string }
 const RECENT = 'ww-recent'
 const loadRecent = (): Pick[] => {
   try {
@@ -246,6 +248,13 @@ export default function CommandMenu({
     else go({ v: 'map' })
     setTimeout(() => focusOnMap({ kind: 'place', ll, zoom: 7 }), 350)
   }
+  /* every country (countries.json, asked for once the menu has opened): from two letters, by name, ISO code or continent */
+  const cq = useCountries(open)
+  const countryIndex = useMemo(
+    () => (cq.data?.countries || []).map(x => ({ hay: `${x.name} ${x.iso2} ${x.id}`.toLowerCase(), x })),
+    [cq.data],
+  )
+  const countryHits = useMemo(() => (dq.length >= 2 ? search(countryIndex, dq, 6) : []), [countryIndex, dq])
   const termIndex = useMemo(
     () => TERM_ORDER.map(k => ({ hay: `${TERMS[k].term} glossary term`.toLowerCase(), x: k })),
     [],
@@ -290,6 +299,16 @@ export default function CommandMenu({
         <>
           <ClipboardCheck size={15} aria-hidden />
           Record<span className="ml-auto text-2xs text-fg2">the model's test, data health</span>
+        </>
+      ),
+    },
+    {
+      v: 'Countries every country travel advice official alerts',
+      on: () => run({ v: 'country' }),
+      node: (
+        <>
+          <Flag size={15} aria-hidden />
+          Countries<span className="ml-auto text-2xs text-fg2 max-[459px]:hidden">advice and alerts, everywhere</span>
         </>
       ),
     },
@@ -374,6 +393,7 @@ export default function CommandMenu({
     (!typed && recent[0] && `recent ${recent[0].label} ${recent[0].k} ${recent[0].id}`) ||
     (theatres[0] && `theatre ${theatres[0].id}`) ||
     (places[0] && `place ${places[0].name}`) ||
+    (countryHits[0] && `country ${countryHits[0].id}`) ||
     (bases[0] && `base ${bases[0].id}`) ||
     (sigHits[0] && `signal ${sigHits[0].id}`) ||
     (reports[0] && `report ${reports[0].t}`) ||
@@ -388,7 +408,9 @@ export default function CommandMenu({
         ? { v: 'base', id: p.id }
         : p.k === 'signal'
           ? { v: 'signal', id: p.id }
-          : { v: 'glossary', term: p.id }
+          : p.k === 'country'
+            ? { v: 'country', id: p.id }
+            : { v: 'glossary', term: p.id }
   const item =
     'flex min-h-11 cursor-pointer items-center gap-3 rounded-r2 px-3 py-2 text-sm text-fg2 data-[selected=true]:bg-s3 data-[selected=true]:text-fg'
   const side = 'num shrink-0 text-2xs text-fg2'
@@ -481,7 +503,11 @@ export default function CommandMenu({
                         <History size={15} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{p.label}</span>
                         <span className="text-2xs text-fg2">
-                          {{ theatre: 'Theatre', base: 'Base', signal: 'Signal', term: 'Term' }[p.k]}
+                          {
+                            { theatre: 'Theatre', base: 'Base', signal: 'Signal', term: 'Term', country: 'Country' }[
+                              p.k
+                            ]
+                          }
                         </span>
                       </Command.Item>
                     ))}
@@ -523,6 +549,24 @@ export default function CommandMenu({
                         <MapPin size={15} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{p.name}</span>
                         <span className="shrink-0 text-2xs text-fg2">{p.kind}</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+                {countryHits.length > 0 && (
+                  <Command.Group heading="Countries" className={grp}>
+                    {countryHits.map(c => (
+                      <Command.Item
+                        key={c.id}
+                        value={`country ${c.id}`}
+                        onSelect={() => run({ v: 'country', id: c.id }, { k: 'country', id: c.id, label: c.name })}
+                        className={item}
+                      >
+                        <Flag size={15} aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                        <span className="shrink-0 text-2xs text-fg2">
+                          {c.alerts ? `${c.alerts} official ${c.alerts === 1 ? 'alert' : 'alerts'}` : 'Country'}
+                        </span>
                       </Command.Item>
                     ))}
                   </Command.Group>

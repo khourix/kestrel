@@ -530,6 +530,66 @@ export const useBuildup = (on = true) =>
 export const useRecord = (on = true) =>
   useQuery({ queryKey: ['record'], queryFn: () => get<RecordFile>('record.json'), enabled: on })
 
+/* Country pages (countrydata.py, December 2026): every country on one list, and one file per country, from the lake's newest
+   files. Advice and alerts are the authorities' own words; level is the advice on the US 1 to 4 scale, only to sort and mark. */
+export type LakeSource = { stored: string | null; ok: boolean; why: string | null }
+export type CountryRow = {
+  id: string
+  iso2: string
+  name: string
+  continent: string
+  theatres: string[]
+  advice: number | null
+  alerts: number
+}
+export type CountryIndex = { generated: string; countries: CountryRow[]; sources: Record<string, LakeSource> }
+export type Advice = {
+  gov: 'us' | 'uk' | 'ca' | 'de'
+  who: string
+  level: number | null
+  says: string
+  date: string | null
+  url: string | null
+  parts: string[]
+}
+export type OfficialAlert = {
+  source: string
+  kind: string
+  level: string | null
+  title: string
+  date: string | null
+  until?: string | null
+  url: string
+}
+export type Sight = { family: string; grade: 'good' | 'fair' | 'poor' | 'unknown'; says: string }
+export type CountryFile = {
+  generated: string
+  id: string
+  iso2: string
+  iso3: string
+  name: string
+  continent: string
+  capital: string | null
+  ll: LonLat | null
+  box: Bounds | null
+  population: number
+  neighbours: { id: string; name: string }[]
+  theatres: { id: string; name: string }[]
+  advice: Advice[]
+  alerts: OfficialAlert[]
+  sees: Sight[]
+  sources: Record<string, LakeSource>
+}
+export const useCountries = (on = true) =>
+  useQuery({ queryKey: ['countries'], queryFn: () => get<CountryIndex>('countries.json'), enabled: on, retry: 1 })
+export const useCountry = (id: string, on = true) =>
+  useQuery({
+    queryKey: ['country', id],
+    queryFn: () => get<CountryFile>(`country/${id}.json`),
+    enabled: on && !!id,
+    retry: 1,
+  })
+
 /* Images and tiles sit at the site root: img/bases/…, basemap.pmtiles */
 export const asset = (src: string) => new URL(src, ROOT).href
 

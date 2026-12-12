@@ -78,6 +78,16 @@ class CountryTable(unittest.TestCase):
         self.assertEqual(C.STATE_NAME, HAND_STATE_NAME)
         self.assertEqual(C.GDELT_CC, HAND_GDELT_CC)
 
+    def test_names_a_feed_writes_find_their_row(self):
+        names = K.names_index(ROWS)
+        for name, iso in (("Syrian Arab Republic", "SY"), ("Iran (Islamic Republic of)", "IR"), ("Republic of Korea", "KR"),
+                          ("Viet Nam", "VN"), ("C\u00f4te d\u2019Ivoire", "CI"), ("United Republic of Tanzania", "TZ"),
+                          ("Democratic Republic of the Congo", "CD"), ("Guinea-Bissau", "GW"), ("United States of America", "US")):
+            self.assertEqual(names.get(K.norm(name)), iso, name)
+        self.assertEqual(K.iso_aliases([{"alpha_2": "KR", "name": "Korea, Republic of", "common_name": "South Korea"},
+                                        {"alpha_2": "TW", "name": "Taiwan, Province of China", "common_name": "Taiwan"}]),
+                         {"KR": ["Korea, Republic of", "South Korea", "Republic of Korea"], "TW": ["Taiwan"]})
+
     def test_shared_us_codes_put_the_fips_owner_first(self):
         self.assertEqual([r["iso2"] for r in K.state_rows(ROWS, "IS")], ["IL", "PS"])
 
@@ -206,6 +216,188 @@ class CountryBuild(unittest.TestCase):
         self.assertEqual((got["fcdo"], got["state"], got["gdelt"], got["iso"]), (["palestine"], ["IS"], ["IS", "WE"], ["IL", "PS"]))
         self.assertIsNone(got["box"])   # neither is on this fixture's map
         self.assertEqual(K.lookups(self.rows, ["FR", "AU"])["box"], (-30.0, 48.0, 0.0, 150.0))
+
+
+
+# ---- country pages (countrydata.py) ---------------------------------------------------------------------------------
+import datetime as dt  # noqa: E402
+import gzip  # noqa: E402
+import hashlib  # noqa: E402
+import json  # noqa: E402
+
+import contract  # noqa: E402
+import countrydata as D  # noqa: E402
+
+NOW = dt.datetime(2026, 12, 12, 17, 0, tzinfo=dt.timezone.utc)
+SNAPS = {   # shaped like the lake's files of 12 December 2026
+    "travel_us": {"advisories": [
+        {"Category": ["CG"], "Link": "https://travel.state.gov/x/destination.cod.html", "Title": "Democratic Republic of the Congo - Level 4: Do Not Travel",
+         "Updated": "2026-07-14T00:00:00-04:00"},
+        {"Category": ["IS"], "Link": "https://travel.state.gov/x/destination.xgz.html", "Title": "Gaza - Level 4: Do Not Travel", "Updated": "2026-08-25"},
+        {"Category": ["IS"], "Link": "https://travel.state.gov/x/destination.xwb.html", "Title": "The West Bank - Level 3: Reconsider Travel", "Updated": "2026-08-20"},
+        {"Category": ["TN"], "Link": "https://travel.state.gov/x/tonga-travel-advisory.html", "Title": "Tonga - Level 1: Exercise Normal Precautions"}]},
+    "travel_uk": {"countries": [
+        {"country": {"slug": "democratic-republic-of-the-congo"}, "alert_status": ["avoid_all_travel_to_parts", "avoid_all_but_essential_travel_to_parts"],
+         "public_updated_at": "2026-10-08T10:00:00Z", "base_path": "/foreign-travel-advice/democratic-republic-of-the-congo", "change_description": "Ebola guidance."},
+        {"country": {"slug": "iran"}, "alert_status": ["avoid_all_travel_to_whole_country"], "public_updated_at": "2026-11-18T10:00:00Z", "base_path": "/foreign-travel-advice/iran"},
+        {"country": {"slug": "france"}, "alert_status": [], "public_updated_at": "2026-11-01T10:00:00Z", "base_path": "/foreign-travel-advice/france"}]},
+    "travel_ca": {"data": {"CD": {"advisory-state": 3, "date-published": {"date": "2026-12-01 05:00:00"},
+                                  "eng": {"advisory-text": "Avoid all travel", "url-slug": "democratic-republic-of-congo", "recent-updates": "Health section updated"}}}},
+    "travel_de": {"response": {"contentList": ["203202"], "203202": {"countryCode": "CD", "partialWarning": True, "warning": False, "lastModified": 1796000000},
+                               "202396": {"countryCode": "IR", "warning": True, "lastModified": 1796000000}}},
+    "gdacs": {"orange_red_90d": [
+        {"properties": {"eventtype": "DR", "eventid": 1, "alertlevel": "Orange", "iscurrent": "true", "name": "Drought in A, B, C, D",
+                        "fromdate": "2026-05-21T00:00:00", "todate": "2026-12-10T00:00:00", "iso3": "COD", "url": {"report": "https://www.gdacs.org/report.aspx?eventid=1"},
+                        "affectedcountries": [{"iso2": "CD"}, {"iso2": "BI"}, {"iso2": "CF"}, {"iso2": "RW"}]}},
+        {"properties": {"eventtype": "FL", "eventid": 2, "alertlevel": "Red", "iscurrent": "false", "name": "Flood in Iran", "fromdate": "2026-09-01T00:00:00",
+                        "todate": "2026-09-20T00:00:00", "iso3": "IRN", "affectedcountries": []}}],
+              "all_levels_7d": [
+        {"properties": {"eventtype": "EQ", "eventid": 3, "alertlevel": "Green", "iscurrent": "true", "name": "Earthquake in Iran", "iso3": "IRN",
+                        "fromdate": "2026-12-11T00:00:00", "affectedcountries": [{"iso2": "IR"}]}},
+        {"properties": {"eventtype": "DR", "eventid": 1, "alertlevel": "Orange", "iscurrent": "true", "name": "Drought again", "iso3": "COD",
+                        "affectedcountries": [{"iso2": "CD"}]}}]},
+    "who_don": {"notices": [
+        {"Title": "Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo, Kenya and Nigeria", "PublicationDateAndTime": "2026-11-20T19:00:00Z", "UrlName": "2026-DON630"},
+        {"Title": "Circulating vaccine-derived poliovirus type 1 – Syrian Arab Republic", "PublicationDateAndTime": "2026-11-23T19:00:00Z", "UrlName": "2026-DON628"},
+        {"Title": "Cholera - Guinea-Bissau", "PublicationDateAndTime": "2026-12-01T19:00:00Z", "UrlName": "x"},
+        {"Title": "Arboviral diseases - Global", "PublicationDateAndTime": "2026-12-03T16:00:00Z", "UrlName": "y"},
+        {"Title": "Old notice - Kenya", "PublicationDateAndTime": "2026-08-01T00:00:00Z", "UrlName": "z"}]},
+    "ioda": {"events": [
+        {"location": "country/GE", "datasource": "merit-nt", "start": 1797465600, "duration": 3600},
+        {"location": "country/GE", "datasource": "merit-nt", "start": 1797552000, "duration": 32400},
+        {"location": "country/TO", "datasource": "bgp", "start": 1797500000, "duration": 212400},
+        {"location": "country/TO", "datasource": "bgp", "start": 1790000000, "duration": 3600},
+        {"location": "region/985", "datasource": "bgp", "start": 1797500000, "duration": 3600}]},
+    "usgs": {"4.5_day": {"features": [
+        {"id": "a", "geometry": {"coordinates": [53.0, 32.0, 10]}, "properties": {"mag": 5.1, "title": "M 5.1 - central Iran", "time": 1797480000000, "alert": "green", "url": "https://earthquake.usgs.gov/a"}},
+        {"id": "b", "geometry": {"coordinates": [-30.9, 58.9, 10]}, "properties": {"mag": 5.0, "title": "M 5.0 - Reykjanes Ridge", "time": 1797480000000}}]}},
+    "gdelt": {"day": "2026-12-10", "fields": ["sqldate", "country_fips", "adm1", "root_code", "quad_class", "events"],
+              "rows": [["20261210", "IR", "IR07", "19", "4", 1500], ["20261210", "IR", "IR", "01", "1", 350], ["20261210", "CG", "CG", "14", "3", 106]]},
+}
+INFO = {s: {"stored": "2026-12-12T04:25:00Z", "ok": True, "why": None} for s in D.SOURCES}
+
+
+def _square_topo():
+    """Iran as a square from 44 to 64 E and 25 to 40 N, and Georgia, for the quake test."""
+    sq = lambda x, y, w, h: [[x, y], [w, 0], [0, h], [-w, 0], [0, -h]]
+    return {"type": "Topology", "transform": {"scale": [1, 1], "translate": [0, 0]}, "arcs": [sq(44, 25, 20, 15), sq(40, 41, 6, 3)],
+            "objects": {"countries": {"type": "GeometryCollection", "geometries": [
+                {"type": "Polygon", "id": "364", "properties": {"name": "Iran"}, "arcs": [[0]]},
+                {"type": "Polygon", "id": "268", "properties": {"name": "Georgia"}, "arcs": [[1]]}]}}}
+
+
+class CountryPages(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.index, cls.pages = D.build(ROWS, SNAPS, INFO, NOW, _square_topo())
+
+    def test_one_file_per_country_with_valid_shapes(self):
+        self.assertEqual(len(self.pages), len(ROWS))
+        self.assertEqual({i["id"] for i in self.index}, set(self.pages))
+        for cid in ("cod", "irn", "pse", "fra"):
+            self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **self.pages[cid])), [], cid)
+        self.assertEqual(contract.validate(contract._head("countries", "x", countries=self.index, sources=INFO)), [])
+
+    def test_travel_advice_in_each_government_s_words(self):
+        cod = {a["gov"]: a for a in self.pages["cod"]["advice"]}
+        self.assertEqual([a["gov"] for a in self.pages["cod"]["advice"]], ["us", "uk", "ca", "de"])
+        self.assertEqual((cod["us"]["level"], cod["us"]["says"], cod["us"]["date"]), (4, "Level 4: Do Not Travel", "2026-07-14"))
+        self.assertEqual(cod["uk"]["says"], "Advises against all travel to parts and all but essential travel to other parts")
+        self.assertEqual((cod["uk"]["level"], cod["uk"]["parts"]), (3, ["Ebola guidance."]))
+        self.assertEqual((cod["ca"]["level"], cod["ca"]["says"], cod["ca"]["url"]), (4, "Avoid all travel", "https://travel.gc.ca/destinations/democratic-republic-of-congo"))
+        self.assertEqual((cod["de"]["level"], cod["de"]["says"]), (3, "Teilreisewarnung (travel warning for parts)"))
+        irn = {a["gov"]: a for a in self.pages["irn"]["advice"]}
+        self.assertEqual((irn["uk"]["level"], irn["de"]["level"]), (4, 4))
+        self.assertEqual({a["gov"]: a["level"] for a in self.pages["fra"]["advice"]}, {"uk": 1})
+        self.assertEqual(next(i for i in self.index if i["id"] == "cod")["advice"], 4)
+
+    def test_gaza_and_the_west_bank_both_show_on_palestine(self):
+        us = self.pages["pse"]["advice"][0]
+        self.assertEqual((us["level"], us["parts"]), (4, ["Gaza: Level 4", "The West Bank: Level 3"]))
+
+    def test_an_older_us_page_matches_by_its_title(self):
+        self.assertEqual(self.pages["ton"]["advice"][0]["says"], "Level 1: Exercise Normal Precautions")
+
+    def test_gdacs_keeps_orange_and_red_that_are_current(self):
+        cod = [a for a in self.pages["cod"]["alerts"] if a["source"] == "GDACS"]
+        self.assertEqual([(a["level"], a["title"]) for a in cod], [("Orange", "Drought across 4 countries")])
+        self.assertTrue(any(a["source"] == "GDACS" for a in self.pages["bdi"]["alerts"]))
+        self.assertFalse(any(a["source"] == "GDACS" for a in self.pages["irn"]["alerts"]))   # a Red flood that ended in September, and a Green quake
+
+    def test_who_notices_attach_to_each_country_named(self):
+        for cid in ("cod", "ken", "nga"):
+            self.assertIn("Ebola disease caused by Bundibugyo virus", [a["title"] for a in self.pages[cid]["alerts"]], cid)
+        self.assertEqual([a["title"] for a in self.pages["syr"]["alerts"]], ["Circulating vaccine-derived poliovirus type 1"])
+        self.assertEqual([a["title"] for a in self.pages["gnb"]["alerts"]], ["Cholera"])   # a hyphen inside a name is not the split
+        self.assertNotIn("Old notice", [a["title"] for a in self.pages["ken"]["alerts"]])   # older than 90 days
+        self.assertEqual(self.pages["cod"]["alerts"][0]["url"].split("/")[-1], "2026-DON630")
+
+    def test_ioda_outages_are_one_entry_per_country_and_method(self):
+        ge = self.pages["geo"]["alerts"]
+        self.assertEqual(len(ge), 1)
+        self.assertTrue(ge[0]["title"].startswith("2 outage events since "), ge[0]["title"])
+        self.assertIn("the longest 9 hours, seen by a network telescope", ge[0]["title"])
+        self.assertEqual(self.pages["ton"]["alerts"][0]["title"], "An outage lasting 59 hours, seen by routing (BGP)")   # the older event is past 7 days
+
+    def test_usgs_quakes_land_on_the_country_they_hit(self):
+        irn = [a for a in self.pages["irn"]["alerts"] if a["source"] == "USGS"]
+        self.assertEqual([(a["title"], a["level"]) for a in irn], [("M 5.1 - central Iran", "PAGER green")])
+        self.assertFalse(any(a["source"] == "USGS" for p in self.pages.values() for a in p["alerts"] if p["id"] != "irn"))   # at sea: nowhere
+
+    def test_how_well_it_sees(self):
+        irn = {s["family"]: s for s in self.pages["irn"]["sees"]}
+        self.assertEqual(irn["News events"], {"family": "News events", "grade": "good", "says": "GDELT coded 1,850 events here on 10 Dec"})
+        self.assertEqual(irn["Travel advice"]["grade"], "fair")   # two of four in this fixture
+        self.assertEqual(irn["Theatre signals"]["grade"], "good")
+        fra = {s["family"]: s for s in self.pages["fra"]["sees"]}
+        self.assertEqual((fra["News events"]["grade"], fra["Theatre signals"]["grade"], fra["Travel advice"]["grade"]), ("poor", "poor", "poor"))
+
+    def test_a_source_that_could_not_be_read_says_so(self):
+        info = dict(INFO, gdelt={"stored": None, "ok": False, "why": "not stored yet"})
+        snaps = {k: v for k, v in SNAPS.items() if k != "gdelt"}
+        _, pages = D.build(ROWS, snaps, info, NOW)
+        news = next(s for s in pages["irn"]["sees"] if s["family"] == "News events")
+        self.assertEqual((news["grade"], news["says"]), ("unknown", "GDELT's file not stored yet"))
+
+    def test_theatres_and_neighbours(self):
+        self.assertEqual(self.pages["egy"]["theatres"], [{"id": "israel", "name": C.THEATRES["israel"]["name"]}])
+        self.assertIn({"id": "rwa", "name": "Rwanda"}, self.pages["cod"]["neighbours"])
+        self.assertEqual(self.pages["fra"]["theatres"], [])
+        lon, lat = self.pages["cod"]["ll"]
+        self.assertTrue(-90 <= lat <= 90 and -180 <= lon <= 180)
+
+    def test_reads_the_newest_manifest_row_and_checks_its_hash(self):
+        d = tempfile.mkdtemp()
+        body = json.dumps({"countries": []}).encode()
+        sha = hashlib.sha256(body).hexdigest()
+        man = os.path.join(d, "manifest-2026.csv")
+        with open(man, "w") as f:
+            f.write("stored_at,source,release,asset,rows,json_bytes,gz_bytes,sha256\n")
+            f.write(f"2026-12-11T04:25:00Z,travel_uk,lake-travel_uk-2026-12,old.json.gz,0,0,0,{sha}\n")
+            f.write(f"2026-12-12T04:25:00Z,travel_uk,lake-travel_uk-2026-12,new.json.gz,0,0,0,{sha}\n")
+            f.write(f"2026-12-12T04:25:00Z,ioda,lake-ioda-2026-12,ioda.json.gz,0,0,0,{'0' * 64}\n")
+        rows = D.latest([man])
+        self.assertEqual(rows["travel_uk"]["asset"], "new.json.gz")
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            return gzip.compress(body)
+        snaps, info = D.read_lake(rows, "khourix/warwatch", get)
+        self.assertEqual(asked[0], "https://github.com/khourix/warwatch/releases/download/lake-travel_uk-2026-12/new.json.gz")
+        self.assertEqual(snaps["travel_uk"], {"countries": []})
+        self.assertEqual((info["ioda"]["ok"], info["ioda"]["why"]), (False, "could not be read: hash differs from the manifest"))
+        self.assertEqual(info["gdelt"], {"stored": None, "ok": False, "why": "not stored yet"})
+
+    def test_write_demo_files(self):
+        d = tempfile.mkdtemp()
+        n = D.write(d, demo=True, now=NOW)
+        self.assertEqual(n, len(ROWS) + 1)
+        self.assertEqual(contract.check_dir(os.path.join(d, "data", "v1"))[:1], ["brief.json: missing"])   # only the contract's own files are missing
+        with open(os.path.join(d, "data", "v1", "country", "cod.json")) as f:
+            cod = json.load(f)
+        self.assertEqual(cod["kind"], "country")
+        self.assertEqual(cod["sources"]["ioda"]["why"], "not read in the demo")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,465 @@
+"""Country pages: one file per country, built from the lake's newest snapshots. Standard library only.
+
+    data/v1/countries.json         every country, for the list and the search: id, name, continent, the theatres that cover it,
+                                   the highest travel-advice level of four governments, and how many official alerts are open
+    data/v1/country/<id>.json      one country: who it is, the theatres that cover it, four governments' travel advice in their
+                                   own words, the official alerts open there (GDACS, WHO, IODA, USGS) and how well WarWatch sees it
+
+run.py writes these after the theatre files, inside a try, so nothing here can stop the build. For each source it takes the
+newest row of lake/manifest-<year>.csv and fetches that file from its GitHub release; a file whose hash differs from the
+manifest's is not used. A source that cannot be read leaves its part of each page saying so, never an empty "all clear".
+Ids are ISO3 codes in lower case (/country/cod/), which no theatre uses. docs/COUNTRIES.md ("The country pages") has the rules.
+
+Nothing here is WarWatch's own judgement. Advice and alerts are the authorities' words, with their dates and links; the one
+number WarWatch adds is the level each government's advice maps to on the US 1-to-4 scale, used only to sort and to mark the
+list, and the "how well it sees" grades, which count what the feeds hold.
+"""
+import datetime as dt
+import gzip
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import config as C  # noqa: E402
+import contract  # noqa: E402
+import countries as K  # noqa: E402
+
+SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt")
+NAMES = {"travel_us": "US State Department", "travel_uk": "UK FCDO", "travel_ca": "Global Affairs Canada",
+         "travel_de": "German Federal Foreign Office", "gdacs": "GDACS", "who_don": "WHO", "ioda": "IODA", "usgs": "USGS",
+         "gdelt": "GDELT"}
+ASSET = "https://github.com/{repo}/releases/download/{release}/{asset}"
+WHO_DAYS = 90        # a WHO notice stays on the page this long after it was published
+OUTAGE_DAYS = 7      # an IODA outage, after it started
+GDACS_DAYS = 7       # a GDACS event that is no longer current, after its last day
+NEWS_GOOD, NEWS_FAIR = 500, 50    # GDELT events in a day: at least this many is good, then fair; fewer is poor
+
+
+# ---- reading the lake -------------------------------------------------------------------------------------------
+
+def latest(paths):
+    """Manifest CSV paths -> {source: newest row}."""
+    import csv
+    out = {}
+    for p in paths:
+        with open(p, newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if row["source"] in SOURCES and row["stored_at"] > out.get(row["source"], {}).get("stored_at", ""):
+                    out[row["source"]] = row
+    return out
+
+
+def _get(url, timeout=60, tries=3):
+    req = urllib.request.Request(url, headers={"User-Agent": C.USER_AGENT})
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception:
+            if i == tries - 1:
+                raise
+            time.sleep(3 * (i + 1))
+
+
+def fetch(row, repo, get=_get):
+    """A manifest row -> its payload. Raises when the file's hash is not the manifest's."""
+    body = gzip.decompress(get(ASSET.format(repo=repo, release=row["release"], asset=row["asset"])))
+    if hashlib.sha256(body).hexdigest() != row["sha256"]:
+        raise ValueError("hash differs from the manifest")
+    return json.loads(body)
+
+
+def read_lake(rows, repo, get=_get):
+    """{source: manifest row} -> (snapshots, sources): sources says, per source, when it was stored and why it is missing."""
+    snaps, info = {}, {}
+    for s in SOURCES:
+        row = rows.get(s)
+        if not row:
+            info[s] = {"stored": None, "ok": False, "why": "not stored yet"}
+            continue
+        try:
+            snaps[s] = fetch(row, repo, get)
+            info[s] = {"stored": row["stored_at"], "ok": True, "why": None}
+        except Exception as e:
+            info[s] = {"stored": row["stored_at"], "ok": False, "why": ("could not be read: " + str(e))[:120]}
+    return snaps, info
+
+
+# ---- travel advice ----------------------------------------------------------------------------------------------
+
+def _day(text):
+    return text[:10] if isinstance(text, str) and re.match(r"\d{4}-\d\d-\d\d", text) else None
+
+
+def us_advice(payload, rows):
+    """State's feed -> {iso2: advice}. Pages are named by ISO3 code, a few older ones only by title. Gaza and the West Bank
+    are two advisories for one row: the higher level leads and both are listed."""
+    by3 = {r["iso3"].lower(): r["iso2"] for r in rows}
+    names = K.names_index(rows)
+    found = {}
+    for a in (payload or {}).get("advisories") or []:
+        m = re.search(r"destination\.([a-z0-9]+)\.html", a.get("Link") or "")
+        page = m.group(1) if m else ""
+        title = (a.get("Title") or "").strip()
+        place = title.split(" - ")[0].strip()
+        iso = K.US_LINK.get(page) or by3.get(page)
+        isos = [iso] if iso else K.US_TITLE.get(place) or ([names[K.norm(place)]] if K.norm(place) in names else [])
+        lv = re.search(r"Level (\d):\s*(.+)$", title)
+        if not lv:
+            continue
+        item = {"level": int(lv.group(1)), "says": lv.group(2).strip(), "place": place,
+                "date": _day(a.get("Updated") or a.get("Published")), "url": a.get("Link") or None}
+        for i in isos:
+            found.setdefault(i, []).append(item)
+    out = {}
+    for iso, items in found.items():
+        items.sort(key=lambda x: (-x["level"], x["place"]))
+        top = items[0]
+        uniq = list({(x["place"], x["level"]): x for x in items}.values())
+        out[iso] = {"gov": "us", "who": NAMES["travel_us"], "level": top["level"], "says": f"Level {top['level']}: {top['says']}",
+                    "date": max((x["date"] for x in items if x["date"]), default=None), "url": top["url"],
+                    "parts": [f"{x['place']}: Level {x['level']}" for x in uniq] if len(uniq) > 1 else []}
+    return out
+
+
+UK_SAYS = (   # the FCDO's alert codes, strongest first: (code, level on the US scale, its words)
+    ("avoid_all_travel_to_whole_country", 4, "Advises against all travel"),
+    ("avoid_all_but_essential_travel_to_whole_country", 3, "Advises against all but essential travel"),
+    ("avoid_all_travel_to_parts", 3, "Advises against all travel to parts"),
+    ("avoid_all_but_essential_travel_to_parts", 2, "Advises against all but essential travel to parts"),
+)
+
+
+def uk_advice(payload, rows):
+    by_slug = {}
+    for r in rows:
+        if r["uk_fcdo"]:
+            by_slug.setdefault(r["uk_fcdo"], []).append(r["iso2"])
+    out = {}
+    for c in (payload or {}).get("countries") or []:
+        slug = (c.get("country") or {}).get("slug", "")
+        codes = set(c.get("alert_status") or [])
+        hits = [(lv, says) for code, lv, says in UK_SAYS if code in codes]
+        lv, says = hits[0] if hits else (1, "No advice against travel")
+        if {"avoid_all_travel_to_parts", "avoid_all_but_essential_travel_to_parts"} <= codes:
+            says = "Advises against all travel to parts and all but essential travel to other parts"
+        for iso in by_slug.get(slug, []):
+            out[iso] = {"gov": "uk", "who": NAMES["travel_uk"], "level": lv, "says": says,
+                        "date": _day(c.get("public_updated_at")), "url": "https://www.gov.uk" + (c.get("base_path") or ""),
+                        "parts": [c["change_description"].strip()[:240]] if (c.get("change_description") or "").strip() else []}
+    return out
+
+
+def ca_advice(payload, rows):
+    iso = {r["iso2"] for r in rows}
+    out = {}
+    for code, c in ((payload or {}).get("data") or {}).items():
+        v, eng = c.get("advisory-state"), c.get("eng") or {}
+        if code in iso and isinstance(v, int) and 0 <= v <= 3:
+            out[code] = {"gov": "ca", "who": NAMES["travel_ca"], "level": v + 1, "says": (eng.get("advisory-text") or "").strip(),
+                         "date": _day((c.get("date-published") or {}).get("date")),
+                         "url": "https://travel.gc.ca/destinations/" + eng["url-slug"] if eng.get("url-slug") else None,
+                         "parts": [eng["recent-updates"].strip()[:240]] if (eng.get("recent-updates") or "").strip() else []}
+    return out
+
+
+DE_SAYS = (   # the Federal Foreign Office's flags, strongest first, in its words with an English gloss
+    ("warning", 4, "Reisewarnung (travel warning)"),
+    ("partialWarning", 3, "Teilreisewarnung (travel warning for parts)"),
+    ("situationWarning", 3, "Von Reisen wird abgeraten (travel advised against)"),
+    ("situationPartWarning", 2, "Teilweise wird abgeraten (travel to parts advised against)"),
+)
+
+
+def de_advice(payload, rows):
+    by_id = {r["de_id"]: r["iso2"] for r in rows if r["de_id"]}
+    out = {}
+    for cid, c in ((payload or {}).get("response") or {}).items():
+        if not isinstance(c, dict) or cid not in by_id:
+            continue
+        hit = next(((lv, says) for flag, lv, says in DE_SAYS if c.get(flag)), (1, "Keine Warnung (no warning)"))
+        when = c.get("lastModified") or c.get("effective")
+        out[by_id[cid]] = {"gov": "de", "who": NAMES["travel_de"], "level": hit[0], "says": hit[1],
+                           "date": dt.datetime.fromtimestamp(int(when), dt.timezone.utc).strftime("%Y-%m-%d") if when else None,
+                           "url": f"https://www.auswaertiges-amt.de/opendata/travelwarning/{cid}", "parts": []}
+    return out
+
+
+# ---- official alerts --------------------------------------------------------------------------------------------
+
+GDACS_KIND = {"EQ": "earthquake", "TC": "tropical cyclone", "FL": "flood", "VO": "volcano", "DR": "drought", "WF": "wildfire"}
+
+
+def gdacs_alerts(payload, rows, now):
+    """Orange and Red GDACS events that are current, or ended within GDACS_DAYS, on every country they touch."""
+    by3 = {r["iso3"]: r["iso2"] for r in rows}
+    iso = {r["iso2"] for r in rows}
+    cut = (now - dt.timedelta(days=GDACS_DAYS)).strftime("%Y-%m-%d")
+    seen, out = set(), {}
+    feats = ((payload or {}).get("orange_red_90d") or []) + ((payload or {}).get("all_levels_7d") or [])
+    for f in feats:
+        p = f.get("properties") or {}
+        key = (p.get("eventtype"), p.get("eventid"))
+        if key in seen or p.get("alertlevel") not in ("Orange", "Red"):
+            continue
+        seen.add(key)
+        if str(p.get("iscurrent")).lower() != "true" and (_day(p.get("todate")) or "") < cut:
+            continue
+        where = list(dict.fromkeys([c.get("iso2") for c in p.get("affectedcountries") or [] if c.get("iso2") in iso] or
+                                   ([by3[p["iso3"]]] if p.get("iso3") in by3 else [])))
+        kind = GDACS_KIND.get(p.get("eventtype"), "disaster")
+        # GDACS names a drought by every country it covers; past three, the page says how many instead
+        title = re.sub(r"\s+", " ", (p.get("name") or "").replace(", ,", ",")).strip()
+        if len(where) > 3:
+            title = f"{kind[0].upper() + kind[1:]} across {len(where)} countries"
+        item = {"source": "GDACS", "kind": kind, "level": p["alertlevel"], "title": title, "date": _day(p.get("fromdate")),
+                "until": _day(p.get("todate")), "url": ((p.get("url") or {}).get("report")) or "https://www.gdacs.org"}
+        for i in where:
+            out.setdefault(i, []).append(item)
+    return out
+
+
+_DASH = re.compile(r"\s[-–—]\s?|\s?[-–—]\s")
+
+
+def who_alerts(payload, rows, now):
+    """WHO Disease Outbreak News of the last WHO_DAYS, on each country its title names ("Disease - Country, Country and
+    Country"). A title that names a region ("Global") attaches to no country."""
+    names = K.names_index(rows)
+    cut = (now - dt.timedelta(days=WHO_DAYS)).strftime("%Y-%m-%d")
+    out = {}
+    for n in (payload or {}).get("notices") or []:
+        day = _day(n.get("PublicationDateAndTime"))
+        title = (n.get("Title") or "").strip()
+        cuts = list(_DASH.finditer(title))
+        if not day or day < cut or not cuts:
+            continue
+        what, places = title[:cuts[-1].start()].strip(), title[cuts[-1].end():].strip()
+        hits = [names.get(K.norm(x)) for x in re.split(r",\s*|\s+and\s+", places)]
+        item = {"source": "WHO", "kind": "outbreak", "level": None, "title": what, "date": day, "until": None,
+                "url": "https://www.who.int/emergencies/disease-outbreak-news/item/" + n["UrlName"] if n.get("UrlName") else
+                "https://www.who.int/emergencies/disease-outbreak-news"}
+        for i in dict.fromkeys(h for h in hits if h):
+            out.setdefault(i, []).append(item)
+    return out
+
+
+IODA_SEEN = {"bgp": "routing (BGP)", "ping-slash24": "active probing", "merit-nt": "a network telescope",
+             "gtr": "Google traffic", "gtr-norm": "Google traffic"}
+
+
+def ioda_alerts(payload, rows, now):
+    """Country-level IODA outage events that started in the last OUTAGE_DAYS: one entry per country and per way of seeing
+    (routing, probing, telescope), since one outage can raise many short events."""
+    iso = {r["iso2"] for r in rows}
+    cut = (now - dt.timedelta(days=OUTAGE_DAYS)).timestamp()
+    groups = {}
+    for e in (payload or {}).get("events") or []:
+        loc = e.get("location") or ""
+        if loc.startswith("country/") and loc[8:] in iso and (e.get("start") or 0) >= cut:
+            groups.setdefault((loc[8:], e.get("datasource") or ""), []).append(e)
+    out = {}
+    for (code, src), evs in sorted(groups.items()):
+        last = max(e["start"] for e in evs)
+        hours = max(e.get("duration") or 0 for e in evs) / 3600
+        long = f"{round(hours)} hours" if hours >= 1.5 else "about an hour" if hours >= 0.5 else "under an hour"
+        many = f"{len(evs)} outage events since {dt.datetime.fromtimestamp(min(e['start'] for e in evs), dt.timezone.utc):%d %b}, the longest {long}" \
+            if len(evs) > 1 else f"An outage lasting {long}"
+        out.setdefault(code, []).append({
+            "source": "IODA", "kind": "internet outage", "level": None,
+            "title": f"{many}, seen by {IODA_SEEN.get(src, src or 'IODA')}",
+            "date": dt.datetime.fromtimestamp(last, dt.timezone.utc).strftime("%Y-%m-%d"), "until": None,
+            "url": "https://ioda.inetintel.cc.gatech.edu/country/" + code})
+    return out
+
+
+def _inside(lon, lat, ring):
+    hit = False
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+        if (y0 > lat) != (y1 > lat) and lon < x0 + (lat - y0) * (x1 - x0) / (y1 - y0):
+            hit = not hit
+    return hit
+
+
+def shapes(topo, rows):
+    """{iso2: rings} from the map, by the name the table gives each row."""
+    if not topo:
+        return {}
+    import geo
+    by_name = {r["map_name"]: r["iso2"] for r in rows if r["map_name"]}
+    out = {}
+    for _, name, rings in geo.countries(topo):
+        if name in by_name and by_name[name] not in out:
+            out[by_name[name]] = rings
+    return out
+
+
+def country_at(lon, lat, rows, rings):
+    for r in rows:
+        if r["iso2"] in rings and r["lat_min"]:
+            b = K.box(r)
+            if b[0] - 0.5 <= lat <= b[1] + 0.5 and b[2] - 0.5 <= lon <= b[3] + 0.5:
+                inside = sum(_inside(lon, lat, ring) for ring in rings[r["iso2"]])
+                if inside % 2:
+                    return r["iso2"]
+    return None
+
+
+def usgs_alerts(payload, rows, rings):
+    """USGS quakes the lake holds (magnitude 4.5 and up in a day, and the week's significant ones) on the country they hit.
+    A quake at sea is on no country's page."""
+    seen, out = set(), {}
+    for part in ("significant_week", "4.5_day"):
+        for f in ((payload or {}).get(part) or {}).get("features") or []:
+            p, g = f.get("properties") or {}, (f.get("geometry") or {}).get("coordinates") or []
+            if f.get("id") in seen or len(g) < 2:
+                continue
+            seen.add(f.get("id"))
+            iso = country_at(g[0], g[1], rows, rings)
+            if not iso:
+                continue
+            when = dt.datetime.fromtimestamp((p.get("time") or 0) / 1000, dt.timezone.utc).strftime("%Y-%m-%d")
+            out.setdefault(iso, []).append({"source": "USGS", "kind": "earthquake",
+                                            "level": f"PAGER {p['alert']}" if p.get("alert") else None,
+                                            "title": p.get("title") or f"M {p.get('mag')}", "date": when, "until": None,
+                                            "url": p.get("url") or "https://earthquake.usgs.gov"})
+    return out
+
+
+def news_counts(payload, rows):
+    """GDELT's events of the stored day per country (by FIPS code) -> {iso2: events}."""
+    by_fips = {r["fips"]: r["iso2"] for r in rows if r["fips"]}
+    fields = (payload or {}).get("fields") or []
+    if "country_fips" not in fields or "events" not in fields:
+        return {}
+    fi, ei = fields.index("country_fips"), fields.index("events")
+    out = {}
+    for row in (payload or {}).get("rows") or []:
+        iso = by_fips.get(row[fi])
+        if iso:
+            out[iso] = out.get(iso, 0) + (row[ei] or 0)
+    return out
+
+
+# ---- the pages --------------------------------------------------------------------------------------------------
+
+def theatres_of(row):
+    out = []
+    for t, th in C.THEATRES.items():
+        if t != "global" and (row["iso2"] in C.ADVISE.get(t, []) or row["iso2"] in C.EVENTS_IN.get(t, [])
+                              or row["map_name"] in th["countries"]):
+            out.append({"id": t, "name": th["name"]})
+    return out
+
+
+def _human(day):
+    """2026-12-10 -> 10 Dec"""
+    try:
+        d = dt.date.fromisoformat(day)
+        return f"{d.day} {d:%b}"
+    except (TypeError, ValueError):
+        return day
+
+
+def sees(row, advice, news, info, theatres, day):
+    """How well WarWatch sees the country: what each family of feeds holds for it, graded from counts."""
+    out = []
+    n = len(advice)
+    out.append({"family": "Travel advice", "grade": "good" if n == 4 else "fair" if n >= 2 else "poor",
+                "says": f"{n} of the 4 governments WarWatch reads publish advice for {row['name']}" if n < 4 else
+                        f"All 4 governments WarWatch reads publish advice for {row['name']}"})
+    if info["gdelt"]["ok"]:
+        e = news.get(row["iso2"], 0)
+        out.append({"family": "News events", "grade": "good" if e >= NEWS_GOOD else "fair" if e >= NEWS_FAIR else "poor",
+                    "says": f"GDELT coded {e:,} events here on {_human(day)}" if day else f"GDELT coded {e:,} events here in its last day"})
+    else:
+        out.append({"family": "News events", "grade": "unknown", "says": "GDELT's file " + info["gdelt"]["why"]})
+    out.append({"family": "Theatre signals", "grade": "good" if theatres else "poor",
+                "says": ("In the " + " and ".join(t["name"] for t in theatres) + (" theatres" if len(theatres) > 1 else " theatre")
+                         + ", whose own signals WarWatch reads every 30 minutes")
+                if theatres else "Not in a theatre: only the global feeds on this page cover it"})
+    return out
+
+
+def build(rows, snaps, info, now, topo=None):
+    """-> (index list, {id: page body})."""
+    adv = {g: f(snaps.get(s), rows) if s in snaps else {} for g, s, f in
+           (("us", "travel_us", us_advice), ("uk", "travel_uk", uk_advice), ("ca", "travel_ca", ca_advice), ("de", "travel_de", de_advice))}
+    alerts = {}
+    for s, got in (("gdacs", lambda: gdacs_alerts(snaps["gdacs"], rows, now)), ("who_don", lambda: who_alerts(snaps["who_don"], rows, now)),
+                   ("ioda", lambda: ioda_alerts(snaps["ioda"], rows, now)), ("usgs", lambda: usgs_alerts(snaps["usgs"], rows, shapes(topo, rows)))):
+        if s in snaps:
+            for iso, items in got().items():
+                alerts.setdefault(iso, []).extend(items)
+    news = news_counts(snaps.get("gdelt"), rows)
+    day = (snaps.get("gdelt") or {}).get("day")
+    by2 = K.index(rows, "iso2")
+    index, pages = [], {}
+    for r in rows:
+        cid = r["iso3"].lower()
+        advice = [adv[g][r["iso2"]] for g in ("us", "uk", "ca", "de") if r["iso2"] in adv[g]]
+        al = sorted(alerts.get(r["iso2"], []), key=lambda a: (a["date"] or "", a["source"]), reverse=True)
+        th = theatres_of(r)
+        top = max((a["level"] for a in advice if a["level"]), default=None)
+        index.append({"id": cid, "iso2": r["iso2"], "name": r["name"], "continent": r["continent"], "theatres": [t["id"] for t in th],
+                      "advice": top, "alerts": len(al)})
+        ll = [float(r["cap_lon"]), float(r["cap_lat"])] if r["cap_lat"] != "" else None
+        box = [float(r["lon_min"]), float(r["lat_min"]), float(r["lon_max"]), float(r["lat_max"])] if r["lat_min"] != "" else None
+        pages[cid] = {"id": cid, "iso2": r["iso2"], "iso3": r["iso3"], "name": r["name"], "continent": r["continent"],
+                      "capital": r["capital"] or None, "ll": ll, "box": box, "population": int(r["population"] or 0),
+                      "neighbours": [{"id": by2[n]["iso3"].lower(), "name": by2[n]["name"]} for n in r["neighbours"].split() if n in by2],
+                      "theatres": th, "advice": advice, "alerts": al, "sees": sees(r, advice, news, info, th, day)}
+    return index, pages
+
+
+def demo_snapshots():
+    """A few feed entries in the lake's shapes, for run.py --demo, which reads nothing from the network. Clearly not real."""
+    return {
+        "travel_us": {"advisories": [{"Category": ["CG"], "Link": "https://travel.state.gov/demo/destination.cod.html",
+                                      "Title": "Democratic Republic of the Congo - Level 3: Reconsider Travel", "Updated": "2026-11-20"}]},
+        "travel_uk": {"countries": [{"country": {"slug": "democratic-republic-of-the-congo"}, "alert_status": ["avoid_all_travel_to_parts"],
+                                     "public_updated_at": "2026-11-28T10:00:00Z", "base_path": "/foreign-travel-advice/democratic-republic-of-the-congo",
+                                     "change_description": "Demo: a change note in the FCDO's words."}]},
+        "travel_ca": {"data": {"CD": {"advisory-state": 2, "date-published": {"date": "2026-11-30 09:00:00"},
+                                      "eng": {"advisory-text": "Avoid non-essential travel", "url-slug": "democratic-republic-of-congo"}}}},
+        "travel_de": {"response": {"203202": {"countryCode": "CD", "partialWarning": True, "lastModified": 1796000000}}},
+        "who_don": {"notices": [{"Title": "Demo outbreak notice - Democratic Republic of the Congo", "PublicationDateAndTime": "2026-12-04T20:00:00Z",
+                                 "UrlName": "demo"}]},
+        "gdelt": {"day": "2026-12-11", "fields": ["sqldate", "country_fips", "events"], "rows": [["20261211", "CG", 640], ["20261211", "IR", 2100]]},
+    }
+
+
+def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None):
+    """Writes data/v1/countries.json and data/v1/country/<id>.json under out_dir. -> the number of files written."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    rows = K.load()
+    if demo:
+        snaps = demo_snapshots()
+        info = {s: ({"stored": "2026-12-12T04:25:00Z", "ok": True, "why": None} if s in snaps else
+                    {"stored": None, "ok": False, "why": "not read in the demo"}) for s in SOURCES}
+    else:
+        if manifests is None:
+            import lake
+            manifests = lake._manifests()
+        snaps, info = read_lake(latest(manifests), repo or os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"), get)
+    index, pages = build(rows, snaps, info, now, topo)
+    generated = now.strftime("%Y-%m-%d %H:%M UTC")
+    files = {"countries.json": contract._head("countries", generated, countries=index, sources=info)}
+    for cid, body in pages.items():
+        files[f"country/{cid}.json"] = contract._head("country", generated, sources=info, **body)
+    root = os.path.join(out_dir, "data", "v1")
+    for rel, obj in files.items():
+        bad = contract.validate(obj)
+        if bad:
+            raise ValueError(f"{rel}: {bad[:3]}")
+        p = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(obj, f, separators=(",", ":"), ensure_ascii=False)
+    return len(files)
