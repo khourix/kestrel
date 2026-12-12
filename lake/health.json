@@ -5,51 +5,51 @@
   "group": "daily",
   "gz_bytes": 57529,
   "json_bytes": 226682,
-  "last_ok": "2026-12-12T04:27:03Z",
-  "last_stored": "2026-12-12T04:27:03Z",
-  "last_try": "2026-12-12T04:27:03Z",
-  "rows": 41927,
+  "last_ok": "2026-12-12T12:44:12Z",
+  "last_stored": "2026-12-12T12:44:12Z",
+  "last_try": "2026-12-12T12:44:12Z",
+  "rows": 41913,
   "state": "ok",
-  "stored": "firms_n20-20261212T042703Z.json.gz"
+  "stored": "firms_n20-20261212T124412Z.json.gz"
  },
  "firms_n21": {
   "error": "",
   "fails": 0,
   "group": "daily",
-  "gz_bytes": 54953,
-  "json_bytes": 212384,
-  "last_ok": "2026-12-12T04:27:06Z",
-  "last_stored": "2026-12-12T04:27:06Z",
-  "last_try": "2026-12-12T04:27:06Z",
-  "rows": 37853,
+  "gz_bytes": 54943,
+  "json_bytes": 212382,
+  "last_ok": "2026-12-12T12:44:14Z",
+  "last_stored": "2026-12-12T12:44:14Z",
+  "last_try": "2026-12-12T12:44:14Z",
+  "rows": 37844,
   "state": "ok",
-  "stored": "firms_n21-20261212T042706Z.json.gz"
+  "stored": "firms_n21-20261212T124414Z.json.gz"
  },
  "gdacs": {
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 31659,
-  "json_bytes": 422960,
-  "last_ok": "2026-12-12T04:25:21Z",
-  "last_stored": "2026-12-12T04:25:21Z",
-  "last_try": "2026-12-12T04:25:21Z",
-  "rows": 349,
+  "gz_bytes": 11799,
+  "json_bytes": 140765,
+  "last_ok": "2026-12-12T16:15:35Z",
+  "last_stored": "2026-12-12T16:15:35Z",
+  "last_try": "2026-12-12T16:15:35Z",
+  "rows": 119,
   "state": "ok",
-  "stored": "gdacs-20261212T042521Z.json.gz"
+  "stored": "gdacs-20261212T161535Z.json.gz"
  },
  "gdelt": {
   "error": "",
   "fails": 0,
   "group": "daily",
-  "gz_bytes": 105082,
-  "json_bytes": 569592,
-  "last_ok": "2026-12-12T04:27:08Z",
-  "last_stored": "2026-12-12T04:27:08Z",
-  "last_try": "2026-12-12T04:27:08Z",
-  "rows": 115926,
+  "gz_bytes": 99314,
+  "json_bytes": 537897,
+  "last_ok": "2026-12-12T12:44:16Z",
+  "last_stored": "2026-12-12T12:44:16Z",
+  "last_try": "2026-12-12T12:44:16Z",
+  "rows": 110084,
   "state": "ok",
-  "stored": "gdelt-20261212T042708Z.json.gz"
+  "stored": "gdelt-20261212T124416Z.json.gz"
  },
  "gpsjam": {
   "error": "",
@@ -57,12 +57,12 @@
   "group": "daily",
   "gz_bytes": 189937,
   "json_bytes": 1205336,
-  "last_ok": "2026-12-12T04:27:11Z",
+  "last_ok": "2026-12-12T12:44:18Z",
   "last_stored": "2026-12-12T04:27:11Z",
-  "last_try": "2026-12-12T04:27:11Z",
+  "last_try": "2026-12-12T12:44:18Z",
   "rows": 48549,
   "state": "ok",
-  "stored": "gpsjam-20261212T042711Z.json.gz"
+  "stored": "unchanged"
  },
  "hdx_signals": {
   "error": "",
@@ -70,56 +70,56 @@
   "group": "slow",
   "gz_bytes": 11056,
   "json_bytes": 114430,
-  "last_ok": "2026-12-12T04:26:45Z",
+  "last_ok": "2026-12-12T06:24:43Z",
   "last_stored": "2026-12-12T04:26:45Z",
-  "last_try": "2026-12-12T04:26:45Z",
+  "last_try": "2026-12-12T06:24:43Z",
   "rows": 251,
   "state": "ok",
-  "stored": "hdx_signals-20261212T042645Z.json.gz"
+  "stored": "unchanged"
  },
  "ioda": {
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 88843,
-  "json_bytes": 861426,
-  "last_ok": "2026-12-12T04:25:36Z",
-  "last_stored": "2026-12-12T04:25:36Z",
-  "last_try": "2026-12-12T04:25:36Z",
-  "rows": 3618,
+  "gz_bytes": 87597,
+  "json_bytes": 851114,
+  "last_ok": "2026-12-12T16:18:03Z",
+  "last_stored": "2026-12-12T16:18:03Z",
+  "last_try": "2026-12-12T16:18:03Z",
+  "rows": 3578,
   "state": "ok",
-  "stored": "ioda-20261212T042536Z.json.gz"
+  "stored": "ioda-20261212T161803Z.json.gz"
  },
  "ooni": {
   "error": "",
   "fails": 0,
   "group": "daily",
-  "gz_bytes": 15370,
-  "json_bytes": 245135,
-  "last_ok": "2026-12-12T04:27:14Z",
-  "last_stored": "2026-12-12T04:27:14Z",
-  "last_try": "2026-12-12T04:27:14Z",
-  "rows": 1770,
+  "gz_bytes": 15377,
+  "json_bytes": 245392,
+  "last_ok": "2026-12-12T12:44:20Z",
+  "last_stored": "2026-12-12T12:44:20Z",
+  "last_try": "2026-12-12T12:44:20Z",
+  "rows": 1772,
   "state": "ok",
-  "stored": "ooni-20261212T042714Z.json.gz"
+  "stored": "ooni-20261212T124420Z.json.gz"
  },
  "radar": {
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 839,
-  "json_bytes": 2257,
-  "last_ok": "2026-12-12T04:25:49Z",
-  "last_stored": "2026-12-12T04:25:49Z",
-  "last_try": "2026-12-12T04:25:49Z",
-  "rows": 5,
+  "gz_bytes": 672,
+  "json_bytes": 1587,
+  "last_ok": "2026-12-12T16:18:17Z",
+  "last_stored": "2026-12-12T16:18:17Z",
+  "last_try": "2026-12-12T16:18:17Z",
+  "rows": 3,
   "state": "ok",
-  "stored": "radar-20261212T042549Z.json.gz"
+  "stored": "radar-20261212T161817Z.json.gz"
  },
  "reliefweb": {
   "error": "RELIEFWEB_APPNAME is not set",
   "group": "slow",
-  "last_try": "2026-12-12T04:27:03Z",
+  "last_try": "2026-12-12T06:25:02Z",
   "state": "nokey"
  },
  "travel_ca": {
@@ -128,12 +128,12 @@
   "group": "slow",
   "gz_bytes": 21798,
   "json_bytes": 186061,
-  "last_ok": "2026-12-12T04:26:40Z",
+  "last_ok": "2026-12-12T06:24:41Z",
   "last_stored": "2026-12-12T04:26:40Z",
-  "last_try": "2026-12-12T04:26:40Z",
+  "last_try": "2026-12-12T06:24:41Z",
   "rows": 230,
   "state": "ok",
-  "stored": "travel_ca-20261212T042640Z.json.gz"
+  "stored": "unchanged"
  },
  "travel_de": {
   "error": "",
@@ -141,12 +141,12 @@
   "group": "slow",
   "gz_bytes": 7531,
   "json_bytes": 56892,
-  "last_ok": "2026-12-12T04:26:42Z",
+  "last_ok": "2026-12-12T06:24:42Z",
   "last_stored": "2026-12-12T04:26:42Z",
-  "last_try": "2026-12-12T04:26:42Z",
+  "last_try": "2026-12-12T06:24:42Z",
   "rows": 200,
   "state": "ok",
-  "stored": "travel_de-20261212T042642Z.json.gz"
+  "stored": "unchanged"
  },
  "travel_uk": {
   "error": "",
@@ -154,12 +154,12 @@
   "group": "slow",
   "gz_bytes": 15645,
   "json_bytes": 107926,
-  "last_ok": "2026-12-12T04:25:58Z",
+  "last_ok": "2026-12-12T06:23:23Z",
   "last_stored": "2026-12-12T04:25:58Z",
-  "last_try": "2026-12-12T04:25:58Z",
+  "last_try": "2026-12-12T06:23:23Z",
   "rows": 226,
   "state": "ok",
-  "stored": "travel_uk-20261212T042558Z.json.gz"
+  "stored": "unchanged"
  },
  "travel_us": {
   "error": "",
@@ -167,12 +167,12 @@
   "group": "slow",
   "gz_bytes": 104562,
   "json_bytes": 494297,
-  "last_ok": "2026-12-12T04:25:54Z",
+  "last_ok": "2026-12-12T06:23:22Z",
   "last_stored": "2026-12-12T04:25:54Z",
-  "last_try": "2026-12-12T04:25:54Z",
+  "last_try": "2026-12-12T06:23:22Z",
   "rows": 218,
   "state": "ok",
-  "stored": "travel_us-20261212T042554Z.json.gz"
+  "stored": "unchanged"
  },
  "ucdp_candidate": {
   "error": "",
@@ -180,25 +180,25 @@
   "group": "slow",
   "gz_bytes": 406500,
   "json_bytes": 3577165,
-  "last_ok": "2026-12-12T04:26:55Z",
+  "last_ok": "2026-12-12T06:24:52Z",
   "last_stored": "2026-12-12T04:26:55Z",
-  "last_try": "2026-12-12T04:26:55Z",
+  "last_try": "2026-12-12T06:24:52Z",
   "rows": 2418,
   "state": "ok",
-  "stored": "ucdp_candidate-20261212T042655Z.json.gz"
+  "stored": "unchanged"
  },
  "usgs": {
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 1759,
-  "json_bytes": 9067,
-  "last_ok": "2026-12-12T04:25:34Z",
-  "last_stored": "2026-12-12T04:25:34Z",
-  "last_try": "2026-12-12T04:25:34Z",
-  "rows": 11,
+  "gz_bytes": 2033,
+  "json_bytes": 10987,
+  "last_ok": "2026-12-12T16:18:02Z",
+  "last_stored": "2026-12-12T16:18:02Z",
+  "last_try": "2026-12-12T16:18:02Z",
+  "rows": 15,
   "state": "ok",
-  "stored": "usgs-20261212T042534Z.json.gz"
+  "stored": "usgs-20261212T161802Z.json.gz"
  },
  "views": {
   "error": "",
@@ -206,12 +206,12 @@
   "group": "slow",
   "gz_bytes": 75992,
   "json_bytes": 1088062,
-  "last_ok": "2026-12-12T04:26:48Z",
+  "last_ok": "2026-12-12T06:24:45Z",
   "last_stored": "2026-12-12T04:26:48Z",
-  "last_try": "2026-12-12T04:26:48Z",
+  "last_try": "2026-12-12T06:24:45Z",
   "rows": 6876,
   "state": "ok",
-  "stored": "views-20261212T042648Z.json.gz"
+  "stored": "unchanged"
  },
  "who_don": {
   "error": "",
@@ -219,11 +219,11 @@
   "group": "slow",
   "gz_bytes": 25019,
   "json_bytes": 91163,
-  "last_ok": "2026-12-12T04:25:52Z",
+  "last_ok": "2026-12-12T06:23:22Z",
   "last_stored": "2026-12-12T04:25:52Z",
-  "last_try": "2026-12-12T04:25:52Z",
+  "last_try": "2026-12-12T06:23:22Z",
   "rows": 50,
   "state": "ok",
-  "stored": "who_don-20261212T042552Z.json.gz"
+  "stored": "unchanged"
  }
 }
