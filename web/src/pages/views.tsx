@@ -23,6 +23,7 @@ import {
   fmtChange,
   NOW_WORD,
   shortDate,
+  useCountries,
   type Brief,
   type BriefTheatre,
   type LiveMap,
@@ -502,6 +503,7 @@ function Overview({
         ]
       : []),
     ...(t.official.length > 0 ? [['Official word', <Official t={t} phone={phone} />] as [string, ReactNode]] : []),
+    ['Countries', <Countries id={t.id} go={go} />],
   ]
   /* the phone: the reading, the 12 tripwires once, what makes it up, all the situation figures and the official word, down the page */
   if (phone)
@@ -1195,6 +1197,31 @@ function Official({ t, phone }: { t: Theatre; phone: boolean }) {
         ))}
       </dl>
       {p.pages > 1 && <Pager {...p} label="steps" />}
+    </section>
+  )
+}
+
+/* the countries the theatre covers, each a door to its country page: four governments' travel advice and the official alerts
+   open there (December 2026) */
+function Countries({ id, go }: { id: string; go: Go }) {
+  const rows = useCountries(true).data?.countries.filter(r => r.theatres.includes(id)) || []
+  if (!rows.length) return null
+  return (
+    <section
+      aria-label="Countries"
+      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-r3 border border-line px-4 py-2"
+    >
+      <span className="text-2xs text-fg3">Countries</span>
+      {rows.map(r => (
+        <Lnk key={r.id} to={{ v: 'country', id: r.id }} go={go} className="tap lnk text-xs text-fg">
+          {r.name}
+          {r.alerts > 0 && (
+            <span className="ml-1 text-2xs text-fg2">
+              {r.alerts} {r.alerts === 1 ? 'alert' : 'alerts'}
+            </span>
+          )}
+        </Lnk>
+      ))}
     </section>
   )
 }

@@ -1556,7 +1556,7 @@ function addLiveLayers(m: maplibregl.Map) {
     source: 'alerts',
     layout: {
       'icon-image': ['get', 'g'],
-      'icon-size': zoomed(0.8),
+      'icon-size': zoomed(0.9),
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
       'symbol-sort-key': ['get', 'o'],

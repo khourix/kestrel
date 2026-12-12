@@ -103,6 +103,13 @@ network telescope alone is too noisy. When one feed drops in eight or more count
 hour, that is the feed, not the countries: IODA's routing feed did so in 59 countries at once on 10
 December 2026. Such a drop is left out unless the other feed saw the same country drop at the same time.
 
+**On the World map** the same alerts are one layer, "Official alerts", from `data/v1/alerts.json`:
+each alert once, drawn as its hazard's glyph in neutral ink, never a level colour. GDACS and USGS
+alerts sit at the event's own point; a WHO notice or an IODA outage names a country, not a place, so
+it sits on that country's capital, one mark per country. A mark's card gives the agency's words, level
+and dates, a link to its report and a door to each country's page. Each theatre page lists its
+countries the same way.
+
 **How well WarWatch sees here** grades three families from counts, not judgement: travel advice (all
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more
 good, 50 or more fair) and whether a theatre covers the country.
