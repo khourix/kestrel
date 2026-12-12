@@ -246,7 +246,8 @@ SNAPS = {   # shaped like the lake's files of 12 December 2026
     "travel_de": {"response": {"contentList": ["203202"], "203202": {"countryCode": "CD", "partialWarning": True, "warning": False, "lastModified": 1796000000},
                                "202396": {"countryCode": "IR", "warning": True, "lastModified": 1796000000}}},
     "gdacs": {"orange_red_90d": [
-        {"properties": {"eventtype": "DR", "eventid": 1, "alertlevel": "Orange", "iscurrent": "true", "name": "Drought in A, B, C, D",
+        {"geometry": {"type": "Point", "coordinates": [26.5, -2.0]},
+         "properties": {"eventtype": "DR", "eventid": 1, "alertlevel": "Orange", "iscurrent": "true", "name": "Drought in A, B, C, D",
                         "fromdate": "2026-05-21T00:00:00", "todate": "2026-12-10T00:00:00", "iso3": "COD", "url": {"report": "https://www.gdacs.org/report.aspx?eventid=1"},
                         "affectedcountries": [{"iso2": "CD"}, {"iso2": "BI"}, {"iso2": "CF"}, {"iso2": "RW"}]}},
         {"properties": {"eventtype": "FL", "eventid": 2, "alertlevel": "Red", "iscurrent": "false", "name": "Flood in Iran", "fromdate": "2026-09-01T00:00:00",
@@ -344,6 +345,23 @@ class CountryPages(unittest.TestCase):
         self.assertEqual([(a["title"], a["level"]) for a in irn], [("M 5.1 - central Iran", "PAGER green")])
         self.assertFalse(any(a["source"] == "USGS" for p in self.pages.values() for a in p["alerts"] if p["id"] != "irn"))   # at sea: nowhere
 
+    def test_the_world_list_has_each_alert_once_with_a_point(self):
+        marks = D.world_alerts(self.pages)
+        self.assertEqual(contract.validate(contract._head("alerts", "x", alerts=marks, sources=INFO)), [])
+        drought = [m for m in marks if m["title"] == "Drought across 4 countries"]
+        self.assertEqual(len(drought), 1)   # one event on four countries: one mark at GDACS's point
+        self.assertEqual((drought[0]["at"], drought[0]["ll"], len(drought[0]["countries"])), ("event", [26.5, -2.0], 4))
+        ebola = [m for m in marks if m["title"] == "Ebola disease caused by Bundibugyo virus"]
+        self.assertGreaterEqual({c["id"] for m in ebola for c in m["countries"]}, {"cod", "ken", "nga"})
+        self.assertTrue(all(m["at"] == "country" and len(m["countries"]) == 1 for m in ebola))   # a notice names countries: a mark on each
+        cod = next(m for m in ebola if m["countries"][0]["id"] == "cod")
+        self.assertEqual(cod["ll"], self.pages["cod"]["ll"])   # at the capital
+        quake = [m for m in marks if m["source"] == "USGS"]
+        self.assertEqual([(m["at"], m["countries"][0]["id"]) for m in quake], [("event", "irn")])
+        geo = [m for m in marks if m["source"] == "IODA" and m["countries"][0]["id"] == "geo"]
+        self.assertEqual([(m["title"], len(m["lines"])) for m in geo], [("Internet outage in Georgia", 1)])
+        self.assertEqual([m["date"] for m in marks], sorted((m["date"] for m in marks), reverse=True))
+
     def test_how_well_it_sees(self):
         irn = {s["family"]: s for s in self.pages["irn"]["sees"]}
         self.assertEqual(irn["News events"], {"family": "News events", "grade": "good", "says": "GDELT coded 1,850 events here on 10 Dec"})
@@ -392,12 +410,15 @@ class CountryPages(unittest.TestCase):
     def test_write_demo_files(self):
         d = tempfile.mkdtemp()
         n = D.write(d, demo=True, now=NOW)
-        self.assertEqual(n, len(ROWS) + 1)
+        self.assertEqual(n, len(ROWS) + 2)   # the list, the alerts and a file per country
         self.assertEqual(contract.check_dir(os.path.join(d, "data", "v1"))[:1], ["brief.json: missing"])   # only the contract's own files are missing
         with open(os.path.join(d, "data", "v1", "country", "cod.json")) as f:
             cod = json.load(f)
         self.assertEqual(cod["kind"], "country")
         self.assertEqual(cod["sources"]["ioda"]["why"], "not read in the demo")
+        with open(os.path.join(d, "data", "v1", "alerts.json")) as f:
+            marks = json.load(f)["alerts"]
+        self.assertEqual([(m["source"], m["countries"][0]["id"]) for m in marks], [("WHO", "cod")])
 
 
 if __name__ == "__main__":

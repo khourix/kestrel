@@ -25,6 +25,7 @@ import {
   Globe,
   Newspaper,
 } from 'lucide-react'
+import { Glyph, GLYPH_ICONS, glyphName } from '../components/glyph'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { feature } from 'topojson-client'
 import type { FeatureCollection } from 'geojson'
@@ -55,6 +56,9 @@ import {
   type MapDark,
   type MapLoiter,
   type MapIncident,
+  type MapAlert,
+  useAlerts,
+  dayYear,
   wholeScore,
 } from '../data/data'
 import { fireImages, baseImages, copernicusUrl, worldviewUrl, type SatImage, type Focus } from './sat'
@@ -204,6 +208,7 @@ type Peek =
   | { kind: 'dark'; x: MapDark }
   | { kind: 'loiter'; x: MapLoiter }
   | { kind: 'news'; x: MapIncident }
+  | { kind: 'alert'; x: MapAlert }
 const PICKABLE = [
   'aircraft-cluster',
   'bases-q-cluster',
@@ -218,6 +223,7 @@ const PICKABLE = [
   'airports',
   'loitering',
   'dark',
+  'alerts',
 ] as const
 const PEEK_KIND: Record<string, Peek['kind']> = {
   bases: 'base',
@@ -230,6 +236,7 @@ const PEEK_KIND: Record<string, Peek['kind']> = {
   diversions: 'divert',
   dark: 'dark',
   loitering: 'loiter',
+  alerts: 'alert',
 }
 const BONUS: Record<string, number> = {
   bases: 4,
@@ -318,6 +325,7 @@ export function MapView({
   const pick = useRef(onPick)
   pick.current = onPick
   const [peek, setPeek] = useState<Peek | null>(null)
+  const alerts = useAlerts(!strip && !wall).data
   useBackCloses(!!peek, () => setPeek(null)) // Back closes a map card first (proposal 26)
   const [basemap, setBasemap] = useState(false)
   /* below tablet width the legend chips give way to a Layers button and a sheet of the same switches */
@@ -530,7 +538,9 @@ export function MapView({
                               ? `${x.name || 'A carrier vessel'} loitering · ${x.hours} h`
                               : id === 'incidents'
                                 ? `Reported · ${x.loc || x.src || ''}`.replace(/ · $/, '')
-                                : `Navigational warning ${x.id}`
+                                : id === 'alerts'
+                                  ? alertTip(x)
+                                  : `Navigational warning ${x.id}`
           }
         } else if (!peekRef.current) {
           const t = landTheatre(e.point)
@@ -646,6 +656,23 @@ export function MapView({
     set('dark', fc(day ? [] : (live.darkShips || []).map(c => pt(c.ll, c, { n: c.count }))))
     set('loitering', fc(day ? [] : (live.loitering || []).map(x => pt(x.ll, x))))
   }, [live, ready, day])
+
+  /* official alerts, on today's map only: the lake keeps the agencies' past alerts, but this file holds the open ones */
+  useEffect(() => {
+    const m = map.current
+    if (!m || !ready) return
+    ;(m.getSource('alerts') as maplibregl.GeoJSONSource | undefined)?.setData({
+      type: 'FeatureCollection',
+      features:
+        day || !alerts
+          ? []
+          : alerts.alerts.map((a, i) => ({
+              type: 'Feature' as const,
+              geometry: { type: 'Point' as const, coordinates: a.ll },
+              properties: { json: JSON.stringify(a), g: glyphName(a.kind), o: -i }, // the newest drawn on top
+            })),
+    })
+  }, [alerts, ready, day])
 
   /* the open base is drawn larger */
   useEffect(() => {
@@ -902,6 +929,7 @@ export function MapView({
     dark: (live?.darkShips || []).length,
     airports: (live?.airports || []).length,
     warnings: live?.warnings.length || 0,
+    alerts: alerts?.alerts.length || 0,
   }
   const ctl =
     'grid h-[30px] w-[30px] max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
@@ -1375,6 +1403,7 @@ function Swatch({ k, off }: { k: Layer; off: boolean }) {
     warnings: (
       <i className="h-0 w-0 -translate-y-0.5 border-x-4 border-b-[7px] border-x-transparent border-b-happened" />
     ),
+    alerts: <Glyph kind="earthquake" size={13} className="text-fg2" />,
   }
   return (
     <span aria-hidden className={`grid h-3.5 w-3.5 place-items-center ${off ? 'opacity-25' : ''}`}>
@@ -1456,6 +1485,7 @@ function addIcons(m: maplibregl.Map) {
     c.closePath()
     c.fill()
   })
+  for (const [name, draw] of GLYPH_ICONS) make(name, 36, draw)
   make('turnback', 32, (c, s) => {
     c.lineWidth = 3.5
     c.lineCap = 'round'
@@ -1486,6 +1516,7 @@ function addLiveLayers(m: maplibregl.Map) {
     'diversions',
     'dark',
     'loitering',
+    'alerts',
   ])
     m.addSource(id, { type: 'geojson', data: EMPTY })
   m.addLayer({
@@ -1518,6 +1549,20 @@ function addLiveLayers(m: maplibregl.Map) {
     paint: {},
   })
   m.addLayer({ id: 'fires', type: 'circle', source: 'fires', layout: { 'circle-sort-key': ['get', 's'] }, paint: {} })
+  /* official alerts (December 2026): every country's, above the heat and under the other marks, in neutral ink haloed by the ground */
+  m.addLayer({
+    id: 'alerts',
+    type: 'symbol',
+    source: 'alerts',
+    layout: {
+      'icon-image': ['get', 'g'],
+      'icon-size': zoomed(0.8),
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'symbol-sort-key': ['get', 'o'],
+    },
+    paint: {},
+  })
   m.addLayer({
     id: 'warnings',
     type: 'symbol',
@@ -1680,6 +1725,9 @@ function paintLive(m: maplibregl.Map) {
   m.setPaintProperty('incidents', 'circle-stroke-color', happened)
   m.setPaintProperty('incidents', 'circle-stroke-width', 1.5)
   m.setPaintProperty('warnings', 'icon-color', happened)
+  m.setPaintProperty('alerts', 'icon-color', css('--fg2'))
+  m.setPaintProperty('alerts', 'icon-halo-color', bg)
+  m.setPaintProperty('alerts', 'icon-halo-width', 1.5)
   m.setPaintProperty('loitering', 'icon-color', fg3)
   m.setPaintProperty('diversions', 'icon-color', z2)
   m.setPaintProperty('dark', 'icon-color', fg3)
@@ -1768,6 +1816,12 @@ function paintBasemap(m: maplibregl.Map) {
 }
 
 /* ---------------------------------------------------------------- peek cards */
+const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
+/* an official alert in one line: its kind, the agency with its own level, and where */
+function alertTip(a: MapAlert) {
+  const where = a.countries.length > 1 ? `${a.countries.length} countries` : a.countries[0]?.name
+  return [cap(a.kind), [a.source, a.level].filter(Boolean).join(' '), where].filter(Boolean).join(' · ')
+}
 function PeekCard({
   p,
   live,
@@ -2020,6 +2074,51 @@ function PeekCard({
       </>
     )
     if (x.th && name(x.th)) action = [`Open ${name(x.th)}`, { v: 'theatre', id: x.th, tab: 'ground' }]
+  } else if (p.kind === 'alert') {
+    const a = p.x
+    icon = <Glyph kind={a.kind} />
+    title = a.title
+    sub = [
+      cap(a.kind),
+      [a.source, a.level].filter(Boolean).join(' '),
+      a.date && dayYear(a.date) + (a.until && a.until !== a.date ? ` to ${dayYear(a.until)}` : ''),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    body = (
+      <>
+        {a.source === 'IODA' &&
+          a.lines.map((l, i) => (
+            <p key={i} className={row}>
+              {l}
+            </p>
+          ))}
+        <p className={row}>
+          {a.at === 'country'
+            ? `${a.source} names the country, not a place, so the mark sits on its capital.`
+            : `Marked where ${a.source} places it.`}{' '}
+          The agency's own report, not a WarWatch judgement.
+        </p>
+        {a.countries.length > 1 && (
+          <p className={`${row} flex flex-wrap gap-x-2 gap-y-1`}>
+            {a.countries.map(c => (
+              <button key={c.id} className="tap lnk" onClick={() => onPick({ v: 'country', id: c.id })}>
+                {c.name}
+              </button>
+            ))}
+          </p>
+        )}
+        <a
+          className="mt-2 inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg"
+          href={a.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Read {a.source}'s report <ExternalLink size={11} />
+        </a>
+      </>
+    )
+    if (a.countries.length === 1) action = [`Open ${a.countries[0].name}`, { v: 'country', id: a.countries[0].id }]
   } else {
     const w = p.x
     icon = <TriangleAlert size={15} className="text-happened" />

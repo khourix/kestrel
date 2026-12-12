@@ -2,9 +2,10 @@
    address (?l=bases.fires), so a copied link reopens the map as it was. Kept apart from MapView so the shell can hold the choice
    before the map library has loaded. */
 
-export type Layer = 'bases' | 'fires' | 'aircraft' | 'ships' | 'incidents' | 'dark' | 'airports' | 'warnings'
+export type Layer = 'bases' | 'fires' | 'aircraft' | 'ships' | 'incidents' | 'dark' | 'airports' | 'warnings' | 'alerts'
 /* key, name, the map layers it switches, what it shows. Aircraft carry the diverted and turned-back flights, and dark ships the
-   loitering carrier vessels (both from Global Fishing Watch). Airports and sea warnings start hidden, as approved. */
+   loitering carrier vessels (both from Global Fishing Watch). Airports and sea warnings start hidden, as approved. Official
+   alerts (December 2026) cover every country, not only the theatres: the agencies' reports, drawn in neutral ink. */
 export const LAYERS: [Layer, string, string[], string][] = [
   ['bases', 'Bases', ['bases', 'bases-halo', 'bases-q', 'bases-q-cluster'], 'Bases watched on satellite radar'],
   [
@@ -29,13 +30,19 @@ export const LAYERS: [Layer, string, string[], string][] = [
   ],
   ['airports', 'Airports', ['airports'], 'Theatre airports, ringed when departures fell or flights were diverted away'],
   ['warnings', 'Sea warnings', ['warnings'], 'Navigational warnings at sea'],
+  [
+    'alerts',
+    'Official alerts',
+    ['alerts'],
+    'Disasters, earthquakes, outbreaks and internet outages, as GDACS, USGS, WHO and IODA report them',
+  ],
 ]
 /* the panel groups the layers by what they are, so the list reads as places, then what happened, then what moved, then notices */
 export const LAYER_GROUPS: [string, Layer[]][] = [
   ['Sites', ['bases', 'airports']],
   ['Activity', ['fires', 'incidents']],
   ['Movement', ['aircraft', 'ships', 'dark']],
-  ['Warnings', ['warnings']],
+  ['Warnings', ['alerts', 'warnings']],
 ]
 export type Layers = Record<Layer, boolean>
 const KEYS = LAYERS.map(l => l[0])
@@ -48,6 +55,7 @@ export const DEFAULT_LAYERS: Layers = {
   dark: true,
   airports: false,
   warnings: false,
+  alerts: true,
 }
 const KEY = 'ww-layers'
 

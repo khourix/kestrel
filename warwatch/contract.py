@@ -16,6 +16,7 @@
     data/v1/events.json                the labelled event list
     data/v1/countries.json             every country, for the country list and the search (countrydata.py, December 2026)
     data/v1/country/<id>.json          one country: travel advice, official alerts, how well WarWatch sees it (countrydata.py)
+    data/v1/alerts.json                every open official alert once, with a point for the World map (countrydata.py)
 
 Every file carries {"schema": "warwatch/v1", "kind": ..., "generated": ...}. Positions are [lon, lat], as in GeoJSON.
 The files are built from the page data (dashboard.build_data), so the old page and the new app always show the same run.
@@ -53,6 +54,7 @@ SHAPES = {
     "status": {"theatre": str, "name": str, "level": str, "buildup": str, "reading": OPT_NUM, "lit": list, "url": str},
     # country pages (countrydata.py, added December 2026): every country, and one file per country
     "countries": {"countries[]": list, "sources": dict},
+    "alerts": {"alerts[]": list, "sources": dict},
     "country": {"id": str, "iso2": str, "name": str, "continent": str, "capital": (str, type(None)), "ll": (list, type(None)),
                 "box": (list, type(None)), "neighbours[]": list, "theatres[]": list, "advice[]": list, "alerts[]": list, "sees[]": list,
                 "sources": dict},
@@ -86,6 +88,8 @@ ITEMS = {
                        "parts": list},
     "country.alerts": {"source": str, "kind": str, "level": (str, type(None)), "title": str, "date": (str, type(None)), "url": str},
     "country.sees": {"family": str, "grade": str, "says": str},
+    "alerts.alerts": {"source": str, "kind": str, "level": (str, type(None)), "title": str, "date": (str, type(None)), "url": str,
+                      "ll": list, "at": str, "countries": list, "lines": list},
 }
 # kind.key -> {key: type} for an object (not a list) that must carry these keys when it is there
 FIELDS = {
