@@ -230,10 +230,7 @@ def deepstate_gain(rows, days=7):
 # Australia's Smartraveller was tried and dropped on 27 Nov 2026: its page and JSON export time out for scripts, from GitHub
 # and from the home runner alike, so only a browser could read it.
 CA_URL = "https://data.international.gc.ca/travel-voyage/index-alpha-eng.json"
-ISO2 = {"ukraine": ["UA", "BY", "MD"], "europe_east": ["PL", "LT", "LV", "EE", "FI"], "iran": ["IR", "IQ"], "iraq": ["IQ"],
-        "gulf": ["SA", "AE", "QA", "BH", "KW", "OM"], "lebanon": ["LB"], "syria": ["SY"], "yemen": ["YE", "SA", "OM", "DJ"],
-        "israel": ["IL", "LB", "JO", "EG"], "taiwan": ["TW"], "scs": ["PH", "VN"], "korea": ["KR", "KP"], "southasia": ["IN", "PK"],
-        "libya": ["LY"], "sudan": ["SD", "SS"], "drc": ["CD"], "venezuela": ["VE", "CO", "CU"]}   # as C.STATE_ISO, in ISO codes
+ISO2 = C.ADVISE   # the same countries as the US and UK advisories
 
 
 def parse_canada(payload):

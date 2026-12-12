@@ -13,9 +13,8 @@
 - The lake's latest travel-advice snapshots (lake-travel_us, _uk, _ca and _de): the code or slug each government
   files the country under.
 
-Only NAME_FIX, UK_SLUG and NO_MAP below are typed by hand, and each line says why. The theatre lookups in config.py
-are still hand-written; tests/test_countries.py proves every code they use resolves to one row of this table, which is
-the step before generating them from it.
+Only NAME_FIX, NO_MAP, UK_SLUG, US_LINK and US_TITLE below are typed by hand, and each line says why. config.py lists
+each theatre's countries in ISO codes and reads their UK slugs, US codes and GDELT codes from this table.
 
 The box is the country's main extent on the map, not every island: the largest shape, then every shape within 8 degrees
 of a shape already kept, until nothing more joins. Overseas parts far away (French Guiana, Hawaii) stay out. Longitudes
@@ -32,7 +31,6 @@ import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import geo  # noqa: E402
 
 TABLE = os.path.join(HERE, "data", "countries.csv")
 FIELDS = ["iso2", "iso3", "isonum", "fips", "name", "map_name", "continent", "capital", "cap_lat", "cap_lon",
@@ -151,6 +149,7 @@ def read_capitals(path, countries):
 
 def map_shapes(topo):
     """{iso2 or ISO number: (map name, box)} from the Natural Earth map."""
+    import geo   # only the build needs the map; config.py imports this module on every run
     out = {}
     for num, name, rings in geo.countries(topo):
         shapes = []
@@ -287,6 +286,7 @@ def main(argv=None):
         if any(k not in opts for k in need):
             print("countries: build needs " + " ".join(k + " PATH" for k in need), file=sys.stderr)
             return 2
+        import geo
         topo = geo.load()
         if not topo:
             print("countries: no map at " + geo.ASSET, file=sys.stderr)
