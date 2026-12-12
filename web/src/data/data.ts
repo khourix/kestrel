@@ -561,6 +561,15 @@ export type OfficialAlert = {
   until?: string | null
   url: string
 }
+/* alerts.json: every open official alert once, with a point for the map. at 'event': the event's own point (GDACS, USGS);
+   'country': the capital of the country it names (WHO, IODA). lines: a country's IODA outages, one per way of seeing them */
+export type MapAlert = OfficialAlert & {
+  ll: LonLat
+  at: 'event' | 'country'
+  countries: { id: string; name: string }[]
+  lines: string[]
+}
+export type AlertsFile = { generated: string; alerts: MapAlert[]; sources: Record<string, LakeSource> }
 export type Sight = { family: string; grade: 'good' | 'fair' | 'poor' | 'unknown'; says: string }
 export type CountryFile = {
   generated: string
@@ -582,6 +591,14 @@ export type CountryFile = {
 }
 export const useCountries = (on = true) =>
   useQuery({ queryKey: ['countries'], queryFn: () => get<CountryIndex>('countries.json'), enabled: on, retry: 1 })
+export const useAlerts = (on = true) =>
+  useQuery({
+    queryKey: ['alerts'],
+    queryFn: () => get<AlertsFile>('alerts.json'),
+    refetchInterval: 30 * 60_000,
+    enabled: on,
+    retry: 1,
+  })
 export const useCountry = (id: string, on = true) =>
   useQuery({
     queryKey: ['country', id],
@@ -673,6 +690,9 @@ export const shortDate = (d: string) => {
     .toLocaleDateString('en-GB', { day: d.length === 7 ? undefined : 'numeric', month: 'short', timeZone: 'UTC' })
     .replace('Sept', 'Sep')
 }
+/* a day, with its year when that is not this year (a drought GDACS has followed since last December) */
+export const dayYear = (d: string) =>
+  shortDate(d) + (d.slice(0, 4) === String(new Date().getUTCFullYear()) ? '' : ` ${d.slice(0, 4)}`)
 export const daysBetween = (now: Date, d: string) =>
   Math.round((now.getTime() - new Date(d.slice(0, 10) + 'T12:00Z').getTime()) / 864e5)
 export const ago = (now: Date, d: string) => {

@@ -2,6 +2,8 @@
 
     data/v1/countries.json         every country, for the list and the search: id, name, continent, the theatres that cover it,
                                    the highest travel-advice level of four governments, and how many official alerts are open
+    data/v1/alerts.json            every open official alert once, with a point for the World map: the event's own point
+                                   (GDACS, USGS), or the capital of the country it names (WHO, IODA)
     data/v1/country/<id>.json      one country: who it is, the theatres that cover it, four governments' travel advice in their
                                    own words, the official alerts open there (GDACS, WHO, IODA, USGS) and how well WarWatch sees it
 
@@ -218,8 +220,10 @@ def gdacs_alerts(payload, rows, now):
         title = re.sub(r"\s+", " ", (p.get("name") or "").replace(", ,", ",")).strip()
         if len(where) > 3:
             title = f"{kind[0].upper() + kind[1:]} across {len(where)} countries"
+        g = (f.get("geometry") or {}).get("coordinates") or []
         item = {"source": "GDACS", "kind": kind, "level": p["alertlevel"], "title": title, "date": _day(p.get("fromdate")),
-                "until": _day(p.get("todate")), "url": ((p.get("url") or {}).get("report")) or "https://www.gdacs.org"}
+                "until": _day(p.get("todate")), "url": ((p.get("url") or {}).get("report")) or "https://www.gdacs.org",
+                "ll": [round(float(g[0]), 3), round(float(g[1]), 3)] if (f.get("geometry") or {}).get("type") == "Point" and len(g) >= 2 else None}
         for i in where:
             out.setdefault(i, []).append(item)
     return out
@@ -348,7 +352,8 @@ def usgs_alerts(payload, rows, rings):
             out.setdefault(iso, []).append({"source": "USGS", "kind": "earthquake",
                                             "level": f"PAGER {p['alert']}" if p.get("alert") else None,
                                             "title": p.get("title") or f"M {p.get('mag')}", "date": when, "until": None,
-                                            "url": p.get("url") or "https://earthquake.usgs.gov"})
+                                            "url": p.get("url") or "https://earthquake.usgs.gov",
+                                            "ll": [round(float(g[0]), 3), round(float(g[1]), 3)]})
     return out
 
 
@@ -438,6 +443,39 @@ def build(rows, snaps, info, now, topo=None):
     return index, pages
 
 
+def world_alerts(pages):
+    """Every open official alert once, with a place on the map: GDACS and USGS at the event's own point (or, lacking one, the
+    first country's capital), WHO and IODA (which name a country, not a place) at the country's capital, one mark per country. A country's IODA lines (routing, probing,
+    telescope) join into one mark. -> list, newest first."""
+    marks, at = [], {}
+    for cid, pg in pages.items():
+        here = {"id": cid, "name": pg["name"]}
+        for a in pg["alerts"]:
+            own = a.get("ll")
+            key = ((a["source"], a["url"], a["title"]) if a["source"] in ("GDACS", "USGS") else
+                   (a["source"], cid) if a["source"] == "IODA" else (a["source"], a["url"], cid))
+            m = at.get(key)
+            if m:
+                if here not in m["countries"]:
+                    m["countries"].append(here)
+                if a["source"] == "IODA":
+                    m["lines"].append(a["title"])
+                    m["date"] = max(m["date"] or "", a["date"] or "") or None
+                continue
+            ll = own or pg["ll"] or (pg["box"] and [round((pg["box"][0] + pg["box"][2]) / 2, 3), round((pg["box"][1] + pg["box"][3]) / 2, 3)])
+            if not ll:
+                continue
+            m = {"source": a["source"], "kind": a["kind"], "level": a["level"], "title": a["title"], "date": a["date"],
+                 "until": a.get("until"), "url": a["url"], "ll": ll, "at": "event" if own else "country", "countries": [here], "lines": []}
+            if a["source"] == "IODA":
+                m["title"], m["lines"] = f"Internet outage in {pg['name']}", [a["title"]]
+            at[key] = m
+            marks.append(m)
+    for m in marks:
+        m["countries"].sort(key=lambda c: c["name"])
+    return sorted(marks, key=lambda m: (m["date"] or "", m["source"]), reverse=True)
+
+
 def demo_snapshots():
     """A few feed entries in the lake's shapes, for run.py --demo, which reads nothing from the network. Clearly not real."""
     return {
@@ -456,7 +494,7 @@ def demo_snapshots():
 
 
 def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None):
-    """Writes data/v1/countries.json and data/v1/country/<id>.json under out_dir. -> the number of files written."""
+    """Writes data/v1/countries.json, data/v1/alerts.json and data/v1/country/<id>.json under out_dir. -> files written."""
     now = now or dt.datetime.now(dt.timezone.utc)
     rows = K.load()
     if demo:
@@ -470,7 +508,8 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
         snaps, info = read_lake(latest(manifests), repo or os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"), get)
     index, pages = build(rows, snaps, info, now, topo)
     generated = now.strftime("%Y-%m-%d %H:%M UTC")
-    files = {"countries.json": contract._head("countries", generated, countries=index, sources=info)}
+    files = {"countries.json": contract._head("countries", generated, countries=index, sources=info),
+             "alerts.json": contract._head("alerts", generated, alerts=world_alerts(pages), sources=info)}
     for cid, body in pages.items():
         files[f"country/{cid}.json"] = contract._head("country", generated, sources=info, **body)
     root = os.path.join(out_dir, "data", "v1")

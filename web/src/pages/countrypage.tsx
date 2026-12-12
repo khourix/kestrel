@@ -1,25 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  Search,
-  ArrowLeft,
-  Activity,
-  Waves,
-  Wind,
-  Flame,
-  Mountain,
-  Sun,
-  Biohazard,
-  WifiOff,
-  TriangleAlert,
-  MapPin,
-} from 'lucide-react'
+import { Search, ArrowLeft, MapPin } from 'lucide-react'
 import { Lnk, Door, Opening, Failed, Shape } from '../components/ui'
+import { Glyph } from '../components/glyph'
 import { focusOnMap } from '../map/sat'
 import {
   useCountries,
   useCountry,
   routeHref,
   shortDate,
+  dayYear,
   short,
   type Brief,
   type Route,
@@ -60,9 +49,6 @@ const SOURCE: Record<string, string> = {
   gdelt: 'GDELT',
 }
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
-/* a day, with its year when that is not this year (a drought GDACS has followed since last December) */
-const dayYear = (d: string) =>
-  shortDate(d) + (d.slice(0, 4) === String(new Date().getUTCFullYear()) ? '' : ` ${d.slice(0, 4)}`)
 const WORDS = ['no', 'one', 'two', 'three', 'four']
 const say = (n: number) => WORDS[n] ?? String(n)
 
@@ -83,19 +69,6 @@ function Squares({ level, label }: { level: number | null; label?: string }) {
       ))}
     </span>
   )
-}
-
-function Glyph({ kind }: { kind: string }) {
-  const p = { size: 15, 'aria-hidden': true, className: 'shrink-0 text-fg2' } as const
-  if (kind === 'earthquake') return <Activity {...p} />
-  if (kind === 'flood') return <Waves {...p} />
-  if (kind === 'tropical cyclone') return <Wind {...p} />
-  if (kind === 'wildfire') return <Flame {...p} />
-  if (kind === 'volcano') return <Mountain {...p} />
-  if (kind === 'drought') return <Sun {...p} />
-  if (kind === 'outbreak') return <Biohazard {...p} />
-  if (kind === 'internet outage') return <WifiOff {...p} />
-  return <TriangleAlert {...p} />
 }
 
 /* the opening: one sentence from the data, in the serif voice */
