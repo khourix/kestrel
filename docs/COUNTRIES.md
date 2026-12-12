@@ -9,7 +9,8 @@ every theatre's lookups are generated from. This is the table.
 travel advice counts (US, UK and Canada) and `EVENTS_IN` for the countries whose GDELT events count.
 `FCDO`, `STATE_ISO`, `STATE_NAME` and `GDELT_CC` are generated from those lists and this table, so a
 new theatre needs only its two lists. The boxes, flight regions, hubs and cities are still set by hand
-per theatre, because each was tuned to a data source. The country pages are the next reader.
+per theatre, because each was tuned to a data source. The country pages, described below, are the
+table's second reader.
 
 ## What a row holds
 
@@ -28,6 +29,7 @@ per theatre, because each was tuned to a data source. The country pages are the 
 | `uk_fcdo` | The UK's travel-advice slug | lake `travel_uk` |
 | `ca_slug` | Canada's travel-advice slug | lake `travel_ca` |
 | `de_id` | Germany's Federal Foreign Office content ID | lake `travel_de` |
+| `aliases` | Other names a feed writes ("Congo, The Democratic Republic of the", "Republic of Côte d'Ivoire"), joined by `; ` | Debian iso-codes |
 
 **The box** is the country's main extent on the map, not every island. It starts from the country's
 largest shape and adds every shape within 8 degrees of a shape already kept, until nothing more joins.
@@ -63,6 +65,47 @@ UTC) and GeoNames' country and city files as the geonamescache 3.0.2 package car
 advisory entry matched one country.
 
 `python3 warwatch/countries.py show IR` prints one row.
+
+The aliases come from Debian's `iso-codes` package (`--iso /usr/share/iso-codes/json/iso_3166-1.json`):
+each country's name, official name and common name, and "X, Y of" turned round to "Y of X". Names that
+call Taiwan a province are left out. `names_index` looks names up after `norm`, which drops accents,
+apostrophes, brackets and a leading "the", and reads "&" as "and"; a name two rows share finds neither.
+
+## The country pages
+
+`warwatch/countrydata.py` writes `data/v1/countries.json` (the list) and `data/v1/country/<iso3>.json`
+(one page each) on every run, after the theatre files and inside a try, so it cannot stop the build.
+The app shows them at `/country/` and `/country/<iso3 in lower case>/`, and the search finds them by
+name.
+
+For each of nine lake sources it takes the newest row of `lake/manifest-<year>.csv`, downloads that
+file from its release and checks its SHA-256 against the manifest. A source that fails is named on
+every page ("not read this run") and its part never reads as an all clear.
+
+**Travel advice** is each government's own words, date and link. The one number WarWatch adds is a
+level on the US scale of 1 to 4, used to sort the list and draw the squares:
+
+| Government | Level 4 | Level 3 | Level 2 | Level 1 |
+|---|---|---|---|---|
+| US State Department | Level 4 | Level 3 | Level 2 | Level 1 |
+| UK FCDO | against all travel | against all but essential travel; against all travel to parts | against all but essential travel to parts | none |
+| Global Affairs Canada | advisory state 3 | 2 | 1 | 0 |
+| Germany's Federal Foreign Office | Reisewarnung | Teilreisewarnung; von Reisen wird abgeraten | teilweise abgeraten | none |
+
+**Official alerts** are GDACS Orange and Red events that are current or ended in the last 7 days, WHO
+outbreak notices of the last 90 days, IODA outages that started in the last 7 days (one line per
+country and method; see below), and USGS quakes of magnitude 4.5 and up in a day or significant in the week,
+placed on the country whose shape holds the epicentre. A quake at sea is on no page. A GDACS event on
+more than three countries is titled by how many it covers.
+
+**IODA outages** count only when routing (BGP) or active probing saw them, for an hour or more. The
+network telescope alone is too noisy. When one feed drops in eight or more countries within half an
+hour, that is the feed, not the countries: IODA's routing feed did so in 59 countries at once on 10
+December 2026. Such a drop is left out unless the other feed saw the same country drop at the same time.
+
+**How well WarWatch sees here** grades three families from counts, not judgement: travel advice (all
+four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more
+good, 50 or more fair) and whether a theatre covers the country.
 
 ## What the tests prove
 

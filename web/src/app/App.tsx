@@ -32,6 +32,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   useBrief,
   useLiveMap,
+  useCountries,
   currentRoute,
   legacyHash,
   hashIsLegacy,
@@ -51,6 +52,7 @@ const GroundView = lazy(() => import('../pages/groundpage').then(m => ({ default
 const GlossaryView = lazy(() => import('../pages/glossarypage').then(m => ({ default: m.GlossaryView })))
 const CommandMenu = lazy(() => import('./command'))
 const Wall = lazy(() => import('../pages/wall'))
+const CountryView = lazy(() => import('../pages/countrypage').then(m => ({ default: m.CountryView })))
 
 /* 0 phone, 1 wide (900 px: the phone layout gives way to columns), 2 roomy (1180 px, an 11-inch iPad on its side: World's "What
    changed" gets its own column), 3 (1200 px: an open theatre or base also keeps the theatre switcher beside it; under that the
@@ -233,6 +235,7 @@ function Shell({ brief }: { brief: Brief }) {
     return r
   }, [brief])
   const [route, setRoute] = useState<Route>(fromLocation)
+  const countries = useCountries(route.v === 'country').data
   const routeNowMap = useRef(route)
   routeNowMap.current = route
   const { prefs, set, theme } = usePrefs()
@@ -531,8 +534,10 @@ function Shell({ brief }: { brief: Brief }) {
           ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · WarWatch`
           : route.v === 'brief'
             ? 'WarWatch'
-            : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Record', map: 'Map', glossary: 'Guide', wall: 'Wall', notfound: 'Not found' }[route.v]} · WarWatch`
-  }, [route, brief, live])
+            : route.v === 'country'
+              ? `${(route.id && countries?.countries.find(c => c.id === route.id)?.name) || 'Countries'} · WarWatch`
+              : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Record', map: 'Map', glossary: 'Guide', wall: 'Wall', notfound: 'Not found' }[route.v]} · WarWatch`
+  }, [route, brief, live, countries])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
@@ -543,6 +548,7 @@ function Shell({ brief }: { brief: Brief }) {
     route.v === 'record' ||
     route.v === 'ground' ||
     route.v === 'glossary' ||
+    route.v === 'country' ||
     route.v === 'notfound'
   /* the board marks the open theatre, or the theatre of the open base */
   const sel =
@@ -561,7 +567,9 @@ function Shell({ brief }: { brief: Brief }) {
         ? 'signals'
         : route.v === 'glossary'
           ? 'glossary'
-          : JSON.stringify(route)
+          : route.v === 'country'
+            ? 'country'
+            : JSON.stringify(route)
   useEffect(() => {
     if (!wide && scroller.current) scroller.current.scrollTop = 0
   }, [viewKey, wide])
@@ -602,6 +610,7 @@ function Shell({ brief }: { brief: Brief }) {
             {route.v === 'ground' && <GroundView brief={brief} live={live} go={go} phone={!wide} />}
             {route.v === 'record' && <RecordView brief={brief} go={go} phone={!wide} />}
             {route.v === 'glossary' && <GlossaryView go={go} term={route.term} brief={brief} phone={!wide} />}
+            {route.v === 'country' && <CountryView id={route.id} brief={brief} go={go} phone={!wide} />}
             {route.v === 'notfound' && <NotFound kind={route.kind} id={route.id} go={go} phone={!wide} />}
           </Suspense>
         </Boundary>

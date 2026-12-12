@@ -11,12 +11,14 @@ export type Route =
   | { v: 'ground' }
   | { v: 'glossary'; term?: string }
   | { v: 'wall' }
+  | { v: 'country'; id?: string }
   | { v: 'notfound'; kind: 'page' | 'theatre' | 'base' | 'signal'; id?: string }
 
 /* Routes are real paths under the root, so each theatre can carry its own share card: /warwatch/iran/, /warwatch/iran/ground/,
-   /warwatch/base/<id>/, /warwatch/signal/<id>/, /warwatch/signals/, /warwatch/ground/, /warwatch/record/, /warwatch/map/, /warwatch/guide/, /warwatch/wall/.
+   /warwatch/base/<id>/, /warwatch/signal/<id>/, /warwatch/signals/, /warwatch/ground/, /warwatch/record/, /warwatch/map/, /warwatch/guide/, /warwatch/wall/,
+   /warwatch/country/ and /warwatch/country/<iso3>/ (a country's ISO3 code in lower case, which no theatre uses).
    The Guide's old address, /warwatch/glossary/, still opens it, and the app swaps the address bar to /guide/ (audit S5). */
-const VIEWS = ['base', 'signal', 'signals', 'record', 'map', 'ground', 'guide', 'glossary', 'wall']
+const VIEWS = ['base', 'signal', 'signals', 'record', 'map', 'ground', 'guide', 'glossary', 'wall', 'country']
 export function parsePath(rel: string): Route {
   const p = rel
     .split(/[?#]/)[0]
@@ -31,6 +33,7 @@ export function parsePath(rel: string): Route {
   if (p[0] === 'ground') return { v: 'ground' }
   if (p[0] === 'guide' || p[0] === 'glossary') return { v: 'glossary' }
   if (p[0] === 'wall') return { v: 'wall' }
+  if (p[0] === 'country') return /^[a-z]{3}$/.test(p[1] || '') ? { v: 'country', id: p[1] } : { v: 'country' }
   if (p[0] && !VIEWS.includes(p[0])) return { v: 'theatre', id: p[0], tab: p[1] }
   return { v: 'brief' }
 }
@@ -47,7 +50,9 @@ export const pathFor = (r: Route, here = '') =>
             ? `signals/${r.th ? r.th + '/' : ''}`
             : r.v === 'glossary'
               ? `guide/${r.term ? '#' + r.term : ''}`
-              : `${r.v}/`
+              : r.v === 'country'
+                ? `country/${r.id ? r.id + '/' : ''}`
+                : `${r.v}/`
 /* old hash links are read only where they lived: the root (the old page) and /next/ (the preview); elsewhere a hash is an anchor.
    rel is the path under the root */
 export const isLegacyPath = (rel: string) => /^(index\.html)?$/.test(rel) || /^next\/?(index\.html)?$/.test(rel)

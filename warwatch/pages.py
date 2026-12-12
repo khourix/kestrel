@@ -4,7 +4,8 @@ its own (/warwatch/iran/) with its own link preview. Standard library only. The 
     python3 warwatch/pages.py site web/dist
 
 It reads what run.py wrote to site/ (data/v1/ from contract.py) and:
-- writes the app's index.html once per address (the root, each theatre, each base, signals/, ground/, record/, map/, guide/, wall/; glossary/ is the Guide's old address) with its own title,
+- writes the app's index.html once per address (the root, each theatre, each base, signals/, ground/, record/, map/, guide/, wall/,
+  country/ and each country/<iso3>/; glossary/ is the Guide's old address) with its own title,
   description and og/twitter tags, and <base href> at the root so data, images and routes resolve from any depth;
 - writes a page for each theatre's tabs (/warwatch/iran/ground/), each theatre's signals (/warwatch/signals/iran/) and each
   signal (/warwatch/signal/<id>/), so these addresses answer 200 to link previews and office networks, not 404 (proposal 28);
@@ -94,6 +95,13 @@ WALL = ("WarWatch on a spare screen: the theatres closest to Watch, the week's t
         "with the globe moving between theatres. It updates itself.")
 
 
+# the country list's and each country page's link preview
+COUNTRIES = ("Every country on one list: travel advice from four governments, the official alerts open there (disasters, "
+             "outbreaks, internet outages, earthquakes) and how well WarWatch can see it.")
+COUNTRY = ("travel advice from the US, UK, Canada and Germany in their own words, the official alerts open there, and how well "
+           "WarWatch can see it.")
+
+
 # a theatre's tabs past its overview, each with an address of its own (web/src/pages/views.tsx)
 TABS = (("ground", "Ground"), ("signals", "Signals"), ("history", "History"))
 
@@ -161,6 +169,16 @@ def build(site, dist, today=None):
             continue
         label = sg.get("label") or sid
         pages[f"signal/{sid}/"] = page(shell, f"signal/{sid}/", f"{label} · WarWatch", f"{label}: one of the public signals WarWatch reads. {about}", site_img, site_alt)
+    try:   # country pages (countrydata.py): the list, and one address per country, by its ISO3 code in lower case
+        countries = json.loads(_read(os.path.join(v1, "countries.json"))).get("countries") or []
+    except (OSError, ValueError):
+        countries = []
+    if countries:
+        pages["country/"] = page(shell, "country/", "Countries · WarWatch", COUNTRIES, site_img, site_alt)
+    for ct in countries:
+        cid, name = ct.get("id", ""), ct.get("name") or ""
+        if re.fullmatch(r"[a-z]{3}", cid) and name:
+            pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · WarWatch", f"{name}: {COUNTRY}", site_img, site_alt)
     pages["guide/"] = page(shell, "guide/", "Guide · WarWatch", GLOSSARY, site_img, site_alt)
     pages["glossary/"] = pages["guide/"]  # the old address: same page, canonical /guide/, and the app swaps the address bar
     pages["wall/"] = page(shell, "wall/", "Wall · WarWatch", WALL, site_img, site_alt)

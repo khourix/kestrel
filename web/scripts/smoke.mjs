@@ -133,6 +133,8 @@ function routes() {
   }
   const th = (brief.theatres.find(t => t.id === 'iran') || brief.theatres[0]).id
   const guide = fs.existsSync(path.join(site, 'guide/index.html')) ? 'guide/' : 'glossary/'
+  /* the country pages (countrydata.py): the list, and the Democratic Republic of the Congo, which the demo gives advice and an alert */
+  const country = fs.existsSync(path.join(site, 'country/cod/index.html'))
   return [
     ['world', ''],
     ['theatre', `${th}/`],
@@ -147,6 +149,12 @@ function routes() {
     ['guide', guide],
     ['map', 'map/'],
     ['wall', 'wall/'],
+    ...(country
+      ? [
+          ['countries', 'country/'],
+          ['country', 'country/cod/'],
+        ]
+      : []),
     ['notfound', 'no-such-page/'],
     ['kit', '?kit'],
   ]

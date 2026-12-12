@@ -1,7 +1,7 @@
 """The country table: one row per country, with the code each source files it under. Standard library only.
 
     python3 warwatch/countries.py build --geonames countryInfo.txt --cities cities15000.txt \\
-        --us travel_us.json.gz --uk travel_uk.json.gz --ca travel_ca.json.gz --de travel_de.json.gz
+        --us travel_us.json.gz --uk travel_uk.json.gz --ca travel_ca.json.gz --de travel_de.json.gz [--iso iso_3166-1.json]
     python3 warwatch/countries.py show IR
 
 `data/countries.csv` is the table. `build` rewrites it from public sources and nothing else:
@@ -12,6 +12,8 @@
 - The Natural Earth map in assets/countries-50m.json: the name the map draws and the country's main box.
 - The lake's latest travel-advice snapshots (lake-travel_us, _uk, _ca and _de): the code or slug each government
   files the country under.
+- Optionally, Debian's iso-codes list (iso_3166-1.json): the ISO and official names, kept as `aliases` so a feed that
+  writes "Syrian Arab Republic" or "Korea, Republic of" still finds its row.
 
 Only NAME_FIX, NO_MAP, UK_SLUG, US_LINK and US_TITLE below are typed by hand, and each line says why. config.py lists
 each theatre's countries in ISO codes and reads their UK slugs, US codes and GDELT codes from this table.
@@ -35,7 +37,7 @@ sys.path.insert(0, HERE)
 TABLE = os.path.join(HERE, "data", "countries.csv")
 FIELDS = ["iso2", "iso3", "isonum", "fips", "name", "map_name", "continent", "capital", "cap_lat", "cap_lon",
           "lat_min", "lat_max", "lon_min", "lon_max", "neighbours", "population",
-          "us_state", "uk_fcdo", "ca_slug", "de_id"]
+          "us_state", "uk_fcdo", "ca_slug", "de_id", "aliases"]
 DROP = {"CS", "AN"}   # GeoNames still lists Serbia and Montenegro and the Netherlands Antilles; neither exists since 2006 and 2010
 NAME_FIX = {"PS": "Palestine"}   # GeoNames says "Palestinian Territory"; the map, the UK and the app say Palestine
 NO_MAP = {"Kosovo": "XK"}   # the map gives Kosovo no ISO number, since XK is a user-assigned code
@@ -71,6 +73,36 @@ def state_rows(rows, code):
     and Nevis under North Korea's KN, so a code can name more than one; the row whose FIPS code it is comes first."""
     hits = [r for r in rows if code in r["us_state"].split()]
     return sorted(hits, key=lambda r: r["fips"] != code)
+
+
+def norm(name):
+    """A name as the matcher compares it: no accents, no case, no brackets, no leading "the", "&" read as "and"."""
+    text = re.sub("['\u2018\u2019]", "", name)
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    text = re.sub(r"\(.*?\)", " ", text).replace("&", " and ")
+    text = re.sub(r"[^a-z0-9]+", " ", text).strip()
+    return re.sub(r"^the ", "", text)
+
+
+def names_index(rows):
+    """norm(name) -> iso2, over each row's name, map name and aliases. A name two rows share is left out."""
+    seen = {}
+    for r in rows:
+        for n in [r["name"], r["map_name"]] + [a for a in r.get("aliases", "").split(";")]:
+            if n.strip():
+                seen.setdefault(norm(n), set()).add(r["iso2"])
+    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
+
+
+def iso_aliases(iso_list):
+    """Debian iso-codes entries -> {iso2: [names]}: the ISO name, the official name, the common name, and "Korea, Republic of"
+    turned round to "Republic of Korea". ISO's "Province of China" name for Taiwan is left out: no feed WarWatch reads uses it."""
+    out = {}
+    for c in iso_list:
+        names = [c.get(k, "") for k in ("name", "official_name", "common_name")]
+        names += [b.strip() + " " + a.strip() for n in names if ", " in n for a, b in [n.split(", ", 1)]]
+        out[c["alpha_2"]] = [re.sub(r"^[Tt]he ", "", n) for n in dict.fromkeys(names) if n and "Province of China" not in n]
+    return out
 
 
 def fcdo_rows(rows, slug):
@@ -228,7 +260,7 @@ def advisory_codes(us, uk, ca, de, names):
     return out, unmatched
 
 
-def build(geonames, cities, topo, us, uk, ca, de):
+def build(geonames, cities, topo, us, uk, ca, de, iso=None):
     """-> (rows, problems). A problem is a feed entry that matched no country, or matched more than one."""
     gn = {k: {f: v.strip() if isinstance(v, str) else v for f, v in c.items()}
           for k, c in read_geonames(geonames).items() if k not in DROP}
@@ -256,7 +288,13 @@ def build(geonames, cities, topo, us, uk, ca, de):
                      "lat_min": b[0], "lat_max": b[1], "lon_min": b[2], "lon_max": b[3],
                      "neighbours": " ".join(n for n in (c.get("neighbours") or "").split(",") if n and n not in DROP),
                      "population": int(c.get("population") or 0),
-                     "us_state": " ".join(a["us_state"]), "uk_fcdo": a["uk_fcdo"], "ca_slug": a["ca_slug"], "de_id": a["de_id"]})
+                     "us_state": " ".join(a["us_state"]), "uk_fcdo": a["uk_fcdo"], "ca_slug": a["ca_slug"], "de_id": a["de_id"],
+                     "aliases": ""})
+    extra = iso_aliases(iso or [])
+    for r in rows:   # every other name the row goes by, for feeds that name countries instead of coding them
+        have = {norm(r["name"]), norm(r["map_name"])}
+        more = extra.get(r["iso2"], []) + [n for n in names[r["iso2"]]["names"] if "-" not in n]
+        r["aliases"] = "; ".join(n for n in dict.fromkeys(more) if norm(n) not in have and not have.add(norm(n)))
     return rows, problems
 
 
@@ -291,8 +329,9 @@ def main(argv=None):
         if not topo:
             print("countries: no map at " + geo.ASSET, file=sys.stderr)
             return 2
+        iso = _json(opts["--iso"])["3166-1"] if "--iso" in opts else None
         rows, problems = build(opts["--geonames"], opts["--cities"], topo, _json(opts["--us"]), _json(opts["--uk"]),
-                               _json(opts["--ca"]), _json(opts["--de"]))
+                               _json(opts["--ca"]), _json(opts["--de"]), iso)
         write(rows, opts.get("--out", TABLE))
         print("countries: %d rows; %d with a map shape, %d with a capital position; US %d, UK %d, Canada %d, Germany %d"
               % (len(rows), sum(1 for r in rows if r["map_name"]), sum(1 for r in rows if r["cap_lat"] != ""),

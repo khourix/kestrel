@@ -21,6 +21,7 @@ import activity  # noqa: E402
 import catalog  # noqa: E402
 import contract  # noqa: E402
 import config as C  # noqa: E402
+import countrydata  # noqa: E402
 import dashboard  # noqa: E402
 import engine  # noqa: E402
 import extras  # noqa: E402
@@ -274,6 +275,10 @@ def main():
         print("data contract:", contract.write(os.path.dirname(os.path.abspath(a.out)), data), "files")
     except Exception as e:
         print("data contract skipped:", str(e)[:200])
+    try:   # data/v1/countries.json and country/<id>.json, from the lake's newest files (countrydata.py). They must never break the build.
+        print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo), "files")
+    except Exception as e:
+        print("country pages skipped:", str(e)[:200])
     try:   # the link-preview cards; the workflow screenshots them into og.jpg and og/<theatre>.jpg. They must never break the build.
         print("share cards:", share.write_cards(os.path.dirname(os.path.abspath(a.out)), data, topo))
     except Exception as e:
