@@ -263,8 +263,14 @@ SNAPS = {   # shaped like the lake's files of 12 December 2026
         {"Title": "Arboviral diseases - Global", "PublicationDateAndTime": "2026-12-03T16:00:00Z", "UrlName": "y"},
         {"Title": "Old notice - Kenya", "PublicationDateAndTime": "2026-08-01T00:00:00Z", "UrlName": "z"}]},
     "ioda": {"events": [
-        {"location": "country/GE", "datasource": "merit-nt", "start": 1797465600, "duration": 3600},
-        {"location": "country/GE", "datasource": "merit-nt", "start": 1797552000, "duration": 32400},
+        {"location": "country/GE", "datasource": "ping-slash24", "start": 1797465600, "duration": 3600},
+        {"location": "country/GE", "datasource": "ping-slash24", "start": 1797552000, "duration": 32400},
+        {"location": "country/IL", "datasource": "merit-nt", "start": 1797552000, "duration": 32400},   # the telescope alone
+        {"location": "country/FR", "datasource": "bgp", "start": 1797552000, "duration": 1200},          # 20 minutes
+        # the routing feed dropping in eight countries at once: the feed, not the countries, except where probing saw it too
+        *[{"location": "country/" + c, "datasource": "bgp", "start": 1797400000 + i * 60, "duration": 214000}
+          for i, c in enumerate(("KI", "NR", "TV", "FM", "MH", "WS", "VU", "SB"))],
+        {"location": "country/KI", "datasource": "ping-slash24", "start": 1797410000, "duration": 7200},
         {"location": "country/TO", "datasource": "bgp", "start": 1797500000, "duration": 212400},
         {"location": "country/TO", "datasource": "bgp", "start": 1790000000, "duration": 3600},
         {"location": "region/985", "datasource": "bgp", "start": 1797500000, "duration": 3600}]},
@@ -336,7 +342,13 @@ class CountryPages(unittest.TestCase):
         ge = self.pages["geo"]["alerts"]
         self.assertEqual(len(ge), 1)
         self.assertTrue(ge[0]["title"].startswith("2 outage events since "), ge[0]["title"])
-        self.assertIn("the longest 9 hours, seen by a network telescope", ge[0]["title"])
+        self.assertIn("the longest 9 hours, seen by active probing", ge[0]["title"])
+
+    def test_ioda_leaves_out_blips_the_telescope_alone_and_feed_wide_drops(self):
+        ioda = {cid: [a for a in p["alerts"] if a["source"] == "IODA"] for cid, p in self.pages.items()}
+        for cid in ("isr", "fra", "nru", "tuv", "fsm", "mhl", "wsm", "vut", "slb"):
+            self.assertEqual(ioda[cid], [], cid)
+        self.assertEqual(sorted(a["title"].split(", seen by ")[1] for a in ioda["kir"]), ["active probing", "routing (BGP)"])
         self.assertEqual(self.pages["ton"]["alerts"][0]["title"], "An outage lasting 59 hours, seen by routing (BGP)")   # the older event is past 7 days
 
     def test_usgs_quakes_land_on_the_country_they_hit(self):

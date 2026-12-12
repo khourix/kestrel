@@ -94,9 +94,14 @@ level on the US scale of 1 to 4, used to sort the list and draw the squares:
 
 **Official alerts** are GDACS Orange and Red events that are current or ended in the last 7 days, WHO
 outbreak notices of the last 90 days, IODA outages that started in the last 7 days (one line per
-country and method), and USGS quakes of magnitude 4.5 and up in a day or significant in the week,
+country and method; see below), and USGS quakes of magnitude 4.5 and up in a day or significant in the week,
 placed on the country whose shape holds the epicentre. A quake at sea is on no page. A GDACS event on
 more than three countries is titled by how many it covers.
+
+**IODA outages** count only when routing (BGP) or active probing saw them, for an hour or more. The
+network telescope alone is too noisy. When one feed drops in eight or more countries within half an
+hour, that is the feed, not the countries: IODA's routing feed did so in 59 countries at once on 10
+December 2026. Such a drop is left out unless the other feed saw the same country drop at the same time.
 
 **How well WarWatch sees here** grades three families from counts, not judgement: travel advice (all
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more

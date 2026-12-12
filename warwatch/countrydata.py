@@ -254,16 +254,36 @@ IODA_SEEN = {"bgp": "routing (BGP)", "ping-slash24": "active probing", "merit-nt
              "gtr": "Google traffic", "gtr-norm": "Google traffic"}
 
 
+IODA_TRUST = ("bgp", "ping-slash24")   # routing and active probing; the network telescope alone is too noisy to call an outage
+IODA_HOURS = 1       # shorter events are blips, not outages
+IODA_BURST = 8       # this many countries dropping on one feed within half an hour is the feed, not the countries
+
+
+def ioda_outages(events, iso, cut):
+    """The IODA events that read as a country's outage: country-level, started after cut, seen by routing or active probing,
+    an hour or longer, and not part of a burst (one feed dropping in IODA_BURST countries within half an hour, as its routing
+    feed did in 59 countries at once on 10 December 2026) unless the other feed saw the same country drop at the same time."""
+    ev = [e for e in events or [] if (e.get("location") or "").startswith("country/") and e["location"][8:] in iso
+          and e.get("datasource") in IODA_TRUST and (e.get("start") or 0) >= cut and (e.get("duration") or 0) >= IODA_HOURS * 3600]
+
+    def burst(e):
+        return len({x["location"] for x in ev if x["datasource"] == e["datasource"] and abs(x["start"] - e["start"]) <= 1800}) >= IODA_BURST
+
+    def seconded(e):
+        return any(x["location"] == e["location"] and x["datasource"] != e["datasource"]
+                   and x["start"] < e["start"] + e["duration"] and e["start"] < x["start"] + x["duration"] for x in ev)
+
+    return [e for e in ev if not burst(e) or seconded(e)]
+
+
 def ioda_alerts(payload, rows, now):
-    """Country-level IODA outage events that started in the last OUTAGE_DAYS: one entry per country and per way of seeing
-    (routing, probing, telescope), since one outage can raise many short events."""
+    """Country-level IODA outages (ioda_outages) that started in the last OUTAGE_DAYS: one entry per country and per way of
+    seeing (routing, probing), since one outage can raise many short events."""
     iso = {r["iso2"] for r in rows}
     cut = (now - dt.timedelta(days=OUTAGE_DAYS)).timestamp()
     groups = {}
-    for e in (payload or {}).get("events") or []:
-        loc = e.get("location") or ""
-        if loc.startswith("country/") and loc[8:] in iso and (e.get("start") or 0) >= cut:
-            groups.setdefault((loc[8:], e.get("datasource") or ""), []).append(e)
+    for e in ioda_outages((payload or {}).get("events"), iso, cut):
+        groups.setdefault((e["location"][8:], e["datasource"]), []).append(e)
     out = {}
     for (code, src), evs in sorted(groups.items()):
         last = max(e["start"] for e in evs)
