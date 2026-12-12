@@ -3,8 +3,13 @@
 WarWatch covers 17 theatres today, and each one's lookups are typed by hand in `config.py`: the UK
 travel-advice slugs, the US advisory codes, the GDELT codes, the boxes. That cannot reach 200
 countries. The global monitoring plan replaces the typing with one table, one row per country, that
-every theatre's lookups are generated from. This is the table. Nothing reads it yet: the next step
-generates the theatre lookups from it, and after that it feeds the country pages.
+every theatre's lookups are generated from. This is the table.
+
+`config.py` now lists each theatre's countries once, in ISO codes: `ADVISE` for the countries whose
+travel advice counts (US, UK and Canada) and `EVENTS_IN` for the countries whose GDELT events count.
+`FCDO`, `STATE_ISO`, `STATE_NAME` and `GDELT_CC` are generated from those lists and this table, so a
+new theatre needs only its two lists. The boxes, flight regions, hubs and cities are still set by hand
+per theatre, because each was tuned to a data source. The country pages are the next reader.
 
 ## What a row holds
 
@@ -65,9 +70,10 @@ advisory entry matched one country.
 
 - ISO codes, FIPS codes and map names are unique.
 - Every country `THEATRES` lists is on the map under that name.
-- Every code `config.py` writes by hand (`FCDO`, `STATE_ISO` with `STATE_NAME`, `GDELT_CC`,
-  `PARTNERS`) resolves to one row, and `lookups()` gives back each theatre's list in the same order.
-  This is the check that must hold before the hand-written lists are replaced.
+- Every ISO code in `ADVISE`, `EVENTS_IN` and `PARTNERS` is a row.
+- The generated `FCDO`, `STATE_ISO`, `STATE_NAME` and `GDELT_CC` equal, value for value and in order,
+  the lists `config.py` typed by hand until 12 December 2026. A rebuild of the table that changes a
+  theatre's codes fails here, so the change has to be made on purpose.
 - Every country of a million people or more has every column filled, apart from the gaps above.
 - Each such country's capital lies inside its box.
 - The build reads GeoNames' text and JSON formats alike, matches every feed the way described here,

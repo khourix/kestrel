@@ -3,6 +3,13 @@
 Every PSC, HS and CPV code is a hypothesis to verify against the official
 code manuals; each series in the catalogue carries a `why` line.
 """
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import countries as _countries  # noqa: E402
+
+
 class Pending(RuntimeError):
     """A feed that is working but has no history yet (its job has only just started, or the archive is still filling).
     run.py shows it as 'collecting', not as a failure."""
@@ -190,50 +197,27 @@ HUBS = {   # civil-traffic samples for GNSS-jamming and airspace-closure signals
     "libya": [(32.9, 13.2, 250)],
     "venezuela": [(10.6, -66.9, 250)],
 }
-FCDO = {   # UK travel-advice slugs per theatre
-    "ukraine": ["ukraine", "belarus", "moldova"],
-    "europe_east": ["poland", "lithuania", "latvia", "estonia", "finland"],
-    "iran": ["iran", "iraq"],
-    "iraq": ["iraq"],
-    "gulf": ["saudi-arabia", "united-arab-emirates", "qatar", "bahrain", "kuwait", "oman"],
-    "lebanon": ["lebanon"], "syria": ["syria"],
-    "yemen": ["yemen", "saudi-arabia", "oman", "djibouti"],
-    "israel": ["israel", "lebanon", "jordan", "egypt"],
-    "taiwan": ["taiwan"], "scs": ["philippines", "vietnam"], "korea": ["south-korea", "north-korea"],
-    "southasia": ["india", "pakistan"], "libya": ["libya"], "sudan": ["sudan", "south-sudan"],
-    "drc": ["democratic-republic-of-the-congo"], "venezuela": ["venezuela", "colombia", "cuba"],
+# Each theatre's countries, in ISO codes. The code each source files a country under comes from the country table
+# (data/countries.csv, docs/COUNTRIES.md), so a new theatre needs only its list here and a typo cannot name the wrong country.
+ADVISE = {   # countries whose travel advice counts toward the theatre (US, UK and Canada)
+    "ukraine": ["UA", "BY", "MD"], "europe_east": ["PL", "LT", "LV", "EE", "FI"], "iran": ["IR", "IQ"], "iraq": ["IQ"],
+    "gulf": ["SA", "AE", "QA", "BH", "KW", "OM"], "lebanon": ["LB"], "syria": ["SY"], "yemen": ["YE", "SA", "OM", "DJ"],
+    "israel": ["IL", "LB", "JO", "EG"], "taiwan": ["TW"], "scs": ["PH", "VN"], "korea": ["KR", "KP"], "southasia": ["IN", "PK"],
+    "libya": ["LY"], "sudan": ["SD", "SS"], "drc": ["CD"], "venezuela": ["VE", "CO", "CU"],
 }
-STATE_ISO = {"ukraine": ["UP", "BO", "MD"],
-             "europe_east": ["PL", "LH", "LG", "EN", "FI"],
-             "iran": ["IR", "IZ"],
-             "iraq": ["IZ"],
-             "gulf": ["SA", "AE", "QA", "BA", "KU", "MU"],
-             "lebanon": ["LE"], "syria": ["SY"],
-             "yemen": ["YM", "SA", "MU", "DJ"],
-             "israel": ["IS", "LE", "JO", "EG"],   # FIPS codes, as the feed uses
-             "taiwan": ["TW"], "scs": ["RP", "VM"], "korea": ["KS", "KN"], "southasia": ["IN", "PK"],
-             "libya": ["LY"], "sudan": ["SU", "OD"], "drc": ["CG"], "venezuela": ["VE", "CO", "CU"]}
-# The country each code's main advisory is titled with. The feed files more than one item under some codes
-# (Israel, the West Bank and Gaza all under IS) and mixes in ISO codes (Saint Kitts and Nevis also files under KN),
-# while the archived pages the history is rebuilt from carry one level per country.
-STATE_NAME = {"UP": "Ukraine", "BO": "Belarus", "MD": "Moldova", "PL": "Poland", "LH": "Lithuania", "LG": "Latvia",
-              "EN": "Estonia", "FI": "Finland", "IR": "Iran", "IZ": "Iraq", "YM": "Yemen", "SA": "Saudi Arabia",
-              "MU": "Oman", "AE": "United Arab Emirates", "QA": "Qatar", "BA": "Bahrain", "KU": "Kuwait", "DJ": "Djibouti", "IS": "Israel", "LE": "Lebanon", "SY": "Syria", "JO": "Jordan", "EG": "Egypt",
-              "TW": "Taiwan", "RP": "Philippines", "VM": "Vietnam", "KS": "South Korea", "KN": "North Korea",
-              "IN": "India", "PK": "Pakistan", "LY": "Libya", "SU": "Sudan", "OD": "South Sudan",
-              "CG": "Democratic Republic of the Congo", "VE": "Venezuela", "CO": "Colombia", "CU": "Cuba"}
-GDELT_CC = {   # FIPS country codes whose events count toward a theatre
-    "ukraine": ["UP", "BO", "MD"],
-    "europe_east": ["PL", "LH", "LG", "EN", "FI", "RO"],
-    "iran": ["IR"],
-    "iraq": ["IZ"],
-    "gulf": ["SA", "AE", "QA", "BA", "KU", "MU"],
-    "lebanon": ["LE"], "syria": ["SY"],
-    "yemen": ["YM"],
-    "israel": ["IS", "LE"],
-    "taiwan": ["TW"], "scs": ["RP", "VM"], "korea": ["KS", "KN"], "southasia": ["IN", "PK"],
-    "libya": ["LY"], "sudan": ["SU", "OD"], "drc": ["CG"], "venezuela": ["VE"],
+EVENTS_IN = {   # countries whose GDELT events count toward the theatre
+    "ukraine": ["UA", "BY", "MD"], "europe_east": ["PL", "LT", "LV", "EE", "FI", "RO"], "iran": ["IR"], "iraq": ["IQ"],
+    "gulf": ["SA", "AE", "QA", "BH", "KW", "OM"], "lebanon": ["LB"], "syria": ["SY"], "yemen": ["YE"],
+    "israel": ["IL", "LB"], "taiwan": ["TW"], "scs": ["PH", "VN"], "korea": ["KR", "KP"], "southasia": ["IN", "PK"],
+    "libya": ["LY"], "sudan": ["SD", "SS"], "drc": ["CD"], "venezuela": ["VE"],
 }
+_ROWS = _countries.load()
+FCDO = {t: _countries.lookups(_ROWS, cs)["fcdo"] for t, cs in ADVISE.items()}        # UK travel-advice slugs
+STATE_ISO = {t: _countries.lookups(_ROWS, cs)["state"] for t, cs in ADVISE.items()}  # US advisory codes: mostly FIPS, as the feed uses
+# The country each US code's main advisory is titled with. The feed files more than one item under some codes
+# (Israel, the West Bank and Gaza all under IS), while the archived pages the history is rebuilt from carry one level per country.
+STATE_NAME = {c: _countries.state_rows(_ROWS, c)[0]["name"] for cs in STATE_ISO.values() for c in cs}
+GDELT_CC = {t: _countries.lookups(_ROWS, cs)["gdelt"] for t, cs in EVENTS_IN.items()}  # FIPS codes, as GDELT files events
 GNEWS = {   # theatre -> headline search for warning-class language (Google News RSS)
     "ukraine": '(Ukraine OR Belarus) (mobilization OR "troops massing" OR reservists OR "airspace closed" OR "martial law")',
     "europe_east": '(Baltic OR Kaliningrad OR Suwalki OR Poland OR Lithuania) (troops OR exercise OR "airspace violation" OR "GPS jamming")',

@@ -1,4 +1,5 @@
-"""The country table (countries.py, data/countries.csv, docs/COUNTRIES.md). Run with test_warwatch.py.
+"""The country table (countries.py, data/countries.csv, docs/COUNTRIES.md) and the theatre lookups config.py reads
+from it. Run with test_warwatch.py.
 The build fixtures copy the shape of GeoNames' countryInfo.txt and cities15000.txt and of the lake's travel snapshots
 read on 12 December 2026."""
 import csv
@@ -12,6 +13,37 @@ import config as C  # noqa: E402
 import countries as K  # noqa: E402
 
 ROWS = K.load()
+
+HAND_FCDO = {
+    "ukraine": ["ukraine", "belarus", "moldova"],
+    "europe_east": ["poland", "lithuania", "latvia", "estonia", "finland"],
+    "iran": ["iran", "iraq"],
+    "iraq": ["iraq"],
+    "gulf": ["saudi-arabia", "united-arab-emirates", "qatar", "bahrain", "kuwait", "oman"],
+    "lebanon": ["lebanon"], "syria": ["syria"],
+    "yemen": ["yemen", "saudi-arabia", "oman", "djibouti"],
+    "israel": ["israel", "lebanon", "jordan", "egypt"],
+    "taiwan": ["taiwan"], "scs": ["philippines", "vietnam"], "korea": ["south-korea", "north-korea"],
+    "southasia": ["india", "pakistan"], "libya": ["libya"], "sudan": ["sudan", "south-sudan"],
+    "drc": ["democratic-republic-of-the-congo"], "venezuela": ["venezuela", "colombia", "cuba"],
+}
+HAND_STATE_ISO = {
+    "ukraine": ["UP", "BO", "MD"], "europe_east": ["PL", "LH", "LG", "EN", "FI"], "iran": ["IR", "IZ"], "iraq": ["IZ"],
+    "gulf": ["SA", "AE", "QA", "BA", "KU", "MU"], "lebanon": ["LE"], "syria": ["SY"], "yemen": ["YM", "SA", "MU", "DJ"],
+    "israel": ["IS", "LE", "JO", "EG"], "taiwan": ["TW"], "scs": ["RP", "VM"], "korea": ["KS", "KN"], "southasia": ["IN", "PK"],
+    "libya": ["LY"], "sudan": ["SU", "OD"], "drc": ["CG"], "venezuela": ["VE", "CO", "CU"]}
+HAND_STATE_NAME = {
+    "UP": "Ukraine", "BO": "Belarus", "MD": "Moldova", "PL": "Poland", "LH": "Lithuania", "LG": "Latvia",
+    "EN": "Estonia", "FI": "Finland", "IR": "Iran", "IZ": "Iraq", "YM": "Yemen", "SA": "Saudi Arabia",
+    "MU": "Oman", "AE": "United Arab Emirates", "QA": "Qatar", "BA": "Bahrain", "KU": "Kuwait", "DJ": "Djibouti", "IS": "Israel",
+    "LE": "Lebanon", "SY": "Syria", "JO": "Jordan", "EG": "Egypt", "TW": "Taiwan", "RP": "Philippines", "VM": "Vietnam",
+    "KS": "South Korea", "KN": "North Korea", "IN": "India", "PK": "Pakistan", "LY": "Libya", "SU": "Sudan", "OD": "South Sudan",
+    "CG": "Democratic Republic of the Congo", "VE": "Venezuela", "CO": "Colombia", "CU": "Cuba"}
+HAND_GDELT_CC = {
+    "ukraine": ["UP", "BO", "MD"], "europe_east": ["PL", "LH", "LG", "EN", "FI", "RO"], "iran": ["IR"], "iraq": ["IZ"],
+    "gulf": ["SA", "AE", "QA", "BA", "KU", "MU"], "lebanon": ["LE"], "syria": ["SY"], "yemen": ["YM"], "israel": ["IS", "LE"],
+    "taiwan": ["TW"], "scs": ["RP", "VM"], "korea": ["KS", "KN"], "southasia": ["IN", "PK"],
+    "libya": ["LY"], "sudan": ["SU", "OD"], "drc": ["CG"], "venezuela": ["VE"]}
 
 
 class CountryTable(unittest.TestCase):
@@ -28,36 +60,23 @@ class CountryTable(unittest.TestCase):
             for name in th["countries"]:
                 self.assertIn(name, by, (t, name))
 
-    def test_every_hand_written_code_resolves_to_one_country(self):
-        iso, fips = K.index(ROWS, "iso2"), K.index(ROWS, "fips")
-        for t, slugs in C.FCDO.items():
-            for s in slugs:
-                self.assertEqual(len(K.fcdo_rows(ROWS, s)), 1, (t, s))
-        for t, codes in C.STATE_ISO.items():
-            for code in codes:
-                hit = K.state_rows(ROWS, code)
-                self.assertTrue(hit, (t, code))
-                self.assertEqual(hit[0]["name"], C.STATE_NAME[code], code)
-        for t, codes in C.GDELT_CC.items():
-            for code in codes:
-                self.assertIn(code, fips, (t, code))
+    def test_every_theatre_lists_known_iso_codes(self):
+        iso = K.index(ROWS, "iso2")
+        for table in (C.ADVISE, C.EVENTS_IN):
+            for t, codes in table.items():
+                self.assertIn(t, C.THEATRES)
+                for code in codes:
+                    self.assertIn(code, iso, (t, code))
         for t, p in C.PARTNERS.items():
             for code in p["iso"]:
                 self.assertIn(code, iso, (t, code))
 
-    def test_lookups_rebuild_the_hand_written_lists(self):
-        """Given a theatre's countries, the table gives back config.py's lists in the same order."""
-        fips = K.index(ROWS, "fips")
-        for t in C.THEATRES:
-            if t in C.FCDO:
-                cs = [K.fcdo_rows(ROWS, s)[0]["iso2"] for s in C.FCDO[t]]
-                self.assertEqual(K.lookups(ROWS, cs)["fcdo"], C.FCDO[t], t)
-            if t in C.STATE_ISO:
-                cs = [K.state_rows(ROWS, c)[0]["iso2"] for c in C.STATE_ISO[t]]
-                self.assertEqual(K.lookups(ROWS, cs)["state"], C.STATE_ISO[t], t)
-            if t in C.GDELT_CC:
-                cs = [fips[c]["iso2"] for c in C.GDELT_CC[t]]
-                self.assertEqual(K.lookups(ROWS, cs)["gdelt"], C.GDELT_CC[t], t)
+    def test_generated_lookups_match_the_hand_written_ones_they_replaced(self):
+        """config.py typed these by hand until 12 December 2026. A table rebuild that changes any of them must be deliberate."""
+        self.assertEqual(C.FCDO, HAND_FCDO)
+        self.assertEqual(C.STATE_ISO, HAND_STATE_ISO)
+        self.assertEqual(C.STATE_NAME, HAND_STATE_NAME)
+        self.assertEqual(C.GDELT_CC, HAND_GDELT_CC)
 
     def test_shared_us_codes_put_the_fips_owner_first(self):
         self.assertEqual([r["iso2"] for r in K.state_rows(ROWS, "IS")], ["IL", "PS"])
