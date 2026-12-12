@@ -57,7 +57,7 @@ SHAPES = {
     "alerts": {"alerts[]": list, "sources": dict},
     "country": {"id": str, "iso2": str, "name": str, "continent": str, "capital": (str, type(None)), "ll": (list, type(None)),
                 "box": (list, type(None)), "neighbours[]": list, "theatres[]": list, "advice[]": list, "alerts[]": list, "sees[]": list,
-                "sources": dict},
+                "outlook": dict, "sources": dict},
 }
 ITEMS = {
     "brief.regions": {"id": str, "name": str, "theatres": list, "level": str},
@@ -81,7 +81,8 @@ ITEMS = {
     "map.chokepoints": {"ll": list, "name": str, "gfw": bool},
     "events.events": {"date": str, "theatre": str, "kind": str, "text": str},
     "record.past": {"date": str, "theatre": str, "site": str, "kind": str, "text": str, "tripwires": dict, "window": int, "groups": dict},
-    "countries.countries": {"id": str, "iso2": str, "name": str, "continent": str, "theatres": list, "advice": (int, type(None)), "alerts": int},
+    "countries.countries": {"id": str, "iso2": str, "name": str, "continent": str, "theatres": list, "advice": (int, type(None)), "alerts": int,
+                            "expected": (int, float, type(None))},
     "country.neighbours": {"id": str, "name": str},
     "country.theatres": {"id": str, "name": str},
     "country.advice": {"gov": str, "who": str, "level": (int, type(None)), "says": str, "date": (str, type(None)), "url": (str, type(None)),
@@ -93,6 +94,7 @@ ITEMS = {
 }
 # kind.key -> {key: type} for an object (not a list) that must carry these keys when it is there
 FIELDS = {
+    "country.outlook": {"views": (dict, type(None)), "ucdp": (dict, type(None))},
     "brief.replay": {"heatFrom": str, "tripwires": dict},
     "brief.health": {"statuses": dict, "sources": list, "everyMinutes": int, "lateAfterMinutes": int},
     "record.health": {"errors": list, "statuses": dict},

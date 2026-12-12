@@ -280,6 +280,18 @@ SNAPS = {   # shaped like the lake's files of 12 December 2026
         {"id": "b", "geometry": {"coordinates": [-30.9, 58.9, 10]}, "properties": {"mag": 5.0, "title": "M 5.0 - Reykjanes Ridge", "time": 1797480000000}}]}},
     "gdelt": {"day": "2026-12-10", "fields": ["sqldate", "country_fips", "adm1", "root_code", "quad_class", "events"],
               "rows": [["20261210", "IR", "IR07", "19", "4", 1500], ["20261210", "IR", "IR", "01", "1", 350], ["20261210", "CG", "CG", "14", "3", 106]]},
+    # VIEWS: November 2026 (past by 12 December) to October 2027 for Iran; France at zero
+    "views": {"meta": {"run": "fatalities003_2026_10_t01"}, "rows": [
+        *[{"isoab": "IRN", "year": 2026 + (m > 12), "month": (m - 1) % 12 + 1, "main_mean": float(m)} for m in range(11, 23)],
+        {"isoab": "FRA", "year": 2026, "month": 12, "main_mean": 0.004}]},
+    # UCDP candidate 26.0.10: October's state-based deaths; one-sided violence (type 3) and a September straggler do not count
+    "ucdp_candidate": {"version": "26.0.10", "events": [
+        {"type_of_violence": 1, "best": 40, "date_start": "2026-10-03", "longitude": 51.4, "latitude": 35.7, "country": "Iran"},
+        {"type_of_violence": 1, "best": 2, "date_start": "2026-10-20", "longitude": 56.3, "latitude": 26.6, "country": "Iran"},
+        {"type_of_violence": 1, "best": 5, "date_start": "2026-10-09", "longitude": 52.0, "latitude": 24.0, "country": "Iran"},   # off the square: by name
+        {"type_of_violence": 3, "best": 9, "date_start": "2026-10-03", "longitude": 51.4, "latitude": 35.7, "country": "Iran"},
+        {"type_of_violence": 1, "best": 7, "date_start": "2026-09-28", "longitude": 51.4, "latitude": 35.7, "country": "Iran"},
+        {"type_of_violence": 1, "best": 3, "date_start": "2026-10-11", "longitude": 25.0, "latitude": -4.0, "country": "DR Congo (Zaire)"}]},
 }
 INFO = {s: {"stored": "2026-12-12T04:25:00Z", "ok": True, "why": None} for s in D.SOURCES}
 
@@ -373,6 +385,20 @@ class CountryPages(unittest.TestCase):
         geo = [m for m in marks if m["source"] == "IODA" and m["countries"][0]["id"] == "geo"]
         self.assertEqual([(m["title"], len(m["lines"])) for m in geo], [("Internet outage in Georgia", 1)])
         self.assertEqual([m["date"] for m in marks], sorted((m["date"] for m in marks), reverse=True))
+
+    def test_the_outside_forecast_is_views_own_figure_from_this_month(self):
+        v = self.pages["irn"]["outlook"]["views"]
+        self.assertEqual((v["month"], v["expected"], v["data"], v["run"]), ("2026-12", 12.0, "2026-10", "fatalities003_2026_10_t01"))
+        self.assertEqual((len(v["months"]), v["year"]), (11, float(sum(range(12, 23)))))   # November is past; the run ends in October 2027
+        self.assertEqual(self.pages["fra"]["outlook"]["views"]["expected"], 0.0)
+        self.assertIsNone(self.pages["cod"]["outlook"]["views"])   # VIEWS's file holds no row for it here
+        self.assertEqual(next(i for i in self.index if i["id"] == "irn")["expected"], 12.0)
+
+    def test_ucdp_counts_state_based_deaths_in_the_release_month(self):
+        irn = self.pages["irn"]["outlook"]["ucdp"]
+        self.assertEqual((irn["month"], irn["deaths"], irn["version"]), ("2026-10", 47, "26.0.10"))
+        self.assertEqual(self.pages["cod"]["outlook"]["ucdp"]["deaths"], 3)   # no shape on this map: by UCDP's name
+        self.assertEqual(self.pages["fra"]["outlook"]["ucdp"]["deaths"], 0)
 
     def test_how_well_it_sees(self):
         irn = {s["family"]: s for s in self.pages["irn"]["sees"]}

@@ -32,10 +32,10 @@ import config as C  # noqa: E402
 import contract  # noqa: E402
 import countries as K  # noqa: E402
 
-SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt")
+SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt", "views", "ucdp_candidate")
 NAMES = {"travel_us": "US State Department", "travel_uk": "UK FCDO", "travel_ca": "Global Affairs Canada",
          "travel_de": "German Federal Foreign Office", "gdacs": "GDACS", "who_don": "WHO", "ioda": "IODA", "usgs": "USGS",
-         "gdelt": "GDELT"}
+         "gdelt": "GDELT", "views": "VIEWS", "ucdp_candidate": "UCDP"}
 ASSET = "https://github.com/{repo}/releases/download/{release}/{asset}"
 WHO_DAYS = 90        # a WHO notice stays on the page this long after it was published
 OUTAGE_DAYS = 7      # an IODA outage, after it started
@@ -357,6 +357,61 @@ def usgs_alerts(payload, rows, rings):
     return out
 
 
+# ---- the outside forecast -----------------------------------------------------------------------------------------
+
+VIEWS_URL = "https://viewsforecasting.org"
+UCDP_URL = "https://ucdp.uu.se"
+_RUN = re.compile(r"_(\d{4})_(\d{2})_t\d+$")
+UCDP_NAMES = {"DR Congo (Zaire)": "Democratic Republic of the Congo"}   # the one UCDP name the table's aliases miss
+
+
+def _month(m):
+    return f"{(m - 1) // 12:04d}-{(m - 1) % 12 + 1:02d}"
+
+
+def views_outlook(payload, rows, now):
+    """VIEWS (Uppsala University and PRIO) forecasts of deaths in state-based armed conflict by country and month. From the
+    run the lake holds: the expected deaths this month and in each of the next twelve, VIEWS's own figure (main_mean, the
+    mean of its predicted distribution). An outside forecast, shown as VIEWS gives it, not WarWatch's. -> {iso2: {...}}"""
+    iso3 = {r["iso3"]: r["iso2"] for r in rows}
+    run = ((payload or {}).get("meta") or {}).get("run") or ""
+    m = _RUN.search(run)
+    this, by = now.year * 12 + now.month, {}
+    for x in (payload or {}).get("rows") or []:
+        i, mm = iso3.get(x.get("isoab")), (x.get("year") or 0) * 12 + (x.get("month") or 0)
+        if i and mm >= this and isinstance(x.get("main_mean"), (int, float)):
+            by.setdefault(i, []).append((mm, float(x["main_mean"])))
+    out = {}
+    for i, ms in by.items():
+        ms = sorted(ms)[:12]
+        out[i] = {"month": _month(ms[0][0]), "expected": round(ms[0][1], 1), "year": round(sum(v for _, v in ms), 1),
+                  "months": [round(v, 1) for _, v in ms], "run": run or None,
+                  "data": f"{m.group(1)}-{m.group(2)}" if m else None, "url": VIEWS_URL}
+    return out
+
+
+def ucdp_counts(payload, rows, rings):
+    """Deaths in state-based armed conflict (UCDP's type 1, its 'best' estimate) by country in the monthly candidate release
+    the lake holds, for that release's month (26.0.10 is October 2026). Each event goes to the country whose shape holds
+    it, or, at sea or on a coast the map misses, to the country UCDP names. Candidate data: UCDP revises it in its yearly
+    release. -> ({iso2: deaths}, month, version)"""
+    version = (payload or {}).get("version") or ""
+    ev = [e for e in (payload or {}).get("events") or [] if e.get("type_of_violence") == 1]
+    v = re.fullmatch(r"(\d{2})\.0\.(\d{1,2})", version)
+    month = f"20{v.group(1)}-{int(v.group(2)):02d}" if v else max((e.get("date_start") or "")[:7] for e in ev) if ev else None
+    names, out = K.names_index(rows), {}
+    for e in ev:
+        if (e.get("date_start") or "")[:7] != month:
+            continue
+        iso = country_at(e["longitude"], e["latitude"], rows, rings) if rings and e.get("longitude") is not None else None
+        if not iso:
+            named = e.get("country") or ""
+            iso = names.get(K.norm(UCDP_NAMES.get(named, re.sub(r"\s*\(.*\)", "", named))))
+        if iso:
+            out[iso] = out.get(iso, 0) + int(e.get("best") or 0)
+    return out, month, version or None
+
+
 def news_counts(payload, rows):
     """GDELT's events of the stored day per country (by FIPS code) -> {iso2: events}."""
     by_fips = {r["fips"]: r["iso2"] for r in rows if r["fips"]}
@@ -416,12 +471,15 @@ def build(rows, snaps, info, now, topo=None):
     """-> (index list, {id: page body})."""
     adv = {g: f(snaps.get(s), rows) if s in snaps else {} for g, s, f in
            (("us", "travel_us", us_advice), ("uk", "travel_uk", uk_advice), ("ca", "travel_ca", ca_advice), ("de", "travel_de", de_advice))}
+    rings = shapes(topo, rows) if ("usgs" in snaps or "ucdp_candidate" in snaps) else {}
     alerts = {}
     for s, got in (("gdacs", lambda: gdacs_alerts(snaps["gdacs"], rows, now)), ("who_don", lambda: who_alerts(snaps["who_don"], rows, now)),
-                   ("ioda", lambda: ioda_alerts(snaps["ioda"], rows, now)), ("usgs", lambda: usgs_alerts(snaps["usgs"], rows, shapes(topo, rows)))):
+                   ("ioda", lambda: ioda_alerts(snaps["ioda"], rows, now)), ("usgs", lambda: usgs_alerts(snaps["usgs"], rows, rings))):
         if s in snaps:
             for iso, items in got().items():
                 alerts.setdefault(iso, []).extend(items)
+    views = views_outlook(snaps["views"], rows, now) if "views" in snaps else None
+    ucdp = ucdp_counts(snaps["ucdp_candidate"], rows, rings) if "ucdp_candidate" in snaps else None
     news = news_counts(snaps.get("gdelt"), rows)
     day = (snaps.get("gdelt") or {}).get("day")
     by2 = K.index(rows, "iso2")
@@ -432,21 +490,25 @@ def build(rows, snaps, info, now, topo=None):
         al = sorted(alerts.get(r["iso2"], []), key=lambda a: (a["date"] or "", a["source"]), reverse=True)
         th = theatres_of(r)
         top = max((a["level"] for a in advice if a["level"]), default=None)
+        fc = views.get(r["iso2"]) if views is not None else None
         index.append({"id": cid, "iso2": r["iso2"], "name": r["name"], "continent": r["continent"], "theatres": [t["id"] for t in th],
-                      "advice": top, "alerts": len(al)})
+                      "advice": top, "alerts": len(al), "expected": fc["expected"] if fc else None})
+        outlook = {"views": fc,
+                   "ucdp": {"month": ucdp[1], "deaths": ucdp[0].get(r["iso2"], 0), "version": ucdp[2], "url": UCDP_URL}
+                   if ucdp is not None and ucdp[1] else None}
         ll = [float(r["cap_lon"]), float(r["cap_lat"])] if r["cap_lat"] != "" else None
         box = [float(r["lon_min"]), float(r["lat_min"]), float(r["lon_max"]), float(r["lat_max"])] if r["lat_min"] != "" else None
         pages[cid] = {"id": cid, "iso2": r["iso2"], "iso3": r["iso3"], "name": r["name"], "continent": r["continent"],
                       "capital": r["capital"] or None, "ll": ll, "box": box, "population": int(r["population"] or 0),
                       "neighbours": [{"id": by2[n]["iso3"].lower(), "name": by2[n]["name"]} for n in r["neighbours"].split() if n in by2],
-                      "theatres": th, "advice": advice, "alerts": al, "sees": sees(r, advice, news, info, th, day)}
+                      "theatres": th, "advice": advice, "alerts": al, "outlook": outlook, "sees": sees(r, advice, news, info, th, day)}
     return index, pages
 
 
 def world_alerts(pages):
     """Every open official alert once, with a place on the map: GDACS and USGS at the event's own point (or, lacking one, the
-    first country's capital), WHO and IODA (which name a country, not a place) at the country's capital, one mark per country. A country's IODA lines (routing, probing,
-    telescope) join into one mark. -> list, newest first."""
+    first country's capital), WHO and IODA (which name a country, not a place) at the country's capital, one mark per
+    country. A country's IODA lines (routing, probing) join into one mark. -> list, newest first."""
     marks, at = [], {}
     for cid, pg in pages.items():
         here = {"id": cid, "name": pg["name"]}
@@ -490,6 +552,10 @@ def demo_snapshots():
         "who_don": {"notices": [{"Title": "Demo outbreak notice - Democratic Republic of the Congo", "PublicationDateAndTime": "2026-12-04T20:00:00Z",
                                  "UrlName": "demo"}]},
         "gdelt": {"day": "2026-12-11", "fields": ["sqldate", "country_fips", "events"], "rows": [["20261211", "CG", 640], ["20261211", "IR", 2100]]},
+        "views": {"meta": {"run": "fatalities003_2026_10_t01"},
+                  "rows": [{"isoab": "COD", "year": 2026 + (m > 12), "month": (m - 1) % 12 + 1, "main_mean": 100.0 + m} for m in range(12, 24)]},
+        "ucdp_candidate": {"version": "26.0.10", "events": [{"type_of_violence": 1, "best": 90, "date_start": "2026-10-05",
+                                                              "longitude": 29.2, "latitude": -1.7, "country": "DR Congo (Zaire)"}]},
     }
 
 

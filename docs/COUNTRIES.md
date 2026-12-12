@@ -110,6 +110,14 @@ it sits on that country's capital, one mark per country. A mark's card gives the
 and dates, a link to its report and a door to each country's page. Each theatre page lists its
 countries the same way.
 
+**Outside forecast** is two other institutions' figures, side by side and credited. VIEWS (Uppsala
+University and PRIO) gives the expected deaths in state-based armed conflict this month and over the
+next twelve, its own `main_mean`, from the newest run the lake holds. UCDP's monthly candidate release
+gives the deaths it recorded in state-based conflict (type 1, its "best" estimate) in that release's
+month, placed by the event's point on the map, or by UCDP's country name where the map misses it.
+Candidate data is revised in UCDP's yearly release. Neither is WarWatch's judgement, so both are drawn
+in neutral ink, and the country list's overview names the twelve countries where VIEWS expects the most.
+
 **How well WarWatch sees here** grades three families from counts, not judgement: travel advice (all
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more
 good, 50 or more fair) and whether a theatre covers the country.

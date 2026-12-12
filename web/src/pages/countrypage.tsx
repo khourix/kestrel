@@ -18,6 +18,7 @@ import {
   type OfficialAlert,
   type Sight,
   type LakeSource,
+  type Outlook,
 } from '../data/data'
 
 /* Countries (December 2026): every country on one list, and a page for each, built from the lake's newest files by
@@ -44,6 +45,8 @@ const SOURCE: Record<string, string> = {
   travel_de: 'Germany advice',
   gdacs: 'GDACS',
   who_don: 'WHO',
+  views: 'VIEWS',
+  ucdp_candidate: 'UCDP',
   ioda: 'IODA',
   usgs: 'USGS',
   gdelt: 'GDELT',
@@ -101,6 +104,105 @@ function Missing({ sources, keys }: { sources: Record<string, LakeSource>; keys:
     <p className="mt-2 text-2xs leading-snug text-fg3">
       Not read this run: {gone.map(k => `${SOURCE[k] || k} (${sources[k].why})`).join('; ')}.
     </p>
+  )
+}
+
+/* a forecast count in words a reader can hold: "under 1" below one, whole numbers below 100, then two significant figures
+   (4,177 reads "4,200"): VIEWS gives a mean, and more digits would claim a precision it does not have */
+const deaths = (n: number) => {
+  if (n < 1) return 'under 1'
+  const k = n < 100 ? 1 : 10 ** (Math.floor(Math.log10(n)) - 1)
+  return (Math.round(n / k) * k).toLocaleString('en-GB')
+}
+const monthName = (m: string, short = false) =>
+  new Date(m + '-01T00:00Z').toLocaleDateString('en-GB', {
+    month: short ? 'short' : 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+const monthAt = (first: string, i: number) => {
+  const [y, m] = first.split('-').map(Number)
+  const k = y * 12 + m - 1 + i
+  return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}`
+}
+
+/* VIEWS's months as plain bars in neutral ink: the shape of the forecast, not a level */
+function Bars({ months, first }: { months: number[]; first: string }) {
+  const top = Math.max(...months, 1)
+  return (
+    <div className="mt-2 max-w-[28rem]">
+      <div
+        role="img"
+        aria-label={`VIEWS expected deaths by month: ${months.map((v, i) => `${monthName(monthAt(first, i), true)} ${deaths(v)}`).join(', ')}`}
+        className="flex h-8 items-end gap-0.5"
+      >
+        {months.map((v, i) => (
+          <i
+            key={i}
+            title={`${monthName(monthAt(first, i))}: about ${deaths(v)}`}
+            className="min-h-px flex-1 rounded-r1 bg-fg3"
+            style={{ height: `${Math.max(3, (v / top) * 100)}%` }}
+          />
+        ))}
+      </div>
+      <div className="mt-0.5 flex justify-between text-2xs text-fg3">
+        <span>{monthName(first, true)}</span>
+        <span>{monthName(monthAt(first, months.length - 1), true)}</span>
+      </div>
+    </div>
+  )
+}
+
+/* the outside forecast and the count it can be read against: VIEWS's expected deaths, UCDP's recorded ones, each credited */
+function OutlookRows({ o, name }: { o: Outlook; name: string }) {
+  const v = o.views,
+    u = o.ucdp
+  const row = 'grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-1 bg-s1 px-4 py-3 max-[640px]:grid-cols-1'
+  return (
+    <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
+      <li className={row}>
+        <span className="text-xs font-medium text-fg">VIEWS forecast</span>
+        {v ? (
+          <div className="min-w-0">
+            <p className="text-sm leading-snug text-fg">
+              About {deaths(v.expected)} {deaths(v.expected) === '1' ? 'death' : 'deaths'} in state-based armed conflict
+              expected in {monthName(v.month)}, and {deaths(v.year)} over the {v.months.length} months from then.
+            </p>
+            {v.year >= 1 && <Bars months={v.months} first={v.month} />}
+            <p className="mt-1 text-2xs text-fg3">
+              <a href={v.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+                VIEWS, Uppsala University and PRIO
+              </a>
+              {v.data ? ` · from data through ${monthName(v.data)}` : ''}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm leading-snug text-fg3">No VIEWS forecast for {name}</p>
+        )}
+      </li>
+      <li className={row}>
+        <span className="text-xs font-medium text-fg">UCDP count</span>
+        {u ? (
+          <div className="min-w-0">
+            <p className="text-sm leading-snug text-fg">
+              {u.deaths ? `${u.deaths.toLocaleString('en-GB')} ${u.deaths === 1 ? 'death' : 'deaths'}` : 'No deaths'} in
+              state-based armed conflict recorded in {monthName(u.month)}.
+            </p>
+            <p className="mt-0.5 text-2xs leading-snug text-fg2">
+              Candidate data: UCDP checks and revises it for its yearly release.
+            </p>
+            <p className="mt-1 text-2xs text-fg3">
+              <a href={u.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+                Uppsala Conflict Data Program
+              </a>
+              {u.version ? ` · release ${u.version}` : ''}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm leading-snug text-fg3">No UCDP count this run</p>
+        )}
+      </li>
+    </ul>
   )
 }
 
@@ -318,6 +420,13 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
         <Missing sources={c.sources} keys={['gdacs', 'who_don', 'ioda', 'usgs']} />
       </Part>
 
+      {c.outlook && (
+        <Part title="Outside forecast" aside="VIEWS and UCDP, in their own figures">
+          <OutlookRows o={c.outlook} name={c.name} />
+          <Missing sources={c.sources} keys={['views', 'ucdp_candidate']} />
+        </Part>
+      )}
+
       <Part title="How well WarWatch sees here">
         <SightRows sees={c.sees} />
         <p className="mt-2 text-2xs leading-snug text-fg3">
@@ -365,6 +474,10 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
 function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
   const alerts = [...rows].filter(r => r.alerts).sort((a, b) => b.alerts - a.alerts || a.name.localeCompare(b.name))
   const top = rows.filter(r => r.advice === 4).sort((a, b) => a.name.localeCompare(b.name))
+  const fc = rows
+    .filter(r => (r.expected ?? 0) >= 1)
+    .sort((a, b) => (b.expected ?? 0) - (a.expected ?? 0))
+    .slice(0, 12)
   /* two columns when there is room, read down each column; a row never splits */
   const list = (xs: CountryRow[], side: (r: CountryRow) => ReactNode) =>
     xs.length ? (
@@ -397,6 +510,11 @@ function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
       <Part title="Where a government advises against all travel" aside={plural(top.length, 'country', 'countries')}>
         {list(top, r => (r.theatres.length ? 'in a theatre' : ''))}
       </Part>
+      {fc.length > 0 && (
+        <Part title="Where VIEWS expects the most conflict deaths" aside="this month, as VIEWS forecasts it">
+          {list(fc, r => `about ${deaths(r.expected ?? 0)}`)}
+        </Part>
+      )}
     </div>
   )
 }

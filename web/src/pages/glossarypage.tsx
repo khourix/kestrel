@@ -591,6 +591,13 @@ const SOURCES: [string, string, string, string][] = [
   ['IODA', 'Internet outages by country', 'IODA terms of use', 'https://ioda.inetintel.cc.gatech.edu'],
   ['USGS', 'Earthquakes', 'US government work', 'https://earthquake.usgs.gov'],
   ['GeoNames', 'Country names, capitals and population', 'CC BY 4.0', 'https://www.geonames.org'],
+  [
+    'VIEWS (Uppsala University and PRIO)',
+    'Conflict-death forecasts on the country pages',
+    'Open data',
+    'https://viewsforecasting.org',
+  ],
+  ['UCDP', 'Recorded conflict deaths on the country pages', 'CC BY 4.0', 'https://ucdp.uu.se'],
   ['Tzeva Adom and alerts.in.ua', 'Siren and air-raid alerts', 'Public alerts', 'https://www.oref.org.il'],
   ['GDELT and Google News', 'News counts and links to reports', 'Linked, not copied', 'https://www.gdeltproject.org'],
   ['Natural Earth', 'Borders and coastlines', 'Public domain', 'https://www.naturalearthdata.com'],

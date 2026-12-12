@@ -541,6 +541,22 @@ export type CountryRow = {
   theatres: string[]
   advice: number | null
   alerts: number
+  /* VIEWS's expected deaths in state-based armed conflict this month; null when its file holds no row for the country */
+  expected?: number | null
+}
+/* the outside forecast (December 2026): VIEWS's expected deaths by month from this month (months[0] is month), from data
+   through `data`; UCDP's count of deaths in the candidate release's month. Each null when its file was not read */
+export type Outlook = {
+  views: {
+    month: string
+    expected: number
+    year: number
+    months: number[]
+    run: string | null
+    data: string | null
+    url: string
+  } | null
+  ucdp: { month: string; deaths: number; version: string | null; url: string } | null
 }
 export type CountryIndex = { generated: string; countries: CountryRow[]; sources: Record<string, LakeSource> }
 export type Advice = {
@@ -586,6 +602,7 @@ export type CountryFile = {
   theatres: { id: string; name: string }[]
   advice: Advice[]
   alerts: OfficialAlert[]
+  outlook?: Outlook
   sees: Sight[]
   sources: Record<string, LakeSource>
 }
