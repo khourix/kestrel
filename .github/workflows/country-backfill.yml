@@ -1,0 +1,51 @@
+name: country-backfill
+# Per-country signals before the lake began (warwatch/countrybackfill.py, docs/PER_COUNTRY.md phase 2): GDELT from April 2013,
+# OONI from December 2012, GPSJam from February 2022, FIRMS NOAA-20 from 2018 and NOAA-21 from 2024, a day at a time, newest
+# first, into warwatch/history/country/backfill/<source>/<year>.csv. Public data only.
+# It starts on a change to the backfill, and the warwatch chain starts it again whenever no run is going (GitHub's crons are
+# unreliable here), until every source reaches its first day; after that each job finds nothing to do and ends in seconds.
+# Each job writes only its own source's years, so the parallel jobs never touch one file. FIRMS runs as one job, so the
+# backfill never uses the key faster than one world day at a time.
+on:
+  push:
+    branches: [main]
+    paths: ["warwatch/countrybackfill.py", ".github/workflows/country-backfill.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: country-backfill
+  cancel-in-progress: false
+env:
+  WW: warwatch
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 175   # under the chain's three hours, after which it takes a run for stuck
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { source: gdelt, years: "2024-2026" }
+          - { source: gdelt, years: "2021-2023" }
+          - { source: gdelt, years: "2018-2020" }
+          - { source: gdelt, years: "2013-2017" }
+          - { source: gpsjam, years: "" }
+          - { source: ooni, years: "" }
+          - { source: firms, years: "" }
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install h3 (GPSJam cell centres)
+        if: matrix.source == 'gpsjam'
+        run: python3 -m pip install --quiet --break-system-packages h3
+      - name: Read the archive (stops itself at its time budget; the next run carries on)
+        env:
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+        run: |
+          src="${{ matrix.source }}"; [ "$src" = firms ] && src="firms_n20,firms_n21"
+          python3 $WW/countrybackfill.py run --source "$src" --years "${{ matrix.years }}" --minutes 150
+          python3 $WW/countrybackfill.py status
+      - uses: ./.github/actions/commit-backfill
+        if: always()
+        with:
+          paths: warwatch/history/country/backfill

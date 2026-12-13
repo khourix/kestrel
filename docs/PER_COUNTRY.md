@@ -47,10 +47,17 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    of web tests interfered with. Every country page shows them with the last 30 days and, from two weeks
    kept, the usual. Aircraft heard and internet tests now count in "How well WarWatch sees here", so a
    country is graded on three ways of noticing trouble, not on the news alone.
-2. **Backfilled baselines.** So a country has a usual from the first day, not after two weeks: GDELT's
-   archive (the GDELT-wide study already reads 2018 to 2026), OONI's aggregate API, GPSJam's daily archive
-   since 2022 and FIRMS's archive. Each backfill is a bounded job that writes the same files with its own
-   stamp, so a live row always wins.
+2. **The whole record (this change too).** `warwatch/countrybackfill.py` reads each source's own archive a
+   day at a time, newest first, through the lake's own parsers: GDELT's daily files from 1 April 2013,
+   OONI's aggregate counts from December 2012 (a month per request), GPSJam's daily files from 14 February
+   2022, and FIRMS's world days for NOAA-20 from April 2018 and NOAA-21 from January 2024 (the
+   near-real-time set while FIRMS holds the day, its standard archive before). The `country-backfill`
+   workflow runs it: it starts when the backfill changes on `main`, then the 30-minute chain starts it again
+   whenever no run is going, each run stopping itself after 150 minutes, until every source reaches its
+   first day. GDELT runs as four jobs by years; FIRMS as one job, one world day at a time with a pause, so
+   the backfill never crowds the lake's own use of the key. Country pages then show the last 30 days, the
+   last year a week at a time, and the whole record a month at a time, each week or month as its mean per
+   day.
 3. **Class B for every country.** The engine's air, events, airspace, conflict, ports and expert families
    computed per country from the calls they already make. GDELT 1.0 codes English-language news only, so
    countries reported mostly in other languages read thin (Myanmar had 13 events on 11 December, Mali 2).
@@ -71,15 +78,22 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
 - ACLED's licence keeps its rows out of this public repo; it stays in the private collector.
 - GPSJam hears an aircraft only where a volunteer's receiver does: none over Mali, Niger, the Central
   African Republic, Chad, Sudan or Somalia. Zero there means unheard, not empty, and the grade says so.
-- The per-country files grow by about 50 to 100 KB a day (20 to 35 MB a year). A yearly roll-up into one
-  file per metric and year can come when it matters.
 
 ## How the files work
 
-`history/country/<metric>.csv` rows are `day,iso2,value,stamp`. `stamp` is when the lake stored the file:
-the lake can store a day twice (an early, partial file, then the full one), and the later file's rows
-replace the earlier ones for that day. `history/country/read.csv` lists each lake file read
-(`asset,source,day`), so each is read once, and a read day with no row for a country counts as 0 for a
-count. A share (bad GPS, web interference) is given only from 20 aircraft or 50 web tests. Every file is
-append-only and merges by union (`.gitattributes`), like the theatre series. A file that fails its hash or
-its parse is skipped and tried again on the next build.
+The build writes `history/country/<source>/<year>.csv`, one row per country with a value:
+`day,iso2,<the source's values>,stamp`. GDELT's values are news events, material conflict, and threats and
+shows of force; GPSJam's aircraft heard and the share with bad GPS; OONI's tests and the share of web tests
+interfered with; each FIRMS satellite's its detections. `stamp` is when the lake stored the file: the lake
+can store a day twice (an early, partial file, then the full one), and the later file's rows replace the
+earlier ones for that day. `history/country/read.csv` lists each lake file read (`asset,source,day`), so
+each is read once. A read day with no row for a country counts as 0 for a count. A share (bad GPS, web
+interference) is given only from 20 aircraft or 50 web tests.
+
+The backfill writes `history/country/backfill/<source>/<year>.csv`: the same rows without a stamp, then a
+row `day,*` once the day is read, or `day,-` when the archive has no file for it (that day is a gap, not a
+zero). A day the build read itself always wins over the backfill's. Each backfill file has one writer, so
+the parallel jobs never touch one file. Every file is append-only and merges by union (`.gitattributes`),
+like the theatre series. A file that fails its hash or its parse is skipped and tried again next time.
+The whole record comes to about 60 MB of text when the backfill is done, and then grows by a few
+megabytes a year.

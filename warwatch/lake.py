@@ -348,11 +348,16 @@ def fetch_gdelt(get, now, fetch=None):
             raise
         day -= dt.timedelta(days=1)
         raw = fetch(GDELT.format(day.strftime("%Y%m%d")))
+    return gdelt_payload(raw, day.isoformat())
+
+
+def gdelt_payload(raw, day):
+    """A zipped daily events file -> (payload, events counted); countrybackfill.py reads the archive's files with it too."""
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         name = z.namelist()[0]
         text = z.read(name).decode("utf-8", "replace")
     rows, n = gdelt_counts(text)
-    return {"day": day.isoformat(), "file": name, "fields": GDELT_FIELDS, "rows": rows}, n
+    return {"day": day, "file": name, "fields": GDELT_FIELDS, "rows": rows}, n
 
 
 GPSJAM = "https://gpsjam.org/data/{}-h3_4.csv"
@@ -362,7 +367,11 @@ def fetch_gpsjam(get, now):
     """The whole-world daily file (H3 cells of resolution 4: aircraft with good and with bad navigation). Two days back,
     as the build reads it, because yesterday's file is not always out."""
     day = (now.date() - dt.timedelta(days=2)).isoformat()
-    raw = get(GPSJAM.format(day), raw=True, retries=2, timeout=120)
+    return gpsjam_payload(get(GPSJAM.format(day), raw=True, retries=2, timeout=120), day)
+
+
+def gpsjam_payload(raw, day):
+    """A GPSJam daily file -> (payload, cells); countrybackfill.py reads the archive's files with it too."""
     lines = raw.strip().splitlines()
     if not lines or not lines[0].startswith("hex"):
         raise RuntimeError(f"GPSJam file has no header: {raw[:60]!r}")

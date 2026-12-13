@@ -586,9 +586,9 @@ class CountrySignals(unittest.TestCase):
         CS.append(d, "early.json.gz", "ooni", "2026-12-10", {"net_tests": {"IR": 5.0, "ML": 1.0}}, "2026-12-11T01:00:00Z")
         CS.append(d, "late.json.gz", "ooni", "2026-12-10", {"net_tests": {"IR": 50.0}}, "2026-12-11T12:17:00Z")
         CS.append(d, "next.json.gz", "ooni", "2026-12-11", {"net_tests": {"IR": 60.0}}, "2026-12-12T12:17:00Z")
-        CS.append(d, "old.json.gz", "ooni", "2026-08-01", {"net_tests": {"IR": 1.0}}, "2026-08-02T12:17:00Z")
+        CS.append(d, "old.json.gz", "ooni", "2025-08-01", {"net_tests": {"IR": 1.0}}, "2025-08-02T12:17:00Z")
         vals, read = CS.load(d, now)
-        self.assertEqual(read["ooni"], ["2026-12-10", "2026-12-11"])   # August is past the window
+        self.assertEqual(read["ooni"], ["2026-12-10", "2026-12-11"])   # August 2025 is past the year's window
         self.assertEqual(vals["net_tests"]["IR"], {"2026-12-10": 50.0, "2026-12-11": 60.0})
         self.assertNotIn("ML", vals["net_tests"])                        # only in the early file
         self.assertEqual(CS.series(vals, read, "net_tests", "ML"), [("2026-12-10", 0.0), ("2026-12-11", 0.0)])
@@ -611,6 +611,8 @@ class CountrySignals(unittest.TestCase):
         self.assertIsNone(short["usual"])
         self.assertEqual((b["air_badgps"]["latest"], b["air_badgps"]["points"]), (None, []))   # a share has no zero
         self.assertEqual(set(b["news_events"]), set(contract.ITEMS["country.signals"]))
+        self.assertEqual(ev["weeks"][-1], [(dt.date.fromisoformat(days[-1]) - dt.timedelta(days=dt.date.fromisoformat(days[-1]).weekday())).isoformat(),
+                                           round(sum(range(dt.date.fromisoformat(days[-1]).weekday() + 1)) / (dt.date.fromisoformat(days[-1]).weekday() + 1) + 39 - dt.date.fromisoformat(days[-1]).weekday(), 2)])
 
     def test_update_reads_each_lake_file_once_and_tries_a_bad_one_again(self):
         d = tempfile.mkdtemp()
@@ -642,6 +644,107 @@ class CountrySignals(unittest.TestCase):
         _, pages = D.build(ROWS, SNAPS, INFO, NOW, signals=CS.demo())
         self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **pages["cod"])), [])
         self.assertEqual({x["id"]: x["latest"] for x in pages["cod"]["signals"]}["air_aircraft"], 900.0)
+
+
+def _zip(name, text):
+    import io
+    import zipfile
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr(name, text)
+    return b.getvalue()
+
+
+def _gdelt_line(day, fips, root, quad):
+    f = [""] * 58
+    f[1], f[28], f[29], f[30], f[33], f[34], f[51], f[52] = day, root, quad, "1", "1", "1", fips, fips
+    return "\t".join(f)
+
+
+class CountryBackfill(unittest.TestCase):
+    """The record before the lake began, from each source's archive (countrybackfill.py, docs/PER_COUNTRY.md phase 2)."""
+    NOW = dt.datetime(2026, 12, 13, 8, 0, tzinfo=dt.timezone.utc)
+
+    def test_days_newest_first_less_those_done_or_read_by_the_build(self):
+        import countrybackfill as B
+        live = {"2026-12-10", "2026-12-11"}
+        todo = B.days_todo("gdelt", self.NOW, {"2026-12-08": "*"}, live)
+        self.assertEqual(todo[:2], ["2026-12-09", "2026-12-07"])     # the build's first day caps it; done days are skipped
+        self.assertEqual(todo[-1], B.FIRST["gdelt"])
+        self.assertEqual(B.days_todo("gpsjam", self.NOW, {}, set())[0], "2026-12-11")   # two days back, as the lake reads it
+        yr = B.days_todo("ooni", self.NOW, {}, set(), (2019, 2019))
+        self.assertEqual((yr[0], yr[-1], len(yr)), ("2019-12-31", "2019-01-01", 365))
+
+    def test_a_run_reads_gdelt_and_ooni_once_and_marks_a_day_the_archive_lacks(self):
+        import countrybackfill as B
+        base = tempfile.mkdtemp()
+        text = "\n".join([_gdelt_line("20261208", "IR", "19", "4"), _gdelt_line("20261208", "IR", "13", "3"),
+                          _gdelt_line("20261101", "FR", "01", "1")])
+
+        def get_bytes(url):
+            if "20261208" in url:
+                return _zip("20261208.export.CSV", text)
+            raise RuntimeError("HTTP 404 @ data.gdeltproject.org")
+
+        def get(url, **kw):
+            if "test_name=web_connectivity" in url:
+                return {"result": [{"measurement_start_day": "2026-12-11", "probe_cc": "IR", "measurement_count": 100, "anomaly_count": 30}]}
+            return {"result": [{"measurement_start_day": "2026-12-11", "probe_cc": "IR", "measurement_count": 150},
+                               {"measurement_start_day": "2026-12-10", "probe_cc": "ML", "measurement_count": 4}]}
+        saved, pause = dict(B.FIRST), dict(B.PAUSE)
+        B.FIRST.update(gdelt="2026-12-07", ooni="2026-12-09")
+        B.PAUSE.update(gdelt=0, ooni=0)
+        try:
+            n = B.run(["gdelt", "ooni", "firms_n20"], 1, base, self.NOW, get, get_bytes, key="", rows=ROWS, rings={}, log=lambda *a: None)
+            self.assertEqual(n, {"gdelt": 1, "ooni": 4})                 # FIRMS without a key is skipped
+            done = CS.backfilled(base, "gdelt")
+            self.assertEqual(done, {"2026-12-12": "-", "2026-12-11": "-", "2026-12-10": "-", "2026-12-09": "-",
+                                    "2026-12-08": "*", "2026-12-07": "-"})
+            self.assertEqual(B.run(["gdelt", "ooni"], 1, base, self.NOW, get, get_bytes, key="", rows=ROWS, rings={},
+                                   log=lambda *a: None), {})            # nothing left to read
+        finally:
+            B.FIRST.clear()
+            B.FIRST.update(saved)
+            B.PAUSE.update(pause)
+        vals, read = CS.load(base, self.NOW)
+        self.assertEqual(read["gdelt"], ["2026-12-08"])                   # a day the archive lacks is not a day read
+        self.assertEqual((vals["news_events"]["IR"], vals["news_conflict"]["IR"], vals["news_preforce"]["IR"]),
+                         ({"2026-12-08": 2.0}, {"2026-12-08": 1.0}, {"2026-12-08": 1.0}))
+        self.assertEqual(vals["news_events"]["FR"], {"2026-12-08": 1.0})  # an older event added that day counts on that day
+        self.assertEqual(read["ooni"], ["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"])
+        self.assertEqual((vals["net_tests"]["IR"], vals["net_blocked"]["IR"]), ({"2026-12-11": 150.0}, {"2026-12-11": 30.0}))
+        self.assertEqual(CS.series(vals, read, "net_tests", "ML")[:3], [("2026-12-09", 0.0), ("2026-12-10", 4.0), ("2026-12-11", 0.0)])
+
+    def test_a_day_the_build_read_wins_over_the_backfill(self):
+        base = tempfile.mkdtemp()
+        CS.append_backfill(base, "ooni", "2026-12-10", {"net_tests": {"IR": 5.0, "ML": 2.0}})
+        CS.append_backfill(base, "ooni", "2026-12-09", {"net_tests": {"IR": 7.0}})
+        CS.append(base, "ooni-x.json.gz", "ooni", "2026-12-10", {"net_tests": {"IR": 50.0}}, "2026-12-11T12:17:00Z")
+        vals, read = CS.load(base, self.NOW)
+        self.assertEqual(read["ooni"], ["2026-12-09", "2026-12-10"])
+        self.assertEqual(vals["net_tests"]["IR"], {"2026-12-09": 7.0, "2026-12-10": 50.0})
+        self.assertNotIn("ML", vals["net_tests"])
+
+    def test_the_whole_record_a_month_at_a_time(self):
+        base = tempfile.mkdtemp()
+        for d in ("2024-01-01", "2024-01-02", "2024-02-01"):
+            CS.append_backfill(base, "ooni", d, {"net_tests": {"IR": 10.0}, "net_blocked": {"IR": 20.0}} if d != "2024-01-02" else {})
+        CS.append_backfill(base, "firms_n20", "2024-01-01", {"fires_n20": {"IR": 10.0}})
+        CS.append_backfill(base, "firms_n21", "2024-01-01", {"fires_n21": {"IR": 20.0}})
+        CS.append_backfill(base, "firms_n20", "2024-01-02", {"fires_n20": {"IR": 4.0}})
+        long = CS.monthly(base)
+        months, span = long
+        self.assertEqual(months["net_tests"]["by"]["IR"], [["2024-01", 5.0], ["2024-02", 10.0]])   # 10 then 0, a day each
+        self.assertEqual(months["net_blocked"]["by"]["IR"], [["2024-01", 20.0], ["2024-02", 20.0]])  # a share has no zero
+        self.assertEqual(months["fires"]["by"]["IR"], [["2024-01", 9.5]])   # (10 + 20) / 2 on the 1st, 4 on the 2nd
+        self.assertEqual(span["ooni"], ("2024-01-01", 3))
+        vals, read = CS.load(base, dt.datetime(2024, 2, 2, tzinfo=dt.timezone.utc))
+        b = {x["id"]: x for x in CS.block(vals, read, "IR", long)}
+        self.assertEqual((b["net_tests"]["since"], b["net_tests"]["kept"], b["net_tests"]["months"]),
+                         ("2024-01-01", 3, [["2024-01", 5.0], ["2024-02", 10.0]]))
+        self.assertEqual(b["net_tests"]["weeks"], [["2024-01-01", 5.0], ["2024-01-29", 10.0]])
+        ml = {x["id"]: x for x in CS.block(vals, read, "ML", long)}
+        self.assertEqual(ml["net_tests"]["months"], [["2024-01", 0.0], ["2024-02", 0.0]])   # read, and nothing there
 
 
 if __name__ == "__main__":

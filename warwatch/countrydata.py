@@ -517,7 +517,8 @@ def overall(graded):
 
 
 def build(rows, snaps, info, now, topo=None, signals=None):
-    """-> (index list, {id: page body}). signals: countrysignals.load()'s (values, days read), or None."""
+    """-> (index list, {id: page body}). signals: countrysignals.load()'s (values, days read), and optionally
+    countrysignals.monthly()'s whole record third; or None."""
     adv = {g: f(snaps.get(s), rows) if s in snaps else {} for g, s, f in
            (("us", "travel_us", us_advice), ("uk", "travel_uk", uk_advice), ("ca", "travel_ca", ca_advice), ("de", "travel_de", de_advice))}
     rings = shapes(topo, rows) if ("usgs" in snaps or "ucdp_candidate" in snaps) else {}
@@ -532,7 +533,8 @@ def build(rows, snaps, info, now, topo=None, signals=None):
     news = news_counts(snaps.get("gdelt"), rows)
     day = (snaps.get("gdelt") or {}).get("day")
     by2 = K.index(rows, "iso2")
-    sig = {m: CS.latest(*signals, m) for m in ("air_aircraft", "net_tests", "fires")} if signals else None
+    sv, sr, long = (tuple(signals) + (None,))[:3] if signals else (None, None, None)
+    sig = {m: CS.latest(sv, sr, m) for m in ("air_aircraft", "net_tests", "fires")} if signals else None
     index, pages = [], {}
     for r in rows:
         cid = r["iso3"].lower()
@@ -554,7 +556,7 @@ def build(rows, snaps, info, now, topo=None, signals=None):
                       "capital": r["capital"] or None, "ll": ll, "box": box, "population": int(r["population"] or 0),
                       "neighbours": [{"id": by2[n]["iso3"].lower(), "name": by2[n]["name"]} for n in r["neighbours"].split() if n in by2],
                       "theatres": th, "advice": advice, "alerts": al, "outlook": outlook, "sees": seen,
-                      "signals": CS.block(*signals, r["iso2"]) if signals else []}
+                      "signals": CS.block(sv, sr, r["iso2"], long) if signals else []}
     return index, pages
 
 
@@ -660,7 +662,7 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
     rows = K.load()
     if demo:
         snaps = demo_snapshots()
-        signals = signals or CS.demo()
+        signals = signals or CS.demo() + (CS.demo_long(),)
         info = {s: ({"stored": "2026-12-12T04:25:00Z", "ok": True, "why": None} if s in snaps else
                     {"stored": None, "ok": False, "why": "not read in the demo"}) for s in SOURCES}
     else:

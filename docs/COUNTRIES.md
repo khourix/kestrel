@@ -132,8 +132,11 @@ in neutral ink, and the country list's overview names the twelve countries where
 **Daily signals** (`warwatch/countrysignals.py`, December 2026; PER_COUNTRY.md) are the same counts for
 every country, from the lake's whole-world files: GDELT's news events, material conflict, and threats and
 shows of force; NASA FIRMS fire detections (the mean of the two satellites); the aircraft GPSJam heard and
-the share with bad GPS; OONI's internet tests and the share of web tests interfered with. Each shows its
-newest day, the last 30 days as a line, and from 14 days kept its usual, the median of the days before.
+the share with bad GPS; OONI's internet tests and the share of web tests interfered with. Before the lake
+began they come from each source's own archive (`warwatch/countrybackfill.py`): GDELT from 2013, OONI from
+2012, GPSJam from 2022, FIRMS from 2018. Each shows its newest day and one line, switched for the whole part:
+the last 30 days, the last year a week at a time, or the whole record a month at a time (a week or a month
+as its mean per day). From 14 days kept it gives its usual, the median of the 90 days before the latest.
 They are counts of what the feeds hold, not a level, so they are drawn in neutral ink.
 
 **How well WarWatch sees here** grades each family from counts, not judgement: travel advice (all

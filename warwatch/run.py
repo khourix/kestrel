@@ -282,7 +282,7 @@ def main():
             rows = K.load()
             print("country signals:", countrysignals.update(lake._manifests(), os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"),
                                                             rows, countrydata.shapes(topo, rows)), "lake files read")
-            signals = countrysignals.load()
+            signals = countrysignals.load() + (countrysignals.monthly(),)
         except Exception as e:
             print("country signals skipped:", str(e)[:200])
     try:

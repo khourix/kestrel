@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Search, ArrowLeft, MapPin } from 'lucide-react'
-import { Lnk, Door, Opening, Failed, Shape, Spark } from '../components/ui'
+import { Lnk, Door, Opening, Failed, Shape, Spark, Tabs } from '../components/ui'
 import { Glyph } from '../components/glyph'
 import { focusOnMap } from '../map/sat'
 import {
@@ -317,11 +317,29 @@ const sigNum = (s: CountrySignal, v: number) =>
   s.unit === 'percent'
     ? `${v.toFixed(v < 10 ? 1 : 0)}%`
     : v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 && v % 1 ? 1 : 0 })
-function SignalTiles({ signals, name }: { signals: CountrySignal[]; name: string }) {
+type Span = 'days' | 'year' | 'all'
+const SPANS = [
+  ['days', '30 days'],
+  ['year', 'Year'],
+  ['all', 'All'],
+] as const
+const SPAN_LINE: Record<Span, string> = {
+  days: 'the last 30 days',
+  year: 'the last year, a week at a time',
+  all: 'the whole record, a month at a time',
+}
+const monthYear = (d: string) =>
+  new Date(d.slice(0, 7) + '-01T00:00Z').toLocaleDateString('en-GB', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+function SignalTiles({ signals, name, span }: { signals: CountrySignal[]; name: string; span: Span }) {
   return (
     <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line @[640px]:grid-cols-2">
       {signals.map(s => {
-        const v = s.points.map(p => p[1])
+        const pts = span === 'all' ? (s.months ?? []) : span === 'year' ? (s.weeks ?? []) : s.points,
+          v = pts.map(p => p[1])
         return (
           <li key={s.id} className="min-w-0 bg-s1 px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
@@ -347,17 +365,19 @@ function SignalTiles({ signals, name }: { signals: CountrySignal[]; name: string
                 variant="line"
                 zero={s.unit !== 'percent'}
                 rule={s.usual ?? false}
-                label={`${s.label} in ${name}, the last ${plural(v.length, 'day')}`}
+                label={`${s.label} in ${name}, ${SPAN_LINE[span]}`}
               />
             </div>
             <p className="mt-1 text-2xs leading-snug text-fg2">
               {s.says}.{' '}
               <span className="text-fg3">
+                {s.latest == null ? 'Too few to give a value yet. ' : ''}
+                {s.since ? `On record since ${monthYear(s.since)}. ` : ''}
                 {s.usual != null
-                  ? `Usual ${sigNum(s, s.usual)}, the median of ${s.kept - 1} days.`
-                  : s.latest == null
-                    ? 'Too few to give a value yet.'
-                    : `${plural(s.kept, 'day')} kept; a usual from 14.`}
+                  ? `Usual ${sigNum(s, s.usual)}, the median of the 90 days before.`
+                  : s.latest != null
+                    ? `${plural(s.kept, 'day')} kept; a usual from 14.`
+                    : ''}
               </span>
             </p>
           </li>
@@ -392,6 +412,7 @@ function showOnMap(c: CountryFile, go: Go) {
 
 function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) {
   const q = useCountry(id)
+  const [span, setSpan] = useState<Span>('days')
   if (q.isPending) return <Shape kind="page" />
   if (q.error || !q.data)
     return (
@@ -485,12 +506,25 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
       )}
 
       {c.signals && c.signals.length > 0 && (
-        <Part title="Daily signals" aside="counted each day from worldwide files">
-          <SignalTiles signals={c.signals} name={c.name} />
+        <Part
+          title="Daily signals"
+          aside={
+            <Tabs
+              tabs={SPANS}
+              value={span}
+              onChange={setSpan}
+              label="How far back the lines go"
+              variant="seg"
+              size="sm"
+            />
+          }
+        >
+          <SignalTiles signals={c.signals} name={c.name} span={span} />
           <p className="mt-2 text-2xs leading-snug text-fg3">
-            The same counts for every country, from the files WarWatch stores each day: GDELT's news events, NASA's fire
-            detections, the aircraft GPSJam heard and OONI's internet tests. They show what the feeds hold here, not a
-            level; the theatres read many more signals.
+            The same counts for every country, from the files WarWatch stores each day and, before those began, each
+            source's own archive: GDELT's news events from 2013, OONI's internet tests from 2012, the aircraft GPSJam
+            heard from 2022 and NASA's fire detections from 2018. A week or a month is drawn as its mean per day. They
+            show what the feeds hold here, not a level; the theatres read many more signals.
           </p>
         </Part>
       )}

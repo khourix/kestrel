@@ -23,7 +23,8 @@ sys.path.insert(0, HERE)
 import store  # noqa: E402
 
 DAYS = 90            # kept on a country page
-SPARK = 30           # drawn as its line
+SPARK = 30           # drawn as its line, a day at a time
+WEEKS = 53           # drawn as the year's line, a week at a time
 USUAL_MIN = 14       # days kept before a usual is given
 LOOKBACK = 14        # days of lake files each update looks at for ones not read yet
 MIN_AIRCRAFT = 20    # GPSJam's own floor for a share of aircraft with bad GPS
@@ -156,6 +157,16 @@ def locator(rows, rings):
 
 
 # ---- the files -------------------------------------------------------------------------------------------------
+# root()/<source>/<year>.csv           the build's rows: day,iso2,<FIELDS[source]...>,stamp (one row per country with a value)
+# root()/read.csv                      each lake file the build read: asset,source,day
+# root()/backfill/<source>/<year>.csv  countrybackfill.py's rows from each source's own archive: day,iso2,<FIELDS[source]...>;
+#                                      a row day,* marks the day read (after its rows), day,- a day the archive does not have
+# A day the build read wins over the backfill's. Each backfill file has one writer, so parallel jobs never touch one file.
+
+FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "firms_n20": ("fires_n20",), "firms_n21": ("fires_n21",),
+          "gpsjam": ("air_aircraft", "air_badgps"), "ooni": ("net_tests", "net_blocked")}
+STORED = [m for f in FIELDS.values() for m in f]
+
 
 def _read_log(base):
     p = os.path.join(base, "read.csv")
@@ -165,17 +176,91 @@ def _read_log(base):
         return {r[0]: (r[1], r[2]) for r in csv.reader(f) if len(r) == 3}
 
 
+def wide(source, values):
+    """{metric: {iso2: value}} -> rows [iso2, value or "" per field], for one source's file."""
+    fields = FIELDS[source]
+    isos = sorted({i for m in fields for i in values.get(m, {})})
+    return [[iso] + [f"{values[m][iso]:g}" if iso in values.get(m, {}) else "" for m in fields] for iso in isos]
+
+
 def append(base, asset, source, day, values, stamp):
     """Write one lake file's values, stamped with when the lake stored it, then log the file as read. Two builds that race
     write the same rows twice, which load() reads once."""
-    os.makedirs(base, exist_ok=True)
-    for metric, by in values.items():
-        with open(os.path.join(base, metric + ".csv"), "a", newline="") as f:
-            w = csv.writer(f)
-            for iso in sorted(by):
-                w.writerow([day, iso, f"{by[iso]:g}", stamp])
+    d = os.path.join(base, source)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, day[:4] + ".csv"), "a", newline="") as f:
+        w = csv.writer(f)
+        for row in wide(source, values):
+            w.writerow([day] + row + [stamp])
     with open(os.path.join(base, "read.csv"), "a", newline="") as f:
         csv.writer(f).writerow([asset, source, day])
+
+
+def append_backfill(base, source, day, values, missing=False):
+    """One archived day's values, then its mark: * read (a country with no row had none), - the archive has no file."""
+    d = os.path.join(base, "backfill", source)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, day[:4] + ".csv"), "a", newline="") as f:
+        w = csv.writer(f)
+        for row in [] if missing else wide(source, values):
+            w.writerow([day] + row)
+        w.writerow([day, "-" if missing else "*"])
+
+
+def backfilled(base, source):
+    """-> {day: "*" or "-"} for the days the backfill has done."""
+    out = {}
+    d = os.path.join(base, "backfill", source)
+    for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        with open(os.path.join(d, fn), newline="") as f:
+            for r in csv.reader(f):
+                if len(r) == 2:
+                    out[r[0]] = r[1]
+    return out
+
+
+def years(base, source):
+    """The years either kind of file holds for a source."""
+    ys = set()
+    for d in (os.path.join(base, source), os.path.join(base, "backfill", source)):
+        ys |= {fn[:4] for fn in os.listdir(d) if fn.endswith(".csv")} if os.path.isdir(d) else set()
+    return sorted(ys)
+
+
+def read_year(base, source, year, live_days):
+    """One source's year: -> (days read, {day: {iso2: [values...]}}). The build's rows for a day it read (the newest lake
+    file of that day only) win over the backfill's; live_days: the days read.csv lists for this source."""
+    n = len(FIELDS[source])
+    rows, last = {}, {}
+    p = os.path.join(base, source, year + ".csv")
+    if os.path.exists(p):
+        got = []
+        with open(p, newline="") as f:
+            for r in csv.reader(f):
+                if len(r) == n + 3:
+                    got.append(r)
+                    last[r[0]] = max(last.get(r[0], ""), r[-1])
+        for r in got:
+            if r[-1] == last[r[0]]:
+                rows.setdefault(r[0], {})[r[1]] = r[2:-1]
+    read = {d for d in live_days if d[:4] == year}
+    p = os.path.join(base, "backfill", source, year + ".csv")
+    if os.path.exists(p):
+        with open(p, newline="") as f:
+            for r in csv.reader(f):
+                if len(r) == 2:
+                    if r[1] == "*":
+                        read.add(r[0])
+                elif len(r) == n + 2 and r[0] not in last and r[0] not in live_days:
+                    rows.setdefault(r[0], {})[r[1]] = r[2:]
+    return read, rows
+
+
+def _live_days(base):
+    out = {}
+    for _, (src, day) in _read_log(base).items():
+        out.setdefault(src, set()).add(day)
+    return out
 
 
 def update(manifests, repo, rows, rings, get=None, now=None, base=None):
@@ -213,32 +298,31 @@ def update(manifests, repo, rows, rings, get=None, now=None, base=None):
     return n
 
 
-def load(base=None, now=None, days=DAYS):
-    """-> ({metric: {iso2: {day: value}}}, {source: sorted days read}) for the last `days` days."""
+def load(base=None, now=None, days=WEEKS * 7 + 1):
+    """-> ({metric: {iso2: {day: value}}}, {source: sorted days read}) for the last `days` days (a year and a week: the
+    page's weekly line)."""
     base = base or root()
     now = now or dt.datetime.now(dt.timezone.utc)
     cut = (now - dt.timedelta(days=days)).strftime("%Y-%m-%d")
-    read = {}
-    for _, (src, day) in _read_log(base).items():
-        if day >= cut:
-            read.setdefault(src, set()).add(day)
-    vals = {}
-    names = set(METRICS) - {"fires"} | set(FIRES.values())
-    for m in names:
-        p = os.path.join(base, m + ".csv")
-        if not os.path.exists(p):
-            continue
-        rows, last = [], {}
-        with open(p, newline="") as f:
-            for r in csv.reader(f):
-                if len(r) == 4 and r[0] >= cut:
-                    rows.append(r)
-                    last[r[0]] = max(last.get(r[0], ""), r[3])
-        by = vals.setdefault(m, {})
-        for d, iso, v, stamp in rows:   # a day's newest file only
-            if stamp == last[d]:
-                by.setdefault(iso, {})[d] = float(v)
-    return vals, {s: sorted(d) for s, d in read.items()}
+    live = _live_days(base)
+    vals, read = {m: {} for m in STORED}, {}
+    for src, fields in FIELDS.items():
+        days_read = set()
+        for y in years(base, src):
+            if y < cut[:4]:
+                continue
+            r, rows = read_year(base, src, y, live.get(src, set()))
+            days_read |= {d for d in r if d >= cut}
+            for d, by in rows.items():
+                if d < cut:
+                    continue
+                for iso, vs in by.items():
+                    for m, v in zip(fields, vs):
+                        if v != "":
+                            vals[m].setdefault(iso, {})[d] = float(v)
+        if days_read:
+            read[src] = sorted(days_read)
+    return vals, read
 
 
 def series(vals, read, metric, iso):
@@ -259,17 +343,103 @@ def series(vals, read, metric, iso):
     return [(d, mine[d]) for d in days if d in mine]
 
 
-def block(vals, read, iso):
-    """The country page's signals: each metric's latest value and day, its last SPARK days, and its usual (the median of the
-    days kept before the latest) once USUAL_MIN days are kept."""
+def monthly(base=None):
+    """The whole record, a month at a time: -> ({metric: {iso2: [[YYYY-MM, mean per day read], ...]}}, {source: (first day
+    read, days read)}). A count's mean is its sum over the month's read days divided by their number (a day with no row is 0);
+    a share's is the mean of the days it was given; fires take, each day, the mean of the satellites read. Read a year at a
+    time, so the whole record never sits in memory at once."""
+    base = base or root()
+    live = _live_days(base)
+    sums = {m: {} for m in METRICS}    # metric -> iso -> month -> [sum, n] (n only used by shares)
+    nread = {}                         # source -> month -> days read
+    span = {}
+    for src, fields in FIELDS.items():
+        if src in FIRES:
+            continue
+        for y in years(base, src):
+            r, rows = read_year(base, src, y, live.get(src, set()))
+            for d in r:
+                nread.setdefault(src, {}).setdefault(d[:7], 0)
+                nread[src][d[:7]] += 1
+            if r:
+                a, n = span.get(src, (None, 0))
+                span[src] = (min(a or "9", min(r)), n + len(r))
+            for d, by in rows.items():
+                if d not in r:
+                    continue
+                for iso, vs in by.items():
+                    for m, v in zip(fields, vs):
+                        if v != "":
+                            c = sums[m].setdefault(iso, {}).setdefault(d[:7], [0.0, 0])
+                            c[0] += float(v)
+                            c[1] += 1
+    fire_days = {}
+    for y in sorted(set(years(base, "firms_n20")) | set(years(base, "firms_n21"))):
+        got = {s: read_year(base, s, y, live.get(s, set())) for s in FIRES}
+        days = set(got["firms_n20"][0]) | set(got["firms_n21"][0])
+        for d in days:
+            k = sum(d in got[s][0] for s in FIRES)
+            fire_days.setdefault(d[:7], 0)
+            fire_days[d[:7]] += 1
+            for s in FIRES:
+                if d in got[s][0]:
+                    for iso, vs in got[s][1].get(d, {}).items():
+                        if vs[0] != "":
+                            c = sums["fires"].setdefault(iso, {}).setdefault(d[:7], [0.0, 0])
+                            c[0] += float(vs[0]) / k
+        for s in FIRES:
+            r = got[s][0]
+            if r:
+                a, n = span.get(s, (None, 0))
+                span[s] = (min(a or "9", min(r)), n + len(r))
+    out = {}
+    for m, (srcs, *_rest) in METRICS.items():
+        kind = METRICS[m][3]
+        months = fire_days if m == "fires" else nread.get(srcs[0], {})
+        by = {}
+        for iso, per in sums[m].items():
+            if kind == "count":
+                pts = [[mo, round(per.get(mo, [0.0])[0] / n, 1)] for mo, n in sorted(months.items()) if n]
+            else:
+                pts = [[mo, round(c[0] / c[1], 2)] for mo, c in sorted(per.items()) if c[1]]
+            by[iso] = pts
+        out[m] = {"months": sorted(mo for mo, n in months.items() if n), "by": by}
+    return out, span
+
+
+def weekly(pts):
+    """Daily [(day, value)] -> [[Monday, mean of the days read that week], ...]."""
+    acc = {}
+    for d, v in pts:
+        x = dt.date.fromisoformat(d)
+        k = (x - dt.timedelta(days=x.weekday())).isoformat()
+        acc.setdefault(k, []).append(v)
+    return [[k, round(sum(v) / len(v), 2)] for k, v in sorted(acc.items())]
+
+
+def block(vals, read, iso, long=None):
+    """The country page's signals: each metric's latest value and day, its last SPARK days, weekly means over the last year
+    (WEEKS), monthly means over the whole record, and its usual (the median of the DAYS days before the latest) once USUAL_MIN
+    days are kept. long: monthly()'s answer, or None for no monthly line."""
     out = []
+    months, span = long or ({}, {})
     for m, (srcs, label, unit, kind, says, credit, url) in METRICS.items():
         pts = series(vals, read, m, iso)
         latest = pts[-1] if pts else None
-        before = [v for _, v in pts[:-1]]
+        cut = (dt.date.fromisoformat(latest[0]) - dt.timedelta(days=DAYS)).isoformat() if latest else ""
+        before = [v for d, v in pts[:-1] if d >= cut]
+        mo = months.get(m) or {}
+        if kind == "count" and mo:   # a month read with no row for the country is 0
+            have = dict((k, v) for k, v in mo["by"].get(iso, []))
+            mpts = [[k, have.get(k, 0.0)] for k in mo["months"]]
+        else:
+            mpts = mo.get("by", {}).get(iso, [])
+        firsts = [span[s] for s in srcs if s in span]
         out.append({"id": m, "label": label, "unit": unit, "says": says, "source": credit, "url": url,
-                    "points": [[d, v] for d, v in pts[-SPARK:]], "day": latest[0] if latest else None,
-                    "latest": latest[1] if latest else None, "kept": len(pts),
+                    "points": [[d, v] for d, v in pts[-SPARK:]], "weeks": weekly(pts)[-WEEKS:], "months": mpts,
+                    "day": latest[0] if latest else None, "latest": latest[1] if latest else None,
+                    "since": min(f[0] for f in firsts) if firsts else (pts[0][0] if pts else None),
+                    "kept": max((f[1] for f in firsts), default=len(pts)),
                     "usual": round(statistics.median(before), 2) if len(before) >= USUAL_MIN else None})
     return out
 
@@ -289,7 +459,7 @@ def demo():
     """Synthetic per-country values for run.py --demo, which reads nothing from the network. Clearly not real: two countries,
     twenty days, round numbers."""
     days = [(dt.date(2026, 11, 22) + dt.timedelta(days=i)).isoformat() for i in range(20)]
-    vals = {m: {} for m in set(METRICS) - {"fires"} | set(FIRES.values())}
+    vals = {m: {} for m in STORED}
     for iso, k in (("CD", 1.0), ("IR", 3.0)):
         for i, d in enumerate(days):
             for m, v in (("news_events", 400 * k + 10 * i), ("news_conflict", 20 * k + i), ("news_preforce", 5 * k + (i % 4)),
@@ -297,6 +467,17 @@ def demo():
                          ("air_badgps", 2.0 * k), ("net_tests", 600 * k), ("net_blocked", 4.0 * k)):
                 vals[m].setdefault(iso, {})[d] = v
     return vals, {s: days for s in SOURCES}
+
+
+def demo_long():
+    """Synthetic monthly means for the demo, in monthly()'s shape: three years for the same two countries."""
+    months = [f"{2023 + i // 12}-{i % 12 + 1:02d}" for i in range(36)]
+    out = {}
+    for m in METRICS:
+        by = {iso: [[mo, round(k * (100 + 40 * ((i % 12) in (6, 7, 8)) + i), 1)] for i, mo in enumerate(months)]
+              for iso, k in (("CD", 1.0), ("IR", 3.0))}
+        out[m] = {"months": months, "by": by}
+    return out, {s: ("2023-01-01", 1065) for s in SOURCES}
 
 
 if __name__ == "__main__":

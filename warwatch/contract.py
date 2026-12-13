@@ -90,7 +90,8 @@ ITEMS = {
     "country.alerts": {"source": str, "kind": str, "level": (str, type(None)), "title": str, "date": (str, type(None)), "url": str},
     "country.sees": {"family": str, "grade": str, "says": str},
     "country.signals": {"id": str, "label": str, "unit": str, "says": str, "source": str, "url": str, "points": list,
-                        "day": (str, type(None)), "latest": OPT_NUM, "kept": int, "usual": OPT_NUM},
+                        "weeks": list, "months": list, "day": (str, type(None)), "latest": OPT_NUM, "since": (str, type(None)),
+                        "kept": int, "usual": OPT_NUM},
     "alerts.alerts": {"source": str, "kind": str, "level": (str, type(None)), "title": str, "date": (str, type(None)), "url": str,
                       "ll": list, "at": str, "countries": list, "lines": list},
 }
