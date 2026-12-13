@@ -93,7 +93,7 @@ sargodha,nodata,,2026-11-10,2026-12-07,-0.67,apron,,apron:nodata:-0.67::4:5:3:8;
 jacobabad,normal,2026-12-06,2026-12-06,2026-11-30,-2.00,apron,,apron:normal:-2.00:2026-12-06:1:3:2:4;ground:normal:0.17:2026-12-06:46:45:37:57
 masroor,normal,2026-12-11,2026-12-11,2026-12-11,0.67,apron,,apron:normal:0.67:2026-12-11:5:4:3:5;ground:normal:1.16:2026-12-11:188:176:161:187
 ambala,normal,2026-12-10,2026-12-10,2026-11-29,-2.02,apron,,apron:normal:-2.02:2026-12-10:7:10:7:17;ground:normal:1.85:2026-12-10:69:58:49:104
-adampur,nodata,,2026-11-16,2026-12-07,0.67,apron,,apron:nodata:0.67::7:6:4:8;ground:nodata:-0.07::75:76:58:107
+adampur,nodata,,2026-11-17,2026-12-07,1.35,apron,,apron:nodata:1.35::8:6:4:7;ground:nodata:-0.12::88:91:75:143
 pathankot,normal,2026-12-11,2026-12-11,2026-12-12,0.00,apron,,apron:normal:0.00:2026-12-11:5:5:3:7;ground:normal:1.65:2026-12-11:155:121:106:169
 bhuj,normal,2026-12-09,2026-12-09,2026-12-07,0.00,apron,,apron:normal:0.00:2026-12-09:1:1:0:2;ground:normal:1.45:2026-12-09:61:54:49:68
 al_khadim,normal,2026-12-09,2026-12-09,2026-12-10,-0.67,apron,,apron:normal:-0.67:2026-12-09:4:5:4:7;ground:normal:-0.67:2026-12-09:51:53:48:57
@@ -106,7 +106,7 @@ port_sudan,normal,2026-12-12,2026-12-12,2026-11-24,0.00,apron,,apron:normal:0.00
 nyala,nodata,,2026-11-13,2026-12-11,1.00,apron,,apron:nodata:1.00::1:0:0:0;ground:nodata:-2.02::6:9:7:11
 tiyas,normal,2026-12-11,2026-12-11,2026-12-12,0.00,apron,New construction or earthworks seen on 2026-12-07 and 2026-12-12 (74 ha of the base changed).,apron:normal:0.00:2026-12-11:1:1:1:3;ground:normal:-1.35:2026-12-11:17:23:19:29
 tartus,normal,2026-12-10,2026-12-10,2026-12-12,2.02,harbour,,harbour:normal:2.02:2026-12-10:17:14:11:16;ground:changed:4.38:2026-12-10:36:23:19:28
-erbil,nodata,,2026-11-13,2026-12-11,-1.08,apron,,apron:nodata:-1.08::14:18:15:24;ground:nodata:-1.70::228:286:226:303
+erbil,nodata,,2026-11-13,2026-12-11,-1.48,apron,,apron:nodata:-1.48::11:17:13:20;ground:nodata:-1.77::265:303:266:323
 tel_nof,normal,2026-12-10,2026-12-10,2026-12-12,1.64,apron,,apron:normal:1.64:2026-12-10:51:43:36:47;ground:in:9.26:2026-12-09/2026-12-10:218:149:143:175
 ramat_david,normal,2026-12-10,2026-12-10,2026-12-12,0.00,apron,,apron:normal:0.00:2026-12-10:1:1:0:2;ground:in:6.89:2026-12-09/2026-12-10:185:114:104:131
 palmachim,nodata,,2026-11-14,2026-12-12,0.00,apron,,apron:nodata:0.00::0:0:0:0;ground:nodata:-0.34::201:205:191:228
