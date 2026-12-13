@@ -29,6 +29,7 @@ import geo  # noqa: E402
 import model  # noqa: E402
 import scoring  # noqa: E402
 import share  # noqa: E402
+import sources as S  # noqa: E402
 import stats  # noqa: E402
 import store  # noqa: E402
 import tells  # noqa: E402
@@ -51,6 +52,7 @@ def _fetch(s, rec):
 
 DOWN_AFTER = 3          # a source whose series fail this many times in a row is skipped for the rest of the run
 FETCH_BUDGET = 30 * 60  # seconds; once collecting has taken this long, failed series go straight to their last good copy
+SERIES_LIMIT_S = 180    # one series' fetch, all its requests together; past it the series fails like any other (S.bounded)
 # Old data only counts toward a score while it is young: a frozen 30-day count from a feed that had been down for two weeks
 # (NGA, October to November 2026) was scored as if it were today's. Age is the hours since the series was last fetched from
 # its source (store.ok_stamp, written by this build or by the job that fills its cache), up to these limits:
@@ -138,7 +140,10 @@ def collect(only=None):
             failed.append((s, rec))
         else:
             try:
-                _fetch(s, rec)
+                try:
+                    S.bounded(lambda: _fetch(s, rec), SERIES_LIMIT_S)
+                except S.TooLong as e:   # counts toward the source being down, so its other series are skipped
+                    raise RuntimeError(str(e)) from None
                 fetched(s)
                 if gated(s):
                     fails[src] = 0
@@ -163,7 +168,10 @@ def collect(only=None):
                 print(f"retry skipped (fetch budget spent) {s['id']}", flush=True)
                 continue
             try:
-                _fetch(s, rec)
+                try:
+                    S.bounded(lambda: _fetch(s, rec), SERIES_LIMIT_S)
+                except S.TooLong as e:
+                    raise RuntimeError(str(e)) from None
                 rec.update(status="ok", error="")
                 fetched(s)
                 print(f"retry ok      {s['id']:28} n={len(rec['points'])}", flush=True)
