@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 env:
   WW: warwatch
+  PYTHONUNBUFFERED: "1"
 jobs:
   fill:
     runs-on: ubuntu-latest

@@ -54,6 +54,7 @@ import io
 import json
 import os
 import re
+import signal
 import sys
 import time
 import urllib.error
@@ -74,6 +75,32 @@ SLOTS = {"fast": (37, 3), "slow": (6 * 60 + 7, 24), "daily": (12 * 60 + 17, 24)}
 STALE_H = {"fast": 18, "slow": 54, "daily": 54}   # GitHub fires crons late and sometimes not at all, so allow missed runs
 SECRET_ENV = ("CLOUDFLARE_API_TOKEN", "FIRMS_MAP_KEY", "UCDP_TOKEN", "RELIEFWEB_APPNAME", "GITHUB_TOKEN")
 DOWN_AFTER = 3                       # consecutive failed tries before `check` fails
+
+
+LIMIT_S = 300                            # one source's fetch, all its requests together
+LIMIT = {"firms_n20": 420, "firms_n21": 420}
+
+
+class TooLong(BaseException):
+    """A source's fetch ran past its limit. A BaseException, so a fetcher's own retry loop (which catches Exception) cannot
+    swallow it and wait on: on 13 December 2026 one source hung every run from 06:16 UTC until the job's 30 minutes ran out,
+    and as health is saved at the end, no run recorded which."""
+
+
+def bounded(fn, secs):
+    """fn() with a wall-clock limit (SIGALRM, so it also ends a socket read that never returns)."""
+    if secs <= 0 or not hasattr(signal, "SIGALRM"):
+        return fn()
+
+    def on(sig, frame):
+        raise TooLong(f"took longer than {secs} s")
+    old = signal.signal(signal.SIGALRM, on)
+    signal.alarm(secs)
+    try:
+        return fn()
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
 
 
 class NoKey(Exception):
@@ -651,7 +678,13 @@ def collect(names, store=None, now=None, get=None, dry=False, log=print):
         h = dict(health.get(name) or {})
         h.update(group=group, last_try=stamp(t))
         try:
-            payload, rows = fetch(get, t)
+            payload, rows = bounded(lambda: fetch(get, t), LIMIT.get(name, LIMIT_S))
+        except TooLong as e:
+            h.update(state="down", error=str(e), fails=int(h.get("fails") or 0) + 1)
+            log(f"{name}: DOWN {e}")
+            bad += 1
+            tried[name] = health[name] = h
+            continue
         except NoKey as e:
             h.update(state="nokey", error=str(e))
             log(f"{name}: no key ({e})")

@@ -404,6 +404,27 @@ class LakeCollect(_TmpLake, unittest.TestCase):
         tried, _ = L.collect(["demo"], store=st, now=NOW + dt.timedelta(hours=9), log=lambda *a: None)
         self.assertEqual((tried["demo"]["state"], tried["demo"]["fails"]), ("ok", 0))
 
+    def test_a_source_that_hangs_is_cut_off_and_the_rest_still_run(self):
+        """One stuck source hung every lake run from 06:16 UTC on 13 December 2026 until the job's 30 minutes ran out."""
+        import time
+
+        def hang(get, now):
+            while True:   # a retry loop that catches Exception must not swallow the limit
+                try:
+                    time.sleep(5)
+                except Exception:
+                    pass
+        old, limit = dict(L.SOURCES), dict(L.LIMIT)
+        L.SOURCES.clear()
+        L.SOURCES.update(stuck=("fast", hang, 1), fine=("fast", lambda get, now: ({"rows": [1]}, 1), 1))
+        L.LIMIT["stuck"] = 1
+        self.addCleanup(lambda: (L.SOURCES.clear(), L.SOURCES.update(old), L.LIMIT.clear(), L.LIMIT.update(limit)))
+        t = time.time()
+        tried, code = L.collect(["stuck", "fine"], store=FakeStore(), now=NOW, log=lambda *a: None)
+        self.assertLess(time.time() - t, 4)
+        self.assertEqual((tried["stuck"]["state"], tried["stuck"]["error"]), ("down", "took longer than 1 s"))
+        self.assertEqual((tried["fine"]["state"], code), ("ok", 0))
+
     def test_a_failed_upload_is_red_and_leaves_no_manifest_row(self):
         self._with(lambda get, now: ({"rows": [1]}, 1))
         tried, code = L.collect(["demo"], store=FakeStore(fail=True), now=NOW, log=lambda *a: None)

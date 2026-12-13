@@ -30,6 +30,7 @@ concurrency:
   cancel-in-progress: false
 env:
   WW: warwatch
+  PYTHONUNBUFFERED: "1"   # each source's line shows as it finishes, so a run cut off still says how far it got
 jobs:
   collect:
     if: github.event_name != 'pull_request'
