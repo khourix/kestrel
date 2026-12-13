@@ -7,7 +7,8 @@ export type Layer =
 /* key, name, the map layers it switches, what it shows. Aircraft carry the diverted and turned-back flights, and dark ships the
    loitering carrier vessels (both from Global Fishing Watch). Airports and sea warnings start hidden, as approved. Official
    alerts (December 2026) cover every country, not only the theatres: the agencies' reports, drawn in neutral ink. Sees poorly
-   (December 2026) hatches the countries WarWatch sees poorly (countrydata.overall), so silence there does not read as calm. */
+   (December 2026) hatches the countries WarWatch sees poorly (countrydata.overall: thin news, few aircraft heard, few internet
+   tests), so silence there does not read as calm. */
 export const LAYERS: [Layer, string, string[], string][] = [
   ['bases', 'Bases', ['bases', 'bases-halo', 'bases-q', 'bases-q-cluster'], 'Bases watched on satellite radar'],
   [
@@ -42,7 +43,7 @@ export const LAYERS: [Layer, string, string[], string][] = [
     'blind',
     'Sees poorly',
     ['blind'],
-    'Hatched: countries outside every theatre where the news WarWatch reads is thin, so quiet there is not calm',
+    'Hatched: countries outside every theatre where the news, the aircraft heard and the internet tests are all thin, so quiet there is not calm',
   ],
 ]
 /* the panel groups the layers by what they are, so the list reads as places, then what happened, then what moved, then notices */

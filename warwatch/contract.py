@@ -57,7 +57,7 @@ SHAPES = {
     "alerts": {"alerts[]": list, "sources": dict},
     "country": {"id": str, "iso2": str, "name": str, "continent": str, "capital": (str, type(None)), "ll": (list, type(None)),
                 "box": (list, type(None)), "neighbours[]": list, "theatres[]": list, "advice[]": list, "alerts[]": list, "sees[]": list,
-                "outlook": dict, "sources": dict},
+                "signals[]": list, "outlook": dict, "sources": dict},
 }
 ITEMS = {
     "brief.regions": {"id": str, "name": str, "theatres": list, "level": str},
@@ -89,6 +89,8 @@ ITEMS = {
                        "parts": list},
     "country.alerts": {"source": str, "kind": str, "level": (str, type(None)), "title": str, "date": (str, type(None)), "url": str},
     "country.sees": {"family": str, "grade": str, "says": str},
+    "country.signals": {"id": str, "label": str, "unit": str, "says": str, "source": str, "url": str, "points": list,
+                        "day": (str, type(None)), "latest": OPT_NUM, "kept": int, "usual": OPT_NUM},
     "alerts.alerts": {"source": str, "kind": str, "level": (str, type(None)), "title": str, "date": (str, type(None)), "url": str,
                       "ll": list, "at": str, "countries": list, "lines": list},
 }

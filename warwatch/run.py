@@ -273,8 +273,21 @@ def main():
         f.write(dashboard.feed_xml(data))
     # data/v1/countries.json and country/<id>.json, from the lake's newest files (countrydata.py). They must never break the build.
     # First, so the brief's feed can carry the official alerts (data["alert_feed"]); without them the feed is as before.
+    signals = None
+    if not a.demo:   # per-country daily signals from the lake's whole-world files (countrysignals.py); never break the build
+        try:
+            import countrysignals
+            import countries as K
+            import lake
+            rows = K.load()
+            print("country signals:", countrysignals.update(lake._manifests(), os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"),
+                                                            rows, countrydata.shapes(topo, rows)), "lake files read")
+            signals = countrysignals.load()
+        except Exception as e:
+            print("country signals skipped:", str(e)[:200])
     try:
-        print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data), "files")
+        print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
+                                                  signals=signals), "files")
     except Exception as e:
         print("country pages skipped:", str(e)[:200])
     try:   # data/v1/: the JSON the new app reads (contract.py). Like the card, it must never break the build.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Search, ArrowLeft, MapPin } from 'lucide-react'
-import { Lnk, Door, Opening, Failed, Shape } from '../components/ui'
+import { Lnk, Door, Opening, Failed, Shape, Spark } from '../components/ui'
 import { Glyph } from '../components/glyph'
 import { focusOnMap } from '../map/sat'
 import {
@@ -17,6 +17,7 @@ import {
   type Advice,
   type OfficialAlert,
   type Sight,
+  type CountrySignal,
   type LakeSource,
   type Outlook,
 } from '../data/data'
@@ -310,6 +311,62 @@ function SightRows({ sees }: { sees: Sight[] }) {
   )
 }
 
+/* the per-country daily signals (countrysignals.py): the newest value, its day, the last 30 days as a line, and the usual once
+   two weeks are kept. Counts of what the feeds hold, not WarWatch's judgement, so the ink stays neutral */
+const sigNum = (s: CountrySignal, v: number) =>
+  s.unit === 'percent'
+    ? `${v.toFixed(v < 10 ? 1 : 0)}%`
+    : v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 && v % 1 ? 1 : 0 })
+function SignalTiles({ signals, name }: { signals: CountrySignal[]; name: string }) {
+  return (
+    <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line @[640px]:grid-cols-2">
+      {signals.map(s => {
+        const v = s.points.map(p => p[1])
+        return (
+          <li key={s.id} className="min-w-0 bg-s1 px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="min-w-0 truncate text-xs font-medium text-fg">{s.label}</p>
+              <a href={s.url} target="_blank" rel="noreferrer" className="tap lnk shrink-0 text-2xs !text-fg3">
+                {s.source}
+              </a>
+            </div>
+            <div className="mt-0.5 grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)] items-center gap-4">
+              <p className="flex min-w-0 items-baseline gap-2">
+                <span className="num text-base font-semibold text-fg">
+                  {s.latest == null ? '–' : sigNum(s, s.latest)}
+                </span>
+                {s.unit !== 'percent' && s.latest != null && (
+                  <span className="truncate text-2xs text-fg2">{s.unit}</span>
+                )}
+                {s.day && <span className="shrink-0 text-2xs text-fg3">· {shortDate(s.day)}</span>}
+              </p>
+              <Spark
+                v={v}
+                w="fill"
+                h={24}
+                variant="line"
+                zero={s.unit !== 'percent'}
+                rule={s.usual ?? false}
+                label={`${s.label} in ${name}, the last ${plural(v.length, 'day')}`}
+              />
+            </div>
+            <p className="mt-1 text-2xs leading-snug text-fg2">
+              {s.says}.{' '}
+              <span className="text-fg3">
+                {s.usual != null
+                  ? `Usual ${sigNum(s, s.usual)}, the median of ${s.kept - 1} days.`
+                  : s.latest == null
+                    ? 'Too few to give a value yet.'
+                    : `${plural(s.kept, 'day')} kept; a usual from 14.`}
+              </span>
+            </p>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function Part({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-6">
@@ -427,6 +484,17 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
         </Part>
       )}
 
+      {c.signals && c.signals.length > 0 && (
+        <Part title="Daily signals" aside="counted each day from worldwide files">
+          <SignalTiles signals={c.signals} name={c.name} />
+          <p className="mt-2 text-2xs leading-snug text-fg3">
+            The same counts for every country, from the files WarWatch stores each day: GDELT's news events, NASA's fire
+            detections, the aircraft GPSJam heard and OONI's internet tests. They show what the feeds hold here, not a
+            level; the theatres read many more signals.
+          </p>
+        </Part>
+      )}
+
       <Part title="How well WarWatch sees here">
         <SightRows sees={c.sees} />
         <p className="mt-2 text-2xs leading-snug text-fg3">
@@ -478,7 +546,8 @@ function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
     .filter(r => (r.expected ?? 0) >= 1)
     .sort((a, b) => (b.expected ?? 0) - (a.expected ?? 0))
     .slice(0, 12)
-  /* a blind spot matters most where a government warns: WarWatch sees these poorly (thin news, no theatre; countrydata.overall)
+  /* a blind spot matters most where a government warns: WarWatch sees these poorly (thin news, few aircraft heard, few internet
+     tests, no theatre; countrydata.overall)
      though at least one of the four governments advises reconsidering travel or more */
   const poor = rows.filter(r => r.sees === 'poor'),
     warned = poor
@@ -524,7 +593,7 @@ function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
       {poor.length > 0 && (
         <Part
           title="Where governments warn but WarWatch sees poorly"
-          aside={`${warned.length} of the ${poor.length} with thin news and no theatre`}
+          aside={`${warned.length} of the ${poor.length} where the news, aircraft and internet tests are all thin`}
         >
           {list(warned, r => `advice level ${r.advice} of 4`)}
         </Part>

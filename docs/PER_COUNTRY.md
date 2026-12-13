@@ -1,0 +1,85 @@
+# Every feed per country
+
+December 2026. WarWatch began as seventeen theatres, and nearly every one of its 965 series is a theatre's
+own: a box on the map, a list of GDELT codes, a query. The country pages (COUNTRIES.md) cover all 250
+countries and territories, but outside the theatres they had only travel advice, official alerts and one
+day of GDELT. This is the plan to collect every feed per country first, and only then set the theatres up
+again as groups of countries.
+
+## Where each feed stands
+
+Four classes, by what it would take to read the feed for every country.
+
+**A. Already worldwide in the lake.** The lake (LAKE.md) stores whole-world files every day: GDELT's daily
+events, VIIRS fire detections from NOAA-20 and NOAA-21, GPSJam's aircraft per H3 cell, OONI's measurements
+by country, Cloudflare Radar, the four governments' travel advice, GDACS, WHO outbreak notices, IODA
+outages, USGS quakes, VIEWS and the UCDP candidate release. Advice, alerts and the outside forecast were
+already on every country page. Phase 1 turns the first four into daily signals per country.
+
+**B. Fetched worldwide, kept for the theatres only.** These feeds already download the whole world in one
+call or one file, then keep only what falls in a theatre:
+
+| Family | Series | Feed | What it takes |
+|---|---:|---|---|
+| Air, Travel, Navigation, Derived | 238 | adsb.lol `/v2/mil`, one global call | count aircraft by the country under them, not by box |
+| Events | 119 | GDELT's daily file | read every country's FIPS code, not the theatre list |
+| Airspace | 63 | FAA NOTAM bulk feed, GPSJam | place each NOTAM by its flight region's country |
+| Satellite | 46 | NASA FIRMS | the lake's whole-world files, as phase 1 does |
+| Conflict events, Unrest | 63 | UCDP, HDX HAPI | both are global; group by country |
+| Ports | 17 | IMF PortWatch | global; each port has a country |
+| Expert | 17 | Crisis Group's CrisisWatch | global, monthly, by country |
+| Censorship | 15 | OONI | the lake's whole-world file, as phase 1 does |
+
+**C. One query per place, with a budget.** Google News (17 queries), IODA's per-country signals, Cloudflare
+Radar's API by location, Global Fishing Watch by region, Bluesky search, markets and currencies by ticker,
+satellite imagery by area. Each needs a call per country, so each needs a rotation that stays inside its
+limits (SAM.gov about 10 a day; BigQuery inside the free tier).
+
+**D. Tied to one place.** Israel's and Ukraine's alert sirens, DeepState and WarSpotting, hormuz.now, the
+base imagery, the Pentagon pizza index. These cannot widen; each stays on its own country's page.
+
+## The phases
+
+1. **Daily signals from the lake (this change).** `warwatch/countrysignals.py` reads each new GDELT,
+   FIRMS, GPSJam and OONI file once and appends one value per country and day to
+   `warwatch/history/country/<metric>.csv`: news events, material conflict, threats and shows of
+   force, fire detections, aircraft heard, the share of aircraft with bad GPS, internet tests, and the share
+   of web tests interfered with. Every country page shows them with the last 30 days and, from two weeks
+   kept, the usual. Aircraft heard and internet tests now count in "How well WarWatch sees here", so a
+   country is graded on three ways of noticing trouble, not on the news alone.
+2. **Backfilled baselines.** So a country has a usual from the first day, not after two weeks: GDELT's
+   archive (the GDELT-wide study already reads 2018 to 2026), OONI's aggregate API, GPSJam's daily archive
+   since 2022 and FIRMS's archive. Each backfill is a bounded job that writes the same files with its own
+   stamp, so a live row always wins.
+3. **Class B for every country.** The engine's air, events, airspace, conflict, ports and expert families
+   computed per country from the calls they already make. GDELT 1.0 codes English-language news only, so
+   countries reported mostly in other languages read thin (Myanmar had 13 events on 11 December, Mali 2).
+   GDELT 2.0's translated feed fixes that and belongs in this phase.
+4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
+   Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
+   zone. Each feed's budget is set before it is turned on.
+5. **Theatres as groups of countries.** A theatre becomes a list of countries, plus a box only where it
+   watches a sea lane. Its series are its countries' series, added up. The country table already
+   generates the theatres' code lists (COUNTRIES.md), so the regrouping is a change of definition, not a new
+   collector. Signals are scored per country first, and a theatre's level comes from its countries.
+
+## Known gaps
+
+- The HDX Signals collector stores HDX's location list (`hdx_signals_location_metadata.csv`), not the
+  signals. Its fetch needs the signals file; fixed in the collector, not here.
+- ReliefWeb waits on the `RELIEFWEB_APPNAME` secret, and IPC on a key.
+- ACLED's licence keeps its rows out of this public repo; it stays in the private collector.
+- GPSJam hears an aircraft only where a volunteer's receiver does: none over Mali, Niger, the Central
+  African Republic, Chad, Sudan or Somalia. Zero there means unheard, not empty, and the grade says so.
+- The per-country files grow by about 50 to 100 KB a day (20 to 35 MB a year). A yearly roll-up into one
+  file per metric and year can come when it matters.
+
+## How the files work
+
+`history/country/<metric>.csv` rows are `day,iso2,value,stamp`. `stamp` is when the lake stored the file:
+the lake can store a day twice (an early, partial file, then the full one), and the later file's rows
+replace the earlier ones for that day. `history/country/read.csv` lists each lake file read
+(`asset,source,day`), so each is read once, and a read day with no row for a country counts as 0 for a
+count. A share (bad GPS, web interference) is given only from 20 aircraft or 50 web tests. Every file is
+append-only and merges by union (`.gitattributes`), like the theatre series. A file that fails its hash or
+its parse is skipped and tried again on the next build.

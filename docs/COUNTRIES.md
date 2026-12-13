@@ -129,19 +129,31 @@ month, placed by the event's point on the map, or by UCDP's country name where t
 Candidate data is revised in UCDP's yearly release. Neither is WarWatch's judgement, so both are drawn
 in neutral ink, and the country list's overview names the twelve countries where VIEWS expects the most.
 
-**How well WarWatch sees here** grades three families from counts, not judgement: travel advice (all
-four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more
-good, 50 or more fair) and whether a theatre covers the country.
+**Daily signals** (`warwatch/countrysignals.py`, December 2026; PER_COUNTRY.md) are the same counts for
+every country, from the lake's whole-world files: GDELT's news events, material conflict, and threats and
+shows of force; NASA FIRMS fire detections (the mean of the two satellites); the aircraft GPSJam heard and
+the share with bad GPS; OONI's internet tests and the share of web tests interfered with. Each shows its
+newest day, the last 30 days as a line, and from 14 days kept its usual, the median of the days before.
+They are counts of what the feeds hold, not a level, so they are drawn in neutral ink.
 
-**One word for it** (`countrydata.overall`, in `countries.json` as `sees`): a country in a theatre is
-good, or fair where its news is thin. Outside every theatre only the global feeds speak, and the news
-is the feed that would carry trouble, so fewer than 50 GDELT events in the day is poor; 500 or more
-with all four governments' advice is good; the rest is fair. When GDELT's file was not read the word
-is unknown, never poor. On the World map the layer "Sees poorly" hatches each poor country in faint
-ink, so quiet there does not read as calm, and the country list names the poor countries where a
-government still advises reconsidering travel or more. The grade follows one day's count, so a
-country near the line can move between fair and poor from day to day. A click on any country outside
-the theatres opens its page.
+**How well WarWatch sees here** grades each family from counts, not judgement: travel advice (all
+four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more
+good, 50 or more fair), aircraft GPSJam heard over the country (1,000 or more good, 100 or more fair),
+internet tests OONI ran there (1,000 or more good, 100 or more fair), satellite heat (good whenever FIRMS
+was read: the satellites pass over every country each day, though cloud can hide a fire) and whether a
+theatre covers the country. A family whose file was not read is unknown.
+
+**One word for it** (`countrydata.overall`, in `countries.json` as `sees`) looks at the three families
+that would carry trouble from one day to the next: the news, the aircraft overhead and the internet
+tests. Of those that were read, all poor is poor: the places where only the satellites and the
+governments speak. The news not poor and at least two good is good; the rest is fair. A country in a
+theatre is good, or fair when all three are poor there. With none of the three read the word is unknown,
+never poor. On 13 December 2026 that made 80 countries poor, 82 fair and 88 good, against 118, 75 and
+57 when the news alone decided. On the World map the layer "Sees poorly" hatches each poor country in
+faint ink, so quiet there does not read as calm, and the country list names the poor countries where a
+government still advises reconsidering travel or more. The grade follows one day's counts, so a
+country near a line can move between grades from day to day. A click on any country outside the
+theatres opens its page.
 
 ## What the tests prove
 
@@ -157,6 +169,9 @@ the theatres opens its page.
 - Each such country's capital lies inside its box.
 - The build reads GeoNames' text and JSON formats alike, matches every feed the way described here,
   and reports what it cannot match.
+- Each lake file becomes one value per country (GDELT by FIPS code, fires and aircraft by the country
+  under each cell), the later of two files for a day wins, a read day without a row is 0, a share needs
+  its floor, and a file is read once unless it failed. The coverage word follows the rule above.
 
 ## Credits
 
