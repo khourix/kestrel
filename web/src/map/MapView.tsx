@@ -58,6 +58,8 @@ import {
   type MapIncident,
   type MapAlert,
   useAlerts,
+  useCountries,
+  type CountryRow,
   dayYear,
   wholeScore,
 } from '../data/data'
@@ -326,6 +328,16 @@ export function MapView({
   pick.current = onPick
   const [peek, setPeek] = useState<Peek | null>(null)
   const alerts = useAlerts(!strip && !wall).data
+  /* every country by the name the map's outlines carry: a click outside the theatres opens its page, and Sees poorly hatches it */
+  const countries = useCountries(!strip && !wall).data
+  const byMap = useMemo(() => {
+    const o: Record<string, CountryRow> = {}
+    for (const c of countries?.countries || []) if (c.map) o[c.map] = c
+    return o
+  }, [countries])
+  const blind = useMemo(() => Object.values(byMap).filter(c => c.sees === 'poor'), [byMap])
+  const byMapRef = useRef(byMap)
+  byMapRef.current = byMap
   useBackCloses(!!peek, () => setPeek(null)) // Back closes a map card first (proposal 26)
   const [basemap, setBasemap] = useState(false)
   /* below tablet width the legend chips give way to a Layers button and a sheet of the same switches */
@@ -432,6 +444,20 @@ export function MapView({
     )
     m.on('load', () => {
       addIcons(m)
+      /* Sees poorly: a hatch in the theme's faint ink over the land of each country WarWatch sees poorly (feature state "blind") */
+      addHatch(m, paints().fg3)
+      m.addLayer(
+        {
+          id: 'blind',
+          type: 'fill',
+          source: 'countries',
+          paint: {
+            'fill-pattern': 'hatch',
+            'fill-opacity': ['case', ['boolean', ['feature-state', 'blind'], false], 1, 0],
+          },
+        },
+        'borders',
+      )
       addLiveLayers(m)
       /* the detailed country outlines (countries-50m, 243 KB) only when the basemap failed (audit P4): the basemap draws its own
          coastline and borders, and over it the coarse outlines are only the clickable land */
@@ -475,6 +501,12 @@ export function MapView({
       const t = n && primaryRef.current[n]
       return t && t !== selRef.current ? t : null
     }
+    /* a country outside every theatre opens its own page (December 2026), at the same zooms a theatre's land does */
+    const landCountry = (pt: maplibregl.Point) => {
+      if (m.getZoom() >= 5) return null
+      const n = m.queryRenderedFeatures(pt, { layers: ['land'] })[0]?.properties?.name
+      return (n && !primaryRef.current[n] && byMapRef.current[n]) || null
+    }
     m.on('click', e => {
       const f = near(e.point)
       if (f) {
@@ -501,6 +533,10 @@ export function MapView({
       }
       const t = landTheatre(e.point)
       if (t) pick.current({ v: 'theatre', id: t })
+      else {
+        const c = landCountry(e.point)
+        if (c) pick.current({ v: 'country', id: c.id })
+      }
     })
     /* hover, with a mouse: a pointer and a one-line label for what a click would open */
     let raf = 0
@@ -543,8 +579,14 @@ export function MapView({
                                   : `Navigational warning ${x.id}`
           }
         } else if (!peekRef.current) {
-          const t = landTheatre(e.point)
+          const t = landTheatre(e.point),
+            c = t ? null : landCountry(e.point)
           if (t) text = `Open ${nameRef.current(t)}`
+          else if (c)
+            text =
+              c.sees === 'poor' && m.getLayoutProperty('blind', 'visibility') !== 'none'
+                ? `${c.name} · WarWatch sees it poorly`
+                : `Open ${c.name}`
         }
         m.getCanvas().style.cursor = text ? 'pointer' : ''
         setTip(text ? { x: e.point.x, y: e.point.y, text } : null)
@@ -581,6 +623,7 @@ export function MapView({
     m.setPaintProperty('borders', 'line-color', p.border)
     m.setPaintProperty('watched', 'line-color', p.fg3)
     m.setPaintProperty('selected', 'line-color', p.fg2)
+    addHatch(m, p.fg3)
     paintLive(m)
     if (basemap) paintBasemap(m)
   }, [theme, themeTick, ready, basemap])
@@ -781,7 +824,8 @@ export function MapView({
       countriesOf(sel).forEach((c, i) =>
         m.setFeatureState({ source: 'countries', id: c }, i === 0 ? { sel: true } : { w: true }),
       )
-  }, [brief, live, sel, ready])
+    for (const c of blind) m.setFeatureState({ source: 'countries', id: c.map! }, { blind: true })
+  }, [brief, live, sel, ready, blind])
 
   /* camera */
   const home = () => {
@@ -930,6 +974,7 @@ export function MapView({
     airports: (live?.airports || []).length,
     warnings: live?.warnings.length || 0,
     alerts: alerts?.alerts.length || 0,
+    blind: blind.length,
   }
   const ctl =
     'grid h-[30px] w-[30px] max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
@@ -1404,6 +1449,11 @@ function Swatch({ k, off }: { k: Layer; off: boolean }) {
       <i className="h-0 w-0 -translate-y-0.5 border-x-4 border-b-[7px] border-x-transparent border-b-happened" />
     ),
     alerts: <Glyph kind="earthquake" size={13} className="text-fg2" />,
+    blind: (
+      <svg width={11} height={11} viewBox="0 0 11 11" className="text-fg3">
+        <path d="M0 11 11 0M-3 3 3-3M8 14l6-6M0 5.5 5.5 0M5.5 11 11 5.5" stroke="currentColor" strokeWidth={1} />
+      </svg>
+    ),
   }
   return (
     <span aria-hidden className={`grid h-3.5 w-3.5 place-items-center ${off ? 'opacity-25' : ''}`}>
@@ -1414,6 +1464,27 @@ function Swatch({ k, off }: { k: Layer; off: boolean }) {
 
 /* ---------------------------------------------------------------- live layers */
 /* Shapes drawn once on a canvas and registered as SDF icons, so one image takes any colour (and the theme can recolour it). */
+/* the Sees poorly hatch: thin diagonals on a tile that repeats seamlessly, in one colour (a pattern cannot be an SDF icon, so a
+   theme change draws it again) */
+function addHatch(m: maplibregl.Map, color: string) {
+  const s = 16,
+    cv = document.createElement('canvas')
+  cv.width = cv.height = s
+  const c = cv.getContext('2d')!
+  c.strokeStyle = color
+  c.globalAlpha = 0.75
+  c.lineWidth = 1.5
+  c.beginPath()
+  for (const o of [-s, 0, s]) {
+    c.moveTo(o, s)
+    c.lineTo(o + s, 0)
+  }
+  c.stroke()
+  const img = c.getImageData(0, 0, s, s)
+  if (m.hasImage('hatch')) m.updateImage('hatch', img)
+  else m.addImage('hatch', img, { pixelRatio: 2 })
+}
+
 function addIcons(m: maplibregl.Map) {
   const make = (name: string, size: number, draw: (c: CanvasRenderingContext2D, s: number) => void) => {
     const cv = document.createElement('canvas')

@@ -549,7 +549,11 @@ export type CountryRow = {
   alerts: number
   /* VIEWS's expected deaths in state-based armed conflict this month; null when its file holds no row for the country */
   expected?: number | null
+  /* how well WarWatch sees it, in one word (countrydata.overall), and the name the map's outlines carry (December 2026) */
+  sees?: Sees
+  map?: string | null
 }
+export type Sees = 'good' | 'fair' | 'poor' | 'unknown'
 /* the outside forecast (December 2026): VIEWS's expected deaths by month from this month (months[0] is month), from data
    through `data`; UCDP's count of deaths in the candidate release's month. Each null when its file was not read */
 export type Outlook = {

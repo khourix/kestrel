@@ -2,10 +2,12 @@
    address (?l=bases.fires), so a copied link reopens the map as it was. Kept apart from MapView so the shell can hold the choice
    before the map library has loaded. */
 
-export type Layer = 'bases' | 'fires' | 'aircraft' | 'ships' | 'incidents' | 'dark' | 'airports' | 'warnings' | 'alerts'
+export type Layer =
+  'bases' | 'fires' | 'aircraft' | 'ships' | 'incidents' | 'dark' | 'airports' | 'warnings' | 'alerts' | 'blind'
 /* key, name, the map layers it switches, what it shows. Aircraft carry the diverted and turned-back flights, and dark ships the
    loitering carrier vessels (both from Global Fishing Watch). Airports and sea warnings start hidden, as approved. Official
-   alerts (December 2026) cover every country, not only the theatres: the agencies' reports, drawn in neutral ink. */
+   alerts (December 2026) cover every country, not only the theatres: the agencies' reports, drawn in neutral ink. Sees poorly
+   (December 2026) hatches the countries WarWatch sees poorly (countrydata.overall), so silence there does not read as calm. */
 export const LAYERS: [Layer, string, string[], string][] = [
   ['bases', 'Bases', ['bases', 'bases-halo', 'bases-q', 'bases-q-cluster'], 'Bases watched on satellite radar'],
   [
@@ -36,6 +38,12 @@ export const LAYERS: [Layer, string, string[], string][] = [
     ['alerts'],
     'Disasters, earthquakes, outbreaks and internet outages, as GDACS, USGS, WHO and IODA report them',
   ],
+  [
+    'blind',
+    'Sees poorly',
+    ['blind'],
+    'Hatched: countries outside every theatre where the news WarWatch reads is thin, so quiet there is not calm',
+  ],
 ]
 /* the panel groups the layers by what they are, so the list reads as places, then what happened, then what moved, then notices */
 export const LAYER_GROUPS: [string, Layer[]][] = [
@@ -43,6 +51,7 @@ export const LAYER_GROUPS: [string, Layer[]][] = [
   ['Activity', ['fires', 'incidents']],
   ['Movement', ['aircraft', 'ships', 'dark']],
   ['Warnings', ['alerts', 'warnings']],
+  ['Coverage', ['blind']],
 ]
 export type Layers = Record<Layer, boolean>
 const KEYS = LAYERS.map(l => l[0])
@@ -56,6 +65,7 @@ export const DEFAULT_LAYERS: Layers = {
   airports: false,
   warnings: false,
   alerts: true,
+  blind: true,
 }
 const KEY = 'ww-layers'
 

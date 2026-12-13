@@ -433,6 +433,20 @@ class CountryPages(unittest.TestCase):
         self.assertEqual(self.pages["cod"]["outlook"]["ucdp"]["deaths"], 3)   # no shape on this map: by UCDP's name
         self.assertEqual(self.pages["fra"]["outlook"]["ucdp"]["deaths"], 0)
 
+    def test_one_word_for_how_well_it_sees(self):
+        """The map's "Sees poorly" layer and the country list read one word per country (countrydata.overall)."""
+        row = {i["id"]: i for i in self.index}
+        self.assertEqual((row["irn"]["sees"], row["fra"]["sees"]), ("good", "poor"))   # a theatre; thin news and no theatre
+        self.assertEqual(row["irn"]["map"], "Iran")
+        g = lambda adv, news, th: D.overall([{"family": "Travel advice", "grade": adv}, {"family": "News events", "grade": news},
+                                             {"family": "Theatre signals", "grade": th}])
+        self.assertEqual(g("poor", "poor", "good"), "fair")       # a theatre with thin news
+        self.assertEqual(g("good", "fair", "poor"), "fair")
+        self.assertEqual(g("good", "good", "poor"), "good")
+        self.assertEqual(g("fair", "good", "poor"), "fair")
+        self.assertEqual(g("good", "unknown", "poor"), "unknown")  # GDELT unread: no claim either way
+        self.assertEqual({i["sees"] for i in self.index} - {"good", "fair", "poor", "unknown"}, set())
+
     def test_how_well_it_sees(self):
         irn = {s["family"]: s for s in self.pages["irn"]["sees"]}
         self.assertEqual(irn["News events"], {"family": "News events", "grade": "good", "says": "GDELT coded 1,850 events here on 10 Dec"})

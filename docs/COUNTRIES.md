@@ -133,6 +133,16 @@ in neutral ink, and the country list's overview names the twelve countries where
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more
 good, 50 or more fair) and whether a theatre covers the country.
 
+**One word for it** (`countrydata.overall`, in `countries.json` as `sees`): a country in a theatre is
+good, or fair where its news is thin. Outside every theatre only the global feeds speak, and the news
+is the feed that would carry trouble, so fewer than 50 GDELT events in the day is poor; 500 or more
+with all four governments' advice is good; the rest is fair. When GDELT's file was not read the word
+is unknown, never poor. On the World map the layer "Sees poorly" hatches each poor country in faint
+ink, so quiet there does not read as calm, and the country list names the poor countries where a
+government still advises reconsidering travel or more. The grade follows one day's count, so a
+country near the line can move between fair and poor from day to day. A click on any country outside
+the theatres opens its page.
+
 ## What the tests prove
 
 `warwatch/tests/test_countries.py`, run with the rest of the suite:

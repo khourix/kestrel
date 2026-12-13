@@ -478,6 +478,12 @@ function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
     .filter(r => (r.expected ?? 0) >= 1)
     .sort((a, b) => (b.expected ?? 0) - (a.expected ?? 0))
     .slice(0, 12)
+  /* a blind spot matters most where a government warns: WarWatch sees these poorly (thin news, no theatre; countrydata.overall)
+     though at least one of the four governments advises reconsidering travel or more */
+  const poor = rows.filter(r => r.sees === 'poor'),
+    warned = poor
+      .filter(r => (r.advice ?? 0) >= 3)
+      .sort((a, b) => (b.advice ?? 0) - (a.advice ?? 0) || a.name.localeCompare(b.name))
   /* two columns when there is room, read down each column; a row never splits */
   const list = (xs: CountryRow[], side: (r: CountryRow) => ReactNode) =>
     xs.length ? (
@@ -513,6 +519,14 @@ function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
       {fc.length > 0 && (
         <Part title="Where VIEWS expects the most conflict deaths" aside="this month, as VIEWS forecasts it">
           {list(fc, r => `about ${deaths(r.expected ?? 0)}`)}
+        </Part>
+      )}
+      {poor.length > 0 && (
+        <Part
+          title="Where governments warn but WarWatch sees poorly"
+          aside={`${warned.length} of the ${poor.length} with thin news and no theatre`}
+        >
+          {list(warned, r => `advice level ${r.advice} of 4`)}
         </Part>
       )}
     </div>

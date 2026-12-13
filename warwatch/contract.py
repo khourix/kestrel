@@ -82,7 +82,7 @@ ITEMS = {
     "events.events": {"date": str, "theatre": str, "kind": str, "text": str},
     "record.past": {"date": str, "theatre": str, "site": str, "kind": str, "text": str, "tripwires": dict, "window": int, "groups": dict},
     "countries.countries": {"id": str, "iso2": str, "name": str, "continent": str, "theatres": list, "advice": (int, type(None)), "alerts": int,
-                            "expected": (int, float, type(None))},
+                            "expected": (int, float, type(None)), "sees": str, "map": (str, type(None))},
     "country.neighbours": {"id": str, "name": str},
     "country.theatres": {"id": str, "name": str},
     "country.advice": {"gov": str, "who": str, "level": (int, type(None)), "says": str, "date": (str, type(None)), "url": (str, type(None)),
