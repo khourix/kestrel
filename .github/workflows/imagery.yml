@@ -32,6 +32,11 @@ jobs:
     env:
       ONLY: ${{ github.event.inputs.only || 'all' }}
       WARWATCH_CHIPS: ${{ github.workspace }}/chips
+      # Sentinel-1 from CDSE for the newest scenes (warwatch/cdse.py): off unless the repository variable WARWATCH_S1_SOURCE is
+      # "cdse" or "compare" and both CDSE secrets are set
+      WARWATCH_S1_SOURCE: ${{ vars.WARWATCH_S1_SOURCE || 'pc' }}
+      CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
+      CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v6
       - name: Install image libraries

@@ -1,0 +1,37 @@
+name: sarcountry-study
+# TEMPORARY, on the study branch only (docs/COPERNICUS_COUNTRY_PLAN.md): fetches radar vessel detections per country's waters
+# from Global Fishing Watch, scores them and commits the data and the result back to this branch. Delete before merging.
+on:
+  push:
+    branches: [claude/project-thread-54jifu]
+    paths: [".github/workflows/sarcountry-study.yml", "warwatch/studies/sarcountry.py", "warwatch/data/event_countries.csv"]
+permissions:
+  contents: write
+concurrency:
+  group: sarcountry-study
+  cancel-in-progress: false
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install
+        run: python3 -m pip install --quiet --break-system-packages numpy pandas scipy
+      - name: Fetch (resumes from the part files already committed)
+        env:
+          GFW_TOKEN: ${{ secrets.GFW_TOKEN }}
+        run: timeout 300m python3 warwatch/studies/sarcountry.py fetch || echo "fetch stopped early; the next push resumes it"
+      - name: Score
+        run: |
+          python3 warwatch/studies/sarcountry.py baselag
+          python3 warwatch/studies/sarcountry.py score || true
+      - name: Commit back to this branch
+        if: always()
+        run: |
+          git config user.name "warwatch-bot"
+          git config user.email "warwatch-bot@users.noreply.github.com"
+          for f in backfill/data/country_sar docs/COPERNICUS_COUNTRY.md backtest/sarcountry.csv backtest/baselag.csv; do [ -e "$f" ] && git add -A "$f"; done
+          git diff --cached --quiet && exit 0
+          git commit -qm "sarcountry study: $(date -u +%FT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep $((i*5)); done
