@@ -31,6 +31,7 @@ sys.path.insert(0, HERE)
 import config as C  # noqa: E402
 import contract  # noqa: E402
 import countries as K  # noqa: E402
+import countrysignals as CS  # noqa: E402
 
 SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt", "views", "ucdp_candidate")
 NAMES = {"travel_us": "US State Department", "travel_uk": "UK FCDO", "travel_ca": "Global Affairs Canada",
@@ -41,6 +42,9 @@ WHO_DAYS = 90        # a WHO notice stays on the page this long after it was pub
 OUTAGE_DAYS = 7      # an IODA outage, after it started
 GDACS_DAYS = 7       # a GDACS event that is no longer current, after its last day
 NEWS_GOOD, NEWS_FAIR = 500, 50    # GDELT events in a day: at least this many is good, then fair; fewer is poor
+AIR_GOOD, AIR_FAIR = 1000, 100    # aircraft reports GPSJam heard over a country in a day (countrysignals.air_aircraft)
+NET_GOOD, NET_FAIR = 1000, 100    # internet tests OONI ran in a country in a day (countrysignals.net_tests)
+WATCH = ("News events", "Air traffic", "Internet tests")   # the families that would carry trouble from one day to the next
 
 
 # ---- reading the lake -------------------------------------------------------------------------------------------
@@ -447,9 +451,15 @@ def _human(day):
         return day
 
 
-def sees(row, advice, news, info, theatres, day):
-    """How well WarWatch sees the country: what each family of feeds holds for it, graded from counts."""
+def _count(family, n, good, fair, says):
+    return {"family": family, "grade": "good" if n >= good else "fair" if n >= fair else "poor", "says": says}
+
+
+def sees(row, advice, news, info, theatres, day, sig=None):
+    """How well WarWatch sees the country: what each family of feeds holds for it, graded from counts. sig: the newest day
+    of the per-country signals (countrysignals.latest) for air traffic, internet tests and fires; None when not read."""
     out = []
+    sig = sig or {}
     n = len(advice)
     out.append({"family": "Travel advice", "grade": "good" if n == 4 else "fair" if n >= 2 else "poor",
                 "says": f"{n} of the 4 governments WarWatch reads publish advice for {row['name']}" if n < 4 else
@@ -460,6 +470,27 @@ def sees(row, advice, news, info, theatres, day):
                     "says": f"GDELT coded {e:,} events here on {_human(day)}" if day else f"GDELT coded {e:,} events here in its last day"})
     else:
         out.append({"family": "News events", "grade": "unknown", "says": "GDELT's file " + info["gdelt"]["why"]})
+    name, iso = row["name"], row["iso2"]
+    d, by = sig.get("air_aircraft") or (None, {})
+    if d:
+        n = int(by.get(iso, 0))
+        out.append(_count("Air traffic", n, AIR_GOOD, AIR_FAIR,
+                          f"GPSJam heard {n:,} aircraft reports over {name} on {_human(d)}" if n else
+                          f"GPSJam heard no aircraft over {name} on {_human(d)}: no ADS-B receiver hears its sky"))
+    else:
+        out.append({"family": "Air traffic", "grade": "unknown", "says": "GPSJam's file has not been read yet"})
+    d, by = sig.get("net_tests") or (None, {})
+    if d:
+        n = int(by.get(iso, 0))
+        out.append(_count("Internet tests", n, NET_GOOD, NET_FAIR,
+                          f"OONI's volunteers ran {n:,} internet tests in {name} on {_human(d)}" if n else
+                          f"OONI's volunteers ran no internet tests in {name} on {_human(d)}"))
+    else:
+        out.append({"family": "Internet tests", "grade": "unknown", "says": "OONI's file has not been read yet"})
+    d, _ = sig.get("fires") or (None, {})
+    out.append({"family": "Satellite heat", "grade": "good" if d else "unknown",
+                "says": "NASA's VIIRS satellites pass over every country each day; cloud can hide a fire" if d else
+                        "NASA FIRMS's files have not been read yet"})
     out.append({"family": "Theatre signals", "grade": "good" if theatres else "poor",
                 "says": ("In the " + " and ".join(t["name"] for t in theatres) + (" theatres" if len(theatres) > 1 else " theatre")
                          + ", whose own signals WarWatch reads every 30 minutes")
@@ -469,22 +500,25 @@ def sees(row, advice, news, info, theatres, day):
 
 def overall(graded):
     """One word for how well WarWatch sees a country, from the families sees() graded, for the map's "Sees poorly" layer and the
-    country list. A theatre's own signals are the most WarWatch has: good, or fair where the news is thin. Outside every theatre
-    only the global feeds speak, and the news is the one that would carry trouble, so thin news (fewer than NEWS_FAIR events) is
-    poor, plenty with all four governments' advice good, and the rest fair. With GDELT unread it says unknown, never poor."""
+    country list. Three families would carry trouble from one day to the next (WATCH): the news, the aircraft overhead and
+    the internet tests. Of those that were read: all poor is poor, the places where only satellites and governments speak;
+    news not poor and at least two good is good; the rest is fair. A theatre's own signals lift it to good, or fair when every
+    WATCH family there is poor. With none of the three read it says unknown, never poor."""
     g = {s["family"]: s["grade"] for s in graded}
-    news, theatre, advice = g.get("News events"), g.get("Theatre signals"), g.get("Travel advice")
-    if theatre == "good":
-        return "fair" if news == "poor" else "good"
-    if news == "unknown":
+    known = [g[f] for f in WATCH if g.get(f) in ("good", "fair", "poor")]
+    thin = bool(known) and all(x == "poor" for x in known)
+    if g.get("Theatre signals") == "good":
+        return "fair" if thin else "good"
+    if not known:
         return "unknown"
-    if news == "poor":
+    if thin:
         return "poor"
-    return "good" if news == "good" and advice == "good" else "fair"
+    return "good" if g.get("News events") != "poor" and known.count("good") >= 2 else "fair"
 
 
-def build(rows, snaps, info, now, topo=None):
-    """-> (index list, {id: page body})."""
+def build(rows, snaps, info, now, topo=None, signals=None):
+    """-> (index list, {id: page body}). signals: countrysignals.load()'s (values, days read), and optionally
+    countrysignals.monthly()'s whole record third; or None."""
     adv = {g: f(snaps.get(s), rows) if s in snaps else {} for g, s, f in
            (("us", "travel_us", us_advice), ("uk", "travel_uk", uk_advice), ("ca", "travel_ca", ca_advice), ("de", "travel_de", de_advice))}
     rings = shapes(topo, rows) if ("usgs" in snaps or "ucdp_candidate" in snaps) else {}
@@ -499,6 +533,8 @@ def build(rows, snaps, info, now, topo=None):
     news = news_counts(snaps.get("gdelt"), rows)
     day = (snaps.get("gdelt") or {}).get("day")
     by2 = K.index(rows, "iso2")
+    sv, sr, long = (tuple(signals) + (None,))[:3] if signals else (None, None, None)
+    sig = {m: CS.latest(sv, sr, m) for m in ("air_aircraft", "net_tests", "fires")} if signals else None
     index, pages = [], {}
     for r in rows:
         cid = r["iso3"].lower()
@@ -507,7 +543,7 @@ def build(rows, snaps, info, now, topo=None):
         th = theatres_of(r)
         top = max((a["level"] for a in advice if a["level"]), default=None)
         fc = views.get(r["iso2"]) if views is not None else None
-        seen = sees(r, advice, news, info, th, day)
+        seen = sees(r, advice, news, info, th, day, sig)
         index.append({"id": cid, "iso2": r["iso2"], "name": r["name"], "continent": r["continent"], "theatres": [t["id"] for t in th],
                       "advice": top, "alerts": len(al), "expected": fc["expected"] if fc else None,
                       "sees": overall(seen), "map": r["map_name"] or None})
@@ -519,7 +555,8 @@ def build(rows, snaps, info, now, topo=None):
         pages[cid] = {"id": cid, "iso2": r["iso2"], "iso3": r["iso3"], "name": r["name"], "continent": r["continent"],
                       "capital": r["capital"] or None, "ll": ll, "box": box, "population": int(r["population"] or 0),
                       "neighbours": [{"id": by2[n]["iso3"].lower(), "name": by2[n]["name"]} for n in r["neighbours"].split() if n in by2],
-                      "theatres": th, "advice": advice, "alerts": al, "outlook": outlook, "sees": seen}
+                      "theatres": th, "advice": advice, "alerts": al, "outlook": outlook, "sees": seen,
+                      "signals": CS.block(sv, sr, r["iso2"], long) if signals else []}
     return index, pages
 
 
@@ -617,13 +654,15 @@ def demo_snapshots():
     }
 
 
-def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None, into=None):
+def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None, into=None, signals=None):
     """Writes data/v1/countries.json, data/v1/alerts.json and data/v1/country/<id>.json under out_dir. -> files written.
-    into: a dict (run.py's data) that gets "alert_feed", the alerts as rows for What changed (alert_feed), before the brief."""
+    into: a dict (run.py's data) that gets "alert_feed", the alerts as rows for What changed (alert_feed), before the brief.
+    signals: countrysignals.load()'s per-country daily values; the demo uses countrysignals.demo()."""
     now = now or dt.datetime.now(dt.timezone.utc)
     rows = K.load()
     if demo:
         snaps = demo_snapshots()
+        signals = signals or CS.demo() + (CS.demo_long(),)
         info = {s: ({"stored": "2026-12-12T04:25:00Z", "ok": True, "why": None} if s in snaps else
                     {"stored": None, "ok": False, "why": "not read in the demo"}) for s in SOURCES}
     else:
@@ -631,7 +670,7 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
             import lake
             manifests = lake._manifests()
         snaps, info = read_lake(latest(manifests), repo or os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"), get)
-    index, pages = build(rows, snaps, info, now, topo)
+    index, pages = build(rows, snaps, info, now, topo, signals)
     generated = now.strftime("%Y-%m-%d %H:%M UTC")
     marks = world_alerts(pages)
     files = {"countries.json": contract._head("countries", generated, countries=index, sources=info),

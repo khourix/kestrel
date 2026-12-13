@@ -294,6 +294,11 @@ SNAPS = {   # shaped like the lake's files of 12 December 2026
         {"type_of_violence": 1, "best": 3, "date_start": "2026-10-11", "longitude": 25.0, "latitude": -4.0, "country": "DR Congo (Zaire)"}]},
 }
 INFO = {s: {"stored": "2026-12-12T04:25:00Z", "ok": True, "why": None} for s in D.SOURCES}
+import countrysignals as CS  # noqa: E402
+# per-country signals as countrysignals.load() gives them: France heard and tested, Mali read with nothing there
+SIG_READ = {s: ["2026-12-10", "2026-12-11"] for s in CS.SOURCES}
+SIG_VALS = {"air_aircraft": {"FR": {"2026-12-10": 4100.0, "2026-12-11": 4200.0}}, "net_tests": {"FR": {"2026-12-11": 700.0}},
+            "fires_n20": {"FR": {"2026-12-11": 3.0}}}
 
 
 def _square_topo():
@@ -438,13 +443,21 @@ class CountryPages(unittest.TestCase):
         row = {i["id"]: i for i in self.index}
         self.assertEqual((row["irn"]["sees"], row["fra"]["sees"]), ("good", "poor"))   # a theatre; thin news and no theatre
         self.assertEqual(row["irn"]["map"], "Iran")
-        g = lambda adv, news, th: D.overall([{"family": "Travel advice", "grade": adv}, {"family": "News events", "grade": news},
-                                             {"family": "Theatre signals", "grade": th}])
-        self.assertEqual(g("poor", "poor", "good"), "fair")       # a theatre with thin news
-        self.assertEqual(g("good", "fair", "poor"), "fair")
-        self.assertEqual(g("good", "good", "poor"), "good")
-        self.assertEqual(g("fair", "good", "poor"), "fair")
-        self.assertEqual(g("good", "unknown", "poor"), "unknown")  # GDELT unread: no claim either way
+        def g(news, th, air="unknown", net="unknown", adv="good"):
+            return D.overall([{"family": "Travel advice", "grade": adv}, {"family": "News events", "grade": news},
+                              {"family": "Air traffic", "grade": air}, {"family": "Internet tests", "grade": net},
+                              {"family": "Satellite heat", "grade": "good"}, {"family": "Theatre signals", "grade": th}])
+        self.assertEqual(g("poor", "good"), "fair")                   # a theatre with thin news and nothing else read
+        self.assertEqual(g("poor", "good", "fair", "poor"), "good")   # a theatre where the aircraft are still heard
+        self.assertEqual(g("poor", "good", "poor", "poor"), "fair")   # a theatre where all three are thin
+        self.assertEqual(g("poor", "poor", "poor", "poor"), "poor")   # only satellites and governments speak
+        self.assertEqual(g("poor", "poor", "good", "good"), "fair")   # plenty of aircraft and tests, but thin news
+        self.assertEqual(g("good", "poor", "good", "poor"), "good")
+        self.assertEqual(g("fair", "poor", "good", "good"), "good")
+        self.assertEqual(g("good", "poor", "fair", "fair"), "fair")
+        self.assertEqual(g("good", "poor"), "fair")                   # one good family read
+        self.assertEqual(g("unknown", "poor", "poor", "unknown"), "poor")
+        self.assertEqual(g("unknown", "poor"), "unknown")             # none of the three read: no claim either way
         self.assertEqual({i["sees"] for i in self.index} - {"good", "fair", "poor", "unknown"}, set())
 
     def test_how_well_it_sees(self):
@@ -454,6 +467,25 @@ class CountryPages(unittest.TestCase):
         self.assertEqual(irn["Theatre signals"]["grade"], "good")
         fra = {s["family"]: s for s in self.pages["fra"]["sees"]}
         self.assertEqual((fra["News events"]["grade"], fra["Theatre signals"]["grade"], fra["Travel advice"]["grade"]), ("poor", "poor", "poor"))
+
+    def test_aircraft_and_internet_tests_count_toward_how_well_it_sees(self):
+        sig = (SIG_VALS, SIG_READ)
+        _, pages = D.build(ROWS, SNAPS, INFO, NOW, signals=sig)
+        fra = {s["family"]: s for s in pages["fra"]["sees"]}
+        self.assertEqual(fra["Air traffic"], {"family": "Air traffic", "grade": "good",
+                                              "says": "GPSJam heard 4,200 aircraft reports over France on 11 Dec"})
+        self.assertEqual((fra["Internet tests"]["grade"], fra["Satellite heat"]["grade"]), ("fair", "good"))
+        mli = {s["family"]: s for s in pages["mli"]["sees"]}
+        self.assertEqual(mli["Air traffic"]["grade"], "poor")
+        self.assertEqual(mli["Air traffic"]["says"], "GPSJam heard no aircraft over Mali on 11 Dec: no ADS-B receiver hears its sky")
+        self.assertEqual(mli["Internet tests"]["says"], "OONI's volunteers ran no internet tests in Mali on 11 Dec")
+        self.assertEqual(D.overall(pages["mli"]["sees"]), "poor")
+        self.assertEqual(D.overall(pages["fra"]["sees"]), "fair")    # thin news in this fixture, plenty of aircraft
+        self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **pages["fra"])), [])
+        self.assertEqual([x["id"] for x in pages["fra"]["signals"]], list(CS.METRICS))
+        unread = {s["family"]: s for s in self.pages["fra"]["sees"]}   # built without signals
+        self.assertEqual((unread["Air traffic"]["grade"], unread["Air traffic"]["says"]), ("unknown", "GPSJam's file has not been read yet"))
+        self.assertEqual(self.pages["fra"]["signals"], [])
 
     def test_a_source_that_could_not_be_read_says_so(self):
         info = dict(INFO, gdelt={"stored": None, "ok": False, "why": "not stored yet"})
@@ -504,6 +536,215 @@ class CountryPages(unittest.TestCase):
         with open(os.path.join(d, "data", "v1", "alerts.json")) as f:
             marks = json.load(f)["alerts"]
         self.assertEqual([(m["source"], m["countries"][0]["id"]) for m in marks], [("WHO", "cod")])
+
+
+def _gz(obj):
+    return gzip.compress(json.dumps(obj).encode())
+
+
+class CountrySignals(unittest.TestCase):
+    """Per-country daily signals from the lake's whole-world files (countrysignals.py, docs/PER_COUNTRY.md phase 1)."""
+    FIPS = {r["fips"]: r["iso2"] for r in ROWS if r["fips"]}
+
+    def test_gdelt_counts_every_event_conflict_and_the_pair_before_force(self):
+        payload = {"day": "2026-12-11", "fields": ["sqldate", "country_fips", "adm1", "root_code", "quad_class", "events"],
+                   "rows": [["20261211", "IR", "IR07", "19", "4", 100], ["20261211", "IR", "IR", "13", "3", 20],
+                            ["20261211", "IR", "IR", "15", "2", 5], ["20261211", "FR", "FR", "01", "1", 9], ["20261211", "XX", "", "01", "1", 4]]}
+        day, v = CS.derive("gdelt", payload, self.FIPS, None)
+        self.assertEqual(day, "2026-12-11")
+        self.assertEqual(v["news_events"], {"IR": 125.0, "FR": 9.0})
+        self.assertEqual(v["news_conflict"], {"IR": 100.0})
+        self.assertEqual(v["news_preforce"], {"IR": 25.0})
+
+    def test_fires_land_on_the_country_under_each_cell(self):
+        locate = CS.locator(ROWS, D.shapes(_square_topo(), ROWS))
+        payload = {"day": "2026-12-11", "fields": ["lat", "lon", "points", "high_confidence", "night", "frp_sum", "frp_max"],
+                   "cells": [[32.0, 53.0, 4, 1, 0, 9.0, 3.0], [32.1, 53.1, 2, 0, 1, 1.0, 1.0], [0.0, -30.0, 7, 0, 0, 1.0, 1.0]]}
+        self.assertEqual(CS.derive("firms_n21", payload, {}, locate), ("2026-12-11", {"fires_n21": {"IR": 6.0}}))
+
+    def test_aircraft_heard_and_the_share_with_bad_gps(self):
+        locate = CS.locator(ROWS, D.shapes(_square_topo(), ROWS))
+        centres = {"a": (32.0, 53.0), "b": (33.0, 54.0), "g": (42.0, 43.0), "s": (0.0, -30.0)}
+        payload = {"day": "2026-12-10", "cells": [["a", 30, 10], ["b", 5, 5], ["g", 9, 1], ["s", 50, 0]]}
+        day, v = CS.derive("gpsjam", payload, {}, locate, centres.get)
+        self.assertEqual(v["air_aircraft"], {"IR": 50.0, "GE": 10.0})
+        self.assertEqual(v["air_badgps"], {"IR": 30.0})   # Georgia's 10 aircraft are too few for a share
+
+    def test_internet_tests_and_the_share_of_web_tests_interfered_with(self):
+        payload = {"day": "2026-12-11", "rows": [
+            {"probe_cc": "IR", "test_name": "web_connectivity", "measurement_count": 200, "anomaly_count": 50},
+            {"probe_cc": "IR", "test_name": "signal", "measurement_count": 10, "anomaly_count": 10},
+            {"probe_cc": "ML", "test_name": "web_connectivity", "measurement_count": 12, "anomaly_count": 1},
+            {"probe_cc": "ZZ", "test_name": "web_connectivity", "measurement_count": 99, "anomaly_count": 0}]}
+        _, v = CS.derive("ooni", payload, {}, None)
+        self.assertEqual(v["net_tests"], {"IR": 210.0, "ML": 12.0})
+        self.assertEqual(v["net_blocked"], {"IR": 25.0})
+
+    def test_the_newest_file_of_a_day_wins_and_a_read_day_without_a_row_is_zero(self):
+        d = tempfile.mkdtemp()
+        now = dt.datetime(2026, 12, 12, 12, 0, tzinfo=dt.timezone.utc)
+        CS.append(d, "early.json.gz", "ooni", "2026-12-10", {"net_tests": {"IR": 5.0, "ML": 1.0}}, "2026-12-11T01:00:00Z")
+        CS.append(d, "late.json.gz", "ooni", "2026-12-10", {"net_tests": {"IR": 50.0}}, "2026-12-11T12:17:00Z")
+        CS.append(d, "next.json.gz", "ooni", "2026-12-11", {"net_tests": {"IR": 60.0}}, "2026-12-12T12:17:00Z")
+        CS.append(d, "old.json.gz", "ooni", "2025-08-01", {"net_tests": {"IR": 1.0}}, "2025-08-02T12:17:00Z")
+        vals, read = CS.load(d, now)
+        self.assertEqual(read["ooni"], ["2026-12-10", "2026-12-11"])   # August 2025 is past the year's window
+        self.assertEqual(vals["net_tests"]["IR"], {"2026-12-10": 50.0, "2026-12-11": 60.0})
+        self.assertNotIn("ML", vals["net_tests"])                        # only in the early file
+        self.assertEqual(CS.series(vals, read, "net_tests", "ML"), [("2026-12-10", 0.0), ("2026-12-11", 0.0)])
+        self.assertEqual(CS.latest(vals, read, "net_tests"), ("2026-12-11", {"IR": 60.0}))
+
+    def test_fires_are_the_mean_of_the_satellites_read_that_day(self):
+        read = {"firms_n20": ["2026-12-10", "2026-12-11"], "firms_n21": ["2026-12-11"]}
+        vals = {"fires_n20": {"IR": {"2026-12-10": 10.0, "2026-12-11": 4.0}}, "fires_n21": {"IR": {"2026-12-11": 7.0}}}
+        self.assertEqual(CS.series(vals, read, "fires", "IR"), [("2026-12-10", 10.0), ("2026-12-11", 5.5)])
+
+    def test_the_page_block_gives_a_usual_once_two_weeks_are_kept(self):
+        days = [(dt.date(2026, 11, 1) + dt.timedelta(days=i)).isoformat() for i in range(40)]
+        read = {s: days for s in CS.SOURCES}
+        vals = {"news_events": {"IR": {d: float(i) for i, d in enumerate(days)}}}
+        b = {x["id"]: x for x in CS.block(vals, read, "IR")}
+        ev = b["news_events"]
+        self.assertEqual((ev["day"], ev["latest"], ev["kept"], len(ev["points"])), (days[-1], 39.0, 40, CS.SPARK))
+        self.assertEqual(ev["usual"], 19.0)   # the median of the 39 days before
+        short = {x["id"]: x for x in CS.block(vals, {s: days[-5:] for s in CS.SOURCES}, "IR")}["news_events"]
+        self.assertIsNone(short["usual"])
+        self.assertEqual((b["air_badgps"]["latest"], b["air_badgps"]["points"]), (None, []))   # a share has no zero
+        self.assertEqual(set(b["news_events"]), set(contract.ITEMS["country.signals"]))
+        self.assertEqual(ev["weeks"][-1], [(dt.date.fromisoformat(days[-1]) - dt.timedelta(days=dt.date.fromisoformat(days[-1]).weekday())).isoformat(),
+                                           round(sum(range(dt.date.fromisoformat(days[-1]).weekday() + 1)) / (dt.date.fromisoformat(days[-1]).weekday() + 1) + 39 - dt.date.fromisoformat(days[-1]).weekday(), 2)])
+
+    def test_update_reads_each_lake_file_once_and_tries_a_bad_one_again(self):
+        d = tempfile.mkdtemp()
+        now = dt.datetime(2026, 12, 12, 13, 0, tzinfo=dt.timezone.utc)
+        good = {"day": "2026-12-11", "rows": [{"probe_cc": "IR", "test_name": "signal", "measurement_count": 3, "anomaly_count": 0}]}
+        man = os.path.join(d, "manifest-2026.csv")
+        with open(man, "w") as f:
+            f.write("stored_at,source,release,asset,rows,json_bytes,gz_bytes,sha256\n")
+            for asset, body in (("ooni-good.json.gz", good), ("gdelt-bad.json.gz", None), ("travel.json.gz", {})):
+                sha = hashlib.sha256(json.dumps(body).encode()).hexdigest() if body is not None else "0" * 64
+                src = asset.split("-")[0].split(".")[0]
+                f.write(f"2026-12-12T12:17:00Z,{src},lake-{src}-2026-12,{asset},1,0,0,{sha}\n")
+            f.write(f"2026-11-01T12:17:00Z,ooni,lake-ooni-2026-11,ooni-old.json.gz,1,0,0,{'0' * 64}\n")   # older than LOOKBACK
+        asked = []
+
+        def get(url):
+            asked.append(url.rsplit("/", 1)[1])
+            return _gz(good) if "good" in url else _gz({"day": "2026-12-11"})
+        base = os.path.join(d, "country")
+        self.assertEqual(CS.update([man], "khourix/warwatch", ROWS, {}, get, now, base), 1)
+        self.assertEqual(sorted(asked), ["gdelt-bad.json.gz", "ooni-good.json.gz"])
+        asked.clear()
+        self.assertEqual(CS.update([man], "khourix/warwatch", ROWS, {}, get, now, base), 0)
+        self.assertEqual(asked, ["gdelt-bad.json.gz"])   # the hash still differs; the good file is not read again
+        vals, read = CS.load(base, now)
+        self.assertEqual((vals["net_tests"]["IR"], read), ({"2026-12-11": 3.0}, {"ooni": ["2026-12-11"]}))
+
+    def test_demo_values_make_valid_pages(self):
+        _, pages = D.build(ROWS, SNAPS, INFO, NOW, signals=CS.demo())
+        self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **pages["cod"])), [])
+        self.assertEqual({x["id"]: x["latest"] for x in pages["cod"]["signals"]}["air_aircraft"], 900.0)
+
+
+def _zip(name, text):
+    import io
+    import zipfile
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        z.writestr(name, text)
+    return b.getvalue()
+
+
+def _gdelt_line(day, fips, root, quad):
+    f = [""] * 58
+    f[1], f[28], f[29], f[30], f[33], f[34], f[51], f[52] = day, root, quad, "1", "1", "1", fips, fips
+    return "\t".join(f)
+
+
+class CountryBackfill(unittest.TestCase):
+    """The record before the lake began, from each source's archive (countrybackfill.py, docs/PER_COUNTRY.md phase 2)."""
+    NOW = dt.datetime(2026, 12, 13, 8, 0, tzinfo=dt.timezone.utc)
+
+    def test_days_newest_first_less_those_done_or_read_by_the_build(self):
+        import countrybackfill as B
+        live = {"2026-12-10", "2026-12-11"}
+        todo = B.days_todo("gdelt", self.NOW, {"2026-12-08": "*"}, live)
+        self.assertEqual(todo[:2], ["2026-12-09", "2026-12-07"])     # the build's first day caps it; done days are skipped
+        self.assertEqual(todo[-1], B.FIRST["gdelt"])
+        self.assertEqual(B.days_todo("gpsjam", self.NOW, {}, set())[0], "2026-12-11")   # two days back, as the lake reads it
+        yr = B.days_todo("ooni", self.NOW, {}, set(), (2019, 2019))
+        self.assertEqual((yr[0], yr[-1], len(yr)), ("2019-12-31", "2019-01-01", 365))
+
+    def test_a_run_reads_gdelt_and_ooni_once_and_marks_a_day_the_archive_lacks(self):
+        import countrybackfill as B
+        base = tempfile.mkdtemp()
+        text = "\n".join([_gdelt_line("20261208", "IR", "19", "4"), _gdelt_line("20261208", "IR", "13", "3"),
+                          _gdelt_line("20261101", "FR", "01", "1")])
+
+        def get_bytes(url):
+            if "20261208" in url:
+                return _zip("20261208.export.CSV", text)
+            raise RuntimeError("HTTP 404 @ data.gdeltproject.org")
+
+        def get(url, **kw):
+            if "test_name=web_connectivity" in url:
+                return {"result": [{"measurement_start_day": "2026-12-11", "probe_cc": "IR", "measurement_count": 100, "anomaly_count": 30}]}
+            return {"result": [{"measurement_start_day": "2026-12-11", "probe_cc": "IR", "measurement_count": 150},
+                               {"measurement_start_day": "2026-12-10", "probe_cc": "ML", "measurement_count": 4}]}
+        saved, pause = dict(B.FIRST), dict(B.PAUSE)
+        B.FIRST.update(gdelt="2026-12-07", ooni="2026-12-09")
+        B.PAUSE.update(gdelt=0, ooni=0)
+        try:
+            n = B.run(["gdelt", "ooni", "firms_n20"], 1, base, self.NOW, get, get_bytes, key="", rows=ROWS, rings={}, log=lambda *a: None)
+            self.assertEqual(n, {"gdelt": 1, "ooni": 4})                 # FIRMS without a key is skipped
+            done = CS.backfilled(base, "gdelt")
+            self.assertEqual(done, {"2026-12-12": "-", "2026-12-11": "-", "2026-12-10": "-", "2026-12-09": "-",
+                                    "2026-12-08": "*", "2026-12-07": "-"})
+            self.assertEqual(B.run(["gdelt", "ooni"], 1, base, self.NOW, get, get_bytes, key="", rows=ROWS, rings={},
+                                   log=lambda *a: None), {})            # nothing left to read
+        finally:
+            B.FIRST.clear()
+            B.FIRST.update(saved)
+            B.PAUSE.update(pause)
+        vals, read = CS.load(base, self.NOW)
+        self.assertEqual(read["gdelt"], ["2026-12-08"])                   # a day the archive lacks is not a day read
+        self.assertEqual((vals["news_events"]["IR"], vals["news_conflict"]["IR"], vals["news_preforce"]["IR"]),
+                         ({"2026-12-08": 2.0}, {"2026-12-08": 1.0}, {"2026-12-08": 1.0}))
+        self.assertEqual(vals["news_events"]["FR"], {"2026-12-08": 1.0})  # an older event added that day counts on that day
+        self.assertEqual(read["ooni"], ["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"])
+        self.assertEqual((vals["net_tests"]["IR"], vals["net_blocked"]["IR"]), ({"2026-12-11": 150.0}, {"2026-12-11": 30.0}))
+        self.assertEqual(CS.series(vals, read, "net_tests", "ML")[:3], [("2026-12-09", 0.0), ("2026-12-10", 4.0), ("2026-12-11", 0.0)])
+
+    def test_a_day_the_build_read_wins_over_the_backfill(self):
+        base = tempfile.mkdtemp()
+        CS.append_backfill(base, "ooni", "2026-12-10", {"net_tests": {"IR": 5.0, "ML": 2.0}})
+        CS.append_backfill(base, "ooni", "2026-12-09", {"net_tests": {"IR": 7.0}})
+        CS.append(base, "ooni-x.json.gz", "ooni", "2026-12-10", {"net_tests": {"IR": 50.0}}, "2026-12-11T12:17:00Z")
+        vals, read = CS.load(base, self.NOW)
+        self.assertEqual(read["ooni"], ["2026-12-09", "2026-12-10"])
+        self.assertEqual(vals["net_tests"]["IR"], {"2026-12-09": 7.0, "2026-12-10": 50.0})
+        self.assertNotIn("ML", vals["net_tests"])
+
+    def test_the_whole_record_a_month_at_a_time(self):
+        base = tempfile.mkdtemp()
+        for d in ("2024-01-01", "2024-01-02", "2024-02-01"):
+            CS.append_backfill(base, "ooni", d, {"net_tests": {"IR": 10.0}, "net_blocked": {"IR": 20.0}} if d != "2024-01-02" else {})
+        CS.append_backfill(base, "firms_n20", "2024-01-01", {"fires_n20": {"IR": 10.0}})
+        CS.append_backfill(base, "firms_n21", "2024-01-01", {"fires_n21": {"IR": 20.0}})
+        CS.append_backfill(base, "firms_n20", "2024-01-02", {"fires_n20": {"IR": 4.0}})
+        long = CS.monthly(base)
+        months, span = long
+        self.assertEqual(months["net_tests"]["by"]["IR"], [["2024-01", 5.0], ["2024-02", 10.0]])   # 10 then 0, a day each
+        self.assertEqual(months["net_blocked"]["by"]["IR"], [["2024-01", 20.0], ["2024-02", 20.0]])  # a share has no zero
+        self.assertEqual(months["fires"]["by"]["IR"], [["2024-01", 9.5]])   # (10 + 20) / 2 on the 1st, 4 on the 2nd
+        self.assertEqual(span["ooni"], ("2024-01-01", 3))
+        vals, read = CS.load(base, dt.datetime(2024, 2, 2, tzinfo=dt.timezone.utc))
+        b = {x["id"]: x for x in CS.block(vals, read, "IR", long)}
+        self.assertEqual((b["net_tests"]["since"], b["net_tests"]["kept"], b["net_tests"]["months"]),
+                         ("2024-01-01", 3, [["2024-01", 5.0], ["2024-02", 10.0]]))
+        self.assertEqual(b["net_tests"]["weeks"], [["2024-01-01", 5.0], ["2024-01-29", 10.0]])
+        ml = {x["id"]: x for x in CS.block(vals, read, "ML", long)}
+        self.assertEqual(ml["net_tests"]["months"], [["2024-01", 0.0], ["2024-02", 0.0]])   # read, and nothing there
 
 
 if __name__ == "__main__":

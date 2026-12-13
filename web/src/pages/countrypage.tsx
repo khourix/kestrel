@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Search, ArrowLeft, MapPin } from 'lucide-react'
-import { Lnk, Door, Opening, Failed, Shape } from '../components/ui'
+import { Lnk, Door, Opening, Failed, Shape, Spark, Tabs } from '../components/ui'
 import { Glyph } from '../components/glyph'
 import { focusOnMap } from '../map/sat'
 import {
@@ -17,6 +17,7 @@ import {
   type Advice,
   type OfficialAlert,
   type Sight,
+  type CountrySignal,
   type LakeSource,
   type Outlook,
 } from '../data/data'
@@ -310,6 +311,82 @@ function SightRows({ sees }: { sees: Sight[] }) {
   )
 }
 
+/* the per-country daily signals (countrysignals.py): the newest value, its day, the last 30 days as a line, and the usual once
+   two weeks are kept. Counts of what the feeds hold, not WarWatch's judgement, so the ink stays neutral */
+const sigNum = (s: CountrySignal, v: number) =>
+  s.unit === 'percent'
+    ? `${v.toFixed(v < 10 ? 1 : 0)}%`
+    : v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 && v % 1 ? 1 : 0 })
+type Span = 'days' | 'year' | 'all'
+const SPANS = [
+  ['days', '30 days'],
+  ['year', 'Year'],
+  ['all', 'All'],
+] as const
+const SPAN_LINE: Record<Span, string> = {
+  days: 'the last 30 days',
+  year: 'the last year, a week at a time',
+  all: 'the whole record, a month at a time',
+}
+const monthYear = (d: string) =>
+  new Date(d.slice(0, 7) + '-01T00:00Z').toLocaleDateString('en-GB', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+function SignalTiles({ signals, name, span }: { signals: CountrySignal[]; name: string; span: Span }) {
+  return (
+    <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line @[640px]:grid-cols-2">
+      {signals.map(s => {
+        const pts = span === 'all' ? (s.months ?? []) : span === 'year' ? (s.weeks ?? []) : s.points,
+          v = pts.map(p => p[1])
+        return (
+          <li key={s.id} className="min-w-0 bg-s1 px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="min-w-0 truncate text-xs font-medium text-fg">{s.label}</p>
+              <a href={s.url} target="_blank" rel="noreferrer" className="tap lnk shrink-0 text-2xs !text-fg3">
+                {s.source}
+              </a>
+            </div>
+            <div className="mt-0.5 grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)] items-center gap-4">
+              <p className="flex min-w-0 items-baseline gap-2">
+                <span className="num text-base font-semibold text-fg">
+                  {s.latest == null ? '–' : sigNum(s, s.latest)}
+                </span>
+                {s.unit !== 'percent' && s.latest != null && (
+                  <span className="truncate text-2xs text-fg2">{s.unit}</span>
+                )}
+                {s.day && <span className="shrink-0 text-2xs text-fg3">· {shortDate(s.day)}</span>}
+              </p>
+              <Spark
+                v={v}
+                w="fill"
+                h={24}
+                variant="line"
+                zero={s.unit !== 'percent'}
+                rule={s.usual ?? false}
+                label={`${s.label} in ${name}, ${SPAN_LINE[span]}`}
+              />
+            </div>
+            <p className="mt-1 text-2xs leading-snug text-fg2">
+              {s.says}.{' '}
+              <span className="text-fg3">
+                {s.latest == null ? 'Too few to give a value yet. ' : ''}
+                {s.since ? `On record since ${monthYear(s.since)}. ` : ''}
+                {s.usual != null
+                  ? `Usual ${sigNum(s, s.usual)}, the median of the 90 days before.`
+                  : s.latest != null
+                    ? `${plural(s.kept, 'day')} kept; a usual from 14.`
+                    : ''}
+              </span>
+            </p>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function Part({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-6">
@@ -335,6 +412,7 @@ function showOnMap(c: CountryFile, go: Go) {
 
 function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) {
   const q = useCountry(id)
+  const [span, setSpan] = useState<Span>('days')
   if (q.isPending) return <Shape kind="page" />
   if (q.error || !q.data)
     return (
@@ -427,6 +505,30 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
         </Part>
       )}
 
+      {c.signals && c.signals.length > 0 && (
+        <Part
+          title="Daily signals"
+          aside={
+            <Tabs
+              tabs={SPANS}
+              value={span}
+              onChange={setSpan}
+              label="How far back the lines go"
+              variant="seg"
+              size="sm"
+            />
+          }
+        >
+          <SignalTiles signals={c.signals} name={c.name} span={span} />
+          <p className="mt-2 text-2xs leading-snug text-fg3">
+            The same counts for every country, from the files WarWatch stores each day and, before those began, each
+            source's own archive: GDELT's news events from 2013, OONI's internet tests from 2012, the aircraft GPSJam
+            heard from 2022 and NASA's fire detections from 2018. A week or a month is drawn as its mean per day. They
+            show what the feeds hold here, not a level; the theatres read many more signals.
+          </p>
+        </Part>
+      )}
+
       <Part title="How well WarWatch sees here">
         <SightRows sees={c.sees} />
         <p className="mt-2 text-2xs leading-snug text-fg3">
@@ -478,7 +580,8 @@ function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
     .filter(r => (r.expected ?? 0) >= 1)
     .sort((a, b) => (b.expected ?? 0) - (a.expected ?? 0))
     .slice(0, 12)
-  /* a blind spot matters most where a government warns: WarWatch sees these poorly (thin news, no theatre; countrydata.overall)
+  /* a blind spot matters most where a government warns: WarWatch sees these poorly (thin news, few aircraft heard, few internet
+     tests, no theatre; countrydata.overall)
      though at least one of the four governments advises reconsidering travel or more */
   const poor = rows.filter(r => r.sees === 'poor'),
     warned = poor
@@ -524,7 +627,7 @@ function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
       {poor.length > 0 && (
         <Part
           title="Where governments warn but WarWatch sees poorly"
-          aside={`${warned.length} of the ${poor.length} with thin news and no theatre`}
+          aside={`${warned.length} of the ${poor.length} where the news, aircraft and internet tests are all thin`}
         >
           {list(warned, r => `advice level ${r.advice} of 4`)}
         </Part>

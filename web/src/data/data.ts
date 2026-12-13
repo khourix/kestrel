@@ -597,6 +597,27 @@ export type MapAlert = OfficialAlert & {
 }
 export type AlertsFile = { generated: string; alerts: MapAlert[]; sources: Record<string, LakeSource> }
 export type Sight = { family: string; grade: 'good' | 'fair' | 'poor' | 'unknown'; says: string }
+/* a per-country daily signal from the lake's whole-world files and, before the lake, each source's own archive
+   (countrysignals.py, countrybackfill.py; December 2026): its newest value and day, its last 30 days as [day, value], the
+   last year as weekly means [Monday, mean per day], the whole record as monthly means [YYYY-MM, mean per day], the first day
+   on record and how many days are, and its usual (the median of the 90 days before the latest) once 14 are kept.
+   unit 'percent' is a share; the rest are counts */
+export type CountrySignal = {
+  id: string
+  label: string
+  unit: string
+  says: string
+  source: string
+  url: string
+  points: [string, number][]
+  weeks?: [string, number][]
+  months?: [string, number][]
+  day: string | null
+  latest: number | null
+  since?: string | null
+  kept: number
+  usual: number | null
+}
 export type CountryFile = {
   generated: string
   id: string
@@ -614,6 +635,7 @@ export type CountryFile = {
   alerts: OfficialAlert[]
   outlook?: Outlook
   sees: Sight[]
+  signals?: CountrySignal[]
   sources: Record<string, LakeSource>
 }
 export const useCountries = (on = true) =>

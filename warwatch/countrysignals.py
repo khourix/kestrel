@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""Per-country daily signals from the lake's whole-world files (December 2026; docs/PER_COUNTRY.md, phase 1).
+
+Each day the lake stores yesterday's whole-world files: GDELT events by country, VIIRS fire detections on a 0.25 degree grid
+from two satellites, GPSJam aircraft per H3 cell, and OONI measurements by country and test. This module turns each file into
+one value per country and day and appends them to history/country/<metric>.csv (day,iso2,value,stamp), append-only like the
+theatre series, so every country builds its own record from the day the lake began. stamp is when the lake stored the file:
+the lake can store a day twice (an early, partial file, then the full one), and the later file's rows replace the earlier
+ones for that day. history/country/read.csv lists each lake file read (asset,source,day), so a file is read once, and a day
+with no row for a country reads as 0 for a count: the file was read and held nothing there. Country pages read the last
+DAYS days.
+
+    python3 warwatch/countrysignals.py update     # read the lake files not read yet (run.py does this on each build)
+"""
+import csv
+import datetime as dt
+import os
+import statistics
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import store  # noqa: E402
+
+DAYS = 90            # kept on a country page
+SPARK = 30           # drawn as its line, a day at a time
+WEEKS = 53           # drawn as the year's line, a week at a time
+USUAL_MIN = 14       # days kept before a usual is given
+LOOKBACK = 14        # days of lake files each update looks at for ones not read yet
+MIN_AIRCRAFT = 20    # GPSJam's own floor for a share of aircraft with bad GPS
+MIN_WEB = 50         # web tests before an interference share is given
+
+# id: (lake sources, label, unit, kind, what it is, credit, link). kind "count" reads a missing row on a read day as 0;
+# "share" reads it as no value (too few to give one).
+METRICS = {
+    "news_events": (("gdelt",), "News events", "events", "count",
+                    "Events of every kind GDELT coded in the country's news that day: how much news WarWatch can read",
+                    "GDELT", "https://www.gdeltproject.org/"),
+    "news_conflict": (("gdelt",), "Material conflict in the news", "events", "count",
+                      "Events GDELT codes as material conflict (quad class 4): assaults, fighting, mass violence",
+                      "GDELT", "https://www.gdeltproject.org/"),
+    "news_preforce": (("gdelt",), "Threats and shows of force", "events", "count",
+                      "Threats and ultimatums (CAMEO 13) and military posture (CAMEO 15): the pair that comes before force",
+                      "GDELT", "https://www.gdeltproject.org/"),
+    "fires": (("firms_n20", "firms_n21"), "Fire detections", "detections", "count",
+              "VIIRS hot spots on land, the mean of the NOAA-20 and NOAA-21 passes; cloud can hide a fire",
+              "NASA FIRMS", "https://firms.modaps.eosdis.nasa.gov/map/"),
+    "air_aircraft": (("gpsjam",), "Aircraft heard", "aircraft reports", "count",
+                     "Aircraft that ADS-B receivers heard over the country, counted once per map cell they crossed",
+                     "GPSJam", "https://gpsjam.org/"),
+    "air_badgps": (("gpsjam",), "Aircraft with bad GPS", "percent", "share",
+                   f"Share of those aircraft reporting degraded navigation, a sign of jamming; given from {MIN_AIRCRAFT} aircraft",
+                   "GPSJam", "https://gpsjam.org/"),
+    "net_tests": (("ooni",), "Internet tests", "tests", "count",
+                  "Network measurements OONI's volunteers ran in the country that day: how well its internet is watched",
+                  "OONI", "https://explorer.ooni.org/"),
+    "net_blocked": (("ooni",), "Web tests interfered with", "percent", "share",
+                    f"Share of OONI's web tests that met interference, a sign of blocking; given from {MIN_WEB} tests",
+                    "OONI", "https://explorer.ooni.org/"),
+}
+SOURCES = ("gdelt", "firms_n20", "firms_n21", "gpsjam", "ooni")
+FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
+
+
+def root():
+    return os.path.join(store.ROOT, "country")
+
+
+# ---- one lake file -> one value per country ---------------------------------------------------------------------
+
+def from_gdelt(payload, fips):
+    """GDELT's day of events by country, region and CAMEO root -> {metric: {iso2: events}}. fips: GDELT's code -> iso2."""
+    f = payload.get("fields") or []
+    ix = {k: f.index(k) for k in ("country_fips", "root_code", "quad_class", "events") if k in f}
+    out = {"news_events": {}, "news_conflict": {}, "news_preforce": {}}
+    for r in payload.get("rows") or []:
+        iso = fips.get(r[ix["country_fips"]])
+        if not iso:
+            continue
+        n = float(r[ix["events"]] or 0)
+        out["news_events"][iso] = out["news_events"].get(iso, 0) + n
+        if str(r[ix["quad_class"]]) == "4":
+            out["news_conflict"][iso] = out["news_conflict"].get(iso, 0) + n
+        if str(r[ix["root_code"]]) in ("13", "15"):
+            out["news_preforce"][iso] = out["news_preforce"].get(iso, 0) + n
+    return out
+
+
+def from_firms(payload, locate, metric):
+    """One satellite's day of 0.25 degree cells -> {metric: {iso2: detections}}, each cell on the country under its centre."""
+    f = payload.get("fields") or []
+    la, lo, pts = f.index("lat"), f.index("lon"), f.index("points")
+    out = {}
+    for c in payload.get("cells") or []:
+        iso = locate(c[lo], c[la])
+        if iso:
+            out[iso] = out.get(iso, 0) + float(c[pts])
+    return {metric: out}
+
+
+def from_gpsjam(payload, locate, centre):
+    """GPSJam's day of H3 cells (good, bad aircraft) -> aircraft heard and the share with bad GPS, by the country under each
+    cell's centre."""
+    good, bad = {}, {}
+    for hx, g, b in payload.get("cells") or []:
+        la, lo = centre(hx)
+        iso = locate(lo, la)
+        if iso:
+            good[iso] = good.get(iso, 0) + int(g)
+            bad[iso] = bad.get(iso, 0) + int(b)
+    total = {i: good[i] + bad.get(i, 0) for i in good}
+    return {"air_aircraft": {i: float(n) for i, n in total.items()},
+            "air_badgps": {i: round(100.0 * bad.get(i, 0) / n, 2) for i, n in total.items() if n >= MIN_AIRCRAFT}}
+
+
+def from_ooni(payload):
+    """OONI's day of measurements by country and test -> tests run, and the share of web tests that met interference."""
+    tests, web, hit = {}, {}, {}
+    for r in payload.get("rows") or []:
+        cc = r.get("probe_cc")
+        if not cc or cc == "ZZ":
+            continue
+        n = int(r.get("measurement_count") or 0)
+        tests[cc] = tests.get(cc, 0) + n
+        if r.get("test_name") == "web_connectivity":
+            web[cc] = web.get(cc, 0) + n
+            hit[cc] = hit.get(cc, 0) + int(r.get("anomaly_count") or 0)
+    return {"net_tests": {i: float(n) for i, n in tests.items()},
+            "net_blocked": {i: round(100.0 * hit.get(i, 0) / n, 2) for i, n in web.items() if n >= MIN_WEB}}
+
+
+def derive(source, payload, fips, locate, centre=None):
+    """-> (day, {metric: {iso2: value}}) for one lake file."""
+    day = payload.get("day")
+    if source == "gdelt":
+        return day, from_gdelt(payload, fips)
+    if source in FIRES:
+        return day, from_firms(payload, locate, FIRES[source])
+    if source == "gpsjam":
+        return day, from_gpsjam(payload, locate, centre)
+    if source == "ooni":
+        return day, from_ooni(payload)
+    raise ValueError(source)
+
+
+def locator(rows, rings):
+    """(lon, lat) -> iso2 or None, cached on a 0.05 degree grid (a lake file repeats cells from day to day)."""
+    import countrydata as D
+    memo = {}
+
+    def at(lon, lat):
+        k = (round(lon * 20), round(lat * 20))
+        if k not in memo:
+            memo[k] = D.country_at(lon, lat, rows, rings)
+        return memo[k]
+    return at
+
+
+# ---- the files -------------------------------------------------------------------------------------------------
+# root()/<source>/<year>.csv           the build's rows: day,iso2,<FIELDS[source]...>,stamp (one row per country with a value)
+# root()/read.csv                      each lake file the build read: asset,source,day
+# root()/backfill/<source>/<year>.csv  countrybackfill.py's rows from each source's own archive: day,iso2,<FIELDS[source]...>;
+#                                      a row day,* marks the day read (after its rows), day,- a day the archive does not have
+# A day the build read wins over the backfill's. Each backfill file has one writer, so parallel jobs never touch one file.
+
+FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "firms_n20": ("fires_n20",), "firms_n21": ("fires_n21",),
+          "gpsjam": ("air_aircraft", "air_badgps"), "ooni": ("net_tests", "net_blocked")}
+STORED = [m for f in FIELDS.values() for m in f]
+
+
+def _read_log(base):
+    p = os.path.join(base, "read.csv")
+    if not os.path.exists(p):
+        return {}
+    with open(p, newline="") as f:
+        return {r[0]: (r[1], r[2]) for r in csv.reader(f) if len(r) == 3}
+
+
+def wide(source, values):
+    """{metric: {iso2: value}} -> rows [iso2, value or "" per field], for one source's file."""
+    fields = FIELDS[source]
+    isos = sorted({i for m in fields for i in values.get(m, {})})
+    return [[iso] + [f"{values[m][iso]:g}" if iso in values.get(m, {}) else "" for m in fields] for iso in isos]
+
+
+def append(base, asset, source, day, values, stamp):
+    """Write one lake file's values, stamped with when the lake stored it, then log the file as read. Two builds that race
+    write the same rows twice, which load() reads once."""
+    d = os.path.join(base, source)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, day[:4] + ".csv"), "a", newline="") as f:
+        w = csv.writer(f)
+        for row in wide(source, values):
+            w.writerow([day] + row + [stamp])
+    with open(os.path.join(base, "read.csv"), "a", newline="") as f:
+        csv.writer(f).writerow([asset, source, day])
+
+
+def append_backfill(base, source, day, values, missing=False):
+    """One archived day's values, then its mark: * read (a country with no row had none), - the archive has no file."""
+    d = os.path.join(base, "backfill", source)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, day[:4] + ".csv"), "a", newline="") as f:
+        w = csv.writer(f)
+        for row in [] if missing else wide(source, values):
+            w.writerow([day] + row)
+        w.writerow([day, "-" if missing else "*"])
+
+
+def backfilled(base, source):
+    """-> {day: "*" or "-"} for the days the backfill has done."""
+    out = {}
+    d = os.path.join(base, "backfill", source)
+    for fn in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        with open(os.path.join(d, fn), newline="") as f:
+            for r in csv.reader(f):
+                if len(r) == 2:
+                    out[r[0]] = r[1]
+    return out
+
+
+def years(base, source):
+    """The years either kind of file holds for a source."""
+    ys = set()
+    for d in (os.path.join(base, source), os.path.join(base, "backfill", source)):
+        ys |= {fn[:4] for fn in os.listdir(d) if fn.endswith(".csv")} if os.path.isdir(d) else set()
+    return sorted(ys)
+
+
+def read_year(base, source, year, live_days):
+    """One source's year: -> (days read, {day: {iso2: [values...]}}). The build's rows for a day it read (the newest lake
+    file of that day only) win over the backfill's; live_days: the days read.csv lists for this source."""
+    n = len(FIELDS[source])
+    rows, last = {}, {}
+    p = os.path.join(base, source, year + ".csv")
+    if os.path.exists(p):
+        got = []
+        with open(p, newline="") as f:
+            for r in csv.reader(f):
+                if len(r) == n + 3:
+                    got.append(r)
+                    last[r[0]] = max(last.get(r[0], ""), r[-1])
+        for r in got:
+            if r[-1] == last[r[0]]:
+                rows.setdefault(r[0], {})[r[1]] = r[2:-1]
+    read = {d for d in live_days if d[:4] == year}
+    p = os.path.join(base, "backfill", source, year + ".csv")
+    if os.path.exists(p):
+        with open(p, newline="") as f:
+            for r in csv.reader(f):
+                if len(r) == 2:
+                    if r[1] == "*":
+                        read.add(r[0])
+                elif len(r) == n + 2 and r[0] not in last and r[0] not in live_days:
+                    rows.setdefault(r[0], {})[r[1]] = r[2:]
+    return read, rows
+
+
+def _live_days(base):
+    out = {}
+    for _, (src, day) in _read_log(base).items():
+        out.setdefault(src, set()).add(day)
+    return out
+
+
+def update(manifests, repo, rows, rings, get=None, now=None, base=None):
+    """Read the lake files of SOURCES from the last LOOKBACK days that read.csv does not list. -> files read."""
+    import countrydata as D
+    base = base or root()
+    now = now or dt.datetime.now(dt.timezone.utc)
+    cut = (now - dt.timedelta(days=LOOKBACK)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    done = _read_log(base)
+    todo = []
+    for p in manifests:
+        with open(p, newline="", encoding="utf-8") as f:
+            todo += [r for r in csv.DictReader(f) if r["source"] in SOURCES and r["stored_at"] >= cut and r["asset"] not in done]
+    if not todo:
+        return 0
+    fips = {r["fips"]: r["iso2"] for r in rows if r.get("fips")}
+    locate = locator(rows, rings)
+    centre = None
+    if any(r["source"] == "gpsjam" for r in todo):
+        try:
+            import h3
+            centre = getattr(h3, "cell_to_latlng", None) or h3.h3_to_geo
+        except ImportError:   # the build installs h3; without it GPSJam waits for a run that has it
+            todo = [r for r in todo if r["source"] != "gpsjam"]
+    n = 0
+    for r in sorted(todo, key=lambda r: r["stored_at"]):
+        try:
+            day, values = derive(r["source"], D.fetch(r, repo, get or D._get), fips, locate, centre)
+        except Exception as e:   # one bad file must not stop the rest; it is tried again next build
+            print("country signals:", r["asset"], "skipped:", str(e)[:120])
+            continue
+        if day:
+            append(base, r["asset"], r["source"], day, values, r["stored_at"])
+            n += 1
+    return n
+
+
+def load(base=None, now=None, days=WEEKS * 7 + 1):
+    """-> ({metric: {iso2: {day: value}}}, {source: sorted days read}) for the last `days` days (a year and a week: the
+    page's weekly line)."""
+    base = base or root()
+    now = now or dt.datetime.now(dt.timezone.utc)
+    cut = (now - dt.timedelta(days=days)).strftime("%Y-%m-%d")
+    live = _live_days(base)
+    vals, read = {m: {} for m in STORED}, {}
+    for src, fields in FIELDS.items():
+        days_read = set()
+        for y in years(base, src):
+            if y < cut[:4]:
+                continue
+            r, rows = read_year(base, src, y, live.get(src, set()))
+            days_read |= {d for d in r if d >= cut}
+            for d, by in rows.items():
+                if d < cut:
+                    continue
+                for iso, vs in by.items():
+                    for m, v in zip(fields, vs):
+                        if v != "":
+                            vals[m].setdefault(iso, {})[d] = float(v)
+        if days_read:
+            read[src] = sorted(days_read)
+    return vals, read
+
+
+def series(vals, read, metric, iso):
+    """One country's daily values for a metric, oldest first: a count reads a read day with no row as 0; fires are the mean
+    of the satellites read that day."""
+    srcs, kind = METRICS[metric][0], METRICS[metric][3]
+    if metric == "fires":
+        days = sorted(set(read.get("firms_n20", [])) | set(read.get("firms_n21", [])))
+        out = []
+        for d in days:
+            got = [vals.get(FIRES[s], {}).get(iso, {}).get(d, 0.0) for s in FIRES if d in read.get(s, [])]
+            out.append((d, round(sum(got) / len(got), 1)))
+        return out
+    mine = vals.get(metric, {}).get(iso, {})
+    days = sorted(set(read.get(srcs[0], [])))
+    if kind == "count":
+        return [(d, mine.get(d, 0.0)) for d in days]
+    return [(d, mine[d]) for d in days if d in mine]
+
+
+def monthly(base=None):
+    """The whole record, a month at a time: -> ({metric: {iso2: [[YYYY-MM, mean per day read], ...]}}, {source: (first day
+    read, days read)}). A count's mean is its sum over the month's read days divided by their number (a day with no row is 0);
+    a share's is the mean of the days it was given; fires take, each day, the mean of the satellites read. Read a year at a
+    time, so the whole record never sits in memory at once."""
+    base = base or root()
+    live = _live_days(base)
+    sums = {m: {} for m in METRICS}    # metric -> iso -> month -> [sum, n] (n only used by shares)
+    nread = {}                         # source -> month -> days read
+    span = {}
+    for src, fields in FIELDS.items():
+        if src in FIRES:
+            continue
+        for y in years(base, src):
+            r, rows = read_year(base, src, y, live.get(src, set()))
+            for d in r:
+                nread.setdefault(src, {}).setdefault(d[:7], 0)
+                nread[src][d[:7]] += 1
+            if r:
+                a, n = span.get(src, (None, 0))
+                span[src] = (min(a or "9", min(r)), n + len(r))
+            for d, by in rows.items():
+                if d not in r:
+                    continue
+                for iso, vs in by.items():
+                    for m, v in zip(fields, vs):
+                        if v != "":
+                            c = sums[m].setdefault(iso, {}).setdefault(d[:7], [0.0, 0])
+                            c[0] += float(v)
+                            c[1] += 1
+    fire_days = {}
+    for y in sorted(set(years(base, "firms_n20")) | set(years(base, "firms_n21"))):
+        got = {s: read_year(base, s, y, live.get(s, set())) for s in FIRES}
+        days = set(got["firms_n20"][0]) | set(got["firms_n21"][0])
+        for d in days:
+            k = sum(d in got[s][0] for s in FIRES)
+            fire_days.setdefault(d[:7], 0)
+            fire_days[d[:7]] += 1
+            for s in FIRES:
+                if d in got[s][0]:
+                    for iso, vs in got[s][1].get(d, {}).items():
+                        if vs[0] != "":
+                            c = sums["fires"].setdefault(iso, {}).setdefault(d[:7], [0.0, 0])
+                            c[0] += float(vs[0]) / k
+        for s in FIRES:
+            r = got[s][0]
+            if r:
+                a, n = span.get(s, (None, 0))
+                span[s] = (min(a or "9", min(r)), n + len(r))
+    out = {}
+    for m, (srcs, *_rest) in METRICS.items():
+        kind = METRICS[m][3]
+        months = fire_days if m == "fires" else nread.get(srcs[0], {})
+        by = {}
+        for iso, per in sums[m].items():
+            if kind == "count":
+                pts = [[mo, round(per.get(mo, [0.0])[0] / n, 1)] for mo, n in sorted(months.items()) if n]
+            else:
+                pts = [[mo, round(c[0] / c[1], 2)] for mo, c in sorted(per.items()) if c[1]]
+            by[iso] = pts
+        out[m] = {"months": sorted(mo for mo, n in months.items() if n), "by": by}
+    return out, span
+
+
+def weekly(pts):
+    """Daily [(day, value)] -> [[Monday, mean of the days read that week], ...]."""
+    acc = {}
+    for d, v in pts:
+        x = dt.date.fromisoformat(d)
+        k = (x - dt.timedelta(days=x.weekday())).isoformat()
+        acc.setdefault(k, []).append(v)
+    return [[k, round(sum(v) / len(v), 2)] for k, v in sorted(acc.items())]
+
+
+def block(vals, read, iso, long=None):
+    """The country page's signals: each metric's latest value and day, its last SPARK days, weekly means over the last year
+    (WEEKS), monthly means over the whole record, and its usual (the median of the DAYS days before the latest) once USUAL_MIN
+    days are kept. long: monthly()'s answer, or None for no monthly line."""
+    out = []
+    months, span = long or ({}, {})
+    for m, (srcs, label, unit, kind, says, credit, url) in METRICS.items():
+        pts = series(vals, read, m, iso)
+        latest = pts[-1] if pts else None
+        cut = (dt.date.fromisoformat(latest[0]) - dt.timedelta(days=DAYS)).isoformat() if latest else ""
+        before = [v for d, v in pts[:-1] if d >= cut]
+        mo = months.get(m) or {}
+        if kind == "count" and mo:   # a month read with no row for the country is 0
+            have = dict((k, v) for k, v in mo["by"].get(iso, []))
+            mpts = [[k, have.get(k, 0.0)] for k in mo["months"]]
+        else:
+            mpts = mo.get("by", {}).get(iso, [])
+        firsts = [span[s] for s in srcs if s in span]
+        out.append({"id": m, "label": label, "unit": unit, "says": says, "source": credit, "url": url,
+                    "points": [[d, v] for d, v in pts[-SPARK:]], "weeks": weekly(pts)[-WEEKS:], "months": mpts,
+                    "day": latest[0] if latest else None, "latest": latest[1] if latest else None,
+                    "since": min(f[0] for f in firsts) if firsts else (pts[0][0] if pts else None),
+                    "kept": max((f[1] for f in firsts), default=len(pts)),
+                    "usual": round(statistics.median(before), 2) if len(before) >= USUAL_MIN else None})
+    return out
+
+
+def latest(vals, read, metric):
+    """-> (day, {iso2: value}) for a metric's newest day read, as the coverage grades read it."""
+    srcs = METRICS[metric][0]
+    days = read.get(srcs[0]) or []
+    if not days:
+        return None, {}
+    d = days[-1]
+    by = {iso: v[d] for iso, v in vals.get(metric, {}).items() if d in v}
+    return d, by
+
+
+def demo():
+    """Synthetic per-country values for run.py --demo, which reads nothing from the network. Clearly not real: two countries,
+    twenty days, round numbers."""
+    days = [(dt.date(2026, 11, 22) + dt.timedelta(days=i)).isoformat() for i in range(20)]
+    vals = {m: {} for m in STORED}
+    for iso, k in (("CD", 1.0), ("IR", 3.0)):
+        for i, d in enumerate(days):
+            for m, v in (("news_events", 400 * k + 10 * i), ("news_conflict", 20 * k + i), ("news_preforce", 5 * k + (i % 4)),
+                         ("fires_n20", 300 / k + 5 * i), ("fires_n21", 280 / k + 5 * i), ("air_aircraft", 900 * k),
+                         ("air_badgps", 2.0 * k), ("net_tests", 600 * k), ("net_blocked", 4.0 * k)):
+                vals[m].setdefault(iso, {})[d] = v
+    return vals, {s: days for s in SOURCES}
+
+
+def demo_long():
+    """Synthetic monthly means for the demo, in monthly()'s shape: three years for the same two countries."""
+    months = [f"{2023 + i // 12}-{i % 12 + 1:02d}" for i in range(36)]
+    out = {}
+    for m in METRICS:
+        by = {iso: [[mo, round(k * (100 + 40 * ((i % 12) in (6, 7, 8)) + i), 1)] for i, mo in enumerate(months)]
+              for iso, k in (("CD", 1.0), ("IR", 3.0))}
+        out[m] = {"months": months, "by": by}
+    return out, {s: ("2023-01-01", 1065) for s in SOURCES}
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["update"]:
+        import countries as K
+        import countrydata as D
+        import geo
+        import lake
+        rows = K.load()
+        print("country signals:", update(lake._manifests(), os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"), rows,
+                                         D.shapes(geo.load(), rows)), "lake files read")
+    else:
+        print(__doc__)
