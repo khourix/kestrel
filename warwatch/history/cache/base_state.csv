@@ -45,14 +45,14 @@ andersen,normal,2026-12-04,2026-12-04,2026-11-30,0.67,apron,,apron:normal:0.67:2
 yulin,normal,2026-12-07,2026-12-07,,0.00,harbour,,harbour:normal:0.00:2026-12-07:7:7:4:13;ground:normal:-1.87:2026-12-07:456:538:498:737
 zhanjiang,normal,2026-12-07,2026-12-07,,1.35,harbour,,harbour:normal:1.35:2026-12-07:12:8:5:13;ground:normal:1.35:2026-12-07:43:38:33:42
 woody_island,nodata,,2021-12-21,2026-11-16,,apron,,apron:nodata::::::;harbour:nodata::::::;ground:nodata::::::
-fiery_cross,nodata,,2021-12-19,2026-11-23,,apron,,apron:nodata::::::;harbour:nodata::::::;ground:nodata::::::
+fiery_cross,nodata,,2021-12-19,2026-12-13,,apron,,apron:nodata::::::;harbour:nodata::::::;ground:nodata::::::
 subi,optical,,,2026-12-11,,apron,,
-mischief,optical,,,2026-11-23,,apron,,
+mischief,optical,,,2026-12-13,,apron,,
 basa,normal,2026-12-12,2026-12-12,2026-12-02,0.00,apron,,apron:normal:0.00:2026-12-12:5:5:4:8;ground:normal:-1.06:2026-12-12:20:26:20:105
 bautista,normal,2026-12-03,2026-12-03,2026-12-10,0.00,apron,,apron:normal:0.00:2026-12-03:6:6:4:9;harbour:normal:-0.67:2026-12-03:7:8:6:10;ground:normal:-0.67:2026-12-03:18:20:17:23
 cam_ranh,normal,2026-12-12,2026-12-12,2026-12-12,-1.57,apron,,apron:normal:-1.57:2026-12-12:9:13:11:14;harbour:normal:-1.35:2026-12-12:13:17:14:20;ground:normal:2.36:2026-12-12:32:25:22:32
 sunan,nodata,,2026-10-29,2026-11-20,1.35,apron,,apron:nodata:1.35::9:7:5:9;ground:nodata:0.37::69:58:38:128
-sohae,normal,2026-12-10,2026-12-10,2026-12-03,-0.07,ground,,ground:normal:-0.07:2026-12-10:165:172:71:577
+sohae,normal,2026-12-10,2026-12-10,2026-12-13,-0.07,ground,,ground:normal:-0.07:2026-12-10:165:172:71:577
 wonsan_kalma,normal,2026-12-11,2026-12-12,2026-12-12,-1.35,apron,,apron:normal:-1.35:2026-12-11:0:2:1:4;harbour:normal:0.34:2026-12-11:22:20:14:31;ground:normal:0.67:2026-12-11:15:14:10:20
 sinpo,normal,2026-12-11,2026-12-12,2026-11-24,0.34,harbour,,harbour:normal:0.34:2026-12-11:18:17:12:22;ground:normal:1.69:2026-12-11:65:55:48:59
 osan,normal,2026-12-11,2026-12-11,2026-11-27,0.67,apron,,apron:normal:0.67:2026-12-11:5:4:3:6;ground:normal:1.16:2026-12-11:328:310:298:333
@@ -77,8 +77,8 @@ lipetsk,normal,2026-12-12,2026-12-12,2026-12-06,-0.67,apron,,apron:normal:-0.67:
 baltimor,changed,2026-12-12,2026-12-12,2026-12-06,31.70,apron,,apron:changed:31.70:2026-12-12:57:10:8:16;ground:changed:243.27:2026-12-12:560:19:17:27
 khalino,normal,2026-12-13,2026-12-13,2026-12-06,-1.01,apron,,apron:normal:-1.01:2026-12-13:13:16:14:20;ground:normal:-0.88:2026-12-13:26:35:27:45
 savasleyka,changed,2026-12-11,2026-12-11,2026-12-05,4.00,apron,,apron:changed:4.00:2026-12-11:6:2:1:4;ground:changed:76.11:2026-12-11:363:25:21:34
-belaya,normal,2026-12-09,2026-12-09,2026-12-05,0.00,apron,,apron:normal:0.00:2026-12-09:0:0:0:1;ground:normal:-1.21:2026-12-09:48:57:48:66
-ukrainka,normal,2026-12-09,2026-12-09,2026-12-08,0.67,apron,,apron:normal:0.67:2026-12-09:8:6:4:11;ground:normal:-1.01:2026-12-09:46:70:49:109
+belaya,normal,2026-12-09,2026-12-09,2026-12-13,0.00,apron,,apron:normal:0.00:2026-12-09:0:0:0:1;ground:normal:-1.21:2026-12-09:48:57:48:66
+ukrainka,normal,2026-12-09,2026-12-09,2026-12-13,0.67,apron,,apron:normal:0.67:2026-12-09:8:6:4:11;ground:normal:-1.01:2026-12-09:46:70:49:109
 machulishchy,normal,2026-12-12,2026-12-12,2026-11-10,0.00,apron,,apron:normal:0.00:2026-12-12:0:0:0:1;ground:normal:0.07:2026-12-12:54:54:46:63
 starokostiantyniv,normal,2026-12-12,2026-12-12,2026-12-10,0.00,apron,,apron:normal:0.00:2026-12-12:0:0:0:1;ground:normal:-0.60:2026-12-12:29:34:28:48
 myrhorod,normal,2026-12-13,2026-12-13,2026-12-11,0.00,apron,,apron:normal:0.00:2026-12-13:3:3:2:5;ground:normal:-0.34:2026-12-13:9:10:7:23
@@ -90,7 +90,7 @@ puerto_cabello,normal,2026-12-10,2026-12-10,2026-12-12,-0.54,harbour,,harbour:no
 roosevelt_roads,normal,2026-12-12,2026-12-12,2026-12-12,-0.67,apron,,apron:normal:-0.67:2026-12-12:6:7:5:10;harbour:normal:0.00:2026-12-12:0:0:0:0;ground:normal:1.01:2026-12-12:38:29:21:47
 nur_khan,normal,2026-12-08,2026-12-08,2026-12-07,1.21,apron,,apron:normal:1.21:2026-12-08:24:20:16:24;ground:normal:1.06:2026-12-08:61:56:47:78
 sargodha,nodata,,2026-11-10,2026-12-07,-0.67,apron,,apron:nodata:-0.67::4:5:3:8;ground:nodata:-1.48::60:71:60:88
-jacobabad,normal,2026-12-06,2026-12-06,2026-11-30,-2.00,apron,,apron:normal:-2.00:2026-12-06:1:3:2:4;ground:normal:0.17:2026-12-06:46:45:37:57
+jacobabad,normal,2026-12-06,2026-12-06,2026-12-13,-2.00,apron,,apron:normal:-2.00:2026-12-06:1:3:2:4;ground:normal:0.17:2026-12-06:46:45:37:57
 masroor,normal,2026-12-11,2026-12-11,2026-12-11,0.67,apron,,apron:normal:0.67:2026-12-11:5:4:3:5;ground:normal:1.16:2026-12-11:188:176:161:187
 ambala,normal,2026-12-10,2026-12-10,2026-11-29,-2.02,apron,,apron:normal:-2.02:2026-12-10:7:10:7:17;ground:normal:1.85:2026-12-10:69:58:49:104
 adampur,nodata,,2026-11-17,2026-12-07,1.35,apron,,apron:nodata:1.35::8:6:4:7;ground:nodata:-0.12::88:91:75:143
@@ -150,7 +150,7 @@ cn_614_brigade_yongan,normal,2026-12-11,2026-12-11,2026-11-26,-0.11,ground,,grou
 cn_615_brigade_meizhou,normal,2026-12-11,2026-12-11,2026-11-21,0.30,ground,,ground:normal:0.30:2026-12-11:309:295:239:443
 cn_616_brigade_ganzhou,normal,2026-12-04,2026-12-04,2026-11-29,-0.75,ground,,ground:normal:-0.75:2026-12-04:288:338:267:591
 cn_617_brigade_jinhua,nodata,,2026-12-01,2026-11-30,-1.21,ground,,ground:nodata:-1.21::248:324:271:444
-pk_akro_garrison,normal,2026-12-11,2026-12-11,2026-12-08,-2.02,ground,,ground:normal:-2.02:2026-12-11:32:38:34:42
+pk_akro_garrison,normal,2026-12-11,2026-12-11,2026-12-13,-2.02,ground,,ground:normal:-2.02:2026-12-11:32:38:34:42
 pk_gujranwala_garrison,nodata,,2026-11-21,2026-12-12,0.88,ground,,ground:nodata:0.88::76:50:30:88
 pk_sargodha_garrison,nodata,,2026-11-14,2026-12-07,-0.34,ground,,ground:nodata:-0.34::89:92:77:135
 pk_khuzdar_garrison,normal,2026-12-11,2026-12-11,2026-11-26,-0.47,ground,,ground:normal:-0.47:2026-12-11:145:172:132:270
