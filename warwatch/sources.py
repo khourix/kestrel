@@ -9,7 +9,9 @@ import gzip
 import io
 import re
 import json
+import signal
 import os
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -19,6 +21,28 @@ import config as C
 
 TIMEOUT = 60
 PW = "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/"
+
+
+class TooLong(BaseException):
+    """A fetch ran past its wall-clock limit. A BaseException, so a retry loop that catches Exception (get() below) cannot
+    swallow it and wait on. On 13 December 2026 UCDP's API hung every lake run from 06:16 UTC, and one IODA request hung the
+    build from 09:16, each until its job's time ran out: a socket timeout does not end a server that trickles."""
+
+
+def bounded(fn, secs):
+    """fn() with a wall-clock limit (SIGALRM, so it also ends a socket read that never returns)."""
+    if secs <= 0 or not hasattr(signal, "SIGALRM") or threading.current_thread() is not threading.main_thread():
+        return fn()
+
+    def on(sig, frame):
+        raise TooLong(f"took longer than {secs} s")
+    old = signal.signal(signal.SIGALRM, on)
+    signal.alarm(secs)
+    try:
+        return fn()
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, old)
 
 
 def get(url, data=None, retries=3, raw=False, wait=6, headers=None, timeout=None):

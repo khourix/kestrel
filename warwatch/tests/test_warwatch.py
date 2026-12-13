@@ -1099,6 +1099,26 @@ class TestModel(unittest.TestCase):
         self.assertIn("not fetched", out["d5"]["error"])
         self.assertEqual(out["other"]["status"], "ok")               # another source is unaffected
 
+    def test_a_series_that_hangs_is_cut_off_and_its_source_counted_down(self):
+        """One IODA request hung the build from 09:16 UTC on 13 December 2026 until its 55 minutes ran out; nothing deployed."""
+        import time
+
+        def hang():
+            while True:   # a retry loop that catches Exception must not swallow the limit
+                try:
+                    time.sleep(5)
+                except Exception:
+                    pass
+        limit, t = run.SERIES_LIMIT_S, time.time()
+        run.SERIES_LIMIT_S = 1
+        try:
+            out = self._collect([self._mk("h", hang, "https://stuck.example/"), self._mk("ok", lambda: [("2026-11-01", 1.0)], "https://up.example/")])
+        finally:
+            run.SERIES_LIMIT_S = limit
+        self.assertLess(time.time() - t, 5)
+        self.assertEqual((out["h"]["status"], out["h"]["error"]), ("error", "took longer than 1 s"))
+        self.assertEqual(out["ok"]["status"], "ok")
+
     def _collect(self, series):
         saved = list(catalog.SERIES)
         try:
