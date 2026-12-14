@@ -1119,6 +1119,37 @@ class TestModel(unittest.TestCase):
         self.assertEqual((out["h"]["status"], out["h"]["error"]), ("error", "took longer than 1 s"))
         self.assertEqual(out["ok"]["status"], "ok")
 
+    def test_a_slow_host_and_a_slow_first_pass_stop_being_fetched_but_keep_their_last_copy(self):
+        """IODA answered, but took two to three minutes a series from 16:48 UTC on 13 December 2026, so it never failed and the
+        build ran out of its 55 minutes for a day. A host past its budget, and every host once the first pass is past its own,
+        goes to its last good copy without a retry; series that only read the repository still run."""
+        import time
+        import store
+        clock = [0.0]
+        mono, budget, first = time.monotonic, run.HOST_BUDGET_S, run.FIRST_BUDGET_S
+
+        def slow(n):
+            def f():
+                clock[0] += n
+                return [("2026-11-01", 1.0)]
+            return f
+        root, store.ROOT = store.ROOT, tempfile.mkdtemp()
+        os.makedirs(os.path.join(store.ROOT, "cache"))
+        store.cache_save("s3", [("2026-10-01", 2.0)])
+        self._stamp("s3", 1)
+        time.monotonic = lambda: clock[0]
+        run.HOST_BUDGET_S, run.FIRST_BUDGET_S = 100, 1000
+        try:
+            out = self._collect([self._mk("s1", slow(60), "https://slow.example/a"), self._mk("s2", slow(60), "https://slow.example/b"),
+                                 self._mk("s3", slow(60), "https://slow.example/c"), self._mk("f1", slow(1), "https://fast.example/"),
+                                 self._mk("big", slow(900), "https://big.example/"), self._mk("f2", slow(1), "https://fast.example/"),
+                                 self._mk("loc", slow(1), local=True)])
+        finally:
+            time.monotonic, run.HOST_BUDGET_S, run.FIRST_BUDGET_S, store.ROOT = mono, budget, first, root
+        self.assertEqual([out[k]["status"] for k in ("s1", "s2", "f1", "big", "loc")], ["ok"] * 5)
+        self.assertEqual((out["s3"]["status"], out["s3"]["stale"], out["s3"]["points"]), ("ok", "2026-10-01", [("2026-10-01", 2.0)]))
+        self.assertEqual((out["f2"]["status"], out["f2"]["error"]), ("error", "not fetched: the first pass took over 16 minutes"))
+
     def _collect(self, series):
         saved = list(catalog.SERIES)
         try:
