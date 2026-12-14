@@ -37,6 +37,7 @@ import warnings
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import cdse as S1  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 BASES = os.path.join(HERE, "data", "bases.json")
@@ -277,6 +278,53 @@ def search_chunks(collection, bbox, start, end, days=60):
         d0 = e + dt.timedelta(days=1)
 
 
+CDSE_DAYS = 10          # WARWATCH_S1_SOURCE=cdse: only scenes this new are read from CDSE (docs/COPERNICUS_COUNTRY_PLAN.md)
+
+
+def scene_items(bbox, start, end, log=print):
+    """Sentinel-1 scenes over bbox, oldest first: Planetary Computer's RTC items, plus, with WARWATCH_S1_SOURCE=cdse, the
+    scenes of the last CDSE_DAYS days that Planetary Computer does not have yet, read from CDSE (cdse.py)."""
+    items = list(search_chunks("sentinel-1-rtc", bbox, start, end))
+    if S1.source() != "cdse":
+        return items
+    d0 = max(dt.date.fromisoformat(start), dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=CDSE_DAYS))
+    if d0 > dt.date.fromisoformat(end):
+        return items
+    have = {it["id"] for it in items}
+    try:
+        extra = [it for it in S1.search(bbox, d0.isoformat(), end) if it["id"] not in have]
+    except Exception as e:
+        log("CDSE search failed:", repr(e)[:160])
+        return items
+    return sorted(items + extra, key=lambda i: i["properties"]["datetime"])
+
+
+def read_vv(it, bbox, w, h):
+    """VV backscatter (linear) of a scene on the grid, from whichever source the item came from."""
+    import imagery as I
+    if it.get("_src") == "cdse":
+        return S1.read_vv(it, bbox, w, h)
+    return I.read(I.href(it, "vv"), bbox, w, h, "nearest")
+
+
+def compare(rec, it, bbox, w, h, masks, dbv, log=print):
+    """WARWATCH_S1_SOURCE=compare: read the same scene from CDSE and log both sources' metric per part. Writes nothing."""
+    import imagery as I
+    try:
+        hit = [x for x in S1.search(bbox, I.day(it), I.day(it)) if x["id"] == it["id"]]
+        if not hit:
+            log(rec["id"], it["id"][:40], "compare: not on CDSE")
+            return
+        other = I.db(S1.read_vv(hit[0], bbox, w, h))
+    except Exception as e:
+        log(rec["id"], it["id"][:40], "compare failed:", repr(e)[:120])
+        return
+    key = f"{METRIC}@{T_DB:g}"
+    for part, m in masks.items():
+        a, b = radar_metrics(dbv, m)[key], radar_metrics(other, m)[key]
+        log("compare", rec["id"], I.day(it), part, "pc", a, "cdse", b)
+
+
 def radar_rows(rec, start, end, budget, done=frozenset(), log=print, parts=None):
     """Rows for new Sentinel-1 RTC scenes over a site (oldest first, at most `budget` scenes); each part is measured in its
     own window when the parts lie far apart."""
@@ -292,7 +340,7 @@ def radar_rows(rec, start, end, budget, done=frozenset(), log=print, parts=None)
         return []
     union = (min(b[0][0] for b in wins), min(b[0][1] for b in wins), max(b[0][2] for b in wins), max(b[0][3] for b in wins))
     rows = []
-    for it in search_chunks("sentinel-1-rtc", union, start, end):
+    for it in scene_items(union, start, end, log):
         if budget <= 0:
             break
         if (it["id"], rec["id"]) in done or not I.has(it, "vv"):
@@ -301,10 +349,12 @@ def radar_rows(rec, start, end, budget, done=frozenset(), log=print, parts=None)
         n0 = len(rows)
         for bbox, w, h, masks in wins:
             try:
-                dbv = I.db(I.read(I.href(it, "vv"), bbox, w, h, "nearest"))
+                dbv = I.db(read_vv(it, bbox, w, h))
             except Exception as e:
                 log(rec["id"], it["id"][:40], "read failed:", repr(e)[:120])
                 continue
+            if it.get("_src") == "pc" and S1.source() == "compare":
+                compare(rec, it, bbox, w, h, masks, dbv, log)
             for part, m in masks.items():
                 valid = m & np.isfinite(dbv)
                 if valid.sum() < 0.5 * m.sum():

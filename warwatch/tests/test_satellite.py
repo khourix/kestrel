@@ -753,5 +753,85 @@ class TestOsmSource(unittest.TestCase):
         self.assertTrue(all("maxsize:1073741824" not in q for q in seen))
 
 
+class TestCdse(unittest.TestCase):
+    """warwatch/cdse.py: the faster Sentinel-1 source for the base watch, off by default."""
+
+    def test_off_without_flag_or_secrets(self):
+        import cdse
+        with mock.patch.dict(os.environ, {"WARWATCH_S1_SOURCE": "", "CDSE_CLIENT_ID": "", "CDSE_CLIENT_SECRET": ""}):
+            self.assertEqual(cdse.source(), "pc")
+        with mock.patch.dict(os.environ, {"WARWATCH_S1_SOURCE": "cdse", "CDSE_CLIENT_ID": "", "CDSE_CLIENT_SECRET": ""}):
+            self.assertEqual(cdse.source(), "pc")
+        with mock.patch.dict(os.environ, {"WARWATCH_S1_SOURCE": "cdse", "CDSE_CLIENT_ID": "a", "CDSE_CLIENT_SECRET": "b"}):
+            self.assertEqual(cdse.source(), "cdse")
+        with mock.patch.dict(os.environ, {"WARWATCH_S1_SOURCE": "nonsense", "CDSE_CLIENT_ID": "a", "CDSE_CLIENT_SECRET": "b"}):
+            self.assertEqual(cdse.source(), "pc")
+
+    def test_one_id_per_scene_across_sources(self):
+        import cdse
+        pc = "S1C_IW_GRDH_1SDV_20250904T142349_20250904T142418_003976_007E96_rtc"
+        self.assertEqual(cdse.scene_key(pc), pc)
+        self.assertEqual(cdse.scene_key("S1C_IW_GRDH_1SDV_20250904T142349_20250904T142418_003976_007E96_A1B2.SAFE"), pc)
+        self.assertEqual(cdse.scene_key("S1C_IW_GRDH_1SDV_20250904T142349_20250904T142418_003976_007E96_A1B2_COG.SAFE"), pc)
+
+    def test_item_reads_like_a_planetary_computer_item(self):
+        import cdse
+        import imagery as I
+        p = {"Name": "S1D_IW_GRDH_1SDV_20261210T144957_20261210T145022_003715_006A68_9F3C.SAFE",
+             "ContentDate": {"Start": "2026-12-10T14:49:57.000Z", "End": "2026-12-10T14:50:22.000Z"},
+             "Attributes": [{"Name": "orbitDirection", "Value": "ASCENDING"}, {"Name": "relativeOrbitNumber", "Value": 174}]}
+        it = cdse.item_of(p)
+        self.assertEqual(I.orbit(it), "A174")
+        self.assertEqual(I.day(it), "2026-12-10")
+        self.assertTrue(I.has(it, "vv"))
+        self.assertTrue(it["id"].endswith("_006A68_rtc"))
+        b = cdse.process_body(it, (51.27, 25.08, 51.36, 25.16), 300, 280)
+        d = b["input"]["data"][0]
+        self.assertEqual(d["processing"]["backCoeff"], "GAMMA0_TERRAIN")
+        self.assertEqual(d["dataFilter"]["timeRange"], {"from": "2026-12-10T14:49:56Z", "to": "2026-12-10T14:50:23Z"})
+        self.assertEqual((b["output"]["width"], b["output"]["height"]), (300, 280))
+
+    def test_cdse_only_adds_scenes_planetary_computer_lacks(self):
+        import basewatch as B
+        import cdse
+        pc_items = [{"id": "S1A_x_rtc", "_src": "pc", "properties": {"datetime": "2026-12-09T02:00:00Z"}}]
+        cd = [dict(pc_items[0], _src="cdse"), {"id": "S1C_y_rtc", "_src": "cdse", "properties": {"datetime": "2026-12-12T02:00:00Z"}}]
+        today = dt.datetime.now(dt.timezone.utc).date()
+        with mock.patch.object(B, "search_chunks", lambda *a, **k: iter(pc_items)), \
+                mock.patch.object(cdse, "search", lambda *a, **k: cd):
+            with mock.patch.object(cdse, "source", lambda: "pc"):
+                self.assertEqual([i["id"] for i in B.scene_items((0, 0, 1, 1), "2026-11-01", today.isoformat())], ["S1A_x_rtc"])
+            with mock.patch.object(cdse, "source", lambda: "cdse"):
+                got = B.scene_items((0, 0, 1, 1), "2026-11-01", today.isoformat())
+        self.assertEqual([(i["id"], i["_src"]) for i in got], [("S1A_x_rtc", "pc"), ("S1C_y_rtc", "cdse")])
+
+
+class TestSarCountry(unittest.TestCase):
+    """warwatch/studies/sarcountry.py: every event has a country, and labels follow the plan."""
+
+    def test_every_event_has_a_known_country(self):
+        import csv
+        import sarcountry as SC
+        codes = set(SC.iso3to2().values())
+        with open(SC.EVENTS, newline="", encoding="utf-8") as f:
+            ev = [(r["date"], r["theatre"]) for r in csv.DictReader(f)]
+        with open(SC.WHERE, newline="", encoding="utf-8") as f:
+            wh = list(csv.DictReader(f))
+        self.assertEqual(ev, [(r["date"], r["theatre"]) for r in wh])
+        for r in wh:
+            self.assertTrue(r["where"] and set(r["where"].split(";")) <= codes, r)
+
+    def test_labels(self):
+        import sarcountry as SC
+        evs = [(dt.date(2024, 3, 31), {"YE"}), (dt.date(2024, 3, 1), {"IR"})]
+        days = [dt.date(2024, 3, 1) + dt.timedelta(k) for k in range(70)]
+        lab, ev_of = SC.labels("YE", days, evs)
+        self.assertEqual(lab[dt.date(2024, 3, 1)], 1)            # 30 days before
+        self.assertNotIn(dt.date(2024, 3, 31), lab)              # the event day starts the aftermath
+        self.assertNotIn(dt.date(2024, 4, 29), lab)
+        self.assertEqual(lab[dt.date(2024, 4, 30)], 0)
+        self.assertEqual(ev_of[dt.date(2024, 3, 15)], dt.date(2024, 3, 31))
+
+
 if __name__ == "__main__":
     unittest.main()
