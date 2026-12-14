@@ -188,33 +188,34 @@ def _date(v):
 
 def headlines(t, today, fetch=eventdesk.fetch_news, get=_get_json, sleep=time.sleep):
     """The last NEWS_DAYS days of headlines for a theatre from Google News (the event desk's queries), GDELT and, with BRAVE_API_KEY,
-    Brave: merged, a headline seen twice kept once (first source wins), at most eventdesk.MAX_HEADLINES spread over the days.
+    Brave: merged, a headline seen twice kept once, GDELT and Brave in full and Google News filling the rest up to eventdesk.MAX_HEADLINES.
     A source that fails is left out and named in the log; the others still count."""
     start, end = today - dt.timedelta(days=NEWS_DAYS), today - dt.timedelta(days=1)
-    got = []
+    google, other = [], []
     try:
-        got += [dict(h, via="google") for h in fetch(t, start, end)]
+        google = [dict(h, via="google") for h in fetch(t, start, end)]
     except Exception as e:  # noqa: BLE001
         print(f"{t}: Google News failed: {str(e)[:120]}", flush=True)
     try:
-        got += gdelt(t, start, end, get)[:PER_SOURCE]
+        other += gdelt(t, start, end, get)[:PER_SOURCE]
         sleep(5)                                           # GDELT asks for one request every 5 seconds
     except Exception as e:  # noqa: BLE001
         print(f"{t}: GDELT failed: {str(e)[:120]}", flush=True)
     key = os.environ.get("BRAVE_API_KEY", "").strip()
     if key:
         try:
-            got += brave(t, start, end, key, get)[:PER_SOURCE]
+            other += brave(t, start, end, key, get)[:PER_SOURCE]
             sleep(1.1)                                     # Brave's free plan allows one request a second
         except Exception as e:  # noqa: BLE001
             print(f"{t}: Brave failed: {str(e)[:120]}", flush=True)
-    seen, out = set(), []
-    for h in got:
+    seen, kept = set(), []
+    for h in other + google:                               # GDELT and Brave first, so Google News (the largest) cannot crowd them out
         k = re.sub(r"\W+", " ", h["t"].lower()).strip()[:90]
         if k and k not in seen:
             seen.add(k)
-            out.append(h)
-    return eventdesk.cap(out)
+            kept.append(h)
+    extra = [h for h in kept if h["via"] != "google"]
+    return sorted(extra + eventdesk.cap([h for h in kept if h["via"] == "google"], eventdesk.MAX_HEADLINES - len(extra)), key=lambda h: h["d"])
 
 
 def forecast(today=None, ask=llm.ask, fetch=eventdesk.fetch_news, providers=None, log_path=None, notes=NOTES, news_root=NEWS,

@@ -1700,7 +1700,7 @@ class LlmForecaster(unittest.TestCase):
             hs = llmcast.headlines("iran", dt.date(2026, 11, 5), fetch=lambda *a: list(self.HEADS), get=get, sleep=lambda s: None)
         self.assertEqual(sorted((h["t"], h["via"]) for h in hs),
                          [("Embassy tells citizens to leave", "google"), ("Navy drills begin", "gdelt"), ("Strike on depot", "brave"),
-                          ("Troops mass near the border", "google"), ("Undated piece", "brave")])      # the GDELT copy of a Google headline is dropped
+                          ("Troops mass near the border", "gdelt"), ("Undated piece", "brave")])      # a headline in two sources is kept once
         self.assertEqual([h["src"] for h in hs if h["via"] == "brave"], ["example.org", "x.net"])
 
         def boom(*a, **k):
@@ -1708,6 +1708,14 @@ class LlmForecaster(unittest.TestCase):
         with self._env():
             hs = llmcast.headlines("iran", dt.date(2026, 11, 5), fetch=lambda *a: list(self.HEADS), get=boom, sleep=lambda s: None)
         self.assertEqual(len(hs), 2)                              # GDELT down, no Brave key: Google News alone
+
+        many = [{"d": f"2026-11-0{1 + i % 4}", "src": "G", "t": f"google story {i}", "u": ""} for i in range(300)]
+        few = {"results": [{"title": f"brave story {i}", "url": "https://b.org/x", "page_age": "2026-11-02T00:00:00"} for i in range(10)]}
+        with self._env(BRAVE_API_KEY="tk"):
+            hs = llmcast.headlines("iran", dt.date(2026, 11, 5), fetch=lambda *a: list(many),
+                                   get=lambda url, *a: few if "brave" in url else {}, sleep=lambda s: None)
+        import eventdesk
+        self.assertEqual((len(hs), sum(h["via"] == "brave" for h in hs)), (eventdesk.MAX_HEADLINES, 10))   # Google cannot crowd Brave out
 
     def test_a_timeout_is_retried_on_the_same_provider(self):
         import llmcast
