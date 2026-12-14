@@ -54,9 +54,9 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    near-real-time set while FIRMS holds the day, its standard archive before). The `country-backfill`
    workflow runs it: it starts when the backfill changes on `main`, then the 30-minute chain starts it again
    whenever no run is going, each run stopping itself after 150 minutes, until every source reaches its
-   first day. GDELT runs as four jobs by years, its translated feed (from 19 February 2015, 96 files a day) as
-   three; FIRMS as one job, one world day at a time with a pause, so
-   the backfill never crowds the lake's own use of the key. Country pages then show the last 30 days, the
+   first day. GDELT runs as four jobs by years, its translated feed (from 19 February 2015, 96 files a day)
+   as three; FIRMS as one job, one world day at a time with a pause, so the backfill never crowds the lake's
+   own use of the key. Country pages then show the last 30 days, the
    last year a week at a time, and the whole record a month at a time, each week or month as its mean per
    day.
 3. **Class B for every country.** The engine's air, events, airspace, conflict, ports and expert families
@@ -95,12 +95,12 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
 
 The build writes `history/country/<source>/<year>.csv`, one row per country with a value:
 `day,iso2,<the source's values>,stamp`. GDELT's values are news events, material conflict, and threats and
-shows of force, and the translated feed's (`gdelt_tr`) the same three; GPSJam's aircraft heard and the share with bad GPS; OONI's tests and the share of web tests
-interfered with; each FIRMS satellite's its detections. `stamp` is when the lake stored the file: the lake
-can store a day twice (an early, partial file, then the full one), and the later file's rows replace the
-earlier ones for that day. `history/country/read.csv` lists each lake file read (`asset,source,day`), so
-each is read once. A read day with no row for a country counts as 0 for a count. A share (bad GPS, web
-interference) is given only from 20 aircraft or 50 web tests.
+shows of force, and the translated feed's (`gdelt_tr`) the same three; GPSJam's aircraft heard and the share
+with bad GPS; OONI's tests and the share of web tests interfered with; each FIRMS satellite's its detections.
+`stamp` is when the lake stored the file: the lake can store a day twice (an early, partial file, then the
+full one), and the later file's rows replace the earlier ones for that day. `history/country/read.csv` lists
+each lake file read (`asset,source,day`), so each is read once. A read day with no row for a country counts as
+0 for a count. A share (bad GPS, web interference) is given only from 20 aircraft or 50 web tests.
 
 The backfill writes `history/country/backfill/<source>/<year>.csv`: the same rows without a stamp, then a
 row `day,*` once the day is read, or `day,-` when the archive has no file for it (that day is a gap, not a
