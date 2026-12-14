@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Fire classes (firecls, fireref) and the satellite base watch. Imported by test_warwatch.py, so its runs include these.
 Run alone: python3 warwatch/tests/test_satellite.py"""
+import csv
 import datetime as dt
 import gzip
 import io
+import json
 import os
 import sys
 import tempfile
@@ -354,6 +356,48 @@ def _have(*mods):
                     "Ahvaz,31.3,48.7,,Onshore\nNew,30.0,49.0,discovered,Onshore\n")
         got = sorted((g["name"], g["kind"]) for g in R.gem_sites([(22, 40, 38, 64)], raw=d))
         self.assertEqual(got, [("A", "cement"), ("Ahvaz", "oilgas"), ("South Pars", "platform")])
+
+
+class TestSiteCountries(unittest.TestCase):
+    """Every watched site has the country it stands in, who uses it and a category (docs/SITES.md)."""
+    CATEGORIES = {"military", "energy", "transport", "nuclear", "other"}
+
+    def setUp(self):
+        import countries as K
+        self.known = {r["iso3"] for r in K.load()}
+        here = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+        with open(os.path.join(here, "bases.json"), encoding="utf-8") as f:
+            self.recs = json.load(f)
+        with open(os.path.join(here, "bases_seed.csv"), newline="", encoding="utf-8") as f:
+            self.seeds = {r["id"]: r for r in csv.DictReader(f)}
+
+    def test_every_site_has_a_known_country_operator_and_category(self):
+        for r in self.recs:
+            self.assertIn(r["iso3"], self.known, r["id"])
+            self.assertTrue(r["operator"], r["id"])
+            self.assertEqual([c for c in r["operator"] + r.get("claimed", []) if c not in self.known], [], r["id"])
+            self.assertIn(r["category"], self.CATEGORIES, r["id"])
+
+    def test_the_registry_and_its_seeds_agree(self):
+        self.assertEqual(sorted(r["id"] for r in self.recs), sorted(self.seeds))
+        for r in self.recs:
+            s = self.seeds[r["id"]]
+            self.assertEqual((r["iso3"], ";".join(r["operator"]), r["category"], ";".join(r.get("claimed", []))),
+                             (s["iso3"], s["operator"], s["category"], s["claimed"]), r["id"])
+
+    def test_occupied_and_disputed_ground_follows_the_rule(self):
+        by = {r["id"]: r for r in self.recs}
+        self.assertEqual((by["sevastopol"]["iso3"], by["sevastopol"]["operator"]), ("UKR", ["RUS"]))   # Crimea: where it stands, who holds it
+        self.assertEqual((by["al_udeid"]["iso3"], by["al_udeid"]["operator"]), ("QAT", ["USA", "QAT"]))
+        self.assertEqual((by["mischief"]["iso3"], by["mischief"]["claimed"]), ("CHN", ["PHL", "VNM", "TWN"]))
+
+    def test_the_builder_carries_the_new_fields(self):
+        import basesites
+        s = {"id": "x", "name": "X", "lat": 1.0, "lon": 2.0, "kind": "air", "side": "US/Qatar", "theatres": ["gulf"], "why": "",
+             "iso3": "QAT", "operator": "USA;QAT", "category": "military", "claimed": ""}
+        rec = basesites.record(s, {"outline": [], "aprons": [], "harbour": [], "piers": []}, {})
+        self.assertEqual((rec["iso3"], rec["operator"], rec["category"]), ("QAT", ["USA", "QAT"], "military"))
+        self.assertNotIn("claimed", rec)
 
 
 class TestBaseWatch(unittest.TestCase):

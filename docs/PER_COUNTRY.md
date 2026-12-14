@@ -76,6 +76,9 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
   signals. Its fetch needs the signals file; fixed in the collector, not here.
 - ReliefWeb waits on the `RELIEFWEB_APPNAME` secret, and IPC on a key.
 - ACLED's licence keeps its rows out of this public repo; it stays in the private collector.
+- The map behind the per-country lookups (Natural Earth, `assets/countries-50m.json`) draws Crimea inside Russia, so
+  fires, aircraft and jamming there count for Russia, not Ukraine. The site list puts Crimea's bases in Ukraine with
+  Russia as operator (SITES.md); the signals need the same fix, with Crimea's own shape.
 - GPSJam hears an aircraft only where a volunteer's receiver does: none over Mali, Niger, the Central
   African Republic, Chad, Sudan or Somalia. Zero there means unheard, not empty, and the grade says so.
 

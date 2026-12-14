@@ -198,7 +198,10 @@ def record(s, got, man):
     rec = {"id": s["id"], "name": s["name"], "lat": s["lat"], "lon": s["lon"], "kind": s["kind"], "side": s["side"], "theatres": s["theatres"], "why": s["why"],
            "outline": [simplify(r) for r in got["outline"]], "aprons": aprons, "harbour": [simplify(r) for r in got["harbour"]],
            "piers": [simplify(l) for l in got["piers"]], "apron_m2": round(sum(area_m2(r) for r in got["aprons"])),
-           "osm": got.get("ids", []), "src": SRC + (f"; {', '.join(drawn)} hand-drawn from Sentinel-2" if drawn else "")}
+           "osm": got.get("ids", []), "src": SRC + (f"; {', '.join(drawn)} hand-drawn from Sentinel-2" if drawn else ""),
+           "iso3": s["iso3"], "operator": [c for c in s["operator"].split(";") if c], "category": s["category"]}
+    if s.get("claimed"):
+        rec["claimed"] = [c for c in s["claimed"].split(";") if c]
     return rec
 
 
@@ -254,7 +257,7 @@ def circle(lat, lon, r_km, n=24):
     return ring + [ring[0]]
 
 
-ADD_COLS = ["id", "name", "lat", "lon", "kind", "side", "theatres", "radius_km", "why", "source"]
+ADD_COLS = ["id", "name", "lat", "lon", "kind", "side", "theatres", "radius_km", "why", "source", "iso3", "operator", "category"]
 
 
 def add(path):
@@ -265,9 +268,10 @@ def add(path):
     have = {s["id"] for s in seeds()}
     new = [r for r in new if r["id"] not in have]
     with open(SEED, "a", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         for r in new:
-            w.writerow([r["id"], r["name"], r["lat"], r["lon"], r["kind"], r["side"], r["theatres"], "", "", r["why"]])
+            w.writerow([r["id"], r["name"], r["lat"], r["lon"], r["kind"], r["side"], r["theatres"], "", "", r["why"],
+                        r["iso3"], r["operator"], r.get("category") or "military", r.get("claimed", "")])
     with open(MANUAL, encoding="utf-8") as f:
         fc = json.load(f)
     for r in new:

@@ -139,6 +139,8 @@ Hand-written seed `warwatch/data/bases_seed.csv`:
 - `kind`: `air`, `naval`, `air+naval`, `launch` or `port`.
 - `side` is who operates it (plain text).
 - `theatres` is a `;` list of `config.THEATRES` keys whose risk the site informs.
+- Since December 2026 the seed also has `iso3` (the country the site stands in), `operator` (`;` list of the countries
+  that use it), `category` and `claimed` (countries that also claim the ground). SITES.md has the rules.
 
 Coordinates below are approximate (±1 km). B1's script snaps them to OSM. The owner confirms the review sheet
 before B2 runs.
