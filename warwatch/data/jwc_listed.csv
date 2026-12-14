@@ -1,0 +1,28 @@
+ref,issued,kind,code,name,shores,scope
+JWLA-035,2026-09-16,country,BEN,Benin,,
+JWLA-035,2026-09-16,waters,cabo_delgado,Cabo Delgado,MOZ;TZA,"Territorial sea of Mozambique and Tanzania from Mnazi Bay (10°19.6'S) south to Baía do Lúrio (13°30'S)"
+JWLA-035,2026-09-16,country,DJI,Djibouti,,
+JWLA-035,2026-09-16,country,ERI,Eritrea,,
+JWLA-035,2026-09-16,waters,gulf_of_guinea,Gulf of Guinea,TGO;BEN;NGA;CMR;GNQ;STP;GAB,"From the coast of Togo (6°06'45""N, 1°12'E) south to 0°40'S, 3°E, then east to Cape Lopez, Gabon"
+JWLA-035,2026-09-16,country,LBY,Libya,,
+JWLA-035,2026-09-16,country,NGA,Nigeria,,
+JWLA-035,2026-09-16,country,SOM,Somalia,,
+JWLA-035,2026-09-16,country,SDN,Sudan,,
+JWLA-035,2026-09-16,country,TGO,Togo,,
+JWLA-035,2026-09-16,waters,black_sea_azov,"Sea of Azov, Black Sea and inland waters",UKR;RUS;BLR,"Sea of Azov; Black Sea outside the territorial waters of countries other than Russia and Ukraine; Ukraine's inland waters; Russia's River Don and Donets below set lines; Belarus's inland waters south of 52°30'N"
+JWLA-035,2026-09-16,waters,gulf_indian_ocean,"Persian/Arabian Gulf, Gulf of Oman, Indian Ocean, Gulf of Aden and Southern Red Sea",IRN;IRQ;KWT;SAU;BHR;QAT;ARE;OMN;YEM;DJI;ERI;SOM;PAK;SDN,"Red Sea south of 25.5°N (not Egyptian waters), east to 65°E off Pakistan, south to 10°48'N then 6°45'S, 48°45'E, and the Somali border at 1°40'S"
+JWLA-035,2026-09-16,country,BHR,Bahrain,,
+JWLA-035,2026-09-16,country,IRN,Iran,,
+JWLA-035,2026-09-16,country,IRQ,Iraq,,Including all Iraqi offshore oil terminals
+JWLA-035,2026-09-16,country,ISR,Israel,,
+JWLA-035,2026-09-16,country,KWT,Kuwait,,
+JWLA-035,2026-09-16,country,LBN,Lebanon,,
+JWLA-035,2026-09-16,country,OMN,Oman,,
+JWLA-035,2026-09-16,country,QAT,Qatar,,
+JWLA-035,2026-09-16,country,SAU,Saudi Arabia,,
+JWLA-035,2026-09-16,country,SYR,Syria,,
+JWLA-035,2026-09-16,country,ARE,United Arab Emirates,,
+JWLA-035,2026-09-16,country,YEM,Yemen,,
+JWLA-035,2026-09-16,country,RUS,Russia,,
+JWLA-035,2026-09-16,country,GUY,Guyana,,Only calls to offshore installations in the Guyanese EEZ beyond territorial waters
+JWLA-035,2026-09-16,country,VEN,Venezuela,,Including all offshore installations in the Venezuelan EEZ

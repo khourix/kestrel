@@ -61,7 +61,8 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
 3. **Class B for every country.** The engine's air, events, airspace, conflict, ports and expert families
    computed per country from the calls they already make. GDELT 1.0 codes English-language news only, so
    countries reported mostly in other languages read thin (Myanmar had 13 events on 11 December, Mali 2).
-   GDELT 2.0's translated feed fixes that and belongs in this phase.
+   GDELT 2.0's translated feed fixes that and belongs in this phase. The lake has collected it since
+   14 December (`gdelt_tr`, LAKE.md), with conflictforecast.org and the JWC listed areas.
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.
