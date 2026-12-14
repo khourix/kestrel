@@ -2,7 +2,7 @@
 
 The rules the app (`web/`) is built to. The tokens live in `web/src/styles.css` (colour, type, space, state, elevation) and
 `web/src/app/motion.ts` (durations, curves, corners, layers). `npm run lint:tokens` refuses a raw value beside them, and
-`web/scripts/smoke.mjs` checks the result on every page. `NAMING.md` holds the one name for each thing.
+`web/scripts/smoke.mjs` checks the result on every page.
 
 Settled rules, from the earlier design rounds, come first and win over everything below:
 
