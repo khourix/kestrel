@@ -40,6 +40,9 @@ Sources (every one free and public):
   firms_n20, firms_n21  Yesterday's VIIRS fire detections on NOAA-20 and NOAA-21, counted on a 0.25 degree world grid (needs
              FIRMS_MAP_KEY). Two satellites, never one: each is its own source with its own health.
   gdelt      Yesterday's GDELT 1.0 events counted by country, first-level region, CAMEO root code and quad class.
+  gdelt_tr   Yesterday's GDELT 2.0 translated events (news in 65 other languages), counted the same way.
+  conflictforecast  conflictforecast.org's newest monthly forecasts for every country: conflict and violence onset, deaths.
+  jwc        The Joint War Committee's current listed areas: the circular's reference, link and hash.
   gpsjam     The whole-world GPSJam file two days back: aircraft with good and bad navigation per H3 cell.
   ooni       Yesterday's OONI measurements by country and test.
 
@@ -77,7 +80,7 @@ DOWN_AFTER = 3                       # consecutive failed tries before `check` f
 
 
 LIMIT_S = 300                            # one source's fetch, all its requests together
-LIMIT = {"firms_n20": 420, "firms_n21": 420}
+LIMIT = {"firms_n20": 420, "firms_n21": 420, "gdelt_tr": 600, "conflictforecast": 600}
 
 
 TooLong, bounded = S.TooLong, S.bounded   # a source that hangs is cut off (sources.py)
@@ -318,13 +321,18 @@ GDELT = "http://data.gdeltproject.org/events/{}.export.CSV.zip"
 GDELT_FIELDS = ["sqldate", "country_fips", "adm1", "root_code", "quad_class", "events", "articles", "goldstein_mean", "tone_mean"]
 
 
-def gdelt_counts(text):
-    """GDELT 1.0 daily events (58 tab-separated columns) -> rows of GDELT_FIELDS by event date, ActionGeo country and
-    first-level region, CAMEO root code and quad class; and the events counted."""
-    by, n, bad = {}, 0, 0
+GDELT_GEO = {58: (51, 52), 61: (53, 54)}   # columns of ActionGeo's country and first-level region: GDELT 1.0, GDELT 2.0
+
+
+def gdelt_add(by, text, width=58):
+    """Adds one GDELT events file (58 tab-separated columns in 1.0, 61 in 2.0, which adds a second-level region to each
+    place) to `by`, keyed by event date, ActionGeo country and first-level region, CAMEO root code and quad class.
+    -> (events counted, malformed lines)."""
+    cc, adm1 = GDELT_GEO[width]
+    n, bad = 0, 0
     for line in text.splitlines():
         f = line.split("\t")
-        if len(f) != 58:
+        if len(f) != width:
             bad += 1
             continue
         try:
@@ -332,15 +340,27 @@ def gdelt_counts(text):
         except ValueError:
             bad += 1
             continue
-        a = by.setdefault((f[1], f[51], f[52], f[28], f[29]), [0, 0, 0.0, 0.0])
+        a = by.setdefault((f[1], f[cc], f[adm1], f[28], f[29]), [0, 0, 0.0, 0.0])
         a[0] += 1
         a[1] += arts
         a[2] += gs
         a[3] += tone
         n += 1
+    return n, bad
+
+
+def gdelt_rows(by):
+    return [[*k, a[0], a[1], round(a[2] / a[0], 2), round(a[3] / a[0], 2)] for k, a in sorted(by.items())]
+
+
+def gdelt_counts(text):
+    """GDELT 1.0 daily events (58 tab-separated columns) -> rows of GDELT_FIELDS by event date, ActionGeo country and
+    first-level region, CAMEO root code and quad class; and the events counted."""
+    by = {}
+    n, bad = gdelt_add(by, text)
     if bad > n:
         raise RuntimeError(f"GDELT file has {bad} malformed lines and {n} good ones")
-    return [[*k, a[0], a[1], round(a[2] / a[0], 2), round(a[3] / a[0], 2)] for k, a in sorted(by.items())], n
+    return gdelt_rows(by), n
 
 
 def fetch_gdelt(get, now, fetch=None):
@@ -487,6 +507,95 @@ def fetch_ucdp_candidate(get, now, token=None):
     return {"version": version, "events": events}, len(events)
 
 
+GDELT_TR = "http://data.gdeltproject.org/gdeltv2/{}.translation.export.CSV.zip"
+GDELT_TR_MISSING = 12     # of the day's 96 files; GDELT skips a slot now and then, more means the day is not out yet
+
+
+def fetch_gdelt_tr(get, now, fetch=None):
+    """Yesterday's GDELT 2.0 translated events: news in 65 languages other than English, machine-translated and coded like
+    GDELT 1.0, which reads English only. Posted as 96 files a day (one per 15 minutes, by when GDELT added the events), counted
+    together into the same rows as `gdelt`."""
+    fetch = fetch or (lambda url: fetch_bytes(url, retries=2, timeout=60, wait=5))
+    day = now.date() - dt.timedelta(days=1)
+    t0 = dt.datetime(day.year, day.month, day.day)
+    by, n, bad, missing = {}, 0, 0, []
+    for k in range(96):
+        slot = (t0 + dt.timedelta(minutes=15 * k)).strftime("%Y%m%d%H%M%S")
+        try:
+            raw = fetch(GDELT_TR.format(slot))
+        except RuntimeError as e:
+            if not str(e).startswith("HTTP 404"):
+                raise
+            missing.append(slot)
+            continue
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            got = gdelt_add(by, z.read(z.namelist()[0]).decode("utf-8", "replace"), width=61)
+        n, bad = n + got[0], bad + got[1]
+    if len(missing) > GDELT_TR_MISSING:
+        raise RuntimeError(f"GDELT 2.0 translated: {len(missing)} of 96 files missing for {day.isoformat()}")
+    if bad > n:
+        raise RuntimeError(f"GDELT 2.0 translated files have {bad} malformed lines and {n} good ones")
+    return {"day": day.isoformat(), "files": 96 - len(missing), "missing": missing, "fields": GDELT_FIELDS, "rows": gdelt_rows(by)}, n
+
+
+CF_LIST = ("https://api.backendless.com/C177D0DC-B3D5-818C-FF1E-1CC11BC69600/C5F2917E-C2F6-4F7D-9063-69555274134E"
+           "/services/fileService/get-latest-file-listing")
+CF_KEEP = ("_target", "_text", "_hist", "_all", "_naive")   # the outcome and the four forecasts in each file
+
+
+def cf_latest(text):
+    """One conflictforecast.org country file -> (newest period, the columns kept, that period's rows). Each file holds every
+    country's monthly forecasts back to 2010; only the newest month is kept, as first published."""
+    rd = csv.DictReader(io.StringIO(text))
+    if not rd.fieldnames or "isocode" not in rd.fieldnames or "period" not in rd.fieldnames:
+        raise RuntimeError(f"conflictforecast file has no isocode and period: {text[:80]!r}")
+    keep = [c for c in rd.fieldnames if c in ("isocode", "period", "fatalities_UCDP") or c.endswith(CF_KEEP)]
+    rows = [r for r in rd if r.get("period")]
+    if not rows:
+        return "", keep, []
+    last = max(r["period"] for r in rows)
+    return last, keep, [[r[c] for c in keep] for r in rows if r["period"] == last]
+
+
+def fetch_conflictforecast(get, now):
+    """conflictforecast.org (Mueller and Rauh; CC BY 4.0): monthly chances of armed conflict and of any violence starting, and
+    expected deaths, 3 and 12 months ahead, for every country, from news text and conflict history. The site's public API lists
+    the newest files; the grid file is left out."""
+    files = [f for f in get(CF_LIST, retries=2, timeout=60) or []
+             if str(f.get("name", "")).startswith("conflictforecast_") and f["name"].endswith(".csv") and "grid" not in f["name"]]
+    if not files:
+        raise RuntimeError("conflictforecast.org lists no country files")
+    out, n = {}, 0
+    for f in sorted(files, key=lambda f: f["name"]):
+        period, keep, rows = cf_latest(get(f["publicUrl"], raw=True, retries=2, timeout=240))
+        out[f["name"]] = {"updated_ms": f.get("updatedOn"), "period": period, "fields": keep, "rows": rows}
+        n += len(rows)
+    return {"files": out}, n
+
+
+JWC_PAGE = "https://lmalloyds.com/specialist-areas/underwriting/listed-areas/"
+JWC_PDF = re.compile(r'href="(https://lmalloyds\.com/[^"]*?/(JWLA-(\d+)[^"/]*\.pdf))"', re.I)
+
+
+def fetch_jwc(get, now, fetch=None):
+    """The Joint War Committee's current listed areas (Lloyd's Market Association): the countries and waters where hull war
+    cover must be notified to insurers. The list is a PDF circular, replaced when the committee reviews it. Its reference, link,
+    size and hash are kept, so a new list shows as a new snapshot; data/jwc_listed.csv holds its contents (docs/LAKE.md)."""
+    fetch = fetch or (lambda url: fetch_bytes(url, retries=2, timeout=120))
+    page = get(JWC_PAGE, raw=True, retries=2, timeout=60)
+    found = JWC_PDF.findall(page)
+    if not found:
+        raise RuntimeError("the JWC page links no JWLA circular")
+    url, _, num = max(found, key=lambda x: int(x[2]))
+    pdf = fetch(url)
+    if not pdf.startswith(b"%PDF"):
+        raise RuntimeError("the JWC circular is not a PDF")
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page))
+    m = re.search(r"last reviewed the areas in ([A-Z][a-z]+ \d{4})", text)
+    return {"ref": f"JWLA-{int(num):03d}", "url": url, "bytes": len(pdf), "sha256": hashlib.sha256(pdf).hexdigest(),
+            "reviewed": m.group(1) if m else ""}, 1
+
+
 RELIEFWEB = "https://api.reliefweb.int/v2/{}?appname={}&preset=latest&profile=list&limit={}"
 
 
@@ -514,9 +623,12 @@ SOURCES = {
     "views": ("slow", fetch_views, 1000),
     "ucdp_candidate": ("slow", fetch_ucdp_candidate, 100),
     "reliefweb": ("slow", fetch_reliefweb, 10),
+    "conflictforecast": ("slow", fetch_conflictforecast, 500),
+    "jwc": ("slow", fetch_jwc, 1),
     "firms_n20": ("daily", _firms("VIIRS_NOAA20_NRT"), 5000),
     "firms_n21": ("daily", _firms("VIIRS_NOAA21_NRT"), 5000),
     "gdelt": ("daily", fetch_gdelt, 20000),
+    "gdelt_tr": ("daily", fetch_gdelt_tr, 10000),
     "gpsjam": ("daily", fetch_gpsjam, 1000),
     "ooni": ("daily", fetch_ooni, 100),
 }

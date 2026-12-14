@@ -331,7 +331,127 @@ class LakeSecondWave(unittest.TestCase):
         self.assertEqual((n, set(p)), (2, {"disasters", "reports"}))
 
     def test_daily_group(self):
-        self.assertEqual(L.select("daily"), ["firms_n20", "firms_n21", "gdelt", "gpsjam", "ooni"])
+        self.assertEqual(L.select("daily"), ["firms_n20", "firms_n21", "gdelt", "gdelt_tr", "gpsjam", "ooni"])
+
+
+def _gdelt2_line(sqldate, cc, adm1, root, quad, arts=3, gs=-5.0, tone=-2.5):
+    """A GDELT 2.0 events line: 61 columns, ActionGeo's country and region at 53 and 54 (52 is its full name)."""
+    f = [""] * 61
+    f[0], f[1], f[26], f[28], f[29], f[30], f[33], f[34], f[52], f[53], f[54] = (
+        "1", sqldate, root + "0", root, quad, str(gs), str(arts), str(tone), "Bamako, Mali", cc, adm1)
+    return "\t".join(f)
+
+
+def _zip(name, text):
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(name, text)
+    return buf.getvalue()
+
+
+class LakeThirdWave(unittest.TestCase):
+    """Translated GDELT, conflictforecast.org and the JWC listed areas (December 2026; docs/LAKE.md). Shapes as read on
+    14 December 2026."""
+
+    def test_gdelt_tr_reads_the_96_files_of_yesterday_with_the_2_0_columns(self):
+        urls = []
+
+        def fetch(url):
+            urls.append(url)
+            slot = url.rsplit("/", 1)[1].split(".")[0]
+            return _zip(slot + ".translation.export.CSV", _gdelt2_line("20261210", "ML", "ML08", "19", "4") + "\n")
+        payload, n = L.fetch_gdelt_tr(None, NOW, fetch=fetch)
+        self.assertEqual(len(urls), 96)
+        self.assertEqual(urls[0], "http://data.gdeltproject.org/gdeltv2/20261210000000.translation.export.CSV.zip")
+        self.assertTrue(urls[-1].endswith("/20261210234500.translation.export.CSV.zip"))
+        self.assertEqual((n, payload["day"], payload["files"], payload["missing"]), (96, "2026-12-10", 96, []))
+        self.assertEqual(payload["rows"], [["20261210", "ML", "ML08", "19", "4", 96, 288, -5.0, -2.5]])
+        self.assertEqual(payload["fields"], L.GDELT_FIELDS)
+
+    def test_gdelt_tr_skips_a_few_missing_slots_but_not_a_missing_day(self):
+        def some(url):
+            if url.split("/")[-1].startswith(("2026121000", "2026121001")):     # 8 slots in the first two hours
+                raise RuntimeError("HTTP 404 @ data.gdeltproject.org")
+            return _zip("x.CSV", _gdelt2_line("20261210", "ML", "ML08", "19", "4") + "\n")
+        payload, n = L.fetch_gdelt_tr(None, NOW, fetch=some)
+        self.assertEqual((n, payload["files"], len(payload["missing"])), (88, 88, 8))
+
+        def morning(url):
+            if url.split("/")[-1][8:10] >= "12":
+                raise RuntimeError("HTTP 404 @ data.gdeltproject.org")
+            return _zip("x.CSV", _gdelt2_line("20261210", "ML", "ML08", "19", "4") + "\n")
+        with self.assertRaisesRegex(RuntimeError, "48 of 96 files missing"):
+            L.fetch_gdelt_tr(None, NOW, fetch=morning)
+        with self.assertRaisesRegex(RuntimeError, "HTTP 500"):
+            L.fetch_gdelt_tr(None, NOW, fetch=lambda url: (_ for _ in ()).throw(RuntimeError("HTTP 500 @ data.gdeltproject.org")))
+
+    def test_gdelt_1_0_lines_do_not_count_as_2_0(self):
+        with self.assertRaisesRegex(RuntimeError, "malformed"):
+            L.fetch_gdelt_tr(None, NOW, fetch=lambda url: _zip("x.CSV", _gdelt_line("20261210", "ML", "ML08", "19", "4") + "\n"))
+
+    CF_CSV = ("isocode,period,ons_armedconf_12_target,ons_armedconf_12_text,ons_armedconf_12_hist,ons_armedconf_12_all,"
+              "ons_armedconf_12_naive,fatalities_UCDP,armedconf,stock_topic_0\n"
+              "MLI,202609,,0.61,0.70,0.72,1.0,40.0,1,0.1\n"
+              "MLI,202610,,0.63,0.71,0.74,1.0,52.0,1,0.1\n"
+              "NOR,202610,,0.001,0.002,0.001,0.0,0.0,0,0.2\n")
+
+    def test_conflictforecast_keeps_each_files_newest_month_and_its_forecasts(self):
+        listing = [{"name": "conflictforecast_ons_armedconf_12.csv", "publicUrl": "https://files.example/a.csv", "updatedOn": 1795684844912},
+                   {"name": "conflictforecast_grid_risk.csv", "publicUrl": "https://files.example/grid.csv", "updatedOn": 1}]
+        asked = []
+
+        def get(url, raw=False, **k):
+            asked.append(url)
+            return self.CF_CSV if raw else listing
+        payload, n = L.fetch_conflictforecast(get, NOW)
+        self.assertNotIn("https://files.example/grid.csv", asked)
+        f = payload["files"]["conflictforecast_ons_armedconf_12.csv"]
+        self.assertEqual((n, f["period"], f["updated_ms"]), (2, "202610", 1795684844912))
+        self.assertEqual(f["fields"], ["isocode", "period", "ons_armedconf_12_target", "ons_armedconf_12_text", "ons_armedconf_12_hist",
+                                       "ons_armedconf_12_all", "ons_armedconf_12_naive", "fatalities_UCDP"])
+        self.assertEqual(f["rows"][0], ["MLI", "202610", "", "0.63", "0.71", "0.74", "1.0", "52.0"])
+
+    def test_conflictforecast_refuses_an_empty_listing_or_a_file_that_is_not_its_csv(self):
+        with self.assertRaisesRegex(RuntimeError, "lists no country files"):
+            L.fetch_conflictforecast(lambda url, **k: [], NOW)
+        with self.assertRaisesRegex(RuntimeError, "no isocode"):
+            L.cf_latest("<html>maintenance</html>")
+
+    JWC_HTML = ('<p>The committee last reviewed the areas in <strong>September 2026</strong>.</p>'
+                '<a href="https://lmalloyds.com/wp-content/uploads/2026/03/JWLA-033-Gulf.pdf">old</a>'
+                '<a href="https://lmalloyds.com/wp-content/uploads/2026/09/JWLA-035-Black-Sea.pdf">JWLA-035</a>')
+
+    def test_jwc_keeps_the_newest_circulars_reference_and_hash(self):
+        got = []
+        payload, n = L.fetch_jwc(lambda url, **k: self.JWC_HTML, NOW, fetch=lambda url: got.append(url) or b"%PDF-1.7 listed")
+        self.assertEqual(got, ["https://lmalloyds.com/wp-content/uploads/2026/09/JWLA-035-Black-Sea.pdf"])
+        self.assertEqual((n, payload["ref"], payload["reviewed"], payload["bytes"]), (1, "JWLA-035", "September 2026", 15))
+        self.assertEqual(len(payload["sha256"]), 64)
+        self.assertEqual(set(payload), {"ref", "url", "bytes", "sha256", "reviewed"})    # the circular itself is not copied
+
+    def test_jwc_refuses_a_page_with_no_circular_or_a_link_that_is_not_a_pdf(self):
+        with self.assertRaisesRegex(RuntimeError, "links no JWLA"):
+            L.fetch_jwc(lambda url, **k: "<p>moved</p>", NOW, fetch=lambda url: b"")
+        with self.assertRaisesRegex(RuntimeError, "not a PDF"):
+            L.fetch_jwc(lambda url, **k: self.JWC_HTML, NOW, fetch=lambda url: b"<html>login</html>")
+
+
+class JwcListed(unittest.TestCase):
+    """data/jwc_listed.csv: the listed areas typed from the current circular."""
+
+    def test_codes_are_known_and_the_file_names_one_circular(self):
+        import countries as K
+        known = {r["iso3"] for r in K.load()}
+        with open(os.path.join(L.HERE, "data", "jwc_listed.csv"), newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(len({(r["ref"], r["issued"]) for r in rows}), 1)
+        for r in rows:
+            self.assertIn(r["kind"], ("country", "waters"))
+            codes = [r["code"]] if r["kind"] == "country" else []
+            self.assertEqual([c for c in codes + r["shores"].split(";") if c and c not in known], [], r["name"])
+        countries = {r["code"] for r in rows if r["kind"] == "country"}
+        self.assertTrue({"IRN", "ISR", "RUS", "YEM", "VEN", "SDN"} <= countries)
 
 
 class LakeCollect(_TmpLake, unittest.TestCase):

@@ -26,12 +26,33 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `reliefweb` | ReliefWeb's newest disasters and reports (waits for an approved app name) | daily |
 | `firms_n20`, `firms_n21` | Yesterday's VIIRS fire detections on NOAA-20 and NOAA-21, counted on a 0.25° world grid | daily |
 | `gdelt` | Yesterday's GDELT events by country, first-level region, CAMEO root code and quad class | daily |
+| `gdelt_tr` | Yesterday's GDELT 2.0 translated events (news in 65 languages other than English), counted the same way from the day's 96 files | daily |
+| `conflictforecast` | conflictforecast.org's newest month for every country: chances of armed conflict and of any violence starting, and expected deaths, 3 and 12 months ahead | daily, stored when it changes |
+| `jwc` | The Joint War Committee's current listed areas: the circular's reference, link, size and hash | daily, stored when it changes |
 | `gpsjam` | The whole-world GPSJam file: aircraft with good and bad navigation per H3 cell | daily |
 | `ooni` | Yesterday's OONI measurements by country and test | daily |
 
 Feeds whose past can be fetched later in full (FIRMS, GDELT, GPSJam, OONI) are kept only as whole-world
 aggregates, so the global screen has the same history everywhere. Their raw rows stay with the source.
 ACLED rows are never copied: its licence forbids republishing them, and this lake is public.
+
+Added on 14 December 2026, for the move to countries (PER_COUNTRY.md, phase 3):
+
+- `gdelt_tr` fills the countries that GDELT 1.0 reads thinly because their news is mostly not in English. On
+  13 December it held about 46,600 events. Mali had 37 of them; GDELT 1.0 had 2 for Mali on 11 December. It
+  adds little for Myanmar (7 events). It has history from February 2015, which `countrybackfill.py` can read
+  later.
+- `conflictforecast` is Mueller and Rauh's forecast from news text and conflict history (CC BY 4.0, credit
+  conflictforecast.org). Each file holds every month back to 2010, so only the newest month is kept, as first
+  published. It sits beside VIEWS as a second outside forecast.
+- `jwc` keeps no copy of the circular, only its reference and hash, so a new list shows up as a new snapshot.
+  `warwatch/data/jwc_listed.csv` holds what the circular lists: 23 countries and 4 stretches of water, each
+  with its shores, from JWLA-035 of 16 September 2026. When the snapshot's reference changes, type the new
+  list into that file.
+
+Checked and left out on 14 December 2026: POLECAT's weekly release on Harvard Dataverse stopped in August
+2024, so it is history only. EASA's conflict-zone bulletins sit behind a bot check on easa.europa.eu, and
+its publications tool redirects there, so a collector cannot read them without getting around the check.
 
 Not collected yet, and why:
 
@@ -43,7 +64,7 @@ Not collected yet, and why:
   come from that call, not a second one.
 - adsb.lol, OpenSky, Global Fishing Watch, Black Marble and AIS at world scale: each is gigabytes a day to
   process. They are kept for the build phase, when the world grid exists.
-- WFP food prices, POLECAT, CrisisWatch, ECDC's weekly report and INFORM keep their history online, and
+- WFP food prices, CrisisWatch, ECDC's weekly report and INFORM keep their history online, and
   election calendars look forward, so these are read when the screen needs them.
 
 ## When it runs
