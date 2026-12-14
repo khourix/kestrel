@@ -143,13 +143,19 @@ def _get_json(url, body=None, headers=None, timeout=60):
     req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None, method="POST" if body is not None else "GET",
                                  headers={"User-Agent": llm.UA, **({"Content-Type": "application/json"} if body is not None else {}), **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8", "replace") or "{}")
+        text = r.read().decode("utf-8", "replace")
+    try:
+        return json.loads(text or "{}")
+    except ValueError:
+        raise ValueError("not JSON: " + " ".join(text.split())[:200]) from None     # GDELT answers a query it refuses in plain text
 
 
 def gdelt(t, start, end, get=_get_json):
     """GDELT's article search (DOC 2.0, no key): English articles naming the theatre's places with an action word, newest first."""
-    acts = eventdesk.ACTIONS[0] + eventdesk.ACTIONS[1]
-    q = f"({' OR '.join(_terms(t))}) ({' OR '.join(acts)}) sourcelang:english"
+    # Short on purpose: GDELT refuses long OR lists in plain text, then answers 429 for a while.
+    q = f"({' OR '.join(_terms(t))}) (strike OR attack OR missile OR troops OR military) sourcelang:english"
+    if len(_terms(t)) == 1:
+        q = q.replace(f"({_terms(t)[0]})", _terms(t)[0], 1)    # GDELT refuses parentheses around a single term
     url = GDELT_DOC + "?" + urllib.parse.urlencode({"query": q, "mode": "artlist", "format": "json", "maxrecords": 250, "sort": "datedesc",
                                                      "startdatetime": start.strftime("%Y%m%d000000"), "enddatetime": end.strftime("%Y%m%d235959")})
     out = []
@@ -202,16 +208,20 @@ def collected_gdelt(today, root=GDELT_COLLECTED):
 def gdelt_out(today, path, get=_get_json, sleep=time.sleep):
     """The home runner's job: GDELT headlines for every theatre for today's window, written to path. -> theatres with headlines."""
     start, end = today - dt.timedelta(days=NEWS_DAYS), today - dt.timedelta(days=1)
-    out = {}
+    out, empty = {}, 0
     for t in model.TH:
         for attempt in range(3):
             try:
                 out[t] = gdelt(t, start, end, get)[:PER_SOURCE]
                 break
             except Exception as e:  # noqa: BLE001
-                print(f"{t}: GDELT failed: {str(e)[:120]}", flush=True)
-                sleep(20 * (attempt + 1))
+                print(f"{t}: GDELT failed: {str(e)[:220]}", flush=True)
+                sleep(30 * (attempt + 1))
         print(f"{t:12} {len(out.get(t, []))} headlines", flush=True)
+        empty = 0 if out.get(t) else empty + 1
+        if empty == 3 and not any(out.values()):
+            print("GDELT answered nothing for three theatres in a row: stopping", flush=True)
+            break
         sleep(6)                                           # GDELT asks for one request every 5 seconds
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with gzip.open(path, "wt") as f:
