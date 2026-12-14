@@ -1,0 +1,101 @@
+# Theatres as groups of countries
+
+December 2026. Phase 5 of PER_COUNTRY.md makes each theatre a group of countries and sea lanes instead of a
+box and a list of codes. This change writes the groups down and gives every event the countries it touched.
+Nothing in the live model reads these files yet. The model switches to them only after a parallel run that
+compares the two ways side by side.
+
+## The files
+
+`warwatch/data/theatres.json` lists the 17 theatres. Each one lists its countries by role, using ISO3 codes:
+
+| Role | Meaning | Weight when countries are summed |
+|---|---|---:|
+| `core` | The fighting would happen there. | 1 |
+| `party` | A state that would fight, mostly from its own ground. | 1 |
+| `spillover` | A neighbour that takes fire, refugees or closures. | 0.5 |
+
+The weights are written in the file and are not used yet. A theatre can also list sea `lanes`. Each lane has
+its shores, and lanes with a PortWatch chokepoint carry the same box as `config.CHOKE_BOX`. The 17 theatres
+hold 48 countries; a country can belong to more than one theatre, for example Iran is core of `iran` and a
+party to `gulf`, `iraq` and `israel`.
+
+`warwatch/data/event_scope.csv` has one row for every row of `events.csv`, in the same order:
+
+- `where`: the countries where force was used, the main one first. The column matches `event_countries.csv`,
+  which the SAR study reads, converted to ISO3; a test keeps the two files in step.
+- `acting`: the countries that used force. It was filled in from each event's description and source. Five
+  rows are blank: the Baltic cable and pipeline damage, where no state has been named.
+- `areas`: the lanes the event touched, such as `hormuz` for a tanker seizure in the strait.
+
+`warwatch/theatres.py` reads both files. `scope()` refuses a scope file that is out of step with
+`events.csv` and never guesses. `problems()` reports unknown codes, unknown lanes, a country listed in two
+roles of one theatre, and a theatre with no core.
+
+## Kinds of event
+
+Each event gets a kind from its three lists. Of the 165 events:
+
+| Kind | Rule | Events |
+|---|---|---:|
+| `wave` | Force hit three or more countries. | 5 |
+| `sea_air` | The event touched a lane, and hit fewer than three countries. | 40 |
+| `cross_border` | More than one country used force or was hit. | 94 |
+| `inside` | One country, its own ground. | 26 |
+
+## Which theatres an event labels
+
+An event labels a theatre when any of these hold:
+
+1. Force was used in a core member, or by a core member anywhere.
+2. A member of the theatre (core or party) used force in a spillover member.
+3. It touched one of the theatre's lanes.
+4. A party held a named exercise wholly on the ground of the theatre's members. Zapad, held in Belarus and
+   Russia, labels `ukraine` and `europe_east`. China's drills around Taiwan do not label `scs`.
+
+A party's force used elsewhere does not count. The United States striking the Houthis labels `yemen`, not
+`venezuela`. Japan's own events do not label `taiwan` unless a Taiwan member caused them.
+
+## How this compares with the codebook's filing
+
+Until now, the model's labels came from the codebook's filing: `theatre` plus `site_theatre`. The rule above
+keeps every one of those labels except six. Each of the six is a use of force in Syria by a state that is not
+a member of the theatre it was filed under:
+
+- Five Syria events filed under `israel`: Turkey's Olive Branch (20 Jan 2018) and Peace Spring
+  (9 Oct 2019), the US, UK and French strikes on chemical sites (14 Apr 2018), the Balyun strike on Turkish
+  troops (27 Feb 2020), and the HTS offensive and fall of Assad (27 Nov 2024). All five still label `syria`.
+- The US strikes on Iran-backed militias in eastern Syria (25 Feb 2021), filed under `iran`. It still labels
+  `syria`.
+
+They stay dropped: none had an Israeli actor, and none touched Iranian ground. The test `test_the_member_rule_keeps_every_filed_label_but_the_listed_ones`
+lists the six, so any change to the rule or the files that drops another label fails CI.
+
+The rule adds 40 labels the filing did not have:
+
+| Theatre | Filed | By the rule | Mostly |
+|---|---:|---:|---|
+| `israel` | 27 | 37 | Iran and Israel's exchanges, and Israel's strikes in Iran and Yemen |
+| `gulf` | 9 | 22 | Tanker attacks and seizures in Hormuz and the Gulf of Oman (through the lanes), and Gulf states' own strikes |
+| `ukraine` | 14 | 19 | Zapad 2021 and 2025, Allied Resolve in Belarus, and events on the eastern flank |
+| `iran` | 35 | 36 | |
+| `iraq` | 9 | 11 | |
+| `yemen` | 25 | 26 | |
+| `syria` | 16 | 17 | |
+| `southasia` | 4 | 5 | |
+
+The other nine theatres are unchanged. The parallel run in phase 5 tests whether these labels score better
+than the filing. Until then, the live model keeps the filing.
+
+## Adding an event
+
+Add the row to `events.csv` as the codebook says. Then add a row to `event_scope.csv` in the same place,
+with `where`, `acting` and `areas`. Use ISO3 codes, separated by `;`, and lane ids from `theatres.json`.
+Also add the row to `event_countries.csv` until the SAR study reads the scope file. The tests fail until all
+three files agree.
+
+## Adding a theatre
+
+Add it to `theatres.json` with at least one core member, and to `config.THEATRES`. A test checks that the
+two lists hold the same theatres. Every country the live feeds read for a theatre (`config.ADVISE` and
+`config.EVENTS_IN`) must be one of its members.

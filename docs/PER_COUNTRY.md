@@ -69,6 +69,9 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    watches a sea lane. Its series are its countries' series, added up. The country table already
    generates the theatres' code lists (COUNTRIES.md), so the regrouping is a change of definition, not a new
    collector. Signals are scored per country first, and a theatre's level comes from its countries.
+   The groups are written down (THEATRES.md): `data/theatres.json` lists each theatre's countries by role
+   and its lanes, and `data/event_scope.csv` gives every event where force was used, who used it and which
+   lanes it touched. Nothing live reads them until the parallel run.
 
 ## Known gaps
 
@@ -76,6 +79,8 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
   signals. Its fetch needs the signals file; fixed in the collector, not here.
 - ReliefWeb waits on the `RELIEFWEB_APPNAME` secret, and IPC on a key.
 - ACLED's licence keeps its rows out of this public repo; it stays in the private collector.
+- `llmcast.py` still asks one question per theatre. It moves to countries with phase 5. (`data/bases.json` now
+  gives each site its country: SITES.md.)
 - The map behind the per-country lookups (Natural Earth, `assets/countries-50m.json`) draws Crimea inside Russia, so
   fires, aircraft and jamming there count for Russia, not Ukraine. The site list puts Crimea's bases in Ukraine with
   Russia as operator (SITES.md); the signals need the same fix, with Crimea's own shape.
