@@ -29,7 +29,7 @@ FORWARD_LLM = os.path.join(model.ROOT, "forward", "log_llm.csv")
 NOTES = os.path.join(model.ROOT, "forward", "llm_notes")      # the model's short reasoning and sources, one file a month, for review
 API = "https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
 # Tried in order; the first that answers is used for every theatre that day, and its exact version is written to the record.
-MODELS = [m for m in os.environ.get("GEMINI_MODEL", "").split(",") if m] or ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest"]
+MODELS = [m for m in os.environ.get("GEMINI_MODEL", "").split(",") if m] or ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"]
 P_MIN, P_MAX = 0.005, 0.95
 PAUSE = 7.0           # seconds between calls: the free tier allows about 10 a minute
 NOTE_CHARS = 600
