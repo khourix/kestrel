@@ -1,6 +1,6 @@
 name: llm-forecast
 # Daily: one LLM forecast per theatre (about 17 calls), each reading the last 14 days of headlines we gather for that theatre (Google
-# News, GDELT, and Tavily with secret TAVILY_API_KEY),
+# News, GDELT, and Brave news search with secret BRAVE_API_KEY),
 # appended to the hash-chained shadow record forward/log_llm.csv; the headlines read go to forward/llm_news (warwatch/llmcast.py).
 # Never touches the page. Uses DeepSeek V4.1 Flash on OpenCode Go (secret OPENCODE_API_KEY), else Gemini's free tier without search
 # (secret GEMINI_API_KEY); without either the job logs a notice and does nothing. Optional variables OPENCODE_MODEL and GEMINI_MODEL.
@@ -24,7 +24,7 @@ jobs:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         run: python3 warwatch/llmcast.py
       - name: Commit the record

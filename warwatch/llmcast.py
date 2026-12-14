@@ -5,8 +5,8 @@
 
 Once a day, for each theatre, an LLM is asked the page's own question: will a qualifying event (docs/EVENTS.md) happen within 30
 days? It reads the last 14 days of headlines that WarWatch gathers itself, never a live web search by the model, so what it read is
-logged and repeatable: Google News (the event desk's queries in eventdesk.py), GDELT's article search (no key) and Tavily's news
-search (TAVILY_API_KEY, free tier), merged and de-duplicated, each headline keeping its source. They go to forward/llm_news/, one
+logged and repeatable: Google News (the event desk's queries in eventdesk.py), GDELT's article search (no key) and Brave's news
+search (BRAVE_API_KEY, free tier), merged and de-duplicated, each headline keeping its source. They go to forward/llm_news/, one
 file a day. It also gets the codebook, the theatre's base rate and its last three listed events, but never the
 model's probability, so the two stay independent and can be pooled later. It answers with the signs it sees (each citing a
 headline) and a probability. Answers go to a hash-chained record in the same format as the other shadow records, scored by
@@ -21,6 +21,7 @@ An LLM forecast cannot be backtested honestly (the model knows what happened), s
 import argparse
 import datetime as dt
 import gzip
+import html
 import json
 import os
 import re
@@ -42,8 +43,8 @@ NEWS = os.path.join(model.ROOT, "forward", "llm_news")       # the headlines eac
 PROVIDERS = [x for x in os.environ.get("LLMCAST_PROVIDERS", "").split(",") if x] or ["opencode", "gemini"]
 NEWS_DAYS = 14
 GDELT_DOC = "https://api.gdeltproject.org/api/v2/doc/doc"
-TAVILY = "https://api.tavily.com/search"
-PER_SOURCE = 60      # most headlines kept from GDELT and from Tavily for one theatre; Google News keeps the event desk's cap
+BRAVE = "https://api.search.brave.com/res/v1/news/search"
+PER_SOURCE = 60      # most headlines kept from GDELT and from Brave for one theatre; Google News keeps the event desk's cap
 P_MIN, P_MAX = 0.005, 0.95
 NOTE_CHARS = 600
 MAX_SIGNS = 6
@@ -87,7 +88,7 @@ Reference points:
 - The most recent qualifying events on record here:
 {past}
 
-Headlines from the last {NEWS_DAYS} days (Google News, GDELT and Tavily, searched for this theatre; your only news, so do not assume events they do not show):
+Headlines from the last {NEWS_DAYS} days (Google News, GDELT and Brave, searched for this theatre; your only news, so do not assume events they do not show):
 {news}
 
 Weigh concrete signs (troop movements, mobilisation, evacuations, ultimatums, airspace or maritime warnings, leaders' threats with
@@ -137,7 +138,7 @@ def _terms(t):
 
 def _get_json(url, body=None, headers=None, timeout=60):
     req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None, method="POST" if body is not None else "GET",
-                                 headers={"Content-Type": "application/json", "User-Agent": llm.UA, **(headers or {})})
+                                 headers={"User-Agent": llm.UA, **({"Content-Type": "application/json"} if body is not None else {}), **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8", "replace") or "{}")
 
@@ -159,24 +160,25 @@ def gdelt(t, start, end, get=_get_json):
     return out
 
 
-def tavily(t, start, end, key, get=_get_json):
-    """Tavily news search (free tier: 1,000 searches a month; one per theatre a day): one query for the theatre's places."""
-    q = f"{' OR '.join(x.strip(chr(34)) for x in _terms(t))} military strike attack troops"
-    r = get(TAVILY, {"query": q, "topic": "news", "search_depth": "basic", "max_results": 20,
-                     "start_date": start.isoformat(), "end_date": end.isoformat()}, {"Authorization": "Bearer " + key})
+def brave(t, start, end, key, get=_get_json):
+    """Brave news search (BRAVE_API_KEY; one search per theatre a day, about 520 a month): one query for the theatre's places."""
+    q = f"({' OR '.join(_terms(t))}) (strike OR attack OR troops OR missile OR military)"
+    url = BRAVE + "?" + urllib.parse.urlencode({"q": q, "count": 20, "search_lang": "en", "freshness": f"{start.isoformat()}to{end.isoformat()}"})
+    r = get(url, None, {"X-Subscription-Token": key, "Accept": "application/json"})
     out = []
     for a in (r or {}).get("results", []):
-        d = _date(a.get("published_date"))
+        d = _date(a.get("page_age"))
         if a.get("title") and (d is None or start <= d <= end):
-            host = urllib.parse.urlparse(a.get("url", "")).netloc.removeprefix("www.")
-            out.append({"d": (d or end).isoformat(), "src": host or "Tavily", "t": " ".join(a["title"].split()), "u": a.get("url", ""), "via": "tavily"})
+            host = (a.get("meta_url") or {}).get("hostname") or urllib.parse.urlparse(a.get("url", "")).netloc
+            out.append({"d": (d or end).isoformat(), "src": host.removeprefix("www.") or "Brave", "t": " ".join(html.unescape(a["title"]).split()),
+                        "u": a.get("url", ""), "via": "brave"})
     return out
 
 
 def _date(v):
     if not v:
         return None
-    for f in ("%Y-%m-%d", "%a, %d %b %Y"):
+    for f in ("%Y-%m-%d", "%a, %d %b %Y"):            # ISO (Brave's page_age) or RFC 2822
         try:
             return dt.datetime.strptime(v[:16] if "," in v else v[:10], f).date()
         except ValueError:
@@ -185,8 +187,8 @@ def _date(v):
 
 
 def headlines(t, today, fetch=eventdesk.fetch_news, get=_get_json, sleep=time.sleep):
-    """The last NEWS_DAYS days of headlines for a theatre from Google News (the event desk's queries), GDELT and, with TAVILY_API_KEY,
-    Tavily: merged, a headline seen twice kept once (first source wins), at most eventdesk.MAX_HEADLINES spread over the days.
+    """The last NEWS_DAYS days of headlines for a theatre from Google News (the event desk's queries), GDELT and, with BRAVE_API_KEY,
+    Brave: merged, a headline seen twice kept once (first source wins), at most eventdesk.MAX_HEADLINES spread over the days.
     A source that fails is left out and named in the log; the others still count."""
     start, end = today - dt.timedelta(days=NEWS_DAYS), today - dt.timedelta(days=1)
     got = []
@@ -199,12 +201,13 @@ def headlines(t, today, fetch=eventdesk.fetch_news, get=_get_json, sleep=time.sl
         sleep(5)                                           # GDELT asks for one request every 5 seconds
     except Exception as e:  # noqa: BLE001
         print(f"{t}: GDELT failed: {str(e)[:120]}", flush=True)
-    key = os.environ.get("TAVILY_API_KEY", "").strip()
+    key = os.environ.get("BRAVE_API_KEY", "").strip()
     if key:
         try:
-            got += tavily(t, start, end, key, get)[:PER_SOURCE]
+            got += brave(t, start, end, key, get)[:PER_SOURCE]
+            sleep(1.1)                                     # Brave's free plan allows one request a second
         except Exception as e:  # noqa: BLE001
-            print(f"{t}: Tavily failed: {str(e)[:120]}", flush=True)
+            print(f"{t}: Brave failed: {str(e)[:120]}", flush=True)
     seen, out = set(), []
     for h in got:
         k = re.sub(r"\W+", " ", h["t"].lower()).strip()[:90]
@@ -254,7 +257,7 @@ def forecast(today=None, ask=llm.ask, fetch=eventdesk.fetch_news, providers=None
         out, version = got
         p = parse(out)
         sg = signs(out, len(heads))
-        vias = {v: sum(h.get("via") == v for h in heads) for v in ("google", "gdelt", "tavily")}
+        vias = {v: sum(h.get("via") == v for h in heads) for v in ("google", "gdelt", "brave")}
         print(f"{t:12} p={p} {version} headlines={len(heads)} {vias} signs={len(sg)}", flush=True)
         if p is None:
             continue

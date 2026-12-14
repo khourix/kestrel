@@ -1637,7 +1637,7 @@ class LlmForecaster(unittest.TestCase):
              {"d": "2026-11-03", "src": "AP", "t": "Embassy tells citizens to leave", "u": "y"}]
 
     def _env(self, **keys):
-        return mock.patch.dict(os.environ, {"OPENCODE_API_KEY": "", "GEMINI_API_KEY": "", "TAVILY_API_KEY": "", **keys})
+        return mock.patch.dict(os.environ, {"OPENCODE_API_KEY": "", "GEMINI_API_KEY": "", "BRAVE_API_KEY": "", **keys})
 
     def test_prompt_lists_the_headlines_and_never_asks_for_a_web_search(self):
         import llmcast
@@ -1680,7 +1680,7 @@ class LlmForecaster(unittest.TestCase):
             self.assertIsNone(llmcast.forecast(**kw))
             self.assertEqual(len(calls), len(model.TH))           # no second call the same day
 
-    def test_headlines_merge_google_gdelt_and_tavily_and_survive_a_failing_source(self):
+    def test_headlines_merge_google_gdelt_and_brave_and_survive_a_failing_source(self):
         import llmcast
         calls = []
 
@@ -1691,21 +1691,23 @@ class LlmForecaster(unittest.TestCase):
                 return {"articles": [{"seendate": "20261102T101500Z", "domain": "bbc.co.uk", "title": "Troops  mass near the border", "url": "g1"},
                                      {"seendate": "20261103T090000Z", "domain": "dw.com", "title": "Navy  drills begin", "url": "g2"},
                                      {"seendate": "20260101T000000Z", "domain": "old.com", "title": "Too old", "url": "g3"}]}
-            self.assertEqual((body["topic"], body["start_date"], headers["Authorization"]), ("news", "2026-10-22", "Bearer tk"))
-            return {"results": [{"title": "Strike on depot", "url": "https://www.example.org/a", "published_date": "Tue, 04 Nov 2026 08:00:00 GMT"},
+            self.assertIn("freshness=2026-10-22to2026-11-04", url)
+            self.assertEqual(headers["X-Subscription-Token"], "tk")
+            return {"results": [{"title": "Strike on depot", "url": "https://www.example.org/a", "page_age": "2026-11-04T08:00:00",
+                                 "meta_url": {"hostname": "www.example.org"}},
                                 {"title": "Undated piece", "url": "https://x.net/b"}]}
-        with self._env(TAVILY_API_KEY="tk"):
+        with self._env(BRAVE_API_KEY="tk"):
             hs = llmcast.headlines("iran", dt.date(2026, 11, 5), fetch=lambda *a: list(self.HEADS), get=get, sleep=lambda s: None)
         self.assertEqual(sorted((h["t"], h["via"]) for h in hs),
-                         [("Embassy tells citizens to leave", "google"), ("Navy drills begin", "gdelt"), ("Strike on depot", "tavily"),
-                          ("Troops mass near the border", "google"), ("Undated piece", "tavily")])      # the GDELT copy of a Google headline is dropped
-        self.assertEqual([h["src"] for h in hs if h["via"] == "tavily"], ["example.org", "x.net"])
+                         [("Embassy tells citizens to leave", "google"), ("Navy drills begin", "gdelt"), ("Strike on depot", "brave"),
+                          ("Troops mass near the border", "google"), ("Undated piece", "brave")])      # the GDELT copy of a Google headline is dropped
+        self.assertEqual([h["src"] for h in hs if h["via"] == "brave"], ["example.org", "x.net"])
 
         def boom(*a, **k):
             raise OSError("down")
         with self._env():
             hs = llmcast.headlines("iran", dt.date(2026, 11, 5), fetch=lambda *a: list(self.HEADS), get=boom, sleep=lambda s: None)
-        self.assertEqual(len(hs), 2)                              # GDELT down, no Tavily key: Google News alone
+        self.assertEqual(len(hs), 2)                              # GDELT down, no Brave key: Google News alone
 
     def test_falls_back_to_the_next_provider_for_the_whole_day(self):
         import llm
