@@ -287,6 +287,19 @@ class FreeLlm(unittest.TestCase):
         self.assertEqual(llm.ask("q", "gemini", key="k", post=post), ("b", "gemini-x-001"))
         self.assertEqual(llm.ask("q", "groq", key="k", post=post), ("c", "openai/gpt-oss-120b"))
 
+    def test_opencode_sends_an_openai_style_call_with_a_session_id(self):
+        import llm
+        seen = {}
+
+        def post(url, body, headers):
+            seen.update(url=url, body=body, headers=headers)
+            return {"model": "deepseek-v4.1-flash-1017", "choices": [{"message": {"content": "PROBABILITY: 0.1", "reasoning_content": "hm"}}]}
+        self.assertEqual(llm.ask("q", "opencode", key="k", post=post), ("PROBABILITY: 0.1", "deepseek-v4.1-flash-1017"))
+        self.assertTrue(seen["url"].startswith("https://opencode.ai/inference/go/"))
+        self.assertEqual(seen["body"]["model"], "deepseek-v4.1-flash")
+        self.assertEqual(seen["headers"]["Authorization"], "Bearer k")
+        self.assertTrue(seen["headers"]["x-opencode-session"].startswith("warwatch-"))
+
     def test_429_retries_then_daily_limit_and_missing_key(self):
         n = []
 

@@ -1633,71 +1633,83 @@ class LlmForecaster(unittest.TestCase):
         self.assertIn("2026-12-04", txt)            # 30 days, inclusive
         self.assertNotIn("model", txt.lower().replace("most 30-day", ""))
 
-    def test_forecast_logs_one_chained_row_per_theatre_once_a_day(self):
+    HEADS = [{"d": "2026-11-01", "src": "Reuters", "t": "Troops mass near the border", "u": "x"},
+             {"d": "2026-11-03", "src": "AP", "t": "Embassy tells citizens to leave", "u": "y"}]
+
+    def _env(self, **keys):
+        return mock.patch.dict(os.environ, {"OPENCODE_API_KEY": "", "GEMINI_API_KEY": "", **keys})
+
+    def test_prompt_lists_the_headlines_and_never_asks_for_a_web_search(self):
+        import llmcast
+        txt = llmcast.prompt("iran", dt.date(2026, 11, 5), 0.2, [], self.HEADS)
+        self.assertIn("[2] 2026-11-03 AP: Embassy tells citizens to leave", txt)
+        self.assertNotIn("search for news", txt.lower())
+        self.assertIn("no headlines were found", llmcast.prompt("iran", dt.date(2026, 11, 5), 0.2, [], []))
+        self.assertEqual(llmcast.signs("SIGN: troops [1]\n**SIGN:** exodus [2]\nSIGN: made up [9]\nSIGN: no cite", 2),
+                         [("troops", 1), ("exodus", 2)])
+
+    def test_forecast_reads_headlines_logs_one_chained_row_per_theatre_once_a_day(self):
+        import llmcast
+        calls, fetched = [], []
+
+        def ask(text, provider):
+            calls.append((provider, "Troops mass near the border" in text))
+            return "Tense.\nSIGN: troops at the border [1]\nSIGN: invented [7]\nPROBABILITY: 0.07", "deepseek-test-1"
+
+        def fetch(t, start, end):
+            fetched.append((t, start, end))
+            return list(self.HEADS)
+        with tempfile.TemporaryDirectory() as d, self._env(OPENCODE_API_KEY="k", GEMINI_API_KEY="g"):
+            log, notes, news = os.path.join(d, "log_llm.csv"), os.path.join(d, "notes"), os.path.join(d, "news")
+            kw = dict(today=dt.date(2026, 11, 5), ask=ask, fetch=fetch, log_path=log, notes=notes, news_root=news, sleep=lambda s: None)
+            n = llmcast.forecast(**kw)
+            self.assertEqual(n, len(model.TH) + 1)               # every theatre plus the any-theatre row
+            self.assertEqual(calls, [("opencode", True)] * len(model.TH))
+            self.assertEqual(fetched[0][1:], (dt.date(2026, 10, 22), dt.date(2026, 11, 4)))   # the 14 days before today
+            ok, bad, rows = model.forward_verify(log)
+            self.assertTrue(ok)
+            self.assertEqual(rows[0]["model"], "llm-deepseek-test-1+news")
+            self.assertEqual(rows[0]["p"], "0.07000")
+            with open(os.path.join(notes, "2026-11.jsonl")) as f:
+                note = json.loads(f.readline())
+            self.assertEqual(note["signs"], [{"sign": "troops at the border", "headline": "Troops mass near the border", "src": "Reuters", "d": "2026-11-01"}])
+            self.assertNotIn("SIGN", note["why"])
+            with gzip.open(os.path.join(news, "2026-11", "2026-11-05.json.gz"), "rt") as f:
+                self.assertEqual(json.load(f)[model.TH[0]][1]["t"], "Embassy tells citizens to leave")
+            self.assertIsNone(llmcast.forecast(**kw))
+            self.assertEqual(len(calls), len(model.TH))           # no second call the same day
+
+    def test_falls_back_to_the_next_provider_for_the_whole_day(self):
+        import llm
         import llmcast
         calls = []
 
-        def post(url, body, key):
-            calls.append(url)
-            return {"modelVersion": "gemini-test-001", "candidates": [{"content": {"parts": [{"text": "Calm.\nPROBABILITY: 0.07"}]},
-                                                                      "groundingMetadata": {"groundingChunks": [{"web": {"uri": "https://example.org/a"}}]}}]}
-        with tempfile.TemporaryDirectory() as d:
-            log = os.path.join(d, "log_llm.csv")
-            n = llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=post, pause=0, log_path=log, notes=os.path.join(d, "notes"), sleep=lambda s: None)
-            self.assertEqual(n, len(model.TH) + 1)               # every theatre plus the any-theatre row
-            self.assertEqual(len(calls), len(model.TH))
-            ok, bad, rows = model.forward_verify(log)
-            self.assertTrue(ok)
-            self.assertEqual(rows[0]["model"], "llm-gemini-test-001+search")
-            self.assertEqual(rows[0]["p"], "0.07000")
-            self.assertIsNone(llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=post, pause=0, log_path=log, notes=None, sleep=lambda s: None))
-            self.assertEqual(len(calls), len(model.TH))           # no second call the same day
-            self.assertTrue(os.path.exists(os.path.join(d, "notes", "2026-11.jsonl")))
+        def ask(text, provider):
+            calls.append(provider)
+            if provider == "opencode":
+                raise llm.DailyLimit("opencode: 429")
+            return "PROBABILITY: 0.2", "gemini-test-1"
+        with tempfile.TemporaryDirectory() as d, self._env(OPENCODE_API_KEY="k", GEMINI_API_KEY="g"):
+            llmcast.forecast(today=dt.date(2026, 11, 5), ask=ask, fetch=lambda *a: [], log_path=os.path.join(d, "l.csv"), notes=None,
+                             news_root=None, sleep=lambda s: None)
+            self.assertEqual(calls, ["opencode"] + ["gemini"] * len(model.TH))
 
-    def test_falls_back_to_the_next_model_and_keeps_it(self):
-        import urllib.error
+    def test_without_keys_or_answers_nothing_is_written(self):
         import llmcast
-        seen = []
-
-        def post(url, body, key):
-            seen.append(url)
-            if llmcast.MODELS[0] in url:
-                raise urllib.error.HTTPError(url, 404, "not found", {}, None)
-            return {"candidates": [{"content": {"parts": [{"text": "PROBABILITY: 0.2"}]}}]}
         with tempfile.TemporaryDirectory() as d:
-            log = os.path.join(d, "log_llm.csv")
-            llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=post, pause=0, log_path=log, notes=None, sleep=lambda s: None)
-            self.assertEqual(sum(llmcast.MODELS[0] in u for u in seen), 1)     # tried once, then the fallback for every theatre
-            _, _, rows = model.forward_verify(log)
-            self.assertEqual(rows[0]["model"], "llm-" + llmcast.MODELS[1])
+            log = os.path.join(d, "l.csv")
+            with self._env():
+                self.assertEqual(llmcast.forecast(today=dt.date(2026, 11, 5), ask=None, fetch=None, log_path=log, notes=None, news_root=None), 0)
+            calls = []
 
-    def test_goes_on_without_search_when_search_has_no_quota_and_stops_when_nothing_answers(self):
-        import io
-        import urllib.error
-        import llmcast
-        seen = []
-
-        def refuse(url, body, key):
-            seen.append("tools" in body)
-            raise urllib.error.HTTPError(url, 429, "quota", {}, io.BytesIO(b'{"error": {"message": "You exceeded your current quota"}}'))
-
-        def no_search(url, body, key):
-            if "tools" in body:
-                return refuse(url, body, key)
-            seen.append(False)
-            return {"modelVersion": "gemini-test-001", "candidates": [{"content": {"parts": [{"text": "PROBABILITY: 0.1"}]}}]}
-        with tempfile.TemporaryDirectory() as d:
-            n = llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=refuse, pause=0, log_path=os.path.join(d, "a.csv"), notes=None, sleep=lambda s: None)
-            self.assertEqual(n, 0)
-            self.assertEqual(len(seen), 6 * len(llmcast.MODELS))            # first theatre only: three tries per model with search, three without
-            seen.clear()
-            log = os.path.join(d, "b.csv")
-            n = llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=no_search, pause=0, log_path=log, notes=None, sleep=lambda s: None)
-            self.assertEqual(n, len(model.TH) + 1)
-            self.assertEqual(seen.count(True), 3 * len(llmcast.MODELS))     # search tried once per model, then never again that day
-            _, _, rows = model.forward_verify(log)
-            self.assertEqual(rows[0]["model"], "llm-gemini-test-001")        # no "+search": the record says it went without
-            self.assertIn("Use what you know", llmcast.prompt("iran", dt.date(2026, 11, 5), 0.2, [], search=False))
+            def refuse(text, provider):
+                calls.append(provider)
+                raise RuntimeError("down")
+            with self._env(GEMINI_API_KEY="g"):
+                n = llmcast.forecast(today=dt.date(2026, 11, 5), ask=refuse, fetch=lambda *a: [], log_path=log, notes=None, news_root=None,
+                                     sleep=lambda s: None)
+            self.assertEqual((n, calls), (0, ["gemini"]))        # only the provider with a key, once, then stop
+            self.assertFalse(os.path.exists(log))
 
 
 class ArmedShadow(unittest.TestCase):

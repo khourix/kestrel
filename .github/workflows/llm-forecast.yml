@@ -1,7 +1,8 @@
 name: llm-forecast
-# Daily: one free LLM forecast per theatre (Gemini API free tier, about 17 calls) appended to the hash-chained shadow record
-# forward/log_llm.csv. Never touches the page. Needs the repository secret GEMINI_API_KEY (a free key from Google AI Studio);
-# without it the job logs a notice and does nothing. Optional repository variable GEMINI_MODEL (comma-separated) overrides the model list.
+# Daily: one LLM forecast per theatre (about 17 calls), each reading the last 14 days of our own Google News headlines for that theatre,
+# appended to the hash-chained shadow record forward/log_llm.csv; the headlines read go to forward/llm_news (warwatch/llmcast.py).
+# Never touches the page. Uses DeepSeek V4.1 Flash on OpenCode Go (secret OPENCODE_API_KEY), else Gemini's free tier without search
+# (secret GEMINI_API_KEY); without either the job logs a notice and does nothing. Optional variables OPENCODE_MODEL and GEMINI_MODEL.
 on:
   schedule:
     - cron: "20 6 * * *"
@@ -19,6 +20,8 @@ jobs:
       - uses: actions/checkout@v6
       - name: Forecast
         env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENCODE_MODEL: ${{ vars.OPENCODE_MODEL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         run: python3 warwatch/llmcast.py
@@ -26,7 +29,7 @@ jobs:
         run: |
           git config user.name "warwatch-bot"
           git config user.email "warwatch-bot@users.noreply.github.com"
-          git add forward/log_llm.csv forward/llm_notes 2>/dev/null || true
+          git add forward/log_llm.csv forward/llm_notes forward/llm_news 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -qm "llm forecast: $(date -u +%F)"
           for i in 1 2 3; do

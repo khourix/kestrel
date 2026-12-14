@@ -3,6 +3,7 @@
 Two free providers behind one function, each pinned to an exact model so a record never mixes models without saying so:
     gemini  Google AI Studio free tier   secret GEMINI_API_KEY, optional variable GEMINI_MODEL
     groq    Groq free plan               secret GROQ_API_KEY,   optional variable GROQ_MODEL
+    opencode OpenCode Go subscription    secret OPENCODE_API_KEY, optional variable OPENCODE_MODEL (OpenAI-style chat API)
 
     ask(text, "groq") -> (answer text, exact model version)
 
@@ -20,9 +21,14 @@ PROVIDERS = {
     # gpt-oss-120b: knowledge cutoff June 2024 (OpenAI model card), so news after that date is new to it. Free plan: 8,000 tokens a minute
     # and 200,000 a day; an event-desk call is about 5,000 tokens with the answer, so one a minute and about 40 a day.
     "groq": {"key": "GROQ_API_KEY", "model_var": "GROQ_MODEL", "model": "openai/gpt-oss-120b", "pause": 50.0},
+    # DeepSeek V4.1 Flash: high Go limits, 1M-token context, knowledge to May 2025 (Go model list, checked 2026-12-14).
+    "opencode": {"key": "OPENCODE_API_KEY", "model_var": "OPENCODE_MODEL", "model": "deepseek-v4.1-flash", "pause": 3.0},
 }
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
 GROQ_API = "https://api.groq.com/openai/v1/chat/completions"
+OPENCODE_API = "https://opencode.ai/inference/go/openai/v1/chat/completions"
+# Go asks scripts to name themselves and send a stable session id per conversation (opencode.ai/docs/console/go).
+SESSION = "warwatch-" + time.strftime("%Y%m%d")
 UA = "warwatch/0.3 (public-data research; github.com/khourix/warwatch)"
 
 
@@ -63,13 +69,23 @@ def _groq(text, model, key, post):
     return msg.get("content") or "", r.get("model") or model
 
 
+def _opencode(text, model, key, post):
+    body = {"model": model, "messages": [{"role": "user", "content": text}], "temperature": 0, "max_tokens": 8192}
+    r = post(OPENCODE_API, body, {"Authorization": "Bearer " + key, "x-opencode-session": SESSION})
+    msg = ((r.get("choices") or [{}])[0].get("message") or {})
+    return msg.get("content") or "", r.get("model") or model
+
+
+CALLS = {"gemini": _gemini, "groq": _groq, "opencode": _opencode}
+
+
 def ask(text, provider, model=None, key=None, post=_post, sleep=time.sleep, tries=3):
     """-> (answer text, model version). Raises DailyLimit when 429s outlast the retries; other HTTP errors propagate."""
     model = model or model_for(provider)
     key = key if key is not None else key_for(provider)
     if not key:
         raise RuntimeError(f"{PROVIDERS[provider]['key']} is not set")
-    call = _gemini if provider == "gemini" else _groq
+    call = CALLS[provider]
     for attempt in range(tries):
         try:
             return call(text, model, key, post)

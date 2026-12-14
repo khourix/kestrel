@@ -42,11 +42,12 @@ PLANTED = {
                     lambda wt: put(wt, "warwatch/share.py", "import requests\n")),
     "hardcoded-counts": ("a hand-written signal count",
                          lambda wt: put(wt, "warwatch/share.py", 'SIGNAL_LINE = "980 public signals, 893 scored"\n')),
+    "llm-reads-our-news": ("a live search tool in the LLM forecaster",
+                           lambda wt: put(wt, "warwatch/llmcast.py", 'TOOLS = [{"google_' + 'search": {}}]\n')),
 }
 
 GITHUB_ANSWERS = {
     "repo-public": ("the API says the repo is private", '{"visibility": "private"}'),
-    "llm-forecast-off": ("the API says llm-forecast is active", '{"state": "active"}'),
 }
 
 SERVER = [""]
@@ -55,8 +56,7 @@ SERVER = [""]
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         for name, (_, body) in GITHUB_ANSWERS.items():
-            hit = (name == "repo-public" and self.path.rstrip("/").endswith("khourix/warwatch")) or \
-                  (name == "llm-forecast-off" and self.path.endswith("llm-forecast.yml"))
+            hit = name == "repo-public" and self.path.rstrip("/").endswith("khourix/warwatch")
             if hit:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
