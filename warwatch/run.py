@@ -53,6 +53,8 @@ def _fetch(s, rec):
 DOWN_AFTER = 3          # a source whose series fail this many times in a row is skipped for the rest of the run
 FETCH_BUDGET = 30 * 60  # seconds; once collecting has taken this long, failed series go straight to their last good copy
 SERIES_LIMIT_S = 180    # one series' fetch, all its requests together; past it the series fails like any other (S.bounded)
+HOST_BUDGET_S = 8 * 60  # seconds one host may take this run, slow answers and failures alike; its later series use their last copy
+FIRST_BUDGET_S = 40 * 60  # seconds for the first pass; past it, series that call out use their last copy, so the page still deploys
 # Old data only counts toward a score while it is young: a frozen 30-day count from a feed that had been down for two weeks
 # (NGA, October to November 2026) was scored as if it were today's. Age is the hours since the series was last fetched from
 # its source (store.ok_stamp, written by this build or by the job that fills its cache), up to these limits:
@@ -99,6 +101,10 @@ def collect(only=None):
     of those used to push the build past its 55-minute limit, so no page was published at all. Two guards keep the
     build inside it: after DOWN_AFTER failures in a row from one source (the series' url), its remaining series are
     not fetched this run; and the retry pass is skipped for a source that is down, and stops once FETCH_BUDGET is spent.
+    A source that answers slowly does not fail, so that guard never trips: IODA took two to three minutes a series from
+    16:48 UTC on 13 December 2026 and no build deployed for a day. So each host also has HOST_BUDGET_S for the run, and the
+    first pass FIRST_BUDGET_S; a series past either goes straight to its last good copy and is not retried. The news and
+    slow jobs (WARWATCH_LIVE) fetch the slow sources on purpose and have no such budget.
     Series that only read files in the repository (catalog.LOCAL) are never skipped and never count toward a source being down."""
     out, failed = [], []
     t0 = time.monotonic()
@@ -107,6 +113,27 @@ def collect(only=None):
     live = bool(os.environ.get("WARWATCH_LIVE"))     # the news and slow jobs: cached series are really fetched
     gated = lambda s: bool(s.get("url")) and not s.get("local")
     down = {}       # source -> [hours down, series ids], for the ones down longer than LONG_DOWN_H
+    spent = {}      # host -> seconds its series have taken this run
+    over = set()    # ids not fetched because their host's budget or the first pass's was spent; never retried
+
+    def timed(s, rec):
+        h, t = _host(s["url"]) if gated(s) else None, time.monotonic()
+        try:
+            S.bounded(lambda: _fetch(s, rec), SERIES_LIMIT_S)
+        except S.TooLong as e:   # counts toward the source being down, so its other series are skipped
+            raise RuntimeError(str(e)) from None
+        finally:
+            if h:
+                spent[h] = spent.get(h, 0) + time.monotonic() - t
+
+    def budget_gone(s):     # the build only: the news and slow jobs fetch the slow sources on purpose, on their own clocks
+        if live or not gated(s):
+            return ""
+        if time.monotonic() - t0 > FIRST_BUDGET_S:
+            return f"not fetched: the first pass took over {FIRST_BUDGET_S // 60} minutes"
+        if spent.get(_host(s["url"]), 0) > HOST_BUDGET_S:
+            return f"not fetched: {_host(s['url'])} took over {HOST_BUDGET_S // 60} minutes this run"
+        return ""
 
     def fetched(s):
         if live or not s.get("cached"):
@@ -138,12 +165,13 @@ def collect(only=None):
         elif gated(s) and fails.get(src, 0) >= DOWN_AFTER:
             rec.update(status="error", error=f"not fetched: {src} failed {DOWN_AFTER} times in a row this run")
             failed.append((s, rec))
+        elif budget_gone(s):
+            rec.update(status="error", error=budget_gone(s))
+            failed.append((s, rec))
+            over.add(s["id"])
         else:
             try:
-                try:
-                    S.bounded(lambda: _fetch(s, rec), SERIES_LIMIT_S)
-                except S.TooLong as e:   # counts toward the source being down, so its other series are skipped
-                    raise RuntimeError(str(e)) from None
+                timed(s, rec)
                 fetched(s)
                 if gated(s):
                     fails[src] = 0
@@ -158,7 +186,7 @@ def collect(only=None):
                     fails[src] = fails.get(src, 0) + 1
         out.append(rec)
         print(f"{rec['status']:13} {s['id']:28} n={len(rec['points'])} {rec['error'][:80]}", flush=True)
-    retry = [(s, rec) for s, rec in failed if not (gated(s) and fails.get(s["url"], 0) >= DOWN_AFTER)]
+    retry = [(s, rec) for s, rec in failed if s["id"] not in over and not (gated(s) and fails.get(s["url"], 0) >= DOWN_AFTER)]
     print(f"collect: {len(failed)} failed, {len(retry)} to retry, {time.monotonic() - t0:.0f}s spent", flush=True)
     if retry and not os.environ.get("WARWATCH_NO_RETRY"):
         extras.forget_failures()
@@ -167,11 +195,11 @@ def collect(only=None):
             if time.monotonic() - t0 > FETCH_BUDGET:
                 print(f"retry skipped (fetch budget spent) {s['id']}", flush=True)
                 continue
+            if not live and gated(s) and spent.get(_host(s["url"]), 0) > HOST_BUDGET_S:
+                print(f"retry skipped ({_host(s['url'])} budget spent) {s['id']}", flush=True)
+                continue
             try:
-                try:
-                    S.bounded(lambda: _fetch(s, rec), SERIES_LIMIT_S)
-                except S.TooLong as e:
-                    raise RuntimeError(str(e)) from None
+                timed(s, rec)
                 rec.update(status="ok", error="")
                 fetched(s)
                 print(f"retry ok      {s['id']:28} n={len(rec['points'])}", flush=True)
