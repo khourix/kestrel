@@ -1,156 +1,156 @@
-id,name,lat,lon,kind,side,theatres,harbour_lat,harbour_lon,why
-al_udeid,"Al Udeid Air Base, Qatar",25.117,51.315,air,US/Qatar,iran;gulf,,,US air hub for the Gulf. It emptied on 19 Jun 2025 before Iran struck it on 23 Jun.
-al_dhafra,"Al Dhafra Air Base, UAE",24.248,54.548,air,US/UAE,iran;gulf,,,US fighters and tankers near Hormuz.
-prince_sultan,"Prince Sultan Air Base, Saudi Arabia",24.063,47.580,air,US/Saudi Arabia,iran;gulf;yemen,,,US air base deep in Saudi Arabia; surges before Gulf and Yemen operations.
-ali_al_salem,"Ali Al Salem Air Base, Kuwait",29.347,47.521,air,US/Kuwait,iran;iraq,,,US airlift and drone base for Iraq and Iran.
-muwaffaq_salti,"Muwaffaq Salti Air Base, Jordan",31.827,36.782,air,US/Jordan,iran;syria;israel,,,US fighters in Jordan; filled up before the 2024 and 2025 Iran-Israel rounds.
-nsa_bahrain,NSA Bahrain and Mina Salman port,26.205,50.610,naval,US,iran;gulf,,,US Fifth Fleet home port. Every US ship left on 26 Feb 2026 before strikes on 28 Feb.
-diego_garcia,Diego Garcia,-7.313,72.411,air+naval,US/UK,iran;yemen,,,Bomber base in the Indian Ocean (B-2 deployment in spring 2025). No Sentinel-1 radar coverage: optical only.
-akrotiri,"RAF Akrotiri, Cyprus",34.590,32.988,air,UK,yemen;israel;lebanon;syria,,,UK strike base for the Middle East.
-incirlik,"Incirlik Air Base, Turkey",37.002,35.426,air,US/Turkey,syria;iran,,,US and NATO base in southern Turkey.
-lemonnier,"Camp Lemonnier, Djibouti",11.547,43.159,air,US,yemen,,,US base at Bab el-Mandeb.
-souda,"Souda Bay, Crete",35.532,24.150,air+naval,US/Greece,israel;lebanon,35.468,24.153,US naval and air support in the eastern Mediterranean.
-nevatim,Nevatim Air Base,31.208,35.012,air,Israel,israel;iran;lebanon,,,Israeli F-35 base; Iran targeted it in April and October 2024.
-ramon,Ramon Air Base,30.776,34.667,air,Israel,israel;iran,,,Israeli fighter base in the Negev.
-hatzerim,Hatzerim Air Base,31.234,34.663,air,Israel,israel,,,Israeli fighter base near Beersheba.
-bandar_abbas,Bandar Abbas: 9th air base and naval base,27.218,56.378,air+naval,Iran,iran;gulf,27.143,56.210,Iran's main air and naval base on Hormuz.
-isfahan_8tab,Isfahan 8th Tactical Air Base,32.751,51.861,air,Iran,iran,,,Iranian F-14 base next to Isfahan's nuclear and missile sites.
-hamadan_3tab,Hamadan (Nojeh) 3rd Tactical Air Base,35.211,48.653,air,Iran,iran,,,Iranian F-4 base in the west; hosted Russian bombers in 2016.
-tabriz_2tab,Tabriz 2nd Tactical Air Base,38.134,46.235,air,Iran,iran,,,Iranian air base in the north-west.
-dezful_4tab,Dezful (Vahdati) 4th Tactical Air Base,32.434,48.398,air,Iran,iran;iraq,,,Iranian air base facing Iraq.
-bushehr_6tab,Bushehr 6th Tactical Air Base,28.945,50.835,air,Iran,iran;gulf,,,Iranian air base on the Gulf near the Bushehr reactor.
-semnan_space,"Imam Khomeini Spaceport, Semnan",35.234,53.921,launch,Iran,iran,,,Iran's space and long-range missile launch site.
-jask,Jask naval base,25.650,57.770,naval,Iran,iran;gulf,,,Iranian navy base on the Gulf of Oman.
-ain_al_asad,"Ain al-Asad Air Base, Iraq",33.786,42.441,air,Iraq/US,iraq;iran,,,Iraqi base with US forces; hit by Iran in January 2020.
-hmeimim,"Hmeimim Air Base, Syria",35.401,35.949,air,Russia,syria,,,Russian air base in Syria.
-hodeidah,"Hodeidah port, Yemen",14.830,42.930,port,Houthis,yemen,,,Houthi-held port; struck by Israel and the US.
-engels,Engels-2 Air Base,51.481,46.200,air,Russia,ukraine,,,Russian strategic bomber base; bombers move before mass missile waves.
-olenya,Olenya Air Base,68.152,33.464,air,Russia,ukraine,,,Russian bomber base in the Arctic; struck on 1 Jun 2025.
-shaykovka,Shaykovka Air Base,54.226,34.371,air,Russia,ukraine,,,Russian Tu-22M3 bomber base.
-mozdok,Mozdok Air Base,43.787,44.603,air,Russia,ukraine,,,Russian bomber base in the North Caucasus.
-novorossiysk,Novorossiysk naval base,44.700,37.790,naval,Russia,ukraine,,,Black Sea Fleet base since the fleet left Sevastopol.
-longtian,"Longtian Air Base, Fujian",25.5741,119.4599,air,China,taiwan,,,PLA air base closest to Taiwan (about 130 km); fighters surge here for Strait exercises.
-huian,"Huian Air Base, Fujian",25.0280,118.8061,air,China,taiwan,,,PLA fighter base facing Taiwan across the Strait.
-zhangzhou,"Zhangzhou Air Base, Fujian",24.5646,117.6555,air,China,taiwan,,,PLA fighter base opposite Kinmen and southern Taiwan.
-shuimen,"Shuimen Air Base, Fujian",26.9437,120.0757,air,China,taiwan,,,"PLA base in northern Fujian where drones (TB-001, BZK-005) fly from toward Taiwan."
-ningbo_zhuangqiao,Ningbo Zhuangqiao Air Base,29.9218,121.5716,air,China,taiwan,,,East Sea Fleet naval aviation base; patrols over the Taiwan Strait and East China Sea.
-hsinchu,"Hsinchu Air Base, Taiwan",24.8207,120.9407,air,Taiwan,taiwan,,,Taiwan Mirage 2000 base; dispersal shows readiness.
-ching_chuan_kang,"Ching Chuan Kang Air Base, Taiwan",24.2634,120.6242,air,Taiwan,taiwan,,,"Taiwan's largest air base (F-CK-1), central west coast."
-chiayi,"Chiayi Air Base, Taiwan",23.4608,120.3931,air,Taiwan,taiwan,,,Taiwan F-16V base in the south-west.
-hualien,"Hualien Air Base, Taiwan",24.0235,121.6183,air,Taiwan,taiwan,,,Taiwan F-16 base on the east coast with mountain shelters (Chiashan).
-chihhang,"Chihhang Air Base, Taitung",22.7953,121.1799,air,Taiwan,taiwan,,,Taiwan air base at Taitung on the south-east coast; jets move here in drills.
-zuoying,"Zuoying naval base, Taiwan",22.6900,120.2700,naval,Taiwan,taiwan,,,Taiwan's main naval base (Kaohsiung); ships leave port before major PLA drills.
-kadena,"Kadena Air Base, Okinawa",26.3556,127.7675,air,US/Japan,taiwan;korea,,,Largest US air base in the western Pacific; aircraft surge or disperse in a Taiwan or Korea crisis.
-andersen,"Andersen Air Force Base, Guam",13.5811,144.9244,air,US,taiwan,,,US bomber base on Guam; bombers deploy here in Pacific crises.
-yulin,"Yulin naval base, Hainan",18.2200,109.5500,naval,China,scs;taiwan,,,PLA submarine and carrier base on Hainan (Sanya); carriers sail from here.
-zhanjiang,Zhanjiang naval base (Southern Theater Navy),21.2000,110.4000,naval,China,scs,,,Headquarters port of the PLA Southern Theater Navy.
-woody_island,"Woody Island (Yongxing), Paracels",16.8342,112.3448,air+naval,China,scs,,,"Main Chinese base in the Paracels: runway, harbour and missile deployments."
-fiery_cross,"Fiery Cross Reef, Spratlys",9.5507,112.8874,air+naval,China,scs,,,Chinese artificial island in the Spratlys with a 3 km runway and harbour.
-subi,"Subi Reef, Spratlys",10.9232,114.0706,air+naval,China,scs,,,"Chinese artificial island in the Spratlys, near Philippine-held Thitu."
-mischief,"Mischief Reef, Spratlys",9.9215,115.5059,air+naval,China,scs,,,"Chinese artificial island near Second Thomas Shoal, where the Philippine resupply clashes happen."
-basa,"Basa Air Base, Philippines",14.9872,120.4931,air,Philippines,scs,,,Philippine fighter base (FA-50) on Luzon facing the South China Sea.
-bautista,"Antonio Bautista Air Base, Palawan",9.7424,118.7582,air,Philippines,scs,,,"Philippine air base on Palawan, closest to the Spratlys (EDCA site)."
-cam_ranh,"Cam Ranh naval and air base, Vietnam",11.9982,109.2191,air+naval,Vietnam,scs,11.895,109.205,Vietnam's main naval and air base on the South China Sea.
-sunan,Pyongyang Sunan Airport (air force side),39.2189,125.6725,air,North Korea,korea,,,North Korean air force side of Pyongyang airport; parades and drills mass aircraft here.
-sohae,Sohae Satellite Launching Station,39.6600,124.7100,launch,North Korea,korea,,,North Korea's satellite and engine-test site (Tongchang-ri); pad work comes before launches.
-wonsan_kalma,Wonsan-Kalma air base,39.1630,127.4863,air,North Korea,korea,,,North Korean air base on the east coast; ballistic missiles have been launched nearby.
-sinpo,Sinpo submarine base,40.0300,128.1800,naval,North Korea,korea,,,North Korean submarine base (submarine-launched missile tests).
-osan,"Osan Air Base, South Korea",37.0851,127.0302,air,US/South Korea,korea,,,US and South Korean air base south of Seoul.
-kunsan,"Kunsan Air Base, South Korea",35.9084,126.6233,air,US/South Korea,korea,,,US F-16 base on the west coast of South Korea.
-jinhae,"Jinhae naval base, South Korea",35.1438,128.6367,naval,South Korea,korea,,,South Korea's main naval base and fleet headquarters.
-rzeszow,"Rzeszow-Jasionka airport (Ukraine aid hub), Poland",50.1109,22.0215,air,NATO/Poland,europe_east;ukraine,,,Main NATO hub for weapons going into Ukraine; Patriot-defended.
-powidz,"Powidz Air Base, Poland",52.3801,17.8530,air,NATO/Poland,europe_east,,,NATO air base and US Army prepositioned stock in Poland.
-kogalniceanu,"Mihail Kogalniceanu Air Base, Romania",44.3588,28.4861,air,NATO/Romania,europe_east;ukraine,,,NATO air base by the Black Sea in Romania; US and allied rotations.
-siauliai,"Siauliai Air Base, Lithuania",55.8941,23.3914,air,NATO/Lithuania,europe_east,,,NATO Baltic Air Policing base in Lithuania.
-amari,"Amari Air Base, Estonia",59.2595,24.2051,air,NATO/Estonia,europe_east,,,NATO Baltic Air Policing base in Estonia.
-belbek,"Belbek air base, Crimea",44.6882,33.5715,air,Russia,ukraine,,,Russian fighter base on Crimea near Sevastopol; struck by Ukraine several times.
-saky,"Saky air base, Crimea",45.0940,33.5955,air,Russia,ukraine,,,Russian naval aviation base on Crimea; struck in August 2022.
-sevastopol,"Sevastopol naval base, Crimea",44.6200,33.5300,naval,Russia,ukraine,,,Black Sea Fleet main base; ships left it for Novorossiysk after Ukrainian strikes.
-baltiysk,"Baltiysk naval base, Kaliningrad",54.6500,19.9000,naval,Russia,europe_east;ukraine,,,Baltic Fleet main base in Kaliningrad.
-chkalovsk,"Chkalovsk air base, Kaliningrad",54.7676,20.3937,air,Russia,europe_east,,,Baltic Fleet air base in Kaliningrad.
-soltsy,Soltsy-2 air base,58.1386,30.3414,air,Russia,ukraine;europe_east,,,Russian Tu-22M3 bomber base near Novgorod; struck by drones in August 2023.
-severomorsk,Severomorsk naval base (Northern Fleet),69.0700,33.4200,naval,Russia,ukraine;europe_east,,,Northern Fleet headquarters on the Kola Peninsula.
-morozovsk,Morozovsk air base,48.3143,41.7905,air,Russia,ukraine,,,Russian Su-34 bomber base near the Ukrainian border.
-millerovo,Millerovo air base,48.9528,40.2963,air,Russia,ukraine,,,Russian fighter base next to the Ukrainian border; struck in 2022 and 2024.
-yeysk,Yeysk air base,46.6850,38.2257,air,Russia,ukraine,,,Russian naval aviation and drone base on the Sea of Azov.
-lipetsk,Lipetsk-2 air base,52.7018,39.5332,air,Russia,ukraine,,,"Russian air base (Su-34, training centre); struck by drones in 2024."
-baltimor,Voronezh Baltimor air base,51.6202,39.1473,air,Russia,ukraine,,,Russian Su-34 bomber base near Voronezh.
-khalino,Kursk Khalino air base,51.7549,36.2930,air,Russia,ukraine,,,Russian fighter base near the Kursk border.
-savasleyka,Savasleyka air base,55.4420,42.3088,air,Russia,ukraine,,,Russian MiG-31K base (Kinzhal missile carriers); take-offs trigger alerts across Ukraine.
-belaya,Belaya air base (Tu-22M3),52.9143,103.5618,air,Russia,ukraine,,,Russian Tu-22M3 bomber base in Siberia; struck in Ukraine's June 2025 drone operation.
-ukrainka,Ukrainka air base (Tu-95),51.1662,128.4499,air,Russia,ukraine,,,Russian Tu-95 bomber base in the Far East.
-machulishchy,"Machulishchy air base, Belarus",53.7728,27.5796,air,Russia/Belarus,ukraine;europe_east,,,Belarusian air base near Minsk that Russian aircraft have used against Ukraine.
-starokostiantyniv,"Starokostiantyniv air base, Ukraine",49.7470,27.2711,air,Ukraine,ukraine,,,Ukrainian Su-24 base (Storm Shadow carriers); a frequent Russian strike target.
-myrhorod,"Myrhorod air base, Ukraine",49.9321,33.6401,air,Ukraine,ukraine,,,Ukrainian Su-27 base; a frequent Russian strike target.
-vasylkiv,"Vasylkiv air base, Ukraine",50.2311,30.3010,air,Ukraine,ukraine,,,Ukrainian air base near Kyiv; struck in many missile waves.
-kulbakino,"Mykolaiv Kulbakino air base, Ukraine",46.9369,32.0929,air,Ukraine,ukraine,,,Ukrainian air base at Mykolaiv near the southern front.
-libertador,"El Libertador Air Base, Venezuela",10.1811,-67.5586,air,Venezuela,venezuela,,,"Main Venezuelan fighter base (F-16, Su-30) near Maracay."
-la_carlota,"La Carlota air base, Caracas",10.4853,-66.8435,air,Venezuela,venezuela,,,Venezuelan air base in Caracas.
-puerto_cabello,"Puerto Cabello naval base, Venezuela",10.4800,-68.0100,naval,Venezuela,venezuela,,,Main Venezuelan naval base.
-roosevelt_roads,"Roosevelt Roads, Puerto Rico",18.2474,-65.6429,air+naval,US,venezuela,,,Former US naval base in Puerto Rico reactivated for the 2025 Caribbean build-up.
-nur_khan,"PAF Base Nur Khan, Rawalpindi",33.6162,73.0962,air,Pakistan,southasia,,,Pakistani air base by Rawalpindi; struck by India in May 2025.
-sargodha,"PAF Base Mushaf, Sargodha",32.0465,72.6691,air,Pakistan,southasia,,,Pakistan's main fighter base (Mushaf); struck by India in May 2025.
-jacobabad,"PAF Base Shahbaz, Jacobabad",28.2855,68.4549,air,Pakistan,southasia,,,Pakistani F-16 base (Shahbaz); struck by India in May 2025.
-masroor,"PAF Base Masroor, Karachi",24.8908,66.9429,air,Pakistan,southasia,,,Pakistan's main air base in Karachi.
-ambala,"Ambala Air Force Station, India",30.3710,76.8156,air,India,southasia,,,Indian Rafale base near the Pakistan front.
-adampur,"Adampur Air Force Station, India",31.4353,75.7583,air,India,southasia,,,Indian fighter base in Punjab; in the May 2025 clashes.
-pathankot,"Pathankot Air Force Station, India",32.2355,75.6285,air,India,southasia,,,Indian fighter base near Kashmir.
-bhuj,"Bhuj Air Force Station, India",23.2759,69.6634,air,India,southasia,,,Indian air base near the Pakistan border in Gujarat.
-al_khadim,"Al-Khadim air base, Libya",31.9961,21.1966,air,LNA/UAE,libya,,,Libyan National Army air base in the east; UAE drones flew from here.
-al_jufra,"Al Jufra air base, Libya",29.1991,16.0008,air,LNA/Russia,libya,,,Central Libyan air base used by Russian aircraft and Wagner/Africa Corps.
-al_watiya,"Al-Watiya air base, Libya",32.4821,11.8933,air,GNU/Turkey,libya,,,Western Libyan air base used by Turkey.
-misrata,"Misrata air base, Libya",32.3256,15.0625,air,GNU/Turkey,libya,,,Western Libyan air base with Turkish drones.
-wadi_seidna,"Wadi Seidna air base, Sudan",15.8082,32.5060,air,SAF,sudan,,,Sudanese army air base north of Khartoum.
-merowe,"Merowe air base, Sudan",18.4427,31.8447,air,SAF,sudan,,,Sudanese army air base in the north; RSF drones struck it.
-port_sudan,Port Sudan airport and naval base,19.4345,37.2350,air+naval,SAF,sudan,19.615,37.225,Sudanese army's wartime seat; airport and port struck by RSF drones in May 2025.
-nyala,"Nyala airport, Sudan",12.0536,24.9562,air,RSF,sudan,,,RSF-held airport in Darfur used for drones and supply flights.
-tiyas,"Tiyas (T4) air base, Syria",34.5240,37.6276,air,Syria,syria;israel,,,Syrian (T4) air base struck many times by Israel.
-tartus,"Tartus naval base, Syria",34.9100,35.8700,naval,Russia/Syria,syria,,,Russia's naval base in Syria; ships left after the fall of Assad.
-erbil,"Erbil Air Base, Iraq",36.2409,43.9494,air,US/Iraq,iraq;iran,,,US-led coalition air base in Kurdistan; targeted by Iran-backed groups.
-tel_nof,"Tel Nof Air Base, Israel",31.8339,34.8218,air,Israel,israel;iran,,,"Israeli air base (F-15, helicopters) south of Tel Aviv."
-ramat_david,"Ramat David Air Base, Israel",32.6655,35.1806,air,Israel,israel;lebanon,,,Israeli F-16 base in the north; Hezbollah targeted it.
-palmachim,"Palmachim Air Base, Israel",31.9111,34.6995,air,Israel,israel;iran,,,Israeli drone and missile-test base; Arrow launches.
-haifa_naval,"Haifa naval base, Israel",32.8200,35.0000,naval,Israel,israel;lebanon,,,"Israel's main naval base (submarines, corvettes)."
-sanaa_dulaimi,"Al-Dulaimi air base, Sanaa",15.4750,44.2182,air,Houthis,yemen,,,"Houthi-held air base at Sanaa airport, struck by the US and Israel."
-shiraz_7tab,"Shiraz 7th Tactical Air Base, Iran",29.5407,52.5851,air,Iran,iran;gulf,,,Iranian air base (7th TAB) in the south.
-mashhad_14tab,"Mashhad 14th Tactical Air Base, Iran",36.2341,59.6423,air,Iran,iran,,,Iranian air base (14th TAB) in the north-east.
-omidiyeh_5tab,"Omidiyeh 5th Tactical Air Base, Iran",30.8454,49.5452,air,Iran,iran;iraq,,,Iranian air base (5th TAB) near the Iraqi border.
-konarak,"Konarak naval base (Iranian Navy 3rd District), Chabahar Bay",25.3041,60.4345,naval,Iran,iran;gulf,,,Iranian navy base near Chabahar on the Gulf of Oman.
-duqm,"Duqm port and naval base, Oman",19.6700,57.7000,naval,Oman/US/UK,gulf;yemen,,,Omani port with a UK base used by US and UK warships.
-berbera,"Berbera airport and port, Somaliland",10.3879,44.9407,air+naval,UAE,yemen,10.437,45.012,"UAE-built airport and port in Somaliland, across from Yemen."
-assab,"Assab air and naval base, Eritrea",13.0772,42.6425,air+naval,UAE/Eritrea,yemen,,,UAE air and naval base in Eritrea used in the Yemen war.
-iran_tabriz_north_missile,Tabriz North (Amand) missile base,38.2519,46.1258,missile,Iran,iran;israel,,,"An underground IRGC missile base whose launchers drive out of tunnels to fire medium-range missiles toward Israel, so vehicles appearing in the open can signal a coming launch or repair work."
-iran_tabriz_south_missile,Tabriz South (Sardrud) missile silo base,37.9706,46.1769,missile,Iran,iran;israel,,,A former air-defence site turned IRGC missile base with silos and launcher pads; activity here can mean missiles being readied or the site being rebuilt after strikes.
-iran_kermanshah_missile,Kermanshah (Bakhtaran) underground missile base,34.4350,47.1894,missile,Iran,iran;israel;iraq,,,"A large IRGC tunnel base north of Kermanshah holding Qiam and Fateh missiles; it is one of the closest Iranian launch bases to Israel, so launcher movement outside the tunnels is an early warning sign."
-iran_khorramabad_imam_ali,Imam Ali missile base (Khorramabad),33.5525,48.2142,missile,Iran,iran;israel,,,"An IRGC mountain missile base with tunnels, launch shafts and launcher pads west of Khorramabad; vehicles leaving the tunnels can mean missiles being moved to firing positions."
-iran_isfahan_west_missile,Isfahan West missile base,32.7067,51.4969,missile,Iran,iran;israel,,,An IRGC medium-range missile launch base west of Isfahan; movement of launchers and support trucks here can point to launch preparation or repair after strikes.
-iran_shiraz_north_missile,Shiraz North (Bajgah) missile base,29.7231,52.5578,missile,Iran,iran;israel;gulf,,,An IRGC missile base north of Shiraz with tunnels and launcher shelters; launchers in the open can mean preparation to fire at Israel or Gulf targets.
-iran_shiraz_south_missile,Shiraz South missile base,29.4689,52.4911,missile,Iran,iran;israel;gulf,,,An IRGC missile base south of Shiraz that satellite images showed being rebuilt after strikes; new vehicle activity can mean it is back in use.
-iran_yazd_missile,Yazd missile base,31.8039,54.2983,missile,Iran,iran;israel;gulf,,,An IRGC long-range missile base in central Iran with underground storage; launchers and trucks moving in the open can mean missiles being readied or the base being restored.
-iran_khorgu_missile,Khorgu missile base (Hormozgan),27.5281,56.4522,missile,Iran,iran;gulf,,,An IRGC tunnel and silo missile base near Bandar Abbas covering the Strait of Hormuz and the Gulf; activity here matters for threats to shipping and Gulf bases.
-iran_hajiabad_missile,Hajiabad missile base (Hormozgan),28.3286,55.9417,missile,Iran,iran;gulf,,,"An IRGC base with underground silos and mobile launchers in southern Iran; launchers seen in the open here were struck in 2026, so new movement signals the base is active again."
-iran_modarres_bid_kaneh,Shahid Modarres missile base (Bid Kaneh),35.6240,50.8730,missile,Iran,iran,,,"An IRGC missile garrison and assembly site west of Tehran, scene of a big 2011 explosion and later expansion; vehicle activity can mean missiles being produced or moved out."
-israel_sdot_micha,Sdot Micha missile base,31.7386,34.9194,missile,Israel,israel;iran,,,Israel's reported Jericho ballistic missile base in the hills west of Jerusalem; launcher movement here would show Israel readying its long-range missile force.
-ru_luga_26_missile_brigade,26th Missile Brigade garrison (Luga),58.7480,29.8040,missile,Russia,europe_east,,,Home of Russia's Iskander missile brigade facing Estonia and Latvia; launchers leaving the garrison can mean an exercise or a move toward the Baltic states or Ukraine.
-by_asipovichy_465_missile_brigade,465th Missile Brigade Iskander garages (Asipovichy),53.2880,28.6420,missile,Belarus/Russia,europe_east;ukraine,,,"Belarus's Iskander brigade, which got new launcher garages near a possible nuclear storage depot; launchers moving out matters for NATO's eastern flank and northern Ukraine."
-ru_yelnya_camp,Yelnya deployment area (Smolensk),54.6060,33.1577,depot,Russia,ukraine;europe_east,,,A field base where Russia parked hundreds of tanks and launchers before the 2022 invasion; equipment piling up here again would be an early sign of a new buildup.
-crimea_kurhanne_s400,S-400 position near Kurhanne (Simferopol district),45.0470,33.9528,airdef,Russia,ukraine,,,A Russian S-400 air-defence firing position in central Crimea; launchers arriving or leaving shows how Russia is protecting the peninsula.
-crimea_cape_zyuk_airdef,S-300/S-400 position at Cape Zyuk (Kerch Peninsula),45.4812,36.3425,airdef,Russia,ukraine,,,A Russian long-range air-defence site guarding the Kerch Strait and bridge; changes here show whether that key crossing is still defended.
-ru_gelendzhik_s400,S-400 position near Gelendzhik,44.5719,37.9893,airdef,Russia,ukraine,,,A Russian S-400 battery on the Black Sea coast that Ukraine reported hitting; vehicle movement shows whether it has been replaced or moved.
-kp_sino_ri,Sino-ri missile operating base,39.6449,125.3553,missile,North Korea,korea,,,Headquarters of North Korea's Nodong medium-range missile brigade; launchers leaving the base would be a sign of a missile test or crisis deployment.
-kp_sakkanmol,Sakkanmol missile operating base,38.5847,126.1079,missile,North Korea,korea,,,"A forward North Korean base for short-range missiles about 85 km from the DMZ, within reach of Seoul; launchers moving out is a warning of possible launches at the South."
-kp_kal_gol,Kal-gol missile operating base,38.6743,126.7277,missile,North Korea,korea,,,A North Korean short-range missile base about 50 km north of the DMZ; activity here matters for launches toward South Korea.
-kp_kumchon_ni,Kumchon-ni missile operating base,38.9643,127.5951,missile,North Korea,korea,,,A North Korean short-range missile base in Kangwon Province about 75 km from the DMZ; launcher movement can precede tests or attacks on the South.
-kp_sinpung_dong,Sinpung-dong missile operating base,40.3163,125.2765,missile,North Korea,korea,,,A rear North Korean base thought to hold solid-fuel Hwasong-18 long-range missiles; launchers leaving it could mean preparation for an ICBM launch.
-kp_hoejung_ni,Hoejung-ni missile operating base,41.3699,126.9136,missile,North Korea,korea,,,A North Korean base near the Chinese border built to hold a regiment of ICBMs; launcher movement here is a sign of long-range missile activity.
-kp_yongjo_ri,Yongjo-ri missile operating base,41.3297,127.0839,missile,North Korea,korea,,,"One of North Korea's oldest strategic missile bases, in tunnels near the Chinese border; launchers moving out signal possible long-range launches."
-kr_seongju_thaad,THAAD battery (Seongju),36.0494,128.2262,airdef,US/South Korea,korea,,,The US THAAD missile-defence battery on a former golf course in South Korea; launchers being moved or added shows changes in US missile defence on the peninsula.
-cn_613_brigade_shangrao,PLARF 613 Brigade (Shangrao),28.47,117.90,missile,China,taiwan,,,"A Chinese Rocket Force brigade under Base 61, the base aimed at Taiwan; launchers leaving garrison can mean an exercise or preparation for strikes on Taiwan."
-cn_614_brigade_yongan,PLARF 614 Brigade (Yong'an),26.06,117.32,missile,China,taiwan,,,"A Chinese Rocket Force brigade in Fujian facing Taiwan, reported as the first DF-17 hypersonic missile brigade; launcher movement is a key warning sign for Taiwan."
-cn_615_brigade_meizhou,PLARF 615 Brigade (Meizhou),24.28,115.97,missile,China,taiwan,,,A Chinese short-range missile brigade in Guangdong within range of Taiwan; launchers leaving the base can signal an exercise or a strike buildup.
-cn_616_brigade_ganzhou,PLARF 616 Brigade new base (north of Ganzhou),25.90,114.96,missile,China,taiwan,,,"A new, larger Chinese Rocket Force base with high-bay launcher garages for a brigade facing Taiwan; vehicle movement shows it coming into use."
-cn_617_brigade_jinhua,PLARF 617 Brigade (Jinhua),29.15,119.62,missile,China,taiwan,,,A Chinese Rocket Force brigade in Zhejiang with DF-16 missiles that can reach Taiwan; launchers leaving garrison can signal an exercise or strike preparation.
-pk_akro_garrison,Akro missile garrison,25.5483,68.3343,missile,Pakistan,southasia,,,A Pakistani army missile garrison near Hyderabad thought to host Babur cruise missile launchers; launchers moving out matters during an India-Pakistan crisis.
-pk_gujranwala_garrison,Gujranwala missile garrison,32.2410,74.0730,missile,Pakistan,southasia,,,A Pakistani garrison near the Indian border with a launcher area likely for the short-range Nasr missile; launcher movement is a crisis warning sign.
-pk_sargodha_garrison,Sargodha missile garrison,31.9722,72.6838,missile,Pakistan,southasia,,,A Pakistani garrison with about ten garages sized for medium-range missile launchers; vehicles leaving can signal a raised alert.
-pk_khuzdar_garrison,Khuzdar missile garrison,27.7222,66.6241,missile,Pakistan,southasia,,,"Pakistan's missile garrison farthest from India, thought to host Shaheen-2 or Ghauri medium-range launchers; launcher movement here signals a raised alert."
+id,name,lat,lon,kind,side,theatres,harbour_lat,harbour_lon,why,iso3,operator,category,claimed
+al_udeid,"Al Udeid Air Base, Qatar",25.117,51.315,air,US/Qatar,iran;gulf,,,US air hub for the Gulf. It emptied on 19 Jun 2025 before Iran struck it on 23 Jun.,QAT,USA;QAT,military,
+al_dhafra,"Al Dhafra Air Base, UAE",24.248,54.548,air,US/UAE,iran;gulf,,,US fighters and tankers near Hormuz.,ARE,USA;ARE,military,
+prince_sultan,"Prince Sultan Air Base, Saudi Arabia",24.063,47.580,air,US/Saudi Arabia,iran;gulf;yemen,,,US air base deep in Saudi Arabia; surges before Gulf and Yemen operations.,SAU,USA;SAU,military,
+ali_al_salem,"Ali Al Salem Air Base, Kuwait",29.347,47.521,air,US/Kuwait,iran;iraq,,,US airlift and drone base for Iraq and Iran.,KWT,USA;KWT,military,
+muwaffaq_salti,"Muwaffaq Salti Air Base, Jordan",31.827,36.782,air,US/Jordan,iran;syria;israel,,,US fighters in Jordan; filled up before the 2024 and 2025 Iran-Israel rounds.,JOR,USA;JOR,military,
+nsa_bahrain,NSA Bahrain and Mina Salman port,26.205,50.610,naval,US,iran;gulf,,,US Fifth Fleet home port. Every US ship left on 26 Feb 2026 before strikes on 28 Feb.,BHR,USA,military,
+diego_garcia,Diego Garcia,-7.313,72.411,air+naval,US/UK,iran;yemen,,,Bomber base in the Indian Ocean (B-2 deployment in spring 2025). No Sentinel-1 radar coverage: optical only.,IOT,USA;GBR,military,
+akrotiri,"RAF Akrotiri, Cyprus",34.590,32.988,air,UK,yemen;israel;lebanon;syria,,,UK strike base for the Middle East.,CYP,GBR,military,
+incirlik,"Incirlik Air Base, Turkey",37.002,35.426,air,US/Turkey,syria;iran,,,US and NATO base in southern Turkey.,TUR,USA;TUR,military,
+lemonnier,"Camp Lemonnier, Djibouti",11.547,43.159,air,US,yemen,,,US base at Bab el-Mandeb.,DJI,USA,military,
+souda,"Souda Bay, Crete",35.532,24.150,air+naval,US/Greece,israel;lebanon,35.468,24.153,US naval and air support in the eastern Mediterranean.,GRC,USA;GRC,military,
+nevatim,Nevatim Air Base,31.208,35.012,air,Israel,israel;iran;lebanon,,,Israeli F-35 base; Iran targeted it in April and October 2024.,ISR,ISR,military,
+ramon,Ramon Air Base,30.776,34.667,air,Israel,israel;iran,,,Israeli fighter base in the Negev.,ISR,ISR,military,
+hatzerim,Hatzerim Air Base,31.234,34.663,air,Israel,israel,,,Israeli fighter base near Beersheba.,ISR,ISR,military,
+bandar_abbas,Bandar Abbas: 9th air base and naval base,27.218,56.378,air+naval,Iran,iran;gulf,27.143,56.210,Iran's main air and naval base on Hormuz.,IRN,IRN,military,
+isfahan_8tab,Isfahan 8th Tactical Air Base,32.751,51.861,air,Iran,iran,,,Iranian F-14 base next to Isfahan's nuclear and missile sites.,IRN,IRN,military,
+hamadan_3tab,Hamadan (Nojeh) 3rd Tactical Air Base,35.211,48.653,air,Iran,iran,,,Iranian F-4 base in the west; hosted Russian bombers in 2016.,IRN,IRN,military,
+tabriz_2tab,Tabriz 2nd Tactical Air Base,38.134,46.235,air,Iran,iran,,,Iranian air base in the north-west.,IRN,IRN,military,
+dezful_4tab,Dezful (Vahdati) 4th Tactical Air Base,32.434,48.398,air,Iran,iran;iraq,,,Iranian air base facing Iraq.,IRN,IRN,military,
+bushehr_6tab,Bushehr 6th Tactical Air Base,28.945,50.835,air,Iran,iran;gulf,,,Iranian air base on the Gulf near the Bushehr reactor.,IRN,IRN,military,
+semnan_space,"Imam Khomeini Spaceport, Semnan",35.234,53.921,launch,Iran,iran,,,Iran's space and long-range missile launch site.,IRN,IRN,military,
+jask,Jask naval base,25.650,57.770,naval,Iran,iran;gulf,,,Iranian navy base on the Gulf of Oman.,IRN,IRN,military,
+ain_al_asad,"Ain al-Asad Air Base, Iraq",33.786,42.441,air,Iraq/US,iraq;iran,,,Iraqi base with US forces; hit by Iran in January 2020.,IRQ,IRQ;USA,military,
+hmeimim,"Hmeimim Air Base, Syria",35.401,35.949,air,Russia,syria,,,Russian air base in Syria.,SYR,RUS,military,
+hodeidah,"Hodeidah port, Yemen",14.830,42.930,port,Houthis,yemen,,,Houthi-held port; struck by Israel and the US.,YEM,YEM,military,
+engels,Engels-2 Air Base,51.481,46.200,air,Russia,ukraine,,,Russian strategic bomber base; bombers move before mass missile waves.,RUS,RUS,military,
+olenya,Olenya Air Base,68.152,33.464,air,Russia,ukraine,,,Russian bomber base in the Arctic; struck on 1 Jun 2025.,RUS,RUS,military,
+shaykovka,Shaykovka Air Base,54.226,34.371,air,Russia,ukraine,,,Russian Tu-22M3 bomber base.,RUS,RUS,military,
+mozdok,Mozdok Air Base,43.787,44.603,air,Russia,ukraine,,,Russian bomber base in the North Caucasus.,RUS,RUS,military,
+novorossiysk,Novorossiysk naval base,44.700,37.790,naval,Russia,ukraine,,,Black Sea Fleet base since the fleet left Sevastopol.,RUS,RUS,military,
+longtian,"Longtian Air Base, Fujian",25.5741,119.4599,air,China,taiwan,,,PLA air base closest to Taiwan (about 130 km); fighters surge here for Strait exercises.,CHN,CHN,military,
+huian,"Huian Air Base, Fujian",25.0280,118.8061,air,China,taiwan,,,PLA fighter base facing Taiwan across the Strait.,CHN,CHN,military,
+zhangzhou,"Zhangzhou Air Base, Fujian",24.5646,117.6555,air,China,taiwan,,,PLA fighter base opposite Kinmen and southern Taiwan.,CHN,CHN,military,
+shuimen,"Shuimen Air Base, Fujian",26.9437,120.0757,air,China,taiwan,,,"PLA base in northern Fujian where drones (TB-001, BZK-005) fly from toward Taiwan.",CHN,CHN,military,
+ningbo_zhuangqiao,Ningbo Zhuangqiao Air Base,29.9218,121.5716,air,China,taiwan,,,East Sea Fleet naval aviation base; patrols over the Taiwan Strait and East China Sea.,CHN,CHN,military,
+hsinchu,"Hsinchu Air Base, Taiwan",24.8207,120.9407,air,Taiwan,taiwan,,,Taiwan Mirage 2000 base; dispersal shows readiness.,TWN,TWN,military,
+ching_chuan_kang,"Ching Chuan Kang Air Base, Taiwan",24.2634,120.6242,air,Taiwan,taiwan,,,"Taiwan's largest air base (F-CK-1), central west coast.",TWN,TWN,military,
+chiayi,"Chiayi Air Base, Taiwan",23.4608,120.3931,air,Taiwan,taiwan,,,Taiwan F-16V base in the south-west.,TWN,TWN,military,
+hualien,"Hualien Air Base, Taiwan",24.0235,121.6183,air,Taiwan,taiwan,,,Taiwan F-16 base on the east coast with mountain shelters (Chiashan).,TWN,TWN,military,
+chihhang,"Chihhang Air Base, Taitung",22.7953,121.1799,air,Taiwan,taiwan,,,Taiwan air base at Taitung on the south-east coast; jets move here in drills.,TWN,TWN,military,
+zuoying,"Zuoying naval base, Taiwan",22.6900,120.2700,naval,Taiwan,taiwan,,,Taiwan's main naval base (Kaohsiung); ships leave port before major PLA drills.,TWN,TWN,military,
+kadena,"Kadena Air Base, Okinawa",26.3556,127.7675,air,US/Japan,taiwan;korea,,,Largest US air base in the western Pacific; aircraft surge or disperse in a Taiwan or Korea crisis.,JPN,USA;JPN,military,
+andersen,"Andersen Air Force Base, Guam",13.5811,144.9244,air,US,taiwan,,,US bomber base on Guam; bombers deploy here in Pacific crises.,GUM,USA,military,
+yulin,"Yulin naval base, Hainan",18.2200,109.5500,naval,China,scs;taiwan,,,PLA submarine and carrier base on Hainan (Sanya); carriers sail from here.,CHN,CHN,military,
+zhanjiang,Zhanjiang naval base (Southern Theater Navy),21.2000,110.4000,naval,China,scs,,,Headquarters port of the PLA Southern Theater Navy.,CHN,CHN,military,
+woody_island,"Woody Island (Yongxing), Paracels",16.8342,112.3448,air+naval,China,scs,,,"Main Chinese base in the Paracels: runway, harbour and missile deployments.",CHN,CHN,military,VNM;TWN
+fiery_cross,"Fiery Cross Reef, Spratlys",9.5507,112.8874,air+naval,China,scs,,,Chinese artificial island in the Spratlys with a 3 km runway and harbour.,CHN,CHN,military,PHL;VNM;TWN
+subi,"Subi Reef, Spratlys",10.9232,114.0706,air+naval,China,scs,,,"Chinese artificial island in the Spratlys, near Philippine-held Thitu.",CHN,CHN,military,PHL;VNM;TWN
+mischief,"Mischief Reef, Spratlys",9.9215,115.5059,air+naval,China,scs,,,"Chinese artificial island near Second Thomas Shoal, where the Philippine resupply clashes happen.",CHN,CHN,military,PHL;VNM;TWN
+basa,"Basa Air Base, Philippines",14.9872,120.4931,air,Philippines,scs,,,Philippine fighter base (FA-50) on Luzon facing the South China Sea.,PHL,PHL,military,
+bautista,"Antonio Bautista Air Base, Palawan",9.7424,118.7582,air,Philippines,scs,,,"Philippine air base on Palawan, closest to the Spratlys (EDCA site).",PHL,PHL,military,
+cam_ranh,"Cam Ranh naval and air base, Vietnam",11.9982,109.2191,air+naval,Vietnam,scs,11.895,109.205,Vietnam's main naval and air base on the South China Sea.,VNM,VNM,military,
+sunan,Pyongyang Sunan Airport (air force side),39.2189,125.6725,air,North Korea,korea,,,North Korean air force side of Pyongyang airport; parades and drills mass aircraft here.,PRK,PRK,military,
+sohae,Sohae Satellite Launching Station,39.6600,124.7100,launch,North Korea,korea,,,North Korea's satellite and engine-test site (Tongchang-ri); pad work comes before launches.,PRK,PRK,military,
+wonsan_kalma,Wonsan-Kalma air base,39.1630,127.4863,air,North Korea,korea,,,North Korean air base on the east coast; ballistic missiles have been launched nearby.,PRK,PRK,military,
+sinpo,Sinpo submarine base,40.0300,128.1800,naval,North Korea,korea,,,North Korean submarine base (submarine-launched missile tests).,PRK,PRK,military,
+osan,"Osan Air Base, South Korea",37.0851,127.0302,air,US/South Korea,korea,,,US and South Korean air base south of Seoul.,KOR,USA;KOR,military,
+kunsan,"Kunsan Air Base, South Korea",35.9084,126.6233,air,US/South Korea,korea,,,US F-16 base on the west coast of South Korea.,KOR,USA;KOR,military,
+jinhae,"Jinhae naval base, South Korea",35.1438,128.6367,naval,South Korea,korea,,,South Korea's main naval base and fleet headquarters.,KOR,KOR,military,
+rzeszow,"Rzeszow-Jasionka airport (Ukraine aid hub), Poland",50.1109,22.0215,air,NATO/Poland,europe_east;ukraine,,,Main NATO hub for weapons going into Ukraine; Patriot-defended.,POL,POL,military,
+powidz,"Powidz Air Base, Poland",52.3801,17.8530,air,NATO/Poland,europe_east,,,NATO air base and US Army prepositioned stock in Poland.,POL,POL,military,
+kogalniceanu,"Mihail Kogalniceanu Air Base, Romania",44.3588,28.4861,air,NATO/Romania,europe_east;ukraine,,,NATO air base by the Black Sea in Romania; US and allied rotations.,ROU,ROU,military,
+siauliai,"Siauliai Air Base, Lithuania",55.8941,23.3914,air,NATO/Lithuania,europe_east,,,NATO Baltic Air Policing base in Lithuania.,LTU,LTU,military,
+amari,"Amari Air Base, Estonia",59.2595,24.2051,air,NATO/Estonia,europe_east,,,NATO Baltic Air Policing base in Estonia.,EST,EST,military,
+belbek,"Belbek air base, Crimea",44.6882,33.5715,air,Russia,ukraine,,,Russian fighter base on Crimea near Sevastopol; struck by Ukraine several times.,UKR,RUS,military,
+saky,"Saky air base, Crimea",45.0940,33.5955,air,Russia,ukraine,,,Russian naval aviation base on Crimea; struck in August 2022.,UKR,RUS,military,
+sevastopol,"Sevastopol naval base, Crimea",44.6200,33.5300,naval,Russia,ukraine,,,Black Sea Fleet main base; ships left it for Novorossiysk after Ukrainian strikes.,UKR,RUS,military,
+baltiysk,"Baltiysk naval base, Kaliningrad",54.6500,19.9000,naval,Russia,europe_east;ukraine,,,Baltic Fleet main base in Kaliningrad.,RUS,RUS,military,
+chkalovsk,"Chkalovsk air base, Kaliningrad",54.7676,20.3937,air,Russia,europe_east,,,Baltic Fleet air base in Kaliningrad.,RUS,RUS,military,
+soltsy,Soltsy-2 air base,58.1386,30.3414,air,Russia,ukraine;europe_east,,,Russian Tu-22M3 bomber base near Novgorod; struck by drones in August 2023.,RUS,RUS,military,
+severomorsk,Severomorsk naval base (Northern Fleet),69.0700,33.4200,naval,Russia,ukraine;europe_east,,,Northern Fleet headquarters on the Kola Peninsula.,RUS,RUS,military,
+morozovsk,Morozovsk air base,48.3143,41.7905,air,Russia,ukraine,,,Russian Su-34 bomber base near the Ukrainian border.,RUS,RUS,military,
+millerovo,Millerovo air base,48.9528,40.2963,air,Russia,ukraine,,,Russian fighter base next to the Ukrainian border; struck in 2022 and 2024.,RUS,RUS,military,
+yeysk,Yeysk air base,46.6850,38.2257,air,Russia,ukraine,,,Russian naval aviation and drone base on the Sea of Azov.,RUS,RUS,military,
+lipetsk,Lipetsk-2 air base,52.7018,39.5332,air,Russia,ukraine,,,"Russian air base (Su-34, training centre); struck by drones in 2024.",RUS,RUS,military,
+baltimor,Voronezh Baltimor air base,51.6202,39.1473,air,Russia,ukraine,,,Russian Su-34 bomber base near Voronezh.,RUS,RUS,military,
+khalino,Kursk Khalino air base,51.7549,36.2930,air,Russia,ukraine,,,Russian fighter base near the Kursk border.,RUS,RUS,military,
+savasleyka,Savasleyka air base,55.4420,42.3088,air,Russia,ukraine,,,Russian MiG-31K base (Kinzhal missile carriers); take-offs trigger alerts across Ukraine.,RUS,RUS,military,
+belaya,Belaya air base (Tu-22M3),52.9143,103.5618,air,Russia,ukraine,,,Russian Tu-22M3 bomber base in Siberia; struck in Ukraine's June 2025 drone operation.,RUS,RUS,military,
+ukrainka,Ukrainka air base (Tu-95),51.1662,128.4499,air,Russia,ukraine,,,Russian Tu-95 bomber base in the Far East.,RUS,RUS,military,
+machulishchy,"Machulishchy air base, Belarus",53.7728,27.5796,air,Russia/Belarus,ukraine;europe_east,,,Belarusian air base near Minsk that Russian aircraft have used against Ukraine.,BLR,RUS;BLR,military,
+starokostiantyniv,"Starokostiantyniv air base, Ukraine",49.7470,27.2711,air,Ukraine,ukraine,,,Ukrainian Su-24 base (Storm Shadow carriers); a frequent Russian strike target.,UKR,UKR,military,
+myrhorod,"Myrhorod air base, Ukraine",49.9321,33.6401,air,Ukraine,ukraine,,,Ukrainian Su-27 base; a frequent Russian strike target.,UKR,UKR,military,
+vasylkiv,"Vasylkiv air base, Ukraine",50.2311,30.3010,air,Ukraine,ukraine,,,Ukrainian air base near Kyiv; struck in many missile waves.,UKR,UKR,military,
+kulbakino,"Mykolaiv Kulbakino air base, Ukraine",46.9369,32.0929,air,Ukraine,ukraine,,,Ukrainian air base at Mykolaiv near the southern front.,UKR,UKR,military,
+libertador,"El Libertador Air Base, Venezuela",10.1811,-67.5586,air,Venezuela,venezuela,,,"Main Venezuelan fighter base (F-16, Su-30) near Maracay.",VEN,VEN,military,
+la_carlota,"La Carlota air base, Caracas",10.4853,-66.8435,air,Venezuela,venezuela,,,Venezuelan air base in Caracas.,VEN,VEN,military,
+puerto_cabello,"Puerto Cabello naval base, Venezuela",10.4800,-68.0100,naval,Venezuela,venezuela,,,Main Venezuelan naval base.,VEN,VEN,military,
+roosevelt_roads,"Roosevelt Roads, Puerto Rico",18.2474,-65.6429,air+naval,US,venezuela,,,Former US naval base in Puerto Rico reactivated for the 2025 Caribbean build-up.,PRI,USA,military,
+nur_khan,"PAF Base Nur Khan, Rawalpindi",33.6162,73.0962,air,Pakistan,southasia,,,Pakistani air base by Rawalpindi; struck by India in May 2025.,PAK,PAK,military,
+sargodha,"PAF Base Mushaf, Sargodha",32.0465,72.6691,air,Pakistan,southasia,,,Pakistan's main fighter base (Mushaf); struck by India in May 2025.,PAK,PAK,military,
+jacobabad,"PAF Base Shahbaz, Jacobabad",28.2855,68.4549,air,Pakistan,southasia,,,Pakistani F-16 base (Shahbaz); struck by India in May 2025.,PAK,PAK,military,
+masroor,"PAF Base Masroor, Karachi",24.8908,66.9429,air,Pakistan,southasia,,,Pakistan's main air base in Karachi.,PAK,PAK,military,
+ambala,"Ambala Air Force Station, India",30.3710,76.8156,air,India,southasia,,,Indian Rafale base near the Pakistan front.,IND,IND,military,
+adampur,"Adampur Air Force Station, India",31.4353,75.7583,air,India,southasia,,,Indian fighter base in Punjab; in the May 2025 clashes.,IND,IND,military,
+pathankot,"Pathankot Air Force Station, India",32.2355,75.6285,air,India,southasia,,,Indian fighter base near Kashmir.,IND,IND,military,
+bhuj,"Bhuj Air Force Station, India",23.2759,69.6634,air,India,southasia,,,Indian air base near the Pakistan border in Gujarat.,IND,IND,military,
+al_khadim,"Al-Khadim air base, Libya",31.9961,21.1966,air,LNA/UAE,libya,,,Libyan National Army air base in the east; UAE drones flew from here.,LBY,LBY;ARE,military,
+al_jufra,"Al Jufra air base, Libya",29.1991,16.0008,air,LNA/Russia,libya,,,Central Libyan air base used by Russian aircraft and Wagner/Africa Corps.,LBY,LBY;RUS,military,
+al_watiya,"Al-Watiya air base, Libya",32.4821,11.8933,air,GNU/Turkey,libya,,,Western Libyan air base used by Turkey.,LBY,LBY;TUR,military,
+misrata,"Misrata air base, Libya",32.3256,15.0625,air,GNU/Turkey,libya,,,Western Libyan air base with Turkish drones.,LBY,LBY;TUR,military,
+wadi_seidna,"Wadi Seidna air base, Sudan",15.8082,32.5060,air,SAF,sudan,,,Sudanese army air base north of Khartoum.,SDN,SDN,military,
+merowe,"Merowe air base, Sudan",18.4427,31.8447,air,SAF,sudan,,,Sudanese army air base in the north; RSF drones struck it.,SDN,SDN,military,
+port_sudan,Port Sudan airport and naval base,19.4345,37.2350,air+naval,SAF,sudan,19.615,37.225,Sudanese army's wartime seat; airport and port struck by RSF drones in May 2025.,SDN,SDN,military,
+nyala,"Nyala airport, Sudan",12.0536,24.9562,air,RSF,sudan,,,RSF-held airport in Darfur used for drones and supply flights.,SDN,SDN,military,
+tiyas,"Tiyas (T4) air base, Syria",34.5240,37.6276,air,Syria,syria;israel,,,Syrian (T4) air base struck many times by Israel.,SYR,SYR,military,
+tartus,"Tartus naval base, Syria",34.9100,35.8700,naval,Russia/Syria,syria,,,Russia's naval base in Syria; ships left after the fall of Assad.,SYR,RUS;SYR,military,
+erbil,"Erbil Air Base, Iraq",36.2409,43.9494,air,US/Iraq,iraq;iran,,,US-led coalition air base in Kurdistan; targeted by Iran-backed groups.,IRQ,USA;IRQ,military,
+tel_nof,"Tel Nof Air Base, Israel",31.8339,34.8218,air,Israel,israel;iran,,,"Israeli air base (F-15, helicopters) south of Tel Aviv.",ISR,ISR,military,
+ramat_david,"Ramat David Air Base, Israel",32.6655,35.1806,air,Israel,israel;lebanon,,,Israeli F-16 base in the north; Hezbollah targeted it.,ISR,ISR,military,
+palmachim,"Palmachim Air Base, Israel",31.9111,34.6995,air,Israel,israel;iran,,,Israeli drone and missile-test base; Arrow launches.,ISR,ISR,military,
+haifa_naval,"Haifa naval base, Israel",32.8200,35.0000,naval,Israel,israel;lebanon,,,"Israel's main naval base (submarines, corvettes).",ISR,ISR,military,
+sanaa_dulaimi,"Al-Dulaimi air base, Sanaa",15.4750,44.2182,air,Houthis,yemen,,,"Houthi-held air base at Sanaa airport, struck by the US and Israel.",YEM,YEM,military,
+shiraz_7tab,"Shiraz 7th Tactical Air Base, Iran",29.5407,52.5851,air,Iran,iran;gulf,,,Iranian air base (7th TAB) in the south.,IRN,IRN,military,
+mashhad_14tab,"Mashhad 14th Tactical Air Base, Iran",36.2341,59.6423,air,Iran,iran,,,Iranian air base (14th TAB) in the north-east.,IRN,IRN,military,
+omidiyeh_5tab,"Omidiyeh 5th Tactical Air Base, Iran",30.8454,49.5452,air,Iran,iran;iraq,,,Iranian air base (5th TAB) near the Iraqi border.,IRN,IRN,military,
+konarak,"Konarak naval base (Iranian Navy 3rd District), Chabahar Bay",25.3041,60.4345,naval,Iran,iran;gulf,,,Iranian navy base near Chabahar on the Gulf of Oman.,IRN,IRN,military,
+duqm,"Duqm port and naval base, Oman",19.6700,57.7000,naval,Oman/US/UK,gulf;yemen,,,Omani port with a UK base used by US and UK warships.,OMN,OMN;USA;GBR,military,
+berbera,"Berbera airport and port, Somaliland",10.3879,44.9407,air+naval,UAE,yemen,10.437,45.012,"UAE-built airport and port in Somaliland, across from Yemen.",SOM,ARE,military,
+assab,"Assab air and naval base, Eritrea",13.0772,42.6425,air+naval,UAE/Eritrea,yemen,,,UAE air and naval base in Eritrea used in the Yemen war.,ERI,ARE;ERI,military,
+iran_tabriz_north_missile,Tabriz North (Amand) missile base,38.2519,46.1258,missile,Iran,iran;israel,,,"An underground IRGC missile base whose launchers drive out of tunnels to fire medium-range missiles toward Israel, so vehicles appearing in the open can signal a coming launch or repair work.",IRN,IRN,military,
+iran_tabriz_south_missile,Tabriz South (Sardrud) missile silo base,37.9706,46.1769,missile,Iran,iran;israel,,,A former air-defence site turned IRGC missile base with silos and launcher pads; activity here can mean missiles being readied or the site being rebuilt after strikes.,IRN,IRN,military,
+iran_kermanshah_missile,Kermanshah (Bakhtaran) underground missile base,34.4350,47.1894,missile,Iran,iran;israel;iraq,,,"A large IRGC tunnel base north of Kermanshah holding Qiam and Fateh missiles; it is one of the closest Iranian launch bases to Israel, so launcher movement outside the tunnels is an early warning sign.",IRN,IRN,military,
+iran_khorramabad_imam_ali,Imam Ali missile base (Khorramabad),33.5525,48.2142,missile,Iran,iran;israel,,,"An IRGC mountain missile base with tunnels, launch shafts and launcher pads west of Khorramabad; vehicles leaving the tunnels can mean missiles being moved to firing positions.",IRN,IRN,military,
+iran_isfahan_west_missile,Isfahan West missile base,32.7067,51.4969,missile,Iran,iran;israel,,,An IRGC medium-range missile launch base west of Isfahan; movement of launchers and support trucks here can point to launch preparation or repair after strikes.,IRN,IRN,military,
+iran_shiraz_north_missile,Shiraz North (Bajgah) missile base,29.7231,52.5578,missile,Iran,iran;israel;gulf,,,An IRGC missile base north of Shiraz with tunnels and launcher shelters; launchers in the open can mean preparation to fire at Israel or Gulf targets.,IRN,IRN,military,
+iran_shiraz_south_missile,Shiraz South missile base,29.4689,52.4911,missile,Iran,iran;israel;gulf,,,An IRGC missile base south of Shiraz that satellite images showed being rebuilt after strikes; new vehicle activity can mean it is back in use.,IRN,IRN,military,
+iran_yazd_missile,Yazd missile base,31.8039,54.2983,missile,Iran,iran;israel;gulf,,,An IRGC long-range missile base in central Iran with underground storage; launchers and trucks moving in the open can mean missiles being readied or the base being restored.,IRN,IRN,military,
+iran_khorgu_missile,Khorgu missile base (Hormozgan),27.5281,56.4522,missile,Iran,iran;gulf,,,An IRGC tunnel and silo missile base near Bandar Abbas covering the Strait of Hormuz and the Gulf; activity here matters for threats to shipping and Gulf bases.,IRN,IRN,military,
+iran_hajiabad_missile,Hajiabad missile base (Hormozgan),28.3286,55.9417,missile,Iran,iran;gulf,,,"An IRGC base with underground silos and mobile launchers in southern Iran; launchers seen in the open here were struck in 2026, so new movement signals the base is active again.",IRN,IRN,military,
+iran_modarres_bid_kaneh,Shahid Modarres missile base (Bid Kaneh),35.6240,50.8730,missile,Iran,iran,,,"An IRGC missile garrison and assembly site west of Tehran, scene of a big 2011 explosion and later expansion; vehicle activity can mean missiles being produced or moved out.",IRN,IRN,military,
+israel_sdot_micha,Sdot Micha missile base,31.7386,34.9194,missile,Israel,israel;iran,,,Israel's reported Jericho ballistic missile base in the hills west of Jerusalem; launcher movement here would show Israel readying its long-range missile force.,ISR,ISR,military,
+ru_luga_26_missile_brigade,26th Missile Brigade garrison (Luga),58.7480,29.8040,missile,Russia,europe_east,,,Home of Russia's Iskander missile brigade facing Estonia and Latvia; launchers leaving the garrison can mean an exercise or a move toward the Baltic states or Ukraine.,RUS,RUS,military,
+by_asipovichy_465_missile_brigade,465th Missile Brigade Iskander garages (Asipovichy),53.2880,28.6420,missile,Belarus/Russia,europe_east;ukraine,,,"Belarus's Iskander brigade, which got new launcher garages near a possible nuclear storage depot; launchers moving out matters for NATO's eastern flank and northern Ukraine.",BLR,BLR;RUS,military,
+ru_yelnya_camp,Yelnya deployment area (Smolensk),54.6060,33.1577,depot,Russia,ukraine;europe_east,,,A field base where Russia parked hundreds of tanks and launchers before the 2022 invasion; equipment piling up here again would be an early sign of a new buildup.,RUS,RUS,military,
+crimea_kurhanne_s400,S-400 position near Kurhanne (Simferopol district),45.0470,33.9528,airdef,Russia,ukraine,,,A Russian S-400 air-defence firing position in central Crimea; launchers arriving or leaving shows how Russia is protecting the peninsula.,UKR,RUS,military,
+crimea_cape_zyuk_airdef,S-300/S-400 position at Cape Zyuk (Kerch Peninsula),45.4812,36.3425,airdef,Russia,ukraine,,,A Russian long-range air-defence site guarding the Kerch Strait and bridge; changes here show whether that key crossing is still defended.,UKR,RUS,military,
+ru_gelendzhik_s400,S-400 position near Gelendzhik,44.5719,37.9893,airdef,Russia,ukraine,,,A Russian S-400 battery on the Black Sea coast that Ukraine reported hitting; vehicle movement shows whether it has been replaced or moved.,RUS,RUS,military,
+kp_sino_ri,Sino-ri missile operating base,39.6449,125.3553,missile,North Korea,korea,,,Headquarters of North Korea's Nodong medium-range missile brigade; launchers leaving the base would be a sign of a missile test or crisis deployment.,PRK,PRK,military,
+kp_sakkanmol,Sakkanmol missile operating base,38.5847,126.1079,missile,North Korea,korea,,,"A forward North Korean base for short-range missiles about 85 km from the DMZ, within reach of Seoul; launchers moving out is a warning of possible launches at the South.",PRK,PRK,military,
+kp_kal_gol,Kal-gol missile operating base,38.6743,126.7277,missile,North Korea,korea,,,A North Korean short-range missile base about 50 km north of the DMZ; activity here matters for launches toward South Korea.,PRK,PRK,military,
+kp_kumchon_ni,Kumchon-ni missile operating base,38.9643,127.5951,missile,North Korea,korea,,,A North Korean short-range missile base in Kangwon Province about 75 km from the DMZ; launcher movement can precede tests or attacks on the South.,PRK,PRK,military,
+kp_sinpung_dong,Sinpung-dong missile operating base,40.3163,125.2765,missile,North Korea,korea,,,A rear North Korean base thought to hold solid-fuel Hwasong-18 long-range missiles; launchers leaving it could mean preparation for an ICBM launch.,PRK,PRK,military,
+kp_hoejung_ni,Hoejung-ni missile operating base,41.3699,126.9136,missile,North Korea,korea,,,A North Korean base near the Chinese border built to hold a regiment of ICBMs; launcher movement here is a sign of long-range missile activity.,PRK,PRK,military,
+kp_yongjo_ri,Yongjo-ri missile operating base,41.3297,127.0839,missile,North Korea,korea,,,"One of North Korea's oldest strategic missile bases, in tunnels near the Chinese border; launchers moving out signal possible long-range launches.",PRK,PRK,military,
+kr_seongju_thaad,THAAD battery (Seongju),36.0494,128.2262,airdef,US/South Korea,korea,,,The US THAAD missile-defence battery on a former golf course in South Korea; launchers being moved or added shows changes in US missile defence on the peninsula.,KOR,USA;KOR,military,
+cn_613_brigade_shangrao,PLARF 613 Brigade (Shangrao),28.47,117.90,missile,China,taiwan,,,"A Chinese Rocket Force brigade under Base 61, the base aimed at Taiwan; launchers leaving garrison can mean an exercise or preparation for strikes on Taiwan.",CHN,CHN,military,
+cn_614_brigade_yongan,PLARF 614 Brigade (Yong'an),26.06,117.32,missile,China,taiwan,,,"A Chinese Rocket Force brigade in Fujian facing Taiwan, reported as the first DF-17 hypersonic missile brigade; launcher movement is a key warning sign for Taiwan.",CHN,CHN,military,
+cn_615_brigade_meizhou,PLARF 615 Brigade (Meizhou),24.28,115.97,missile,China,taiwan,,,A Chinese short-range missile brigade in Guangdong within range of Taiwan; launchers leaving the base can signal an exercise or a strike buildup.,CHN,CHN,military,
+cn_616_brigade_ganzhou,PLARF 616 Brigade new base (north of Ganzhou),25.90,114.96,missile,China,taiwan,,,"A new, larger Chinese Rocket Force base with high-bay launcher garages for a brigade facing Taiwan; vehicle movement shows it coming into use.",CHN,CHN,military,
+cn_617_brigade_jinhua,PLARF 617 Brigade (Jinhua),29.15,119.62,missile,China,taiwan,,,A Chinese Rocket Force brigade in Zhejiang with DF-16 missiles that can reach Taiwan; launchers leaving garrison can signal an exercise or strike preparation.,CHN,CHN,military,
+pk_akro_garrison,Akro missile garrison,25.5483,68.3343,missile,Pakistan,southasia,,,A Pakistani army missile garrison near Hyderabad thought to host Babur cruise missile launchers; launchers moving out matters during an India-Pakistan crisis.,PAK,PAK,military,
+pk_gujranwala_garrison,Gujranwala missile garrison,32.2410,74.0730,missile,Pakistan,southasia,,,A Pakistani garrison near the Indian border with a launcher area likely for the short-range Nasr missile; launcher movement is a crisis warning sign.,PAK,PAK,military,
+pk_sargodha_garrison,Sargodha missile garrison,31.9722,72.6838,missile,Pakistan,southasia,,,A Pakistani garrison with about ten garages sized for medium-range missile launchers; vehicles leaving can signal a raised alert.,PAK,PAK,military,
+pk_khuzdar_garrison,Khuzdar missile garrison,27.7222,66.6241,missile,Pakistan,southasia,,,"Pakistan's missile garrison farthest from India, thought to host Shaheen-2 or Ghauri medium-range launchers; launcher movement here signals a raised alert.",PAK,PAK,military,
