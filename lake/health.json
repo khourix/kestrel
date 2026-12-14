@@ -29,14 +29,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 34690,
-  "json_bytes": 460746,
-  "last_ok": "2026-12-13T22:11:33Z",
-  "last_stored": "2026-12-13T22:11:33Z",
-  "last_try": "2026-12-13T22:11:33Z",
-  "rows": 374,
+  "gz_bytes": 32316,
+  "json_bytes": 437365,
+  "last_ok": "2026-12-14T01:08:12Z",
+  "last_stored": "2026-12-14T01:08:12Z",
+  "last_try": "2026-12-14T01:08:12Z",
+  "rows": 348,
   "state": "ok",
-  "stored": "gdacs-20261213T221133Z.json.gz"
+  "stored": "gdacs-20261214T010812Z.json.gz"
  },
  "gdelt": {
   "error": "",
@@ -78,16 +78,16 @@
   "stored": "unchanged"
  },
  "ioda": {
-  "error": "",
-  "fails": 0,
+  "error": "The read operation timed out @ https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events",
+  "fails": 1,
   "group": "fast",
   "gz_bytes": 87629,
   "json_bytes": 844749,
   "last_ok": "2026-12-13T22:11:46Z",
   "last_stored": "2026-12-13T22:11:46Z",
-  "last_try": "2026-12-13T22:11:46Z",
+  "last_try": "2026-12-14T01:08:26Z",
   "rows": 3543,
-  "state": "ok",
+  "state": "down",
   "stored": "ioda-20261213T221146Z.json.gz"
  },
  "ooni": {
@@ -109,9 +109,9 @@
   "group": "fast",
   "gz_bytes": 672,
   "json_bytes": 1587,
-  "last_ok": "2026-12-13T22:12:09Z",
+  "last_ok": "2026-12-14T01:10:44Z",
   "last_stored": "2026-12-12T16:18:17Z",
-  "last_try": "2026-12-13T22:12:09Z",
+  "last_try": "2026-12-14T01:10:44Z",
   "rows": 3,
   "state": "ok",
   "stored": "unchanged"
@@ -191,14 +191,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 2362,
-  "json_bytes": 13969,
-  "last_ok": "2026-12-13T22:11:44Z",
-  "last_stored": "2026-12-13T22:11:44Z",
-  "last_try": "2026-12-13T22:11:44Z",
-  "rows": 18,
+  "gz_bytes": 2479,
+  "json_bytes": 14694,
+  "last_ok": "2026-12-14T01:08:25Z",
+  "last_stored": "2026-12-14T01:08:25Z",
+  "last_try": "2026-12-14T01:08:25Z",
+  "rows": 19,
   "state": "ok",
-  "stored": "usgs-20261213T221144Z.json.gz"
+  "stored": "usgs-20261214T010825Z.json.gz"
  },
  "views": {
   "error": "",
