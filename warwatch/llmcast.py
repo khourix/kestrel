@@ -205,24 +205,30 @@ def collected_gdelt(today, root=GDELT_COLLECTED):
         return None
 
 
-def gdelt_out(today, path, get=_get_json, sleep=time.sleep):
-    """The home runner's job: GDELT headlines for every theatre for today's window, written to path. -> theatres with headlines."""
+def gdelt_out(today, path, get=_get_json, sleep=time.sleep, budget=40 * 60, clock=time.monotonic):
+    """The home runner's job: GDELT headlines for every theatre for today's window, written to path. -> theatres with headlines.
+    GDELT throttles hard (429 well beyond its stated one request per 5 s), so calls are spaced 20 s and retried after 60 and 120 s;
+    after `budget` seconds the file is written with what has arrived, so a slow day still delivers part of it."""
     start, end = today - dt.timedelta(days=NEWS_DAYS), today - dt.timedelta(days=1)
-    out, empty = {}, 0
+    out, empty, t0 = {}, 0, clock()
     for t in model.TH:
+        if clock() - t0 > budget:
+            print(f"time budget spent: writing {sum(1 for v in out.values() if v)} theatres", flush=True)
+            break
         for attempt in range(3):
             try:
                 out[t] = gdelt(t, start, end, get)[:PER_SOURCE]
                 break
             except Exception as e:  # noqa: BLE001
                 print(f"{t}: GDELT failed: {str(e)[:220]}", flush=True)
-                sleep(30 * (attempt + 1))
+                if attempt < 2:
+                    sleep(60 * (attempt + 1))
         print(f"{t:12} {len(out.get(t, []))} headlines", flush=True)
         empty = 0 if out.get(t) else empty + 1
         if empty == 3 and not any(out.values()):
             print("GDELT answered nothing for three theatres in a row: stopping", flush=True)
             break
-        sleep(6)                                           # GDELT asks for one request every 5 seconds
+        sleep(20)
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with gzip.open(path, "wt") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
