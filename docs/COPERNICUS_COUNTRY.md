@@ -1,10 +1,12 @@
 # Copernicus per country: result
 
-Written by `warwatch/studies/sarcountry.py` on 2026-12-13 to the plan fixed before the data was read ([COPERNICUS_COUNTRY_PLAN.md](COPERNICUS_COUNTRY_PLAN.md)).
+Written by `warwatch/studies/sarcountry.py` on 2026-12-14 to the plan fixed before the data was read ([COPERNICUS_COUNTRY_PLAN.md](COPERNICUS_COUNTRY_PLAN.md)).
 
 ## Radar vessel presence in each country's own waters
 
 **Verdict: FAIL.** Within-country AUC 0.503 (95% interval 0.503 to 0.546) over 35 countries; the vessel count had dropped to z -2 or lower in the 30 days before 32 of 180 events (18%) against 18% of calm days, NSR 1.02. The rule needs the interval above 0.5 and NSR below 1. At theatre level: AUC 0.526 (0.510 to 0.592), NSR 0.58 (docs/BACKTEST_FASTFEEDS.md).
+
+Countries with events but no zone series (no coast, or no ISO3 in GFW's zone list): BY, TW, UA.
 
 Check, not part of the rule: 2024 on, within-country AUC 0.512 over 31 countries.
 

@@ -200,7 +200,8 @@ def score():
     recent = float(np.average(a2, weights=w2)) if a2 else float("nan")
     pd.DataFrame(rows).to_csv(CSV_OUT, index=False)
     write(dict(auc=auc, lo=float(lo), hi=float(hi), hit=hr, fa=fr, nsr=nsr, ok=ok, recent=recent, n_recent=len(a2),
-               n_ev=len(n_ev), n_hit=len(hit_ev), countries=len(per)), rows)
+               n_ev=len(n_ev), n_hit=len(hit_ev), countries=len(per),
+               missing=sorted({c for _, cs in evs for c in cs} - {f[:-4] for f in os.listdir(SAR_DIR) if f.endswith('.csv')})), rows)
     print(f"{'PASS' if ok else 'FAIL'}: AUC {auc:.3f} ({lo:.3f} to {hi:.3f}), hit {hr:.1%}, false alarm {fr:.1%}, NSR {nsr:.2f}")
 
 
@@ -240,6 +241,7 @@ def write(r, rows):
          f"{r['hi']:.3f}) over {r['countries']} countries; the vessel count had dropped to z -2 or lower in the 30 days before "
          f"{r['n_hit']} of {r['n_ev']} events ({r['hit']:.0%}) against {r['fa']:.0%} of calm days, NSR {r['nsr']:.2f}. "
          f"The rule needs the interval above 0.5 and NSR below 1. At theatre level: {THEATRE_REF}.", "",
+         f"Countries with events but no zone series (no coast, or no ISO3 in GFW's zone list): {', '.join(r['missing']) or 'none'}.", "",
          f"Check, not part of the rule: 2024 on, within-country AUC {r['recent']:.3f} over {r['n_recent']} countries.", "",
          "| Country | Events | Positive days | Calm days | AUC |", "|---|---:|---:|---:|---:|"]
     for x in sorted(rows, key=lambda x: -x["pos_days"]):
