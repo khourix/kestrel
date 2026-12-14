@@ -40,6 +40,9 @@ import model  # noqa: E402
 FORWARD_LLM = os.path.join(model.ROOT, "forward", "log_llm.csv")
 NOTES = os.path.join(model.ROOT, "forward", "llm_notes")      # the model's short reasoning and sources, one file a month, for review
 NEWS = os.path.join(model.ROOT, "forward", "llm_news")       # the headlines each day's forecasts read, one gzip file a day
+# GDELT refuses GitHub's servers (429 on every call), so the home runner (khourix/warwatch-collect, workflow gdelt-news) runs
+# `llmcast.py --gdelt-out` each morning and pushes the day's file here; the forecast reads it, and asks GDELT itself only without it.
+GDELT_COLLECTED = os.path.join(model.ROOT, "forward", "llm_gdelt")
 PROVIDERS = [x for x in os.environ.get("LLMCAST_PROVIDERS", "").split(",") if x] or ["opencode", "gemini"]
 NEWS_DAYS = 14
 GDELT_DOC = "https://api.gdeltproject.org/api/v2/doc/doc"
@@ -186,7 +189,37 @@ def _date(v):
     return None
 
 
-def headlines(t, today, fetch=eventdesk.fetch_news, get=_get_json, sleep=time.sleep):
+def collected_gdelt(today, root=GDELT_COLLECTED):
+    """{theatre: [headline]} from the home runner's file for today, or None when it has not arrived."""
+    path = os.path.join(root, today.strftime("%Y-%m"), today.isoformat() + ".json.gz")
+    try:
+        with gzip.open(path, "rt") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def gdelt_out(today, path, get=_get_json, sleep=time.sleep):
+    """The home runner's job: GDELT headlines for every theatre for today's window, written to path. -> theatres with headlines."""
+    start, end = today - dt.timedelta(days=NEWS_DAYS), today - dt.timedelta(days=1)
+    out = {}
+    for t in model.TH:
+        for attempt in range(3):
+            try:
+                out[t] = gdelt(t, start, end, get)[:PER_SOURCE]
+                break
+            except Exception as e:  # noqa: BLE001
+                print(f"{t}: GDELT failed: {str(e)[:120]}", flush=True)
+                sleep(20 * (attempt + 1))
+        print(f"{t:12} {len(out.get(t, []))} headlines", flush=True)
+        sleep(6)                                           # GDELT asks for one request every 5 seconds
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with gzip.open(path, "wt") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    return sum(1 for v in out.values() if v)
+
+
+def headlines(t, today, fetch=eventdesk.fetch_news, get=_get_json, sleep=time.sleep, collected=None):
     """The last NEWS_DAYS days of headlines for a theatre from Google News (the event desk's queries), GDELT and, with BRAVE_API_KEY,
     Brave: merged, a headline seen twice kept once, GDELT and Brave in full and Google News filling the rest up to eventdesk.MAX_HEADLINES.
     A source that fails is left out and named in the log; the others still count."""
@@ -196,11 +229,14 @@ def headlines(t, today, fetch=eventdesk.fetch_news, get=_get_json, sleep=time.sl
         google = [dict(h, via="google") for h in fetch(t, start, end)]
     except Exception as e:  # noqa: BLE001
         print(f"{t}: Google News failed: {str(e)[:120]}", flush=True)
-    try:
-        other += gdelt(t, start, end, get)[:PER_SOURCE]
-        sleep(5)                                           # GDELT asks for one request every 5 seconds
-    except Exception as e:  # noqa: BLE001
-        print(f"{t}: GDELT failed: {str(e)[:120]}", flush=True)
+    if collected is not None and t in collected:
+        other += [dict(h, via="gdelt") for h in collected[t]][:PER_SOURCE]
+    else:
+        try:
+            other += gdelt(t, start, end, get)[:PER_SOURCE]
+            sleep(5)                                       # GDELT asks for one request every 5 seconds
+        except Exception as e:  # noqa: BLE001
+            print(f"{t}: GDELT failed: {str(e)[:120]}", flush=True)
     key = os.environ.get("BRAVE_API_KEY", "").strip()
     if key:
         try:
@@ -219,7 +255,7 @@ def headlines(t, today, fetch=eventdesk.fetch_news, get=_get_json, sleep=time.sl
 
 
 def forecast(today=None, ask=llm.ask, fetch=eventdesk.fetch_news, providers=None, log_path=None, notes=NOTES, news_root=NEWS,
-             sleep=time.sleep, get=_get_json):
+             sleep=time.sleep, get=_get_json, gdelt_root=GDELT_COLLECTED):
     """Asks once per theatre and appends today's rows. -> rows appended (0 when nothing answered, None when today is already logged).
     A provider that has no key, refuses or runs out of quota is dropped for the day and the next one is tried."""
     today = today or dt.datetime.now(dt.timezone.utc).date()
@@ -235,8 +271,10 @@ def forecast(today=None, ask=llm.ask, fetch=eventdesk.fetch_news, providers=None
         print("no LLM key is set (OPENCODE_API_KEY or GEMINI_API_KEY): no forecast today", flush=True)
         return 0
     per, info, read = {}, [], {}
+    collected = collected_gdelt(today, gdelt_root) if gdelt_root else None
+    print("GDELT: " + ("the home runner's file for today" if collected is not None else "no home-runner file today, asking GDELT directly"), flush=True)
     for t in model.TH:
-        heads = headlines(t, today, fetch, get, sleep)
+        heads = headlines(t, today, fetch, get, sleep, collected)
         read[t] = [{"d": h["d"], "src": h["src"], "t": h["t"], "via": h.get("via", "")} for h in heads]
         text = prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today), heads)
         got = None
@@ -330,8 +368,13 @@ def _append(per, m, today, path, info, notes):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--gdelt-out", metavar="PATH", help="fetch today's GDELT headlines for every theatre into PATH (the home runner)")
     a = ap.parse_args(argv)
     today = dt.datetime.now(dt.timezone.utc).date()
+    if a.gdelt_out:
+        n = gdelt_out(today, a.gdelt_out)
+        print(f"GDELT: {n} of {len(model.TH)} theatres have headlines")
+        return 0 if n else 1
     if a.dry_run:
         m = model.load()
         for t in model.TH:
