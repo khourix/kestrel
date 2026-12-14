@@ -26,17 +26,17 @@
   "stored": "firms_n21-20261214T131514Z.json.gz"
  },
  "gdacs": {
-  "error": "The read operation timed out @ https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARC",
-  "fails": 1,
+  "error": "",
+  "fails": 0,
   "group": "fast",
-  "gz_bytes": 33543,
-  "json_bytes": 444947,
-  "last_ok": "2026-12-14T10:23:49Z",
-  "last_stored": "2026-12-14T10:23:49Z",
-  "last_try": "2026-12-14T13:10:32Z",
-  "rows": 356,
-  "state": "down",
-  "stored": "gdacs-20261214T102349Z.json.gz"
+  "gz_bytes": 12180,
+  "json_bytes": 141149,
+  "last_ok": "2026-12-14T15:57:17Z",
+  "last_stored": "2026-12-14T15:57:17Z",
+  "last_try": "2026-12-14T15:57:17Z",
+  "rows": 119,
+  "state": "ok",
+  "stored": "gdacs-20261214T155717Z.json.gz"
  },
  "gdelt": {
   "error": "",
@@ -78,17 +78,17 @@
   "stored": "unchanged"
  },
  "ioda": {
-  "error": "HTTP Error 504: Gateway Time-out <html>\r <head><title>504 Gateway Time-out</title></head>\r <body>\r <center><h1>504 Gateway Time-out</h1></center>\r <hr><center>nginx/1.18.0 (Ubuntu)</center>\r </ @ https://api.ioda.inetintel.cc.gatech.edu/v2/",
-  "fails": 2,
+  "error": "",
+  "fails": 0,
   "group": "fast",
-  "gz_bytes": 89132,
-  "json_bytes": 854966,
-  "last_ok": "2026-12-14T06:41:51Z",
-  "last_stored": "2026-12-14T06:41:51Z",
-  "last_try": "2026-12-14T13:12:52Z",
-  "rows": 3602,
-  "state": "down",
-  "stored": "ioda-20261214T064151Z.json.gz"
+  "gz_bytes": 92000,
+  "json_bytes": 868041,
+  "last_ok": "2026-12-14T16:00:31Z",
+  "last_stored": "2026-12-14T16:00:31Z",
+  "last_try": "2026-12-14T16:00:31Z",
+  "rows": 3663,
+  "state": "ok",
+  "stored": "ioda-20261214T160031Z.json.gz"
  },
  "ooni": {
   "error": "",
@@ -109,12 +109,12 @@
   "group": "fast",
   "gz_bytes": 1214,
   "json_bytes": 4034,
-  "last_ok": "2026-12-14T13:15:10Z",
+  "last_ok": "2026-12-14T16:00:52Z",
   "last_stored": "2026-12-14T13:15:10Z",
-  "last_try": "2026-12-14T13:15:10Z",
+  "last_try": "2026-12-14T16:00:52Z",
   "rows": 8,
   "state": "ok",
-  "stored": "radar-20261214T131510Z.json.gz"
+  "stored": "unchanged"
  },
  "reliefweb": {
   "error": "RELIEFWEB_APPNAME is not set",
@@ -191,14 +191,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 2598,
-  "json_bytes": 15377,
-  "last_ok": "2026-12-14T13:12:50Z",
-  "last_stored": "2026-12-14T13:12:50Z",
-  "last_try": "2026-12-14T13:12:50Z",
+  "gz_bytes": 2604,
+  "json_bytes": 15392,
+  "last_ok": "2026-12-14T16:00:30Z",
+  "last_stored": "2026-12-14T16:00:30Z",
+  "last_try": "2026-12-14T16:00:30Z",
   "rows": 20,
   "state": "ok",
-  "stored": "usgs-20261214T131250Z.json.gz"
+  "stored": "usgs-20261214T160030Z.json.gz"
  },
  "views": {
   "error": "",
