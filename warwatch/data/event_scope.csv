@@ -1,0 +1,166 @@
+date,theatre,description,where,acting,areas
+2018-01-20,israel,Turkey launches Operation Olive Branch on Afrin,SYR,TUR,
+2018-01-28,yemen,Southern separatists seize government HQ in Aden,YEM,YEM,
+2018-02-10,israel,"Iranian drone downed, Israeli F-16 lost, Israel strikes Syria and Iranian sites",SYR;ISR,IRN;ISR;SYR,
+2018-04-09,israel,Israeli strike on T-4 airbase in Syria,SYR,ISR,
+2018-04-14,israel,US-UK-France strikes on Syrian chemical sites,SYR,USA;GBR;FRA,
+2018-05-10,israel,Golan rockets and Israeli raid in Syria,SYR;ISR,IRN;ISR,
+2018-06-13,yemen,Coalition Hodeidah offensive (Golden Victory),YEM,SAU;ARE;YEM,
+2018-08-27,libya,Tripoli militia clashes (Seventh Brigade),LBY,LBY,
+2018-09-08,iran,"IRGC missiles on KDPI headquarters in Koya, Iraq",IRQ,IRN,
+2018-11-11,israel,Gaza flare-up after botched Khan Younis raid (460 rockets),PSE;ISR,ISR;PSE,
+2018-11-25,ukraine,Kerch Strait incident,UKR;RUS,RUS,black_sea
+2019-02-26,southasia,Balakot,PAK,IND,
+2019-02-27,southasia,Pakistan retaliation and dogfight,IND;PAK,PAK;IND,
+2019-04-04,libya,Haftar Tripoli offensive,LBY,LBY,
+2019-04-30,venezuela,Guaido uprising attempt,VEN,VEN,
+2019-05-04,israel,May 2019 Gaza-Israel clashes (700 rockets),PSE;ISR,PSE;ISR,
+2019-05-12,iran,Fujairah tanker sabotage,ARE,IRN,gulf_of_oman
+2019-05-14,yemen,Houthi drones on Saudi East-West pipeline,SAU,YEM,
+2019-06-13,iran,Gulf of Oman tanker attacks,OMN;IRN,IRN,gulf_of_oman
+2019-06-20,iran,Iran downs US Global Hawk,IRN,IRN,hormuz
+2019-07-19,iran,IRGC seizes Stena Impero,IRN;OMN,IRN,hormuz
+2019-08-07,yemen,STC seizes Aden from government forces,YEM,YEM,
+2019-08-24,israel,Israeli strike on Quds Force drone team near Damascus and drones in Beirut; Hezbollah ATGM reply 1 Sept,SYR;LBN;ISR,ISR;LBN,
+2019-09-14,iran,Abqaiq-Khurais attack,SAU,IRN;YEM,
+2019-10-09,israel,Turkey launches Operation Peace Spring in northeast Syria,SYR,TUR,
+2019-11-12,israel,Operation Black Belt (PIJ commander killed),PSE;ISR,ISR;PSE,
+2019-12-29,iran,US strikes Kataib Hezbollah after K-1 attack,IRQ;SYR,USA;IRQ,
+2020-01-03,iran,Soleimani killed,IRQ,USA,
+2020-01-08,iran,Iran missiles on Ain al-Asad,IRQ,IRN,
+2020-01-18,libya,Oil port blockade,LBY,LBY,
+2020-02-27,israel,Balyun airstrike kills 33 Turkish soldiers; Turkey strikes Syrian forces,SYR,SYR;TUR,
+2020-03-12,iran,US strikes Kataib Hezbollah after Camp Taji attack,IRQ,USA;IRQ,
+2020-03-25,libya,GNA Operation Peace Storm,LBY,LBY;TUR,
+2020-05-03,venezuela,Operation Gideon incursion,VEN,VEN,
+2020-06-16,korea,Kaesong liaison office blown up,PRK,PRK,
+2020-11-27,iran,Nuclear scientist Fakhrizadeh assassinated near Tehran,IRN,ISR,
+2021-02-07,yemen,Houthi Marib offensive escalates,YEM,YEM,
+2021-02-25,iran,US strikes Iran-backed militias in eastern Syria,SYR,USA,
+2021-03-07,yemen,Houthi attack on Ras Tanura,SAU,YEM,
+2021-05-10,israel,11-day Gaza war,PSE;ISR,PSE;ISR,
+2021-06-27,iran,US strikes militias on Iraq-Syria border,IRQ;SYR,USA,
+2021-07-29,iran,Drone attack on tanker Mercer Street,OMN,IRN,arabian_sea
+2021-09-10,europe_east,Zapad 2021,BLR;RUS,RUS;BLR,
+2021-11-16,scs,China Coast Guard water cannon on Philippine resupply at Second Thomas Shoal,PHL,CHN,south_china_sea
+2022-01-02,yemen,Houthis seize UAE-flagged Rwabee,YEM,YEM,red_sea
+2022-01-17,yemen,Houthi attack on Abu Dhabi,ARE,YEM,
+2022-02-10,europe_east,Allied Resolve 2022 (Russia-Belarus),BLR,RUS;BLR,
+2022-02-24,europe_east,Russia invades Ukraine (flank),UKR;POL;LTU;LVA;EST,RUS,
+2022-02-24,ukraine,Russia full-scale invasion,UKR,RUS;BLR,
+2022-03-13,iran,IRGC missiles on Erbil,IRQ,IRN,
+2022-03-19,yemen,Houthi drone and missile wave on Aramco sites (Jeddah depot hit 25 Mar),SAU,YEM,
+2022-03-24,korea,First ICBM since 2017,PRK,PRK,
+2022-03-27,drc,M23 resurgence in North Kivu,COD,COD;RWA,
+2022-04-13,ukraine,"Russian flagship Moskva hit by Neptune missiles, sinks next day",UKR,UKR,black_sea
+2022-05-27,iran,Iran seizes two Greek tankers,IRN;GRC,IRN,persian_gulf
+2022-08-04,taiwan,PLA drills after Pelosi,TWN;CHN,CHN,taiwan_strait
+2022-08-05,israel,Operation Breaking Dawn in Gaza,PSE;ISR,ISR,
+2022-08-27,libya,Tripoli clashes over Bashagha government,LBY,LBY,
+2022-08-29,ukraine,Ukraine launches Kherson counteroffensive,UKR,UKR,
+2022-09-06,ukraine,Kharkiv counteroffensive,UKR,UKR,
+2022-09-26,europe_east,Nord Stream pipelines sabotaged,DNK;SWE,,baltic_sea
+2022-09-28,iran,IRGC missile and drone strikes on Kurdish groups in Iraq,IRQ,IRN,
+2022-10-04,korea,Missile over Japan,PRK;JPN,PRK,
+2022-10-08,ukraine,Crimean Bridge truck-bomb explosion,UKR,UKR,
+2022-10-10,ukraine,First mass missile wave on Ukrainian grid,UKR,RUS,
+2022-11-02,korea,23 missiles in a day,PRK;KOR,PRK,
+2022-11-15,europe_east,Przewodow missile,POL,UKR,
+2022-12-26,korea,North Korean drones penetrate Seoul airspace,KOR,PRK,
+2023-04-08,taiwan,Joint Sword,TWN;CHN,CHN,taiwan_strait
+2023-04-15,sudan,SAF-RSF war,SDN,SDN,
+2023-04-27,iran,Iran seizes tanker Advantage Sweet,IRN;OMN,IRN,gulf_of_oman
+2023-05-09,israel,Operation Shield and Arrow in Gaza,PSE;ISR,ISR;PSE,
+2023-06-04,ukraine,Ukrainian summer counteroffensive begins,UKR,UKR,
+2023-06-06,ukraine,Kakhovka dam destroyed,UKR,RUS,
+2023-07-17,ukraine,Russia quits grain deal and strikes Odesa ports,UKR,RUS,black_sea
+2023-08-05,scs,Water cannon on Philippine resupply at Second Thomas Shoal,PHL,CHN,south_china_sea
+2023-08-14,libya,Tripoli clashes (444 Brigade),LBY,LBY,
+2023-08-19,taiwan,PLA drills after Lai stopover in the US,TWN;CHN,CHN,taiwan_strait
+2023-10-07,israel,Hamas attack,ISR;PSE,PSE,
+2023-10-08,israel,Hezbollah opens the northern front; Israel strikes southern Lebanon,LBN;ISR,LBN;ISR,
+2023-10-08,europe_east,Balticconnector pipeline and cable damaged,FIN;EST,,baltic_sea
+2023-10-17,iran,Militia attacks on US forces in Iraq and Syria begin,IRQ;SYR,IRQ;IRN,
+2023-10-19,yemen,Houthis' first missiles and drones at Israel; USS Carney intercepts,YEM,YEM,red_sea
+2023-10-22,scs,Collisions at Second Thomas Shoal,PHL,CHN,south_china_sea
+2023-11-19,yemen,Red Sea attacks begin,YEM,YEM,red_sea;bab_el_mandeb
+2023-11-21,korea,North Korean spy satellite launch and end of 2018 military accord,PRK;KOR,PRK,
+2023-12-09,scs,Water cannon at Scarborough and ramming at Second Thomas Shoal,PHL,CHN,south_china_sea
+2023-12-15,sudan,RSF Gezira offensive; Wad Madani falls,SDN,SDN,
+2023-12-18,yemen,Prosperity Guardian and carrier suspensions,YEM,YEM,red_sea;bab_el_mandeb
+2024-01-05,korea,North Korean artillery fire near Yeonpyeong,KOR;PRK,PRK,
+2024-01-12,yemen,First US-UK strikes on Houthis,YEM,USA;GBR,
+2024-01-16,iran,Iran-Pakistan border strikes,PAK;IRN,IRN;PAK,
+2024-01-28,iran,"Militia drone attack on Tower 22 in Jordan kills three US soldiers, the first US deaths of the campaign on US forces",JOR,IRQ;IRN,
+2024-02-02,iran,US strikes militias in Iraq and Syria,IRQ;SYR,USA,
+2024-03-05,scs,Water cannon and collision at Second Thomas Shoal,PHL,CHN,south_china_sea
+2024-04-01,israel,Damascus consulate strike,SYR,ISR,
+2024-04-13,iran,Iran first direct attack on Israel,ISR;IRN,IRN,
+2024-04-19,iran,Israeli strike near Isfahan,IRN,ISR,
+2024-05-10,ukraine,Russian Kharkiv offensive,UKR,RUS,
+2024-05-19,drc,Attempted coup in Kinshasa,COD,COD,
+2024-05-23,taiwan,Joint Sword-2024A,TWN;CHN,CHN,taiwan_strait
+2024-06-17,scs,Second Thomas Shoal boarding,PHL,CHN,south_china_sea
+2024-07-20,yemen,Israel strikes Hodeidah,YEM,ISR,
+2024-07-30,israel,Israel kills Fuad Shukr in Beirut after Majdal Shams,LBN,ISR,
+2024-07-31,iran,Haniyeh assassinated in Tehran,IRN,ISR,
+2024-08-06,ukraine,Ukraine Kursk offensive,RUS;UKR,UKR,
+2024-08-19,scs,Collisions at Sabina Shoal,PHL,CHN,south_china_sea
+2024-08-25,israel,Israeli pre-emptive strikes and Hezbollah barrage,LBN;ISR,ISR;LBN,
+2024-08-26,libya,Oil shutdown over central bank,LBY,LBY,
+2024-09-17,israel,Pager attacks,LBN,ISR,
+2024-09-23,israel,Israel air campaign in Lebanon,LBN,ISR,
+2024-09-26,sudan,SAF offensive in Khartoum,SDN,SDN,
+2024-10-01,iran,Iran 200 missiles at Israel,ISR;IRN,IRN,
+2024-10-14,taiwan,Joint Sword-2024B,TWN;CHN,CHN,taiwan_strait
+2024-10-15,korea,North Korea blows up inter-Korean roads,PRK;KOR,PRK,
+2024-10-26,iran,Israel strikes Iran,IRN,ISR,
+2024-11-17,europe_east,Baltic Sea cables cut (BCS and C-Lion1),SWE;FIN;DEU;LTU,,baltic_sea
+2024-11-21,ukraine,Oreshnik IRBM on Dnipro,UKR,RUS,
+2024-11-27,israel,HTS offensive and fall of Assad,SYR,SYR,
+2024-12-08,israel,Israel strikes Syrian military arsenal and enters Golan buffer zone after Assad falls,SYR,ISR,
+2024-12-19,yemen,Israel strikes Sanaa and Hodeidah ports and power stations,YEM,ISR,
+2024-12-25,europe_east,Estlink 2 cable damage,FIN;EST,,baltic_sea
+2025-01-23,drc,M23 Goma offensive,COD,COD;RWA,
+2025-03-13,drc,Bisie tin mine halted,COD,COD;RWA,
+2025-03-15,yemen,US Rough Rider campaign,YEM,USA,
+2025-03-18,israel,Israel ends Gaza ceasefire,PSE,ISR,
+2025-04-01,taiwan,Strait Thunder-2025A,TWN;CHN,CHN,taiwan_strait
+2025-05-04,sudan,Drone strikes on Port Sudan,SDN,SDN,
+2025-05-05,yemen,"Israel strikes Hodeidah port, then Sanaa airport (6 May)",YEM,ISR,
+2025-05-07,southasia,Operation Sindoor,PAK;IND,IND,
+2025-05-10,southasia,Pakistan strikes Indian bases,IND;PAK,PAK,
+2025-05-12,libya,Tripoli clashes after al-Kikli killed,LBY,LBY,
+2025-06-01,ukraine,Operation Spiderweb,RUS,UKR,
+2025-06-13,iran,Twelve-Day War,IRN;ISR,ISR;IRN,
+2025-06-22,iran,US Midnight Hammer,IRN,USA,
+2025-06-23,iran,Iran strikes Al Udeid,QAT;IRN,IRN,
+2025-07-06,yemen,Magic Seas and Eternity C sunk,YEM,YEM,red_sea
+2025-07-14,israel,"Israel strikes Syrian forces in Sweida, then defence ministry in Damascus",SYR,ISR,
+2025-08-11,scs,Scarborough collision,PHL;CHN,CHN,south_china_sea
+2025-08-28,yemen,Israeli strike kills Houthi prime minister,YEM,ISR,
+2025-09-02,venezuela,First US boat strike,VEN,USA,caribbean
+2025-09-09,europe_east,Russian drones into Poland,POL,RUS,
+2025-09-09,israel,Israeli strike in Doha,QAT,ISR,
+2025-09-12,europe_east,Zapad 2025,BLR;RUS,RUS;BLR,
+2025-09-19,europe_east,MiG-31s violate Estonian airspace,EST,RUS,
+2025-10-26,sudan,El Fasher falls,SDN,SDN,
+2025-11-15,europe_east,Explosive sabotage of Warsaw-Lublin rail line by Russian-recruited agents,POL,RUS,
+2025-12-01,drc,M23 Uvira offensive with Rwandan support; Uvira falls,COD,COD;RWA,
+2025-12-03,yemen,STC seizes Hadramawt and Mahra from government forces,YEM,YEM,
+2025-12-10,venezuela,US seizes tanker Skipper,VEN,USA,caribbean
+2025-12-29,taiwan,Justice Mission-2025,TWN;CHN,CHN,taiwan_strait
+2025-12-30,yemen,Saudi strikes Mukalla port; Saudi-backed forces retake the south from STC,YEM,SAU;YEM,
+2025-12-31,europe_east,Helsinki-Tallinn telecom cable damaged; Finland seizes Fitburg,FIN;EST,,baltic_sea
+2026-01-03,venezuela,US strikes and capture of Maduro,VEN,USA,
+2026-02-28,iran,US-Israel war on Iran,IRN;ISR,USA;ISR;IRN,
+2026-03-02,iran,Hormuz standstill and Gulf strikes,IRN;ARE;QAT;BHR;KWT;SAU;OMN,IRN,hormuz;persian_gulf
+2026-03-02,israel,Hezbollah-Israel war resumes,LBN;ISR,LBN;ISR,
+2026-03-18,iran,South Pars and Qatar LNG strikes,IRN;QAT,IRN,persian_gulf
+2026-03-28,yemen,Houthis join 2026 Iran war,YEM;ISR,YEM,
+2026-04-13,iran,US naval blockade of Iranian ports begins,IRN,USA,hormuz
+2026-07-08,iran,Ceasefire collapse in Hormuz,IRN;OMN;ARE,IRN,hormuz
+2026-07-20,scs,CCG rams Philippine boat and injures sailor at Second Thomas Shoal; water cannon at Scarborough,PHL,CHN,south_china_sea
+2026-07-25,yemen,"Houthi missile and drone strikes on Aramco sites at Jizan and Yanbu, the first on Saudi oil since 2022",SAU,YEM,
+2026-09-03,yemen,Houthi west-coast offensive; Mocha and Mayun Island taken,YEM,YEM,bab_el_mandeb
+2026-10-06,yemen,"Houthi missile and drone campaign on Saudi airports (Jazan, Abha, Riyadh), the deadliest attacks on Saudi soil in a decade",SAU,YEM,

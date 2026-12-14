@@ -1,0 +1,442 @@
+{
+ "about": "Each theatre's members: core (where the fighting would happen), party (would fight mostly from home), spillover (takes fire, refugees or closures), and its sea lanes. ISO3 codes; lanes are defined below. docs/THEATRES.md has the rules.",
+ "weights": {
+  "core": 1.0,
+  "party": 1.0,
+  "spillover": 0.5
+ },
+ "lanes": {
+  "hormuz": {
+   "name": "Strait of Hormuz",
+   "shores": [
+    "IRN",
+    "OMN",
+    "ARE"
+   ],
+   "box": [
+    26.0,
+    27.0,
+    55.8,
+    57.0
+   ],
+   "portwatch": "Hormuz"
+  },
+  "persian_gulf": {
+   "name": "Persian Gulf",
+   "shores": [
+    "IRN",
+    "IRQ",
+    "KWT",
+    "SAU",
+    "BHR",
+    "QAT",
+    "ARE"
+   ]
+  },
+  "gulf_of_oman": {
+   "name": "Gulf of Oman",
+   "shores": [
+    "IRN",
+    "OMN",
+    "ARE"
+   ]
+  },
+  "arabian_sea": {
+   "name": "Arabian Sea",
+   "shores": [
+    "OMN",
+    "YEM",
+    "IRN",
+    "PAK",
+    "IND"
+   ]
+  },
+  "bab_el_mandeb": {
+   "name": "Bab el-Mandeb",
+   "shores": [
+    "YEM",
+    "DJI",
+    "ERI"
+   ],
+   "box": [
+    12.3,
+    13.0,
+    43.1,
+    43.6
+   ],
+   "portwatch": "Bab"
+  },
+  "red_sea": {
+   "name": "Red Sea",
+   "shores": [
+    "EGY",
+    "SDN",
+    "ERI",
+    "DJI",
+    "SAU",
+    "YEM",
+    "ISR",
+    "JOR"
+   ]
+  },
+  "gulf_of_aden": {
+   "name": "Gulf of Aden",
+   "shores": [
+    "YEM",
+    "SOM",
+    "DJI"
+   ]
+  },
+  "suez": {
+   "name": "Suez Canal",
+   "shores": [
+    "EGY"
+   ],
+   "box": [
+    29.9,
+    31.3,
+    32.25,
+    32.6
+   ],
+   "portwatch": "Suez"
+  },
+  "black_sea": {
+   "name": "Black Sea",
+   "shores": [
+    "UKR",
+    "RUS",
+    "ROU",
+    "BGR",
+    "TUR",
+    "GEO"
+   ]
+  },
+  "bosporus": {
+   "name": "Bosporus",
+   "shores": [
+    "TUR"
+   ],
+   "box": [
+    40.95,
+    41.25,
+    28.95,
+    29.15
+   ],
+   "portwatch": "Bosporus"
+  },
+  "baltic_sea": {
+   "name": "Baltic Sea",
+   "shores": [
+    "SWE",
+    "FIN",
+    "EST",
+    "LVA",
+    "LTU",
+    "POL",
+    "DEU",
+    "DNK",
+    "RUS"
+   ]
+  },
+  "taiwan_strait": {
+   "name": "Taiwan Strait",
+   "shores": [
+    "TWN",
+    "CHN"
+   ],
+   "box": [
+    24.0,
+    25.0,
+    119.3,
+    120.3
+   ],
+   "portwatch": "Taiwan Strait"
+  },
+  "south_china_sea": {
+   "name": "South China Sea",
+   "shores": [
+    "CHN",
+    "TWN",
+    "PHL",
+    "VNM",
+    "MYS",
+    "BRN",
+    "IDN"
+   ]
+  },
+  "malacca": {
+   "name": "Strait of Malacca",
+   "shores": [
+    "MYS",
+    "IDN",
+    "SGP"
+   ],
+   "box": [
+    2.0,
+    3.0,
+    100.8,
+    101.6
+   ],
+   "portwatch": "Malacca"
+  },
+  "caribbean": {
+   "name": "Caribbean Sea",
+   "shores": [
+    "VEN",
+    "COL",
+    "PAN",
+    "CUB",
+    "TTO"
+   ]
+  },
+  "panama": {
+   "name": "Panama Canal",
+   "shores": [
+    "PAN"
+   ],
+   "box": [
+    8.85,
+    9.4,
+    -79.95,
+    -79.5
+   ],
+   "portwatch": "Panama"
+  }
+ },
+ "theatres": {
+  "ukraine": {
+   "core": [
+    "UKR"
+   ],
+   "party": [
+    "RUS",
+    "BLR"
+   ],
+   "spillover": [
+    "MDA"
+   ],
+   "lanes": [
+    "black_sea",
+    "bosporus"
+   ]
+  },
+  "europe_east": {
+   "core": [
+    "POL",
+    "LTU",
+    "LVA",
+    "EST",
+    "FIN",
+    "ROU"
+   ],
+   "party": [
+    "RUS",
+    "BLR"
+   ],
+   "spillover": [],
+   "lanes": [
+    "baltic_sea"
+   ]
+  },
+  "iran": {
+   "core": [
+    "IRN"
+   ],
+   "party": [
+    "ISR",
+    "USA"
+   ],
+   "spillover": [
+    "IRQ"
+   ],
+   "lanes": [
+    "hormuz",
+    "persian_gulf",
+    "gulf_of_oman"
+   ]
+  },
+  "iraq": {
+   "core": [
+    "IRQ"
+   ],
+   "party": [
+    "IRN",
+    "USA"
+   ],
+   "spillover": [],
+   "lanes": []
+  },
+  "gulf": {
+   "core": [
+    "SAU",
+    "ARE",
+    "QAT",
+    "BHR",
+    "KWT",
+    "OMN"
+   ],
+   "party": [
+    "IRN",
+    "YEM"
+   ],
+   "spillover": [],
+   "lanes": [
+    "hormuz",
+    "persian_gulf"
+   ]
+  },
+  "lebanon": {
+   "core": [
+    "LBN"
+   ],
+   "party": [
+    "ISR"
+   ],
+   "spillover": [],
+   "lanes": []
+  },
+  "syria": {
+   "core": [
+    "SYR"
+   ],
+   "party": [
+    "ISR",
+    "TUR",
+    "USA"
+   ],
+   "spillover": [],
+   "lanes": []
+  },
+  "yemen": {
+   "core": [
+    "YEM"
+   ],
+   "party": [
+    "SAU",
+    "USA",
+    "ISR"
+   ],
+   "spillover": [
+    "OMN",
+    "DJI",
+    "ERI",
+    "SOM"
+   ],
+   "lanes": [
+    "red_sea",
+    "bab_el_mandeb",
+    "gulf_of_aden"
+   ]
+  },
+  "israel": {
+   "core": [
+    "ISR",
+    "PSE"
+   ],
+   "party": [
+    "IRN"
+   ],
+   "spillover": [
+    "LBN",
+    "SYR",
+    "JOR",
+    "EGY"
+   ],
+   "lanes": [
+    "suez"
+   ]
+  },
+  "taiwan": {
+   "core": [
+    "TWN"
+   ],
+   "party": [
+    "CHN"
+   ],
+   "spillover": [
+    "JPN"
+   ],
+   "lanes": [
+    "taiwan_strait"
+   ]
+  },
+  "scs": {
+   "core": [
+    "PHL",
+    "VNM"
+   ],
+   "party": [
+    "CHN"
+   ],
+   "spillover": [],
+   "lanes": [
+    "south_china_sea",
+    "malacca"
+   ]
+  },
+  "korea": {
+   "core": [
+    "KOR",
+    "PRK"
+   ],
+   "party": [],
+   "spillover": [
+    "JPN"
+   ],
+   "lanes": []
+  },
+  "southasia": {
+   "core": [
+    "IND",
+    "PAK"
+   ],
+   "party": [],
+   "spillover": [],
+   "lanes": []
+  },
+  "libya": {
+   "core": [
+    "LBY"
+   ],
+   "party": [],
+   "spillover": [],
+   "lanes": []
+  },
+  "sudan": {
+   "core": [
+    "SDN",
+    "SSD"
+   ],
+   "party": [],
+   "spillover": [],
+   "lanes": []
+  },
+  "drc": {
+   "core": [
+    "COD"
+   ],
+   "party": [
+    "RWA"
+   ],
+   "spillover": [],
+   "lanes": []
+  },
+  "venezuela": {
+   "core": [
+    "VEN",
+    "GUY"
+   ],
+   "party": [
+    "USA"
+   ],
+   "spillover": [
+    "COL",
+    "CUB"
+   ],
+   "lanes": [
+    "caribbean",
+    "panama"
+   ]
+  }
+ }
+}
