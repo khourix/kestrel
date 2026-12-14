@@ -1671,19 +1671,33 @@ class LlmForecaster(unittest.TestCase):
             _, _, rows = model.forward_verify(log)
             self.assertEqual(rows[0]["model"], "llm-" + llmcast.MODELS[1])
 
-    def test_stops_for_the_day_when_every_model_is_out_of_quota(self):
+    def test_goes_on_without_search_when_search_has_no_quota_and_stops_when_nothing_answers(self):
         import io
         import urllib.error
         import llmcast
         seen = []
 
-        def post(url, body, key):
-            seen.append(url)
-            raise urllib.error.HTTPError(url, 429, "quota", {}, io.BytesIO(b'{"error": {"message": "Quota exceeded for metric: x, limit: 0"}}'))
+        def refuse(url, body, key):
+            seen.append("tools" in body)
+            raise urllib.error.HTTPError(url, 429, "quota", {}, io.BytesIO(b'{"error": {"message": "You exceeded your current quota"}}'))
+
+        def no_search(url, body, key):
+            if "tools" in body:
+                return refuse(url, body, key)
+            seen.append(False)
+            return {"modelVersion": "gemini-test-001", "candidates": [{"content": {"parts": [{"text": "PROBABILITY: 0.1"}]}}]}
         with tempfile.TemporaryDirectory() as d:
-            n = llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=post, pause=0, log_path=os.path.join(d, "l.csv"), notes=None, sleep=lambda s: None)
+            n = llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=refuse, pause=0, log_path=os.path.join(d, "a.csv"), notes=None, sleep=lambda s: None)
             self.assertEqual(n, 0)
-            self.assertEqual(len(seen), 3 * len(llmcast.MODELS) + 1)            # three tries per model for the first theatre, one check without search, then stop
+            self.assertEqual(len(seen), 6 * len(llmcast.MODELS))            # first theatre only: three tries per model with search, three without
+            seen.clear()
+            log = os.path.join(d, "b.csv")
+            n = llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=no_search, pause=0, log_path=log, notes=None, sleep=lambda s: None)
+            self.assertEqual(n, len(model.TH) + 1)
+            self.assertEqual(seen.count(True), 3 * len(llmcast.MODELS))     # search tried once per model, then never again that day
+            _, _, rows = model.forward_verify(log)
+            self.assertEqual(rows[0]["model"], "llm-gemini-test-001")        # no "+search": the record says it went without
+            self.assertIn("Use what you know", llmcast.prompt("iran", dt.date(2026, 11, 5), 0.2, [], search=False))
 
 
 class ArmedShadow(unittest.TestCase):
