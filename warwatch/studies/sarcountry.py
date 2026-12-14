@@ -249,7 +249,7 @@ def write(r, rows):
         L.append(f"| {x['country']} | {x['events']} | {x['pos_days']} | {x['calm_days']} | {a} |")
     if os.path.exists(BASELAG):
         L += ["", "## Base watch with a publication lag (recorded, read before the plan)", "",
-              "Each Sentinel-1 pass counted from N days after it was taken; rule and windows as BASEWATCH_STUDY_PLAN.md.", "",
+              "Each Sentinel-1 pass counted from N days after it was taken; rule and windows as in the base watch study.", "",
               "| Part | Lag (days) | Events fired | Calm fired | Calm rate | p | Passes |", "|---|---:|---:|---:|---:|---:|---|"]
         with open(BASELAG, newline="") as f:
             for x in csv.DictReader(f):

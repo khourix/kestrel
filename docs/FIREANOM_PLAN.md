@@ -1,7 +1,6 @@
 # Unusual-fire counts: test plan, fixed before any replayed count is read
 
-Committed 2026-10-15 with `warwatch/firecls.py` and `warwatch/fireref.py`, before `fireref.py replay` ran
-([FIRECLASS_PLAN.md](FIRECLASS_PLAN.md), stage F4).
+Committed 2026-10-15 with `warwatch/firecls.py` and `warwatch/fireref.py`, before `fireref.py replay` ran.
 
 **Why this series.** The raw FIRMS count (`firms_<box>`) mixes gas flares, farm burning and fighting. Counting only the
 detections `firecls` calls unusual (`anom` or `hot`) should keep the fighting and drop the rest. If it does, the count
@@ -75,7 +74,7 @@ changes.
 
 ## Result (2026-10-15)
 
-**Fails** ([FIREANOM.md](FIREANOM.md)).
+**Fails.**
 - **Original events**: unusual-fire counts reached z ≥ 2 before 70% of them (p = 0.016, AUC 0.59).
 - **Added events**: only 53%, against a calm false-alarm rate of 50% (p = 0.37, AUC 0.50).
 - **Why the false-alarm rate is so high**: the daily counts are small, so a handful of fires is a large jump.
@@ -103,7 +102,6 @@ and the same test was run on it. Nothing else changed.
 
 **Still fails.** The added events must reach p < 0.05; they reach 0.23. The sites help a little: the original events now
 clear their bar. The false-alarm rate still sits near 50%, so `firms_anom_<box>` stays at zero weight.
-[FIREANOM.md](FIREANOM.md) now holds the full-list run.
 
 Case check, Shahran: the fire is now placed 0.5 km from OpenStreetMap "Fuel tanks", and its score rises from 30 to 55.
 That is still under the bar of 60, because the area's June farm burning takes 15 off. A Sentinel-2 burn scar adds 10,

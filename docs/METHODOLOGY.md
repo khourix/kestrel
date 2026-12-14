@@ -119,7 +119,7 @@ OECD/JRC (2008) *Handbook on Constructing Composite Indicators*. Mazziotta and P
 
 ## Phase 1 changes (October 2026 review)
 
-Six changes from the methodology review, each measured in `docs/PHASE1.md`:
+Six changes from the methodology review:
 
 1. **One-sided evidence**: `max(0, z)` per signal (`engine.theatre_items`), in the calm-world simulation too.
 2. **1-year baseline leaving out the latest 30 days** (`stats.score_series`), falling back to the 90-day baseline for series with under 120 baseline means.
@@ -147,7 +147,7 @@ The composite above ranks theatres by how unusual their readings are; it is not 
 
 ## Phase 3 changes (October 2026, after the indicator study)
 
-Two faults found by testing every series against 161 events and calm periods, 2019 on (`docs/INDICATORSTUDY.md`):
+Two faults found by testing every series against 161 events and calm periods, 2019 on:
 
 1. **Prices are scored on their change, not their level.** A trending price sits above its own yearly baseline for months, so gold, copper, FX and the defence stocks read z >= 2 on 20% to 34% of calm days. `catalog.CHANGE_SCORED` marks them with `transform: "chg"`, and `stats.score_series` scores their % change over 20 trading days (3 months for monthly series) instead; the same series then read z >= 2 on 2% to 10% of calm days. VIX and power prices mean-revert and keep their level. The page charts these series as the change they are scored on.
 2. **The calm world is measured, not assumed.** The thresholds' simulation drew each signal from a near-normal. Real signals are far heavier-tailed: on calm days the pooled series read z >= 2 on 11.6% of days and z >= 3 on 6.3% (normal: 2.3% and 0.13%). `warwatch/studies/nullfit.py` writes 1,001 quantiles of that calm-day distribution (333 series) to `warwatch/data/null_z.json`, and `engine._null_draw` samples from them. In the replay (2021 to 2024, slow indicators) the share of calm days above Normal fell from 31% to 6%: Critical 11.6% to 1.2%, Elevated 12.5% to 2.6%, Watch 7.0% to 2.0%.

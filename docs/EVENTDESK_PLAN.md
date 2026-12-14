@@ -1,6 +1,6 @@
 # Event desk: plan, fixed before the blind test is run
 
-Committed 2026-11-09 with `warwatch/eventdesk.py`, before any LLM has answered a test question. Part P1 of [ACCURACY_PROPOSAL.md](ACCURACY_PROPOSAL.md), approved by the owner on 2026-11-09. Nothing here writes `warwatch/data/events.csv`: the desk proposes, a person approves each row, and approved rows are added by hand under [EVENTS.md](EVENTS.md).
+Committed 2026-11-09 with `warwatch/eventdesk.py`, before any LLM has answered a test question. Part P1 of the accuracy proposal, approved by the owner on 2026-11-09. Nothing here writes `warwatch/data/events.csv`: the desk proposes, a person approves each row, and approved rows are added by hand under [EVENTS.md](EVENTS.md).
 
 ## Why
 

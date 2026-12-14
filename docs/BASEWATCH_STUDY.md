@@ -1,6 +1,6 @@
 # Base watch against past events: result
 
-Written by `warwatch/basestudy.py` on 2026-10-17 to the plan fixed before the backfill was read ([BASEWATCH_STUDY_PLAN.md](BASEWATCH_STUDY_PLAN.md), amendment of 2026-10-17).
+Written by `warwatch/basestudy.py` on 2026-10-17 to the plan fixed before the backfill was read (amendment of 2026-10-17).
 
 **Verdict: PASS.** A base was out or in during the 14 days before 19 of 111 events (17%), against 163 of 1473 calm windows (11%); one-sided Fisher p = 0.043. The rule needs p < 0.05 and calm firing of 15% or less.
 

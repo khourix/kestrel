@@ -50,7 +50,7 @@ Check, not part of the rule: 2024 on, within-country AUC 0.512 over 31 countries
 
 ## Base watch with a publication lag (recorded, read before the plan)
 
-Each Sentinel-1 pass counted from N days after it was taken; rule and windows as BASEWATCH_STUDY_PLAN.md.
+Each Sentinel-1 pass counted from N days after it was taken; rule and windows as in the base watch study.
 
 | Part | Lag (days) | Events fired | Calm fired | Calm rate | p | Passes |
 |---|---:|---:|---:|---:|---:|---|

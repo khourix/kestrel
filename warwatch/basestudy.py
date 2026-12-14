@@ -195,7 +195,7 @@ def write_md(r, sites, path=OUT):
     gr = r.get("part") == "ground"
     L = [f"# Base watch{' (vehicles and equipment)' if gr else ''} against past events: result", "",
          f"Written by `warwatch/basestudy.py` on {dt.date.today().isoformat()} to the plan fixed before the backfill was read "
-         f"([BASEWATCH_STUDY_PLAN.md](BASEWATCH_STUDY_PLAN.md), {'amendment 2: the ground part' if gr else 'amendment of 2026-10-17'}).", "",
+         f"([{'amendment 2: the ground part' if gr else 'amendment of 2026-10-17'}]).", "",
          f"**Verdict: {'PASS' if r['pass'] else 'FAIL'}.** A base was out or in during the 14 days before "
          f"{r['hit']} of {r['n_ev']} events ({_pct(r['hit'], r['n_ev'])}), against {r['calm_fired']} of {r['n_calm']} calm windows "
          f"({_pct(r['calm_fired'], r['n_calm'])}); one-sided Fisher p = {r['p']:.3f}. The rule needs p < {P_MAX} and calm firing "

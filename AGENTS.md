@@ -22,7 +22,7 @@ built by GitHub Actions and served from GitHub Pages. It is decision support, no
 - `warwatch/` is the engine. `run.py` writes `site/`. `pages.py` writes the app from `web/`.
 - `forward/` holds the public records. `backfill/` and `backtest/` hold studies. `docs/` holds the
   method, study and plan records.
-- A study commits its plan before it reads its result. `docs/README.md` says how the docs are grouped.
+- A study commits its plan before it reads its result.
 - There are no `<area>/AGENTS.md` files, no `docs/STATE.md` and no `docs/decisions/`.
 
 ## 4. Verify and merge
