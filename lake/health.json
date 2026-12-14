@@ -29,14 +29,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 34820,
-  "json_bytes": 456901,
-  "last_ok": "2026-12-14T18:44:04Z",
-  "last_stored": "2026-12-14T18:44:04Z",
-  "last_try": "2026-12-14T18:44:04Z",
-  "rows": 378,
+  "gz_bytes": 35255,
+  "json_bytes": 473970,
+  "last_ok": "2026-12-14T23:09:19Z",
+  "last_stored": "2026-12-14T23:09:19Z",
+  "last_try": "2026-12-14T23:09:19Z",
+  "rows": 392,
   "state": "ok",
-  "stored": "gdacs-20261214T184404Z.json.gz"
+  "stored": "gdacs-20261214T230919Z.json.gz"
  },
  "gdelt": {
   "error": "",
@@ -78,17 +78,17 @@
   "stored": "unchanged"
  },
  "ioda": {
-  "error": "The read operation timed out @ https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events",
-  "fails": 1,
+  "error": "",
+  "fails": 0,
   "group": "fast",
-  "gz_bytes": 92000,
-  "json_bytes": 868041,
-  "last_ok": "2026-12-14T16:00:31Z",
-  "last_stored": "2026-12-14T16:00:31Z",
-  "last_try": "2026-12-14T18:44:32Z",
-  "rows": 3663,
-  "state": "down",
-  "stored": "ioda-20261214T160031Z.json.gz"
+  "gz_bytes": 120777,
+  "json_bytes": 1173819,
+  "last_ok": "2026-12-14T23:09:27Z",
+  "last_stored": "2026-12-14T23:09:27Z",
+  "last_try": "2026-12-14T23:09:27Z",
+  "rows": 5000,
+  "state": "ok",
+  "stored": "ioda-20261214T230927Z.json.gz"
  },
  "ooni": {
   "error": "",
@@ -109,9 +109,9 @@
   "group": "fast",
   "gz_bytes": 1214,
   "json_bytes": 4034,
-  "last_ok": "2026-12-14T18:46:50Z",
+  "last_ok": "2026-12-14T23:09:43Z",
   "last_stored": "2026-12-14T13:15:10Z",
-  "last_try": "2026-12-14T18:46:50Z",
+  "last_try": "2026-12-14T23:09:43Z",
   "rows": 8,
   "state": "ok",
   "stored": "unchanged"
@@ -191,14 +191,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 2424,
-  "json_bytes": 13992,
-  "last_ok": "2026-12-14T18:44:30Z",
-  "last_stored": "2026-12-14T18:44:30Z",
-  "last_try": "2026-12-14T18:44:30Z",
-  "rows": 18,
+  "gz_bytes": 2068,
+  "json_bytes": 11650,
+  "last_ok": "2026-12-14T23:09:26Z",
+  "last_stored": "2026-12-14T23:09:26Z",
+  "last_try": "2026-12-14T23:09:26Z",
+  "rows": 16,
   "state": "ok",
-  "stored": "usgs-20261214T184430Z.json.gz"
+  "stored": "usgs-20261214T230926Z.json.gz"
  },
  "views": {
   "error": "",
