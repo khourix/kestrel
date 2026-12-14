@@ -511,6 +511,10 @@ GDELT_TR = "http://data.gdeltproject.org/gdeltv2/{}.translation.export.CSV.zip"
 GDELT_TR_MISSING = 12     # of the day's 96 files; GDELT skips a slot now and then, more means the day is not out yet
 
 
+class GdeltDayMissing(RuntimeError):
+    """More of a day's translated files are missing than GDELT_TR_MISSING: the day is not out yet, or the archive lacks it."""
+
+
 def fetch_gdelt_tr(get, now, fetch=None):
     """Yesterday's GDELT 2.0 translated events: news in 65 languages other than English, machine-translated and coded like
     GDELT 1.0, which reads English only. Posted as 96 files a day (one per 15 minutes, by when GDELT added the events), counted
@@ -532,7 +536,7 @@ def fetch_gdelt_tr(get, now, fetch=None):
             got = gdelt_add(by, z.read(z.namelist()[0]).decode("utf-8", "replace"), width=61)
         n, bad = n + got[0], bad + got[1]
     if len(missing) > GDELT_TR_MISSING:
-        raise RuntimeError(f"GDELT 2.0 translated: {len(missing)} of 96 files missing for {day.isoformat()}")
+        raise GdeltDayMissing(f"GDELT 2.0 translated: {len(missing)} of 96 files missing for {day.isoformat()}")
     if bad > n:
         raise RuntimeError(f"GDELT 2.0 translated files have {bad} malformed lines and {n} good ones")
     return {"day": day.isoformat(), "files": 96 - len(missing), "missing": missing, "fields": GDELT_FIELDS, "rows": gdelt_rows(by)}, n

@@ -1,7 +1,7 @@
 name: country-backfill
 # Per-country signals before the lake began (warwatch/countrybackfill.py, docs/PER_COUNTRY.md phase 2): GDELT from April 2013,
-# OONI from December 2012, GPSJam from February 2022, FIRMS NOAA-20 from 2018 and NOAA-21 from 2024, a day at a time, newest
-# first, into warwatch/history/country/backfill/<source>/<year>.csv. Public data only.
+# its translated feed from February 2015, OONI from December 2012, GPSJam from February 2022, FIRMS NOAA-20 from 2018 and
+# NOAA-21 from 2024, a day at a time, newest first, into warwatch/history/country/backfill/<source>/<year>.csv. Public data only.
 # It starts on a change to the backfill, and the warwatch chain starts it again whenever no run is going (GitHub's crons are
 # unreliable here), until every source reaches its first day; after that each job finds nothing to do and ends in seconds.
 # Each job writes only its own source's years, so the parallel jobs never touch one file. FIRMS runs as one job, so the
@@ -31,6 +31,9 @@ jobs:
           - { source: gdelt, years: "2021-2023" }
           - { source: gdelt, years: "2018-2020" }
           - { source: gdelt, years: "2013-2017" }
+          - { source: gdelt_tr, years: "2023-2026" }
+          - { source: gdelt_tr, years: "2019-2022" }
+          - { source: gdelt_tr, years: "2015-2018" }
           - { source: gpsjam, years: "" }
           - { source: ooni, years: "" }
           - { source: firms, years: "" }

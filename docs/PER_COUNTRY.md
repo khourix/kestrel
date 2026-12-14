@@ -54,7 +54,8 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    near-real-time set while FIRMS holds the day, its standard archive before). The `country-backfill`
    workflow runs it: it starts when the backfill changes on `main`, then the 30-minute chain starts it again
    whenever no run is going, each run stopping itself after 150 minutes, until every source reaches its
-   first day. GDELT runs as four jobs by years; FIRMS as one job, one world day at a time with a pause, so
+   first day. GDELT runs as four jobs by years, its translated feed (from 19 February 2015, 96 files a day) as
+   three; FIRMS as one job, one world day at a time with a pause, so
    the backfill never crowds the lake's own use of the key. Country pages then show the last 30 days, the
    last year a week at a time, and the whole record a month at a time, each week or month as its mean per
    day.
@@ -62,7 +63,9 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    computed per country from the calls they already make. GDELT 1.0 codes English-language news only, so
    countries reported mostly in other languages read thin (Myanmar had 13 events on 11 December, Mali 2).
    GDELT 2.0's translated feed fixes that and belongs in this phase. The lake has collected it since
-   14 December (`gdelt_tr`, LAKE.md), with conflictforecast.org and the JWC listed areas.
+   14 December (`gdelt_tr`, LAKE.md), with conflictforecast.org and the JWC listed areas. Every country
+   page shows it as two more daily signals, news events and material conflict in other languages, kept
+   apart from GDELT 1.0's because its record starts in 2015, not 2013.
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.
@@ -89,7 +92,7 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
 
 The build writes `history/country/<source>/<year>.csv`, one row per country with a value:
 `day,iso2,<the source's values>,stamp`. GDELT's values are news events, material conflict, and threats and
-shows of force; GPSJam's aircraft heard and the share with bad GPS; OONI's tests and the share of web tests
+shows of force, and the translated feed's (`gdelt_tr`) the same three; GPSJam's aircraft heard and the share with bad GPS; OONI's tests and the share of web tests
 interfered with; each FIRMS satellite's its detections. `stamp` is when the lake stored the file: the lake
 can store a day twice (an early, partial file, then the full one), and the later file's rows replace the
 earlier ones for that day. `history/country/read.csv` lists each lake file read (`asset,source,day`), so
@@ -101,5 +104,6 @@ row `day,*` once the day is read, or `day,-` when the archive has no file for it
 zero). A day the build read itself always wins over the backfill's. Each backfill file has one writer, so
 the parallel jobs never touch one file. Every file is append-only and merges by union (`.gitattributes`),
 like the theatre series. A file that fails its hash or its parse is skipped and tried again next time.
-The whole record comes to about 60 MB of text when the backfill is done, and then grows by a few
-megabytes a year.
+The whole record comes to about 60 MB of text when the backfill is done, plus about 20 MB for the translated
+feed (GDELT 1.0's country rows take 1.7 MB a year; the translated feed's should take no more), and then grows
+by a few megabytes a year.

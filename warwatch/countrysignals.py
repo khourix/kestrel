@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Per-country daily signals from the lake's whole-world files (December 2026; docs/PER_COUNTRY.md, phase 1).
 
-Each day the lake stores yesterday's whole-world files: GDELT events by country, VIIRS fire detections on a 0.25 degree grid
-from two satellites, GPSJam aircraft per H3 cell, and OONI measurements by country and test. This module turns each file into
+Each day the lake stores yesterday's whole-world files: GDELT events by country (English, and translated from 65 other
+languages), VIIRS fire detections on a 0.25 degree grid from two satellites, GPSJam aircraft per H3 cell, and OONI measurements
+by country and test. This module turns each file into
 one value per country and day and appends them to history/country/<metric>.csv (day,iso2,value,stamp), append-only like the
 theatre series, so every country builds its own record from the day the lake began. stamp is when the lake stored the file:
 the lake can store a day twice (an early, partial file, then the full one), and the later file's rows replace the earlier
@@ -42,6 +43,12 @@ METRICS = {
     "news_preforce": (("gdelt",), "Threats and shows of force", "events", "count",
                       "Threats and ultimatums (CAMEO 13) and military posture (CAMEO 15): the pair that comes before force",
                       "GDELT", "https://www.gdeltproject.org/"),
+    "tr_events": (("gdelt_tr",), "News events in other languages", "events", "count",
+                  "Events GDELT coded that day from the country's news in 65 languages other than English, machine-translated: "
+                  "the news the line above misses", "GDELT (translated)", "https://www.gdeltproject.org/"),
+    "tr_conflict": (("gdelt_tr",), "Material conflict in other-language news", "events", "count",
+                    "Material conflict (quad class 4) in that translated news: assaults, fighting, mass violence",
+                    "GDELT (translated)", "https://www.gdeltproject.org/"),
     "fires": (("firms_n20", "firms_n21"), "Fire detections", "detections", "count",
               "VIIRS hot spots on land, the mean of the NOAA-20 and NOAA-21 passes; cloud can hide a fire",
               "NASA FIRMS", "https://firms.modaps.eosdis.nasa.gov/map/"),
@@ -58,7 +65,8 @@ METRICS = {
                     f"Share of OONI's web tests that met interference, a sign of blocking; given from {MIN_WEB} tests",
                     "OONI", "https://explorer.ooni.org/"),
 }
-SOURCES = ("gdelt", "firms_n20", "firms_n21", "gpsjam", "ooni")
+SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni")
+TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
 
 
@@ -134,6 +142,8 @@ def derive(source, payload, fips, locate, centre=None):
     day = payload.get("day")
     if source == "gdelt":
         return day, from_gdelt(payload, fips)
+    if source == "gdelt_tr":     # the same rows, from the translated feed; kept apart because its record starts in 2015
+        return day, {TRANSLATED[m]: v for m, v in from_gdelt(payload, fips).items()}
     if source in FIRES:
         return day, from_firms(payload, locate, FIRES[source])
     if source == "gpsjam":
@@ -163,7 +173,8 @@ def locator(rows, rings):
 #                                      a row day,* marks the day read (after its rows), day,- a day the archive does not have
 # A day the build read wins over the backfill's. Each backfill file has one writer, so parallel jobs never touch one file.
 
-FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "firms_n20": ("fires_n20",), "firms_n21": ("fires_n21",),
+FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr": ("tr_events", "tr_conflict", "tr_preforce"),
+          "firms_n20": ("fires_n20",), "firms_n21": ("fires_n21",),
           "gpsjam": ("air_aircraft", "air_badgps"), "ooni": ("net_tests", "net_blocked")}
 STORED = [m for f in FIELDS.values() for m in f]
 

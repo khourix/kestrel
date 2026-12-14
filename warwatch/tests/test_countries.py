@@ -556,6 +556,15 @@ class CountrySignals(unittest.TestCase):
         self.assertEqual(v["news_conflict"], {"IR": 100.0})
         self.assertEqual(v["news_preforce"], {"IR": 25.0})
 
+    def test_translated_news_is_counted_like_gdelt_under_its_own_names(self):
+        payload = {"day": "2026-12-13", "fields": ["sqldate", "country_fips", "adm1", "root_code", "quad_class", "events"],
+                   "rows": [["20261213", "ML", "ML08", "19", "4", 30], ["20261213", "ML", "ML", "15", "2", 7]]}
+        day, v = CS.derive("gdelt_tr", payload, self.FIPS, None)
+        self.assertEqual(day, "2026-12-13")
+        self.assertEqual(v, {"tr_events": {"ML": 37.0}, "tr_conflict": {"ML": 30.0}, "tr_preforce": {"ML": 7.0}})
+        self.assertIn("gdelt_tr", CS.SOURCES)
+        self.assertEqual(CS.METRICS["tr_events"][0], ("gdelt_tr",))
+
     def test_fires_land_on_the_country_under_each_cell(self):
         locate = CS.locator(ROWS, D.shapes(_square_topo(), ROWS))
         payload = {"day": "2026-12-11", "fields": ["lat", "lon", "points", "high_confidence", "night", "frp_sum", "frp_max"],
@@ -661,6 +670,12 @@ def _gdelt_line(day, fips, root, quad):
     return "\t".join(f)
 
 
+def _gdelt2_line(day, fips, root, quad):
+    f = [""] * 61
+    f[1], f[28], f[29], f[30], f[33], f[34], f[53], f[54] = day, root, quad, "1", "1", "1", fips, fips
+    return "\t".join(f)
+
+
 class CountryBackfill(unittest.TestCase):
     """The record before the lake began, from each source's archive (countrybackfill.py, docs/PER_COUNTRY.md phase 2)."""
     NOW = dt.datetime(2026, 12, 13, 8, 0, tzinfo=dt.timezone.utc)
@@ -714,6 +729,34 @@ class CountryBackfill(unittest.TestCase):
         self.assertEqual(read["ooni"], ["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12"])
         self.assertEqual((vals["net_tests"]["IR"], vals["net_blocked"]["IR"]), ({"2026-12-11": 150.0}, {"2026-12-11": 30.0}))
         self.assertEqual(CS.series(vals, read, "net_tests", "ML")[:3], [("2026-12-09", 0.0), ("2026-12-10", 4.0), ("2026-12-11", 0.0)])
+
+    def test_translated_days_are_read_whole_and_a_day_the_archive_mostly_lacks_is_a_gap(self):
+        import countrybackfill as B
+        base = tempfile.mkdtemp()
+        asked = []
+
+        def get_bytes(url):
+            asked.append(url)
+            name = url.rsplit("/", 1)[1]
+            if name.startswith("20261210"):
+                return _zip(name[:-4], _gdelt2_line("20261210", "ML", "19", "4"))
+            raise RuntimeError("HTTP 404 @ data.gdeltproject.org")      # 11 December: no files at all
+        saved, pause = dict(B.FIRST), dict(B.PAUSE)
+        B.FIRST.update(gdelt_tr="2026-12-10")
+        B.PAUSE.update(gdelt_tr=0)
+        try:
+            n = B.run(["gdelt_tr"], 1, base, dt.datetime(2026, 12, 12, 8, 0, tzinfo=dt.timezone.utc), None, get_bytes,
+                      key="", rows=ROWS, rings={}, log=lambda *a: None)
+        finally:
+            B.FIRST.clear()
+            B.FIRST.update(saved)
+            B.PAUSE.update(pause)
+        self.assertEqual(n, {"gdelt_tr": 1})
+        self.assertEqual(len(asked), 192)                                  # two days of 96 files
+        self.assertEqual(CS.backfilled(base, "gdelt_tr"), {"2026-12-11": "-", "2026-12-10": "*"})
+        vals, read = CS.load(base, dt.datetime(2026, 12, 12, 8, 0, tzinfo=dt.timezone.utc))
+        self.assertEqual(read["gdelt_tr"], ["2026-12-10"])
+        self.assertEqual((vals["tr_events"]["ML"], vals["tr_conflict"]["ML"]), ({"2026-12-10": 96.0}, {"2026-12-10": 96.0}))
 
     def test_a_day_the_build_read_wins_over_the_backfill(self):
         base = tempfile.mkdtemp()
