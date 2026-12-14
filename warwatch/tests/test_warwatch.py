@@ -1683,7 +1683,7 @@ class LlmForecaster(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             n = llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=post, pause=0, log_path=os.path.join(d, "l.csv"), notes=None, sleep=lambda s: None)
             self.assertEqual(n, 0)
-            self.assertEqual(len(seen), 3 * len(llmcast.MODELS))                # three tries per model for the first theatre, then stop
+            self.assertEqual(len(seen), 3 * len(llmcast.MODELS) + 1)            # three tries per model for the first theatre, one check without search, then stop
 
 
 class ArmedShadow(unittest.TestCase):

@@ -143,6 +143,13 @@ def forecast(today=None, key=None, post=_post, pause=PAUSE, log_path=None, notes
         live = [x for x in ([chosen] if chosen else MODELS) if x not in dead]
         if not live:
             print("every model refused (quota spent or model gone): stopping for today", flush=True)
+            try:                                  # one tiny call without Google Search tells a search-only refusal from a key with no quota
+                ask("Reply with the word OK.", key, MODELS[0], search=False, post=post)
+                print(f"without search {MODELS[0]} answers: the refusal is for search grounding only", flush=True)
+            except urllib.error.HTTPError as e:
+                print(f"without search {MODELS[0]} also answered {e.code}: {_reason(e)}", flush=True)
+            except Exception as e:
+                print(f"without search {MODELS[0]} failed: {str(e)[:120]}", flush=True)
             break
         text = prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today))
         got = None
