@@ -265,17 +265,19 @@ def c_repo_public():
     return f"{info['full_name']} is public, default branch {info['default_branch']}"
 
 
-def c_llm_forecast_off():
-    """The llm-forecast workflow is disabled in GitHub, so the ungrounded forecaster cannot run on a schedule."""
-    state = github("actions/workflows/llm-forecast.yml")["state"]
-    assert state != "active", "llm-forecast is active: free Gemini has no search grounding"
-    return f"llm-forecast is {state}"
+def c_llm_reads_our_news():
+    """The LLM forecaster reads our own headlines and sends no web-search tool, so the record shows what it read."""
+    src = read("warwatch/llmcast.py") or ""
+    assert "eventdesk.fetch_news" in src, "llmcast.py no longer reads the collected headlines (eventdesk.fetch_news)"
+    tools = [t for t in ("google_search", "web_search", "googleSearch") if t in src]
+    assert not tools, f"llmcast.py sends a live search tool: {tools}"
+    return "llmcast.py reads our headlines and sends no search tool"
 
 
 CHECKS = [("agents-md", c_agents_md), ("no-secrets", c_no_secrets), ("secret-names", c_secret_names),
           ("private-paths", c_private_paths), ("live-stdlib", c_live_stdlib),
-          ("hardcoded-counts", c_hardcoded_counts)]
-GITHUB_CHECKS = [("repo-public", c_repo_public), ("llm-forecast-off", c_llm_forecast_off)]
+          ("hardcoded-counts", c_hardcoded_counts), ("llm-reads-our-news", c_llm_reads_our_news)]
+GITHUB_CHECKS = [("repo-public", c_repo_public)]
 
 
 def main(argv):

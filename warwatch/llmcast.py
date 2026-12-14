@@ -1,38 +1,53 @@
-"""A free LLM forecaster, forward only (prediction study, recommendation 4). Standard library only.
+"""The LLM forecaster, forward only (prediction study, recommendation 4; accuracy proposal P2). Standard library only.
 
-    python3 warwatch/llmcast.py            # one forecast per theatre for today -> forward/log_llm.csv (needs GEMINI_API_KEY)
-    python3 warwatch/llmcast.py --dry-run  # print the prompts, call nothing
+    python3 warwatch/llmcast.py            # one forecast per theatre for today -> forward/log_llm.csv
+    python3 warwatch/llmcast.py --dry-run  # fetch the headlines and print the prompts, call no model
 
-Once a day, Google's Gemini API (free tier) is asked the page's own question for each theatre: will a qualifying event (docs/EVENTS.md)
-happen within 30 days? It may search the web (Google Search grounding) for current news. It is never shown the model's probability, so
-its forecast stays independent of the model and the two can be pooled later. Each answer goes to its own hash-chained record, in the same
-format as the other shadow records, and is scored by forward_score.py under the same forward gates. It never touches the page.
+Once a day, for each theatre, an LLM is asked the page's own question: will a qualifying event (docs/EVENTS.md) happen within 30
+days? It reads the last 14 days of headlines that WarWatch gathers itself, never a live web search by the model, so what it read is
+logged and repeatable: Google News (the event desk's queries in eventdesk.py), GDELT's article search (no key) and Brave's news
+search (BRAVE_API_KEY, free tier), merged and de-duplicated, each headline keeping its source. They go to forward/llm_news/, one
+file a day. It also gets the codebook, the theatre's base rate and its last three listed events, but never the
+model's probability, so the two stay independent and can be pooled later. It answers with the signs it sees (each citing a
+headline) and a probability. Answers go to a hash-chained record in the same format as the other shadow records, scored by
+forward_score.py under the same forward gates. It never touches the page.
 
-An LLM forecast cannot be backtested honestly (the model knows, or can find, what happened), so only this forward record counts.
-GitHub Models, the first choice, was retired on 30 July 2026; Gemini's free tier was the fallback.
+Providers, tried in order, the first that answers kept for the whole day (its exact version goes to the record):
+    opencode  DeepSeek V4.1 Flash on OpenCode Go   secret OPENCODE_API_KEY (llm.py)
+    gemini    Gemini free tier, without search     secret GEMINI_API_KEY
+
+An LLM forecast cannot be backtested honestly (the model knows what happened), so only this forward record counts.
 """
 import argparse
 import datetime as dt
+import gzip
+import html
 import json
 import os
 import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config as C  # noqa: E402
+import eventdesk  # noqa: E402
+import llm  # noqa: E402
 import model  # noqa: E402
 
 FORWARD_LLM = os.path.join(model.ROOT, "forward", "log_llm.csv")
 NOTES = os.path.join(model.ROOT, "forward", "llm_notes")      # the model's short reasoning and sources, one file a month, for review
-API = "https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
-# Tried in order; the first that answers is used for every theatre that day, and its exact version is written to the record.
-MODELS = [m for m in os.environ.get("GEMINI_MODEL", "").split(",") if m] or ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"]
+NEWS = os.path.join(model.ROOT, "forward", "llm_news")       # the headlines each day's forecasts read, one gzip file a day
+PROVIDERS = [x for x in os.environ.get("LLMCAST_PROVIDERS", "").split(",") if x] or ["opencode", "gemini"]
+NEWS_DAYS = 14
+GDELT_DOC = "https://api.gdeltproject.org/api/v2/doc/doc"
+BRAVE = "https://api.search.brave.com/res/v1/news/search"
+PER_SOURCE = 60      # most headlines kept from GDELT and from Brave for one theatre; Google News keeps the event desk's cap
 P_MIN, P_MAX = 0.005, 0.95
-PAUSE = 7.0           # seconds between calls: the free tier allows about 10 a minute
 NOTE_CHARS = 600
+MAX_SIGNS = 6
 
 CODEBOOK = """A qualifying event is one of:
 - onset: a war onset, or a major new ground offensive by a state;
@@ -55,10 +70,12 @@ def _question(t, today):
     return where + f" between {today.isoformat()} and {end.isoformat()} inclusive?"
 
 
-def prompt(t, today, base, recent, search=True):
-    """The question for one theatre. base: the theatre's historical share of 30-day windows with an event (2018 on); recent: [(date, text)]."""
+def prompt(t, today, base, recent, heads=()):
+    """The question for one theatre. base: the theatre's historical share of 30-day windows with an event (2018 on); recent: [(date, text)];
+    heads: [{d, src, t}] the last NEWS_DAYS days of headlines, numbered from 1 in the prompt."""
     ctx = C.CONTEXT.get(t, ("", ""))[0]
     past = "\n".join(f"- {d.isoformat()}: {s}" for d, s in recent) or "- none on record since 2018"
+    news = "\n".join(f"[{i}] {h['d']} {h['src']}: {h['t']}" for i, h in enumerate(heads, 1)) or "(no headlines were found)"
     return f"""You are a careful geopolitical forecaster. Today is {today.isoformat()}.
 
 Question. For {_question(t, today)}
@@ -71,10 +88,24 @@ Reference points:
 - The most recent qualifying events on record here:
 {past}
 
-{"Search for news from the last two weeks about this theatre before answering." if search else "Use what you know about this theatre."} Weigh concrete signs (troop movements, evacuations,
-official warnings, recent strikes) against the base rate; most 30-day windows contain no event. Write at most 120 words of reasoning,
-then end with one line exactly in the form
+Headlines from the last {NEWS_DAYS} days (Google News, GDELT and Brave, searched for this theatre; your only news, so do not assume events they do not show):
+{news}
+
+Weigh concrete signs (troop movements, mobilisation, evacuations, ultimatums, airspace or maritime warnings, leaders' threats with
+dates, recent strikes) against the base rate; most 30-day windows contain no event. Write at most 120 words of reasoning. Then list
+up to {MAX_SIGNS} such signs, one per line, each in the form
+SIGN: <the sign, in a few words> [<number of the headline it rests on>]
+and end with one line exactly in the form
 PROBABILITY: <a number between 0 and 1>"""
+
+
+def signs(text, n_heads):
+    """[(sign, headline number)] from 'SIGN: ... [n]' lines; a sign that cites no headline in the list is dropped."""
+    out = []
+    for txt, i in re.findall(r"^\W*SIGN\s*:\s*(.+?)\s*\[(\d+)\]\s*$", text or "", flags=re.I | re.M):
+        if 1 <= int(i) <= n_heads and len(out) < MAX_SIGNS:
+            out.append((txt.strip().strip("*").strip(), int(i)))
+    return out
 
 
 def parse(text):
@@ -85,33 +116,6 @@ def parse(text):
     v, pct = hits[-1]
     p = float(v) / (100 if pct or float(v) > 1 else 1)
     return None if not 0 <= p <= 1 else min(P_MAX, max(P_MIN, p))
-
-
-def _post(url, body, key, timeout=90):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json", "x-goog-api-key": key})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.load(r)
-
-
-def _reason(e):
-    """The API's own error message (it names the quota or the missing model; it never contains the key)."""
-    try:
-        return " ".join(json.loads(e.read().decode("utf-8", "replace"))["error"]["message"].split())[:300]
-    except Exception:
-        return ""
-
-
-def ask(text, key, mdl, search=True, post=_post):
-    """-> (answer text, model version, grounded, first source URLs) for one prompt. Raises urllib.error.HTTPError on a refusal of the call."""
-    body = {"contents": [{"role": "user", "parts": [{"text": text}]}], "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2048}}
-    if search:
-        body["tools"] = [{"google_search": {}}]
-    r = post(API.format(m=mdl), body, key)
-    c = (r.get("candidates") or [{}])[0]
-    out = "".join(p.get("text", "") for p in (c.get("content") or {}).get("parts", []) if not p.get("thought"))
-    grounded = bool((c.get("groundingMetadata") or {}).get("groundingChunks"))
-    return out, r.get("modelVersion") or mdl, grounded, [g.get("web", {}).get("uri", "") for g in (c.get("groundingMetadata") or {}).get("groundingChunks", [])][:5]
 
 
 def recent_events(t, today, n=3, path=None):
@@ -128,8 +132,96 @@ def recent_events(t, today, n=3, path=None):
     return sorted(out)[-n:]
 
 
-def forecast(today=None, key=None, post=_post, pause=PAUSE, log_path=None, notes=NOTES, sleep=time.sleep):
-    """Asks once per theatre and appends today's rows. -> rows appended (0 when nothing answered, None when today is already logged)."""
+def _terms(t):
+    return [p for p in eventdesk.PLACES[t]]
+
+
+def _get_json(url, body=None, headers=None, timeout=60):
+    req = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None, method="POST" if body is not None else "GET",
+                                 headers={"User-Agent": llm.UA, **({"Content-Type": "application/json"} if body is not None else {}), **(headers or {})})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace") or "{}")
+
+
+def gdelt(t, start, end, get=_get_json):
+    """GDELT's article search (DOC 2.0, no key): English articles naming the theatre's places with an action word, newest first."""
+    acts = eventdesk.ACTIONS[0] + eventdesk.ACTIONS[1]
+    q = f"({' OR '.join(_terms(t))}) ({' OR '.join(acts)}) sourcelang:english"
+    url = GDELT_DOC + "?" + urllib.parse.urlencode({"query": q, "mode": "artlist", "format": "json", "maxrecords": 250, "sort": "datedesc",
+                                                     "startdatetime": start.strftime("%Y%m%d000000"), "enddatetime": end.strftime("%Y%m%d235959")})
+    out = []
+    for a in (get(url) or {}).get("articles", []):
+        try:
+            d = dt.datetime.strptime(a.get("seendate", "")[:8], "%Y%m%d").date()
+        except ValueError:
+            continue
+        if a.get("title") and start <= d <= end:
+            out.append({"d": d.isoformat(), "src": a.get("domain") or "GDELT", "t": " ".join(a["title"].split()), "u": a.get("url", ""), "via": "gdelt"})
+    return out
+
+
+def brave(t, start, end, key, get=_get_json):
+    """Brave news search (BRAVE_API_KEY; one search per theatre a day, about 520 a month): one query for the theatre's places."""
+    q = f"({' OR '.join(_terms(t))}) (strike OR attack OR troops OR missile OR military)"
+    url = BRAVE + "?" + urllib.parse.urlencode({"q": q, "count": 20, "search_lang": "en", "freshness": f"{start.isoformat()}to{end.isoformat()}"})
+    r = get(url, None, {"X-Subscription-Token": key, "Accept": "application/json"})
+    out = []
+    for a in (r or {}).get("results", []):
+        d = _date(a.get("page_age"))
+        if a.get("title") and (d is None or start <= d <= end):
+            host = (a.get("meta_url") or {}).get("hostname") or urllib.parse.urlparse(a.get("url", "")).netloc
+            out.append({"d": (d or end).isoformat(), "src": host.removeprefix("www.") or "Brave", "t": " ".join(html.unescape(a["title"]).split()),
+                        "u": a.get("url", ""), "via": "brave"})
+    return out
+
+
+def _date(v):
+    if not v:
+        return None
+    for f in ("%Y-%m-%d", "%a, %d %b %Y"):            # ISO (Brave's page_age) or RFC 2822
+        try:
+            return dt.datetime.strptime(v[:16] if "," in v else v[:10], f).date()
+        except ValueError:
+            continue
+    return None
+
+
+def headlines(t, today, fetch=eventdesk.fetch_news, get=_get_json, sleep=time.sleep):
+    """The last NEWS_DAYS days of headlines for a theatre from Google News (the event desk's queries), GDELT and, with BRAVE_API_KEY,
+    Brave: merged, a headline seen twice kept once, GDELT and Brave in full and Google News filling the rest up to eventdesk.MAX_HEADLINES.
+    A source that fails is left out and named in the log; the others still count."""
+    start, end = today - dt.timedelta(days=NEWS_DAYS), today - dt.timedelta(days=1)
+    google, other = [], []
+    try:
+        google = [dict(h, via="google") for h in fetch(t, start, end)]
+    except Exception as e:  # noqa: BLE001
+        print(f"{t}: Google News failed: {str(e)[:120]}", flush=True)
+    try:
+        other += gdelt(t, start, end, get)[:PER_SOURCE]
+        sleep(5)                                           # GDELT asks for one request every 5 seconds
+    except Exception as e:  # noqa: BLE001
+        print(f"{t}: GDELT failed: {str(e)[:120]}", flush=True)
+    key = os.environ.get("BRAVE_API_KEY", "").strip()
+    if key:
+        try:
+            other += brave(t, start, end, key, get)[:PER_SOURCE]
+            sleep(1.1)                                     # Brave's free plan allows one request a second
+        except Exception as e:  # noqa: BLE001
+            print(f"{t}: Brave failed: {str(e)[:120]}", flush=True)
+    seen, kept = set(), []
+    for h in other + google:                               # GDELT and Brave first, so Google News (the largest) cannot crowd them out
+        k = re.sub(r"\W+", " ", h["t"].lower()).strip()[:90]
+        if k and k not in seen:
+            seen.add(k)
+            kept.append(h)
+    extra = [h for h in kept if h["via"] != "google"]
+    return sorted(extra + eventdesk.cap([h for h in kept if h["via"] == "google"], eventdesk.MAX_HEADLINES - len(extra)), key=lambda h: h["d"])
+
+
+def forecast(today=None, ask=llm.ask, fetch=eventdesk.fetch_news, providers=None, log_path=None, notes=NOTES, news_root=NEWS,
+             sleep=time.sleep, get=_get_json):
+    """Asks once per theatre and appends today's rows. -> rows appended (0 when nothing answered, None when today is already logged).
+    A provider that has no key, refuses or runs out of quota is dropped for the day and the next one is tried."""
     today = today or dt.datetime.now(dt.timezone.utc).date()
     log_path = log_path or FORWARD_LLM
     ok, _, old = model.forward_verify(log_path)
@@ -138,55 +230,67 @@ def forecast(today=None, key=None, post=_post, pause=PAUSE, log_path=None, notes
     if old and old[-1]["date"] >= today.isoformat():
         return None
     m = model.load()
-    per, info, chosen, dead, search = {}, [], None, set(), True   # dead: models that refused for the day (404, or 429 after the retries)
+    live = [p for p in (providers or PROVIDERS) if llm.key_for(p)]
+    if not live:
+        print("no LLM key is set (OPENCODE_API_KEY or GEMINI_API_KEY): no forecast today", flush=True)
+        return 0
+    per, info, read = {}, [], {}
     for t in model.TH:
+        heads = headlines(t, today, fetch, get, sleep)
+        read[t] = [{"d": h["d"], "src": h["src"], "t": h["t"], "via": h.get("via", "")} for h in heads]
+        text = prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today), heads)
         got = None
-        while True:
-            live = [x for x in ([chosen] if chosen else MODELS) if x not in dead]
-            if not live and search:
-                # Google Search grounding has its own quota, and a key may have none: go on without search rather than not at all.
-                # The record says so (no "+search" in the model name).
-                print("every model refused with Google Search: going on without search", flush=True)
-                search, chosen, dead = False, None, set()
-                continue
-            if not live:
-                break
-            text = prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today), search=search)
-            for mdl in live:
-                for attempt in range(3):
-                    try:
-                        got = ask(text, key, mdl, search=search, post=post)
-                        break
-                    except urllib.error.HTTPError as e:
-                        if e.code == 429 and attempt < 2:
-                            sleep(30 * (attempt + 1))        # per-minute limit: wait and retry; a daily limit fails the third try
-                            continue
-                        print(f"{t}: {mdl} answered {e.code}: {_reason(e)}", flush=True)
-                        if e.code in (404, 429):
-                            dead.add(mdl)
-                        break
-                    except (urllib.error.URLError, TimeoutError, ValueError) as e:
-                        print(f"{t}: {mdl} failed: {str(e)[:120]}", flush=True)
-                        break
-                if got:
-                    chosen = mdl
+        while live and not got:
+            for attempt in range(3):            # a slow or overloaded reply is tried again on the same provider, so a day keeps one model
+                try:
+                    got = ask(text, live[0])
                     break
-            if got or not all(x in dead for x in live):
-                break
-        if not got and not search and all(x in dead for x in MODELS):
-            print("every model refused (quota spent or model gone): stopping for today", flush=True)
-            break
-        sleep(pause)
+                except llm.DailyLimit as e:
+                    print(f"{t}: {live[0]} is out of quota for today ({str(e)[:120]})", flush=True)
+                    break
+                except urllib.error.HTTPError as e:
+                    print(f"{t}: {live[0]} answered {e.code}: {_reason(e)}", flush=True)
+                    if e.code < 500:
+                        break
+                except (urllib.error.URLError, TimeoutError, OSError) as e:
+                    print(f"{t}: {live[0]} failed: {str(e)[:120]}", flush=True)
+                except (ValueError, RuntimeError) as e:
+                    print(f"{t}: {live[0]} failed: {str(e)[:120]}", flush=True)
+                    break
+                sleep(20 * (attempt + 1))
+            if not got:
+                live.pop(0)                      # refused for the day: the next provider takes over (the record names each row's model)
         if not got:
-            continue
-        out, version, grounded, sources = got
+            print("every provider refused: stopping for today", flush=True)
+            break
+        sleep(llm.PROVIDERS[live[0]]["pause"])
+        out, version = got
         p = parse(out)
-        print(f"{t:12} p={p} {version}{' +search' if grounded else ''}", flush=True)
+        sg = signs(out, len(heads))
+        vias = {v: sum(h.get("via") == v for h in heads) for v in ("google", "gdelt", "brave")}
+        print(f"{t:12} p={p} {version} headlines={len(heads)} {vias} signs={len(sg)}", flush=True)
         if p is None:
             continue
-        per[t] = {"p": p, "version": version + ("+search" if grounded else "")}
-        info.append({"date": today.isoformat(), "theatre": t, "p": p, "model": per[t]["version"], "why": out.strip()[-NOTE_CHARS:], "sources": sources})
-    return _append(per, m, today, log_path, info, notes)
+        per[t] = {"p": p, "version": version + "+news"}
+        info.append({"date": today.isoformat(), "theatre": t, "p": p, "model": per[t]["version"], "headlines": len(heads), "via": vias,
+                     "signs": [{"sign": x, "headline": heads[i - 1]["t"], "src": heads[i - 1]["src"], "d": heads[i - 1]["d"]} for x, i in sg],
+                     "why": re.split(r"^\W*SIGN\s*:", out.strip(), maxsplit=1, flags=re.I | re.M)[0].strip()[-NOTE_CHARS:]})
+    n = _append(per, m, today, log_path, info, notes)
+    if n and news_root:
+        os.makedirs(os.path.join(news_root, today.strftime("%Y-%m")), exist_ok=True)
+        with gzip.open(os.path.join(news_root, today.strftime("%Y-%m"), today.isoformat() + ".json.gz"), "wt") as f:
+            json.dump({t: read[t] for t in per}, f, ensure_ascii=False, separators=(",", ":"))
+    return n
+
+
+def _reason(e):
+    """The API's own error message (it names the quota or the missing model; it never contains the key)."""
+    try:
+        body = json.loads(e.read().decode("utf-8", "replace"))
+        err = body.get("error")
+        return " ".join(str(err.get("message") if isinstance(err, dict) else err or body).split())[:300]
+    except Exception:
+        return ""
 
 
 def _append(per, m, today, path, info, notes):
@@ -231,18 +335,14 @@ def main(argv=None):
     if a.dry_run:
         m = model.load()
         for t in model.TH:
-            print(f"--- {t}\n" + prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today)))
+            print(f"--- {t}\n" + prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today), headlines(t, today)))
         return 0
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not key:
-        print("GEMINI_API_KEY is not set: no LLM forecast today (add it as a repository secret)")
-        return 0
-    n = forecast(key=key)
+    n = forecast()
     if n is None:
         print("LLM shadow record: today is already logged")
         return 0
     print("LLM shadow record: appended", n, "rows")
-    return 0 if n else 1            # no theatre answered: fail, so the run shows red
+    return 0 if n else 1            # nothing answered: fail, so the run shows red
 
 
 if __name__ == "__main__":

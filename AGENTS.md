@@ -14,8 +14,8 @@ built by GitHub Actions and served from GitHub Pages. It is decision support, no
 4. Never force-push a branch that is already pushed. `predstudy-fetch` and `nightlights-daily`
    commit data back to the branch that triggers them.
 5. Never edit the records in `forward/` by hand. They are hash-chained. `forward-chain` proves it.
-6. Keep the `llm-forecast` workflow disabled. Free Gemini has no search grounding. The state lives
-   in GitHub, not in the file, and `agent-text --github` checks it.
+6. The LLM forecaster (`llmcast.py`) reads only the headlines WarWatch collects, never a live web
+   search, so the record shows what it read. `agent-text` checks that no search tool is sent.
 
 ## 3. Layout and where to look
 
