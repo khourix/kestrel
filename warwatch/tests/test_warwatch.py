@@ -1709,6 +1709,20 @@ class LlmForecaster(unittest.TestCase):
             hs = llmcast.headlines("iran", dt.date(2026, 11, 5), fetch=lambda *a: list(self.HEADS), get=boom, sleep=lambda s: None)
         self.assertEqual(len(hs), 2)                              # GDELT down, no Brave key: Google News alone
 
+    def test_a_timeout_is_retried_on_the_same_provider(self):
+        import llmcast
+        calls = []
+
+        def ask(text, provider):
+            calls.append(provider)
+            if len(calls) == 1:
+                raise TimeoutError("The read operation timed out")
+            return "PROBABILITY: 0.2", "deepseek-test-1"
+        with tempfile.TemporaryDirectory() as d, self._env(OPENCODE_API_KEY="k", GEMINI_API_KEY="g"):
+            llmcast.forecast(today=dt.date(2026, 11, 5), ask=ask, fetch=lambda *a: [], log_path=os.path.join(d, "l.csv"), notes=None,
+                             news_root=None, sleep=lambda s: None, get=lambda *a, **k: {})
+        self.assertEqual(calls, ["opencode"] * (len(model.TH) + 1))
+
     def test_falls_back_to_the_next_provider_for_the_whole_day(self):
         import llm
         import llmcast

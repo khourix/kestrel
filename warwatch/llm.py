@@ -45,7 +45,7 @@ def key_for(provider):
     return os.environ.get(PROVIDERS[provider]["key"], "")
 
 
-def _post(url, body, headers, timeout=120):
+def _post(url, body, headers, timeout=300):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "User-Agent": UA, **headers})
     with urllib.request.urlopen(req, timeout=timeout) as r:

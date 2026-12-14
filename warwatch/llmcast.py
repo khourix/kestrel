@@ -240,16 +240,25 @@ def forecast(today=None, ask=llm.ask, fetch=eventdesk.fetch_news, providers=None
         text = prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today), heads)
         got = None
         while live and not got:
-            try:
-                got = ask(text, live[0])
-            except llm.DailyLimit as e:
-                print(f"{t}: {live[0]} is out of quota for today ({str(e)[:120]})", flush=True)
-            except urllib.error.HTTPError as e:
-                print(f"{t}: {live[0]} answered {e.code}: {_reason(e)}", flush=True)
-            except (urllib.error.URLError, TimeoutError, ValueError, RuntimeError) as e:
-                print(f"{t}: {live[0]} failed: {str(e)[:120]}", flush=True)
+            for attempt in range(3):            # a slow or overloaded reply is tried again on the same provider, so a day keeps one model
+                try:
+                    got = ask(text, live[0])
+                    break
+                except llm.DailyLimit as e:
+                    print(f"{t}: {live[0]} is out of quota for today ({str(e)[:120]})", flush=True)
+                    break
+                except urllib.error.HTTPError as e:
+                    print(f"{t}: {live[0]} answered {e.code}: {_reason(e)}", flush=True)
+                    if e.code < 500:
+                        break
+                except (urllib.error.URLError, TimeoutError, OSError) as e:
+                    print(f"{t}: {live[0]} failed: {str(e)[:120]}", flush=True)
+                except (ValueError, RuntimeError) as e:
+                    print(f"{t}: {live[0]} failed: {str(e)[:120]}", flush=True)
+                    break
+                sleep(20 * (attempt + 1))
             if not got:
-                live.pop(0)                      # one provider for the whole day, so the record never mixes models within a day
+                live.pop(0)                      # refused for the day: the next provider takes over (the record names each row's model)
         if not got:
             print("every provider refused: stopping for today", flush=True)
             break
