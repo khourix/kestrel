@@ -1671,6 +1671,20 @@ class LlmForecaster(unittest.TestCase):
             _, _, rows = model.forward_verify(log)
             self.assertEqual(rows[0]["model"], "llm-" + llmcast.MODELS[1])
 
+    def test_stops_for_the_day_when_every_model_is_out_of_quota(self):
+        import io
+        import urllib.error
+        import llmcast
+        seen = []
+
+        def post(url, body, key):
+            seen.append(url)
+            raise urllib.error.HTTPError(url, 429, "quota", {}, io.BytesIO(b'{"error": {"message": "Quota exceeded for metric: x, limit: 0"}}'))
+        with tempfile.TemporaryDirectory() as d:
+            n = llmcast.forecast(today=dt.date(2026, 11, 5), key="k", post=post, pause=0, log_path=os.path.join(d, "l.csv"), notes=None, sleep=lambda s: None)
+            self.assertEqual(n, 0)
+            self.assertEqual(len(seen), 3 * len(llmcast.MODELS))                # three tries per model for the first theatre, then stop
+
 
 class ArmedShadow(unittest.TestCase):
     def test_shadow_logs_to_its_own_record_and_leaves_the_page_alone(self):

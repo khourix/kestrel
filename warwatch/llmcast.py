@@ -94,6 +94,14 @@ def _post(url, body, key, timeout=90):
         return json.load(r)
 
 
+def _reason(e):
+    """The API's own error message (it names the quota or the missing model; it never contains the key)."""
+    try:
+        return " ".join(json.loads(e.read().decode("utf-8", "replace"))["error"]["message"].split())[:300]
+    except Exception:
+        return ""
+
+
 def ask(text, key, mdl, search=True, post=_post):
     """-> (answer text, model version, grounded, first source URLs) for one prompt. Raises urllib.error.HTTPError on a refusal of the call."""
     body = {"contents": [{"role": "user", "parts": [{"text": text}]}], "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2048}}
@@ -130,10 +138,15 @@ def forecast(today=None, key=None, post=_post, pause=PAUSE, log_path=None, notes
     if old and old[-1]["date"] >= today.isoformat():
         return None
     m = model.load()
-    per, info, chosen = {}, [], None
+    per, info, chosen, dead = {}, [], None, set()      # dead: models that refused for the whole day (404, or 429 after the retries)
     for t in model.TH:
+        live = [x for x in ([chosen] if chosen else MODELS) if x not in dead]
+        if not live:
+            print("every model refused (quota spent or model gone): stopping for today", flush=True)
+            break
         text = prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today))
-        for mdl in ([chosen] if chosen else MODELS):
+        got = None
+        for mdl in live:
             got = None
             for attempt in range(3):
                 try:
@@ -143,7 +156,9 @@ def forecast(today=None, key=None, post=_post, pause=PAUSE, log_path=None, notes
                     if e.code == 429 and attempt < 2:
                         sleep(30 * (attempt + 1))        # per-minute limit: wait and retry; a daily limit fails the third try
                         continue
-                    print(f"{t}: {mdl} answered {e.code}", flush=True)
+                    print(f"{t}: {mdl} answered {e.code}: {_reason(e)}", flush=True)
+                    if e.code in (404, 429):
+                        dead.add(mdl)
                     break
                 except (urllib.error.URLError, TimeoutError, ValueError) as e:
                     print(f"{t}: {mdl} failed: {str(e)[:120]}", flush=True)
