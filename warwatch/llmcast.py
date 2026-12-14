@@ -29,7 +29,7 @@ FORWARD_LLM = os.path.join(model.ROOT, "forward", "log_llm.csv")
 NOTES = os.path.join(model.ROOT, "forward", "llm_notes")      # the model's short reasoning and sources, one file a month, for review
 API = "https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
 # Tried in order; the first that answers is used for every theatre that day, and its exact version is written to the record.
-MODELS = [m for m in os.environ.get("GEMINI_MODEL", "").split(",") if m] or ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest"]
+MODELS = [m for m in os.environ.get("GEMINI_MODEL", "").split(",") if m] or ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"]
 P_MIN, P_MAX = 0.005, 0.95
 PAUSE = 7.0           # seconds between calls: the free tier allows about 10 a minute
 NOTE_CHARS = 600
@@ -55,7 +55,7 @@ def _question(t, today):
     return where + f" between {today.isoformat()} and {end.isoformat()} inclusive?"
 
 
-def prompt(t, today, base, recent):
+def prompt(t, today, base, recent, search=True):
     """The question for one theatre. base: the theatre's historical share of 30-day windows with an event (2018 on); recent: [(date, text)]."""
     ctx = C.CONTEXT.get(t, ("", ""))[0]
     past = "\n".join(f"- {d.isoformat()}: {s}" for d, s in recent) or "- none on record since 2018"
@@ -71,7 +71,7 @@ Reference points:
 - The most recent qualifying events on record here:
 {past}
 
-Search for news from the last two weeks about this theatre before answering. Weigh concrete signs (troop movements, evacuations,
+{"Search for news from the last two weeks about this theatre before answering." if search else "Use what you know about this theatre."} Weigh concrete signs (troop movements, evacuations,
 official warnings, recent strikes) against the base rate; most 30-day windows contain no event. Write at most 120 words of reasoning,
 then end with one line exactly in the form
 PROBABILITY: <a number between 0 and 1>"""
@@ -92,6 +92,14 @@ def _post(url, body, key, timeout=90):
                                  headers={"Content-Type": "application/json", "x-goog-api-key": key})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.load(r)
+
+
+def _reason(e):
+    """The API's own error message (it names the quota or the missing model; it never contains the key)."""
+    try:
+        return " ".join(json.loads(e.read().decode("utf-8", "replace"))["error"]["message"].split())[:300]
+    except Exception:
+        return ""
 
 
 def ask(text, key, mdl, search=True, post=_post):
@@ -130,27 +138,44 @@ def forecast(today=None, key=None, post=_post, pause=PAUSE, log_path=None, notes
     if old and old[-1]["date"] >= today.isoformat():
         return None
     m = model.load()
-    per, info, chosen = {}, [], None
+    per, info, chosen, dead, search = {}, [], None, set(), True   # dead: models that refused for the day (404, or 429 after the retries)
     for t in model.TH:
-        text = prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today))
-        for mdl in ([chosen] if chosen else MODELS):
-            got = None
-            for attempt in range(3):
-                try:
-                    got = ask(text, key, mdl, post=post)
-                    break
-                except urllib.error.HTTPError as e:
-                    if e.code == 429 and attempt < 2:
-                        sleep(30 * (attempt + 1))        # per-minute limit: wait and retry; a daily limit fails the third try
-                        continue
-                    print(f"{t}: {mdl} answered {e.code}", flush=True)
-                    break
-                except (urllib.error.URLError, TimeoutError, ValueError) as e:
-                    print(f"{t}: {mdl} failed: {str(e)[:120]}", flush=True)
-                    break
-            if got:
-                chosen = mdl
+        got = None
+        while True:
+            live = [x for x in ([chosen] if chosen else MODELS) if x not in dead]
+            if not live and search:
+                # Google Search grounding has its own quota, and a key may have none: go on without search rather than not at all.
+                # The record says so (no "+search" in the model name).
+                print("every model refused with Google Search: going on without search", flush=True)
+                search, chosen, dead = False, None, set()
+                continue
+            if not live:
                 break
+            text = prompt(t, today, m["base"].get(t, m["pooled_base"]), recent_events(t, today), search=search)
+            for mdl in live:
+                for attempt in range(3):
+                    try:
+                        got = ask(text, key, mdl, search=search, post=post)
+                        break
+                    except urllib.error.HTTPError as e:
+                        if e.code == 429 and attempt < 2:
+                            sleep(30 * (attempt + 1))        # per-minute limit: wait and retry; a daily limit fails the third try
+                            continue
+                        print(f"{t}: {mdl} answered {e.code}: {_reason(e)}", flush=True)
+                        if e.code in (404, 429):
+                            dead.add(mdl)
+                        break
+                    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+                        print(f"{t}: {mdl} failed: {str(e)[:120]}", flush=True)
+                        break
+                if got:
+                    chosen = mdl
+                    break
+            if got or not all(x in dead for x in live):
+                break
+        if not got and not search and all(x in dead for x in MODELS):
+            print("every model refused (quota spent or model gone): stopping for today", flush=True)
+            break
         sleep(pause)
         if not got:
             continue
