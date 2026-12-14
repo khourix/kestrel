@@ -2,6 +2,7 @@ name: llm-forecast
 # Daily: one LLM forecast per theatre (about 17 calls), each reading the last 14 days of headlines we gather for that theatre (Google
 # News, GDELT, and Brave news search with secret BRAVE_API_KEY),
 # appended to the hash-chained shadow record forward/log_llm.csv; the headlines read go to forward/llm_news (warwatch/llmcast.py).
+# GDELT refuses GitHub's servers, so the home runner (warwatch-collect, gdelt-news) pushes forward/llm_gdelt/ each morning first.
 # Never touches the page. Uses DeepSeek V4.1 Flash on OpenCode Go (secret OPENCODE_API_KEY), else Gemini's free tier without search
 # (secret GEMINI_API_KEY); without either the job logs a notice and does nothing. Optional variables OPENCODE_MODEL and GEMINI_MODEL.
 on:

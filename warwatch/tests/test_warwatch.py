@@ -1717,6 +1717,22 @@ class LlmForecaster(unittest.TestCase):
         import eventdesk
         self.assertEqual((len(hs), sum(h["via"] == "brave" for h in hs)), (eventdesk.MAX_HEADLINES, 10))   # Google cannot crowd Brave out
 
+    def test_the_home_runners_gdelt_file_is_written_and_read_in_place_of_asking_gdelt(self):
+        import llmcast
+        art = {"articles": [{"seendate": "20261102T101500Z", "domain": "bbc.co.uk", "title": "Troops mass near the border", "url": "g1"}]}
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "2026-11", "2026-11-05.json.gz")
+            self.assertEqual(llmcast.gdelt_out(dt.date(2026, 11, 5), path, get=lambda url, *a: art, sleep=lambda s: None), len(model.TH))
+            got = llmcast.collected_gdelt(dt.date(2026, 11, 5), d)
+            self.assertEqual(got[model.TH[0]][0]["src"], "bbc.co.uk")
+            self.assertIsNone(llmcast.collected_gdelt(dt.date(2026, 11, 6), d))
+
+            def no_gdelt(url, *a):
+                self.assertNotIn("gdeltproject", url)
+                return {}
+            hs = llmcast.headlines("iran", dt.date(2026, 11, 5), fetch=lambda *a: [], get=no_gdelt, sleep=lambda s: None, collected=got)
+            self.assertEqual([(h["t"], h["via"]) for h in hs], [("Troops mass near the border", "gdelt")])
+
     def test_a_timeout_is_retried_on_the_same_provider(self):
         import llmcast
         calls = []
