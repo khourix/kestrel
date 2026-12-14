@@ -1726,6 +1726,10 @@ class LlmForecaster(unittest.TestCase):
             got = llmcast.collected_gdelt(dt.date(2026, 11, 5), d)
             self.assertEqual(got[model.TH[0]][0]["src"], "bbc.co.uk")
             self.assertIsNone(llmcast.collected_gdelt(dt.date(2026, 11, 6), d))
+            ticks = iter(range(0, 10 ** 6, 1000))
+            n = llmcast.gdelt_out(dt.date(2026, 11, 6), os.path.join(d, "b.json.gz"), get=lambda url, *a: art, sleep=lambda s: None,
+                                  budget=2500, clock=lambda: next(ticks))
+            self.assertEqual(n, 2)                                # the budget ran out after two theatres; what arrived is written
 
             def no_gdelt(url, *a):
                 self.assertNotIn("gdeltproject", url)
