@@ -557,8 +557,9 @@ export type Sees = 'good' | 'fair' | 'poor' | 'unknown'
 /* the outside forecast (December 2026): VIEWS's expected deaths by month from this month (months[0] is month), from data
    through `data`; UCDP's count of deaths in the candidate release's month; conflictforecast.org's chances (0 to 1) of an
    outbreak of armed conflict or of any violence within 3 and 12 months after `data`, null where it gives none; the Joint
-   War Committee's listing for marine war risk (the country itself, waters off it, or both), null when not listed. Each
-   null when its file was not read */
+   War Committee's listing for marine war risk (the country itself, waters off it, or both), null when not listed; and Crisis
+   Group's CrisisWatch lists naming it in the newest issue and the one before (an issue is filed under the month its alerts
+   look ahead to), null for a country CrisisWatch never listed. Each null when its file was not read */
 export type Outlook = {
   views: {
     month: string
@@ -586,7 +587,14 @@ export type Outlook = {
     waters: string[]
     url: string
   } | null
+  cw?: {
+    issue: string
+    entries: CrisisWatchEntry[]
+    prev: { issue: string; entries: CrisisWatchEntry[] } | null
+    url: string
+  } | null
 }
+export type CrisisWatchEntry = { entry: string; lists: ('alert' | 'deteriorated' | 'improved' | 'resolution')[] }
 export type CountryIndex = { generated: string; countries: CountryRow[]; sources: Record<string, LakeSource> }
 export type Advice = {
   gov: 'us' | 'uk' | 'ca' | 'de'

@@ -32,12 +32,13 @@ sys.path.insert(0, HERE)
 import countrysignals as CS  # noqa: E402
 
 FIRST = {"gdelt": "2013-04-01", "gdelt_tr": "2015-02-19", "ooni": "2012-12-01", "gpsjam": "2022-02-14", "firms_n20": "2018-04-01",
-         "firms_n21": "2024-01-17", "ucdp": "1989-01-01"}
+         "firms_n21": "2024-01-17", "ucdp": "1989-01-01", "portwatch": "2019-01-01"}
 LAG = {"gdelt": 1, "gdelt_tr": 1, "ooni": 1, "gpsjam": 2, "firms_n20": 1, "firms_n21": 1,
-       "ucdp": 0}   # days back the newest archived day is, as the lake reads it (UCDP: days not published yet stay to do)
+       "ucdp": 0, "portwatch": 21}   # days back the newest archived day is, as the lake reads it (UCDP: days not published yet stay
+#                                      to do; PortWatch posts a week at a time about a week late, and the lake's five weeks cover the rest)
 FIRMS_IDS = {"firms_n20": ("VIIRS_NOAA20_NRT", "VIIRS_NOAA20_SP"), "firms_n21": ("VIIRS_NOAA21_NRT", "VIIRS_NOAA21_SP")}
 FIRMS_AVAIL = "https://firms.modaps.eosdis.nasa.gov/api/data_availability/csv/{key}/all"
-PAUSE = {"gdelt": 0.2, "gdelt_tr": 0.2, "gpsjam": 1.0, "ooni": 1.0, "firms_n20": 5.0, "firms_n21": 5.0}   # between requests (gdelt_tr: between days of 96 files), to stay polite
+PAUSE = {"gdelt": 0.2, "gdelt_tr": 0.2, "gpsjam": 1.0, "ooni": 1.0, "firms_n20": 5.0, "firms_n21": 5.0, "portwatch": 1.0}   # between requests (gdelt_tr: between days of 96 files), to stay polite
 UCDP_DOWNLOADS = "https://ucdp.uu.se/downloads/"
 UCDP_YEARLY = re.compile(r"https://ucdp\.uu\.se/downloads/ged/ged(\d{2})1-csv\.zip")     # ged261: 1989 to the end of 2025
 UCDP_MONTH = re.compile(r"https://ucdp\.uu\.se/downloads/candidateged/GEDEvent_v(\d{2})_0_(\d{1,2})\.csv")   # v26_0_10: Oct 2026
@@ -189,6 +190,38 @@ def ucdp_fill(base, todo, get, get_bytes, locate, named, log):
     return n
 
 
+def portwatch_fill(base, todo, get, iso3, log, stop):
+    """The PortWatch days in `todo` (newest first), a week of every country at a time (lake.portwatch_window), each day
+    written as it is read, a day with no row in a week that has rows marked as not in the archive. A week that fails stops
+    the run, and one that comes back empty is left: both are tried again on the next run. -> days written."""
+    import lake
+    todo, n, rows = list(todo), 0, 0
+    while todo:
+        if time.time() >= stop:
+            log("portwatch: out of time; the rest left for the next run")
+            break
+        b = dt.date.fromisoformat(todo[0]) + dt.timedelta(days=1)
+        a = b - dt.timedelta(days=lake.PORTWATCH_SPAN)
+        week = [d for d in todo if a.isoformat() <= d < b.isoformat()]
+        try:
+            got = lake.portwatch_window(get, a.isoformat(), b.isoformat())
+        except Exception as e:
+            log(f"portwatch: {a}..{b} failed ({str(e)[:100]}); left for the next run")
+            break
+        finally:
+            time.sleep(PAUSE["portwatch"])
+        todo = [d for d in todo if d not in week]
+        if not got:   # an empty week is a fault or a gap in the archive; asked again next run
+            log(f"portwatch: {a}..{b} came back empty, left for the next run")
+            continue
+        days = CS.from_portwatch({"fields": ["portcalls"], "rows": [list(r) for r in got]}, iso3)
+        for d in week:
+            CS.append_backfill(base, "portwatch", d, days.get(d, {}), missing=d not in days)
+        n, rows = n + len(week), rows + len(got)
+    log(f"portwatch: {rows} rows, {n} days")
+    return n
+
+
 # ---- the run ----------------------------------------------------------------------------------------------------
 
 class Missing(Exception):
@@ -248,6 +281,12 @@ def run(sources, minutes, base=None, now=None, get=None, get_bytes=None, key=Non
                 done_n[src] = ucdp_fill(base, todo, get, get_bytes, locate, named, log)
             except Exception as e:   # tried again on the next run
                 log(f"ucdp: {str(e)[:120]}")
+            continue
+        if src == "portwatch":   # a week of every country at a time
+            try:
+                done_n[src] = portwatch_fill(base, todo, get, {r["iso3"]: r["iso2"] for r in rows}, log, stop)
+            except Exception as e:   # tried again on the next run
+                log(f"portwatch: {str(e)[:120]}")
             continue
         n, errors = 0, 0
         while todo and time.time() < stop:

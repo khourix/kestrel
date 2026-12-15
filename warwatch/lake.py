@@ -43,6 +43,7 @@ Sources (every one free and public):
   gdelt_tr   Yesterday's GDELT 2.0 translated events (news in 65 other languages), counted the same way.
   conflictforecast  conflictforecast.org's newest monthly forecasts for every country: conflict and violence onset, deaths.
   jwc        The Joint War Committee's current listed areas: the circular's reference, link and hash.
+  portwatch  IMF PortWatch's daily port calls by country, the last five weeks (it posts a week at a time).
   gpsjam     The whole-world GPSJam file two days back: aircraft with good and bad navigation per H3 cell.
   ooni       Yesterday's OONI measurements by country and test.
 
@@ -80,7 +81,7 @@ DOWN_AFTER = 3                       # consecutive failed tries before `check` f
 
 
 LIMIT_S = 300                            # one source's fetch, all its requests together
-LIMIT = {"firms_n20": 420, "firms_n21": 420, "gdelt_tr": 600, "conflictforecast": 600}
+LIMIT = {"firms_n20": 420, "firms_n21": 420, "gdelt_tr": 600, "conflictforecast": 600, "portwatch": 900}
 
 
 TooLong, bounded = S.TooLong, S.bounded   # a source that hangs is cut off (sources.py)
@@ -600,6 +601,72 @@ def fetch_jwc(get, now, fetch=None):
             "reviewed": m.group(1) if m else ""}, 1
 
 
+PORTWATCH = S.PW + "Daily_Trade_Data_REG/FeatureServer/0/query?"
+PORTWATCH_DAYS = 35       # PortWatch posts a week at a time, about a week behind; five weeks rides over a missed post
+PORTWATCH_SPAN = 7        # days a query, every country at once: about 1,300 rows, one page
+PORTWATCH_PAGE = 2000     # the layer's most rows per answer
+PORTWATCH_PAUSE = 1.0     # between queries
+PORTWATCH_WAITS = 5       # one-minute waits a page may take. ArcGIS answers 429 ("API calls quota exceeded ... per Minute")
+#                           when IMF's whole ArcGIS organisation, every user of every PortWatch layer, is over its request
+#                           units for the minute; one query costs 0 to 3 of them. So the layer is asked a few times, a week
+#                           of every country at once, and each query waits the quota out (15 December 2026)
+
+
+def portwatch_window(get, since, until, wait=60, waits=None):
+    """Every country's port calls from `since` to before `until` (ISO dates) -> [(day, ISO3, calls)], a page at a time. A
+    429 waits a minute and asks again, up to PORTWATCH_WAITS times; each wait is noted in `waits` (a list) when given."""
+    where = f"date >= DATE '{since}' AND date < DATE '{until}'"
+    out, off = [], 0
+    while True:
+        q = urllib.parse.urlencode({"where": where, "outFields": "date,ISO3,portcalls", "returnGeometry": "false",
+                                    "orderByFields": "date ASC,ISO3 ASC", "resultOffset": off,
+                                    "resultRecordCount": PORTWATCH_PAGE, "f": "json"})
+        for attempt in range(PORTWATCH_WAITS + 1):
+            try:
+                p = S._arcgis(get(PORTWATCH + q, retries=2, timeout=120) or {})
+                break
+            except RuntimeError as e:
+                if attempt == PORTWATCH_WAITS or "error 429" not in str(e):
+                    raise
+                if waits is not None:
+                    waits.append(since)
+                time.sleep(wait)
+        got = p.get("features") or []
+        for f in got:
+            a = f.get("attributes") or {}
+            d = a.get("date")
+            if isinstance(d, (int, float)):
+                d = dt.datetime.fromtimestamp(d / 1000, dt.timezone.utc).date().isoformat()
+            if d and a.get("ISO3") and a.get("portcalls") is not None:
+                out.append((str(d)[:10], a["ISO3"], a["portcalls"]))
+        if not got or not p.get("exceededTransferLimit"):
+            return out
+        off += len(got)
+
+
+def fetch_portwatch(get, now, days=PORTWATCH_DAYS, pause=PORTWATCH_PAUSE, wait=60):
+    """IMF PortWatch (keyless): daily port calls by country, counted from satellite AIS, from its country-by-day layer (the
+    per-port one has asked for a token since late October 2026), the last five weeks, a week of every country at a time. A
+    country with no ports has no rows. A week that fails is left out and listed under faults: its days are not in the file,
+    so they are read from the next one. -> {"fields": ["portcalls"], "rows": [[day, ISO3, calls]], "faults"}"""
+    end, day = now.date() + dt.timedelta(days=1), now.date() - dt.timedelta(days=days)
+    rows, faults, waits, t0, n = [], {}, [], time.monotonic(), 0
+    while day < end:
+        a, b = day.isoformat(), min(day + dt.timedelta(days=PORTWATCH_SPAN), end).isoformat()
+        try:
+            rows += [list(r) for r in portwatch_window(get, a, b, wait=wait, waits=waits)]
+        except Exception as e:
+            faults[a] = str(e)[:120]
+        finally:
+            time.sleep(pause)
+        day, n = dt.date.fromisoformat(b), n + 1
+    print(f"portwatch: {n} queries in {time.monotonic() - t0:.0f} s, {len(waits)} quota waits, {len(faults)} failed", flush=True)
+    if faults and not rows:
+        raise RuntimeError("PortWatch: every week failed: " + next(iter(faults.values())))
+    rows.sort(key=lambda r: (r[0], r[1]))
+    return {"fields": ["portcalls"], "rows": rows, "faults": faults}, len(rows)
+
+
 RELIEFWEB = "https://api.reliefweb.int/v2/{}?appname={}&preset=latest&profile=list&limit={}"
 
 
@@ -629,6 +696,7 @@ SOURCES = {
     "reliefweb": ("slow", fetch_reliefweb, 10),
     "conflictforecast": ("slow", fetch_conflictforecast, 500),
     "jwc": ("slow", fetch_jwc, 1),
+    "portwatch": ("slow", fetch_portwatch, 1000),
     "firms_n20": ("daily", _firms("VIIRS_NOAA20_NRT"), 5000),
     "firms_n21": ("daily", _firms("VIIRS_NOAA21_NRT"), 5000),
     "gdelt": ("daily", fetch_gdelt, 20000),

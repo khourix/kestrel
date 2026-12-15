@@ -456,6 +456,59 @@ def jwc_listing(rows, snap=None, path=None):
     return out
 
 
+CW_URL = "https://www.crisisgroup.org/crisiswatch"
+CW_PLACES = {   # CrisisWatch entries that are not one country's name (countries.csv's name, as a slug) -> (entry, countries);
+                # a blank entry is the country itself under another name
+    "comoros-islands": ("", "KM"), "democratic-republic-of-congo": ("", "CD"),
+    "eastern-mediterranean": ("Eastern Mediterranean", "CY GR TR"), "india-non-kashmir": ("India (non-Kashmir)", "IN"),
+    "israel-palestine": ("Israel/Palestine", "IL PS"), "kashmir": ("Kashmir", "IN PK"), "korean-peninsula": ("Korean Peninsula", "KP KR"),
+    "nagorno-karabakh-azerbaijan": ("Nagorno-Karabakh", "AM AZ"), "nagorno-karabakh-conflict": ("Nagorno-Karabakh", "AM AZ"),
+    "nile-waters": ("Nile Waters", "EG ET SD"), "northern-ireland-uk": ("Northern Ireland", "GB"),
+    "russia-north-caucasus": ("North Caucasus", "RU"), "russia-us": ("Russia-US", "RU US"), "us-russia": ("Russia-US", "RU US"),
+    "somaliland": ("Somaliland", "SO"), "south-china-sea": ("South China Sea", "BN CN MY PH TW VN"),
+    "taiwan-strait": ("Taiwan Strait", "CN TW"),
+}
+CW_LISTED = ("alert", "deteriorated", "improved", "resolution")
+
+
+def crisiswatch_outlook(rows, path=None):
+    """Crisis Group's monthly CrisisWatch, from the lists the build keeps (history/cache/crisiswatch.csv: issue month, list,
+    entry; osint.py reads them from Crisis Group's RSS feed). An issue is filed under the month its alerts look ahead to, so
+    its deteriorated and improved situations are the month before. Entries are matched to countries by name, and CW_PLACES
+    places the rest; anything else (an article linked from a list) is left out. A country CrisisWatch never listed gets None.
+    The feed carries only its last ten posts, so the kept lists have gaps (none from August 2024 to September 2026); only the
+    newest issue and the one before it are shown. -> {iso2: {"issue", "entries": [{"entry", "lists"}], "prev": {"issue",
+    "entries"} or None, "url"}}"""
+    import csv
+    slug = lambda s: re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+    named = {slug(r["name"]): (r["name"], r["iso2"]) for r in rows}
+    own = {r["iso2"]: r["name"] for r in rows}
+    try:
+        with open(path or os.path.join(HERE, "history", "cache", "crisiswatch.csv"), newline="", encoding="utf-8") as f:
+            got = [r for r in csv.reader(f) if len(r) == 3 and r[1] in CW_LISTED]
+    except FileNotFoundError:
+        return {}
+    if not got:
+        return {}
+    issues = sorted({r[0][:7] for r in got})
+    by = {}   # iso2 -> issue -> entry -> lists
+    for month, kind, entry in got:
+        if entry in CW_PLACES:
+            name, isos = CW_PLACES[entry][0], CW_PLACES[entry][1].split()
+        elif entry in named:
+            name, isos = named[entry][0], [named[entry][1]]
+        else:
+            continue
+        for iso in isos:
+            by.setdefault(iso, {}).setdefault(month[:7], {}).setdefault(name or own.get(iso, ""), set()).add(kind)
+    order = {k: i for i, k in enumerate(CW_LISTED)}
+    listed = lambda per, m: [{"entry": e, "lists": sorted(s, key=order.get)} for e, s in sorted(per.get(m, {}).items())]
+    prev = issues[-2] if len(issues) > 1 else None
+    return {iso: {"issue": issues[-1], "entries": listed(per, issues[-1]), "url": CW_URL,
+                  "prev": {"issue": prev, "entries": listed(per, prev)} if prev and per.get(prev) else None}
+            for iso, per in by.items()}
+
+
 def ucdp_counts(payload, rows, rings):
     """Deaths in state-based armed conflict (UCDP's type 1, its 'best' estimate) by country in the monthly candidate release
     the lake holds, for that release's month (26.0.10 is October 2026). Each event goes to the country
@@ -591,6 +644,7 @@ def build(rows, snaps, info, now, topo=None, signals=None):
     views = views_outlook(snaps["views"], rows, now) if "views" in snaps else None
     cf = cf_outlook(snaps["conflictforecast"], rows) if "conflictforecast" in snaps else None
     jwc = jwc_listing(rows, snaps.get("jwc"))
+    cw = crisiswatch_outlook(rows)
     ucdp = ucdp_counts(snaps["ucdp_candidate"], rows, rings) if "ucdp_candidate" in snaps else None
     news = news_counts(snaps.get("gdelt"), rows)
     day = (snaps.get("gdelt") or {}).get("day")
@@ -613,7 +667,8 @@ def build(rows, snaps, info, now, topo=None, signals=None):
                    "ucdp": {"month": ucdp[1], "deaths": ucdp[0].get(r["iso2"], 0), "version": ucdp[2], "url": UCDP_URL}
                    if ucdp is not None and ucdp[1] else None,
                    "cf": cf.get(r["iso2"]) if cf is not None else None,
-                   "jwc": jwc.get(r["iso2"])}
+                   "jwc": jwc.get(r["iso2"]),
+                   "cw": cw.get(r["iso2"])}
         ll = [float(r["cap_lon"]), float(r["cap_lat"])] if r["cap_lat"] != "" else None
         box = [float(r["lon_min"]), float(r["lat_min"]), float(r["lon_max"]), float(r["lat_max"])] if r["lat_min"] != "" else None
         pages[cid] = {"id": cid, "iso2": r["iso2"], "iso3": r["iso3"], "name": r["name"], "continent": r["continent"],

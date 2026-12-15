@@ -121,34 +121,43 @@ smaller quakes, WHO notices and outages are routine rows under All. An alert tha
 of the lake's newest files, so it drops out of the feed too: an outage after 7 days, a WHO notice after
 90, a GDACS event 7 days after its last day.
 
-**Outside forecast** is four other institutions' figures, side by side and credited. VIEWS (Uppsala
-University and PRIO) gives the expected deaths in state-based armed conflict this month and over the
-next twelve, its own `main_mean`, from the newest run the lake holds. conflictforecast.org (Mueller and
-Rauh, CC BY 4.0) gives the chance, from its BEST model (news text and conflict history, the `_all`
-column), of an outbreak of armed conflict (from no deaths to more than 0.5 per million people) and of
-any deadly violence within 3 and within 12 months after the month its data runs to. It is built for
-outbreaks in countries at peace, so where fighting goes on both read near certain. UCDP's monthly
-candidate release gives the deaths it recorded in state-based conflict (type 1, its "best" estimate) in
-that release's month, in UCDP's own country, or the map's where UCDP did not list that country on the
-day (Gaza, which UCDP codes as Israel; South Sudan before July 2011). Candidate data is revised in UCDP's
-yearly release. The Joint War Committee's listing (`data/jwc_listed.csv`, from its circular, LAKE.md)
-says whether marine insurers must be told of a voyage to the country, or to listed waters off or in it,
-and may charge for war risk. None of it is WarWatch's judgement, so all of it is drawn in neutral ink, and
-the country list's overview names the twelve countries where VIEWS expects the most.
+**Outside forecast** is five other institutions' figures, side by side and credited. VIEWS (Uppsala
+University and PRIO) gives the expected deaths in state-based armed conflict this month and over the next
+twelve, its own `main_mean`, from the newest run the lake holds. conflictforecast.org (Mueller and Rauh,
+CC BY 4.0) gives the chance, from its BEST model (news text and conflict history, the `_all` column), of
+an outbreak of armed conflict (from no deaths to more than 0.5 per million people) and of any deadly
+violence within 3 and within 12 months after the month its data runs to. It is built for outbreaks in
+countries at peace, so where fighting goes on both read near certain. UCDP's monthly candidate release
+gives the deaths it recorded in state-based conflict (type 1, its "best" estimate) in that release's
+month, in UCDP's own country, or the map's where UCDP did not list that country on the day (Gaza, which
+UCDP codes as Israel; South Sudan before July 2011). Candidate data is revised in UCDP's yearly release.
+The Joint War Committee's listing (`data/jwc_listed.csv`, from its circular, LAKE.md) says whether marine
+insurers must be told of a voyage to the country, or to listed waters off or in it, and may charge for war
+risk. Crisis Group's monthly CrisisWatch says whether the country is on its lists of conflict risk alerts,
+deteriorated and improved situations or resolution opportunities, in the newest issue and the one before.
+An issue is filed under the month its alerts look ahead to, so its deteriorated and improved situations
+are the month before. The lists come from Crisis Group's RSS feed, which the build already reads
+(`history/cache/crisiswatch.csv`), matched to countries by name, with the entries that name a region or a
+pair placed on each country they cover (`countrydata.CW_PLACES`: the Korean Peninsula on both Koreas, the
+South China Sea on each claimant). The feed keeps its last ten posts only, so the kept lists have gaps,
+and only those two issues are shown. None of it is WarWatch's judgement, so all of it is drawn in neutral
+ink, and the country list's overview names the twelve countries where VIEWS expects the most.
 
 **Daily signals** (`warwatch/countrysignals.py`, December 2026; PER_COUNTRY.md) are the same counts for
 every country, from the lake's whole-world files: GDELT's news events, material conflict, and threats and
 shows of force; the same from GDELT's feed translated from 65 other languages (news events and material
 conflict are shown); UCDP's deaths in organised violence, all three kinds, on the day each event began
 (published a month at a time, one to two months behind, so its newest day is older than the rest); NASA
-FIRMS fire detections (the mean of the two satellites); the aircraft GPSJam heard and the share with bad
-GPS; OONI's internet tests and the share of web tests interfered with. Before the lake began they come
+FIRMS fire detections (the mean of the two satellites); IMF PortWatch's port calls, the merchant ships that
+called at the country's ports, posted a week at a time about a week behind (shown only for a country with
+port rows, so a country without a coast has no line of zeros); the aircraft GPSJam heard and the share with
+bad GPS; OONI's internet tests and the share of web tests interfered with. Before the lake began they come
 from each source's own archive (`warwatch/countrybackfill.py`): UCDP from 1989, GDELT from 2013, its
-translated feed from 2015, OONI from 2012, GPSJam from 2022, FIRMS from 2018. Each shows its newest day and
-one line, switched for the whole part: the last 30 days, the last year a week at a time, or the whole record
-a month at a time (a week or a month as its mean per day). From 14 days kept it gives its usual, the median
-of the 90 days before the latest. They are counts of what the feeds hold, not a level, so they are drawn in
-neutral ink.
+translated feed from 2015, OONI from 2012, GPSJam from 2022, FIRMS from 2018, PortWatch from 2019. Each
+shows its newest day and one line, switched for the whole part: the last 30 days, the last year a week at a
+time, or the whole record a month at a time (a week or a month as its mean per day). From 14 days kept it
+gives its usual, the median of the 90 days before the latest. They are counts of what the feeds hold, not a
+level, so they are drawn in neutral ink.
 
 **How well WarWatch sees here** grades each family from counts, not judgement: travel advice (all
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more

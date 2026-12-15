@@ -469,6 +469,28 @@ class CountryPages(unittest.TestCase):
         old = D.jwc_listing(ROWS, {"ref": "JWLA-034", "url": "https://example.org/old.pdf"})
         self.assertEqual(old["IR"]["url"], D.JWC_URL)   # an older circular's link is not used for this one
 
+    def test_crisiswatch_names_the_newest_issue_s_lists_and_the_one_before(self):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "crisiswatch.csv")
+        with open(p, "w") as f:
+            f.write("2024-07-01,alert,venezuela\n2026-11-01,deteriorated,ukraine\n2026-11-01,alert,israel-palestine\n"
+                    "2026-12-01,alert,democratic-republic-of-congo\n2026-12-01,deteriorated,democratic-republic-of-congo\n"
+                    "2026-12-01,improved,korean-peninsula\n2026-12-01,alert,video\n2026-12-01,alert,iran\n")
+        cw = D.crisiswatch_outlook(ROWS, p)
+        self.assertEqual(cw["CD"]["issue"], "2026-12")
+        cd = [r["name"] for r in ROWS if r["iso2"] == "CD"][0]
+        self.assertEqual(cw["CD"]["entries"], [{"entry": cd, "lists": ["alert", "deteriorated"]}])   # its own name, the lists in order
+        self.assertEqual(cw["KR"]["entries"], cw["KP"]["entries"])                    # an entry across two countries
+        self.assertEqual(cw["KR"]["entries"][0]["entry"], "Korean Peninsula")
+        self.assertEqual(cw["UA"]["entries"], [])                                     # listed only in the issue before
+        self.assertEqual(cw["UA"]["prev"], {"issue": "2026-11", "entries": [{"entry": "Ukraine", "lists": ["deteriorated"]}]})
+        self.assertEqual(cw["PS"]["prev"]["entries"][0]["entry"], "Israel/Palestine")
+        self.assertIsNone(cw["VE"]["prev"])                                           # an older issue is not shown
+        self.assertEqual(cw["IR"]["entries"][0]["entry"], "Iran")                     # matched by countries.csv's name
+        self.assertNotIn("FR", cw)                                                    # never listed
+        self.assertEqual(D.crisiswatch_outlook(ROWS, os.path.join(d, "none.csv")), {})
+        self.assertIn("cw", self.pages["cod"]["outlook"])   # the build reads the kept lists
+
     def test_one_word_for_how_well_it_sees(self):
         """The map's "Sees poorly" layer and the country list read one word per country (countrydata.overall)."""
         row = {i["id"]: i for i in self.index}
@@ -513,7 +535,7 @@ class CountryPages(unittest.TestCase):
         self.assertEqual(D.overall(pages["mli"]["sees"]), "poor")
         self.assertEqual(D.overall(pages["fra"]["sees"]), "fair")    # thin news in this fixture, plenty of aircraft
         self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **pages["fra"])), [])
-        self.assertEqual([x["id"] for x in pages["fra"]["signals"]], list(CS.METRICS))
+        self.assertEqual([x["id"] for x in pages["fra"]["signals"]], [m for m in CS.METRICS if m not in CS.SEEN_ONLY])   # no port rows here
         unread = {s["family"]: s for s in self.pages["fra"]["sees"]}   # built without signals
         self.assertEqual((unread["Air traffic"]["grade"], unread["Air traffic"]["says"]), ("unknown", "GPSJam's file has not been read yet"))
         self.assertEqual(self.pages["fra"]["signals"], [])
@@ -723,6 +745,36 @@ class CountrySignals(unittest.TestCase):
         self.assertEqual((b["day"], b["latest"], b["source"]), ("2026-10-31", 0.0, "UCDP"))
         self.assertEqual(CS.from_ucdp(rel["events"], CS.ucdp_months("26.1"), None, CS.ucdp_namer(ROWS)), {})   # not a candidate
 
+    def test_portwatch_days_are_written_once_and_a_country_without_ports_has_no_line(self):
+        d = tempfile.mkdtemp()
+        now = dt.datetime(2026, 12, 15, 9, 0, tzinfo=dt.timezone.utc)
+
+        def pw(days):
+            return {"fields": ["import", "portcalls"], "rows": [[x, c, 10, n] for x in days for c, n in (("COD", 2), ("IRN", 30))]}
+        a, b = pw(["2026-12-01", "2026-12-02"]), pw(["2026-12-01", "2026-12-02", "2026-12-03"])
+        b["rows"][0][3] = 99   # a later file's value for a day already read is not written again
+        man = os.path.join(d, "manifest-2026.csv")
+        with open(man, "w") as f:
+            f.write("stored_at,source,release,asset,rows,json_bytes,gz_bytes,sha256\n")
+            for stamp, asset, x in (("2026-12-13T06:10:00Z", "portwatch-a.json.gz", a), ("2026-12-14T06:10:00Z", "portwatch-b.json.gz", b),
+                                    ("2026-12-15T06:10:00Z", "portwatch-c.json.gz", b)):
+                f.write(f"{stamp},portwatch,lake-portwatch-2026-12,{asset},4,0,0,{hashlib.sha256(json.dumps(x).encode()).hexdigest()}\n")
+        files = {"portwatch-a.json.gz": a, "portwatch-b.json.gz": b, "portwatch-c.json.gz": b}
+        base = os.path.join(d, "country")
+        self.assertEqual(CS.update([man], "khourix/warwatch", ROWS, {}, lambda url: _gz(files[url.rsplit("/", 1)[-1]]), now, base), 3)
+        self.assertEqual(CS.update([man], "khourix/warwatch", ROWS, {}, lambda url: _gz(a), now, base), 0)   # each file once
+        with open(os.path.join(base, "portwatch", "2026.csv")) as f:
+            self.assertEqual(len(f.readlines()), 6)    # three days of two countries, each written once
+        vals, read = CS.load(base, now)
+        self.assertEqual(read["portwatch"], ["2026-12-01", "2026-12-02", "2026-12-03"])
+        self.assertEqual(vals["port_calls"]["CD"], {"2026-12-01": 2.0, "2026-12-02": 2.0, "2026-12-03": 2.0})
+        ids = lambda iso: [x["id"] for x in CS.block(vals, read, iso)]
+        self.assertIn("port_calls", ids("IR"))
+        self.assertNotIn("port_calls", ids("CH"))    # no row in the record: no line of zeros
+        self.assertIn("deaths", ids("CH"))           # other counts still read a missing row as 0
+        with self.assertRaises(ValueError):
+            CS.from_portwatch({"fields": ["import"], "rows": []}, {})
+
     def test_demo_values_make_valid_pages(self):
         _, pages = D.build(ROWS, SNAPS, INFO, NOW, signals=CS.demo())
         self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **pages["cod"])), [])
@@ -841,6 +893,40 @@ class CountryBackfill(unittest.TestCase):
         self.assertEqual(read["ooni"], ["2026-12-09", "2026-12-10"])
         self.assertEqual(vals["net_tests"]["IR"], {"2026-12-09": 7.0, "2026-12-10": 50.0})
         self.assertNotIn("ML", vals["net_tests"])
+
+    def test_portwatch_is_read_a_week_of_every_country_at_a_time_and_written_as_each_week_is_read(self):
+        import countrybackfill as B
+        base = tempfile.mkdtemp()
+        asked, fail = [], {"on": True}
+
+        def get(url, retries=2, timeout=120):
+            import urllib.parse as up
+            where = dict(up.parse_qsl(url.split("?", 1)[1]))["where"]
+            asked.append(where)
+            if fail["on"]:
+                return {"error": {"code": 500, "message": "down"}}
+            a, b = where[14:24], where[-11:-1]
+            days = ["2026-12-06", "2026-12-07", "2026-12-08", "2025-12-30"]
+            feats = [{"attributes": {"date": int(dt.datetime.fromisoformat(d).replace(tzinfo=dt.timezone.utc).timestamp() * 1000),
+                                     "ISO3": c, "portcalls": int(d[-1])}} for d in days if a <= d < b for c in ("COD", "IRN")]
+            return {"features": feats}
+        todo = ["2026-12-09", "2026-12-08", "2026-12-07", "2026-12-06", "2025-12-31"]
+        B.PAUSE["portwatch"], pause = 0, B.PAUSE["portwatch"]
+        try:
+            iso3 = {"COD": "CD", "IRN": "IR"}
+            self.assertEqual(B.portwatch_fill(base, todo, get, iso3, lambda *a: None, 9e12), 0)   # the first week failed
+            self.assertEqual(CS.backfilled(base, "portwatch"), {})
+            fail["on"] = False
+            self.assertEqual(B.portwatch_fill(base, todo, get, iso3, lambda *a: None, 9e12), 5)
+        finally:
+            B.PAUSE["portwatch"] = pause
+        self.assertEqual(asked[1:], ["date >= DATE '2026-12-03' AND date < DATE '2026-12-10'",
+                                     "date >= DATE '2025-12-25' AND date < DATE '2026-01-01'"])   # one week each, newest first
+        done = CS.backfilled(base, "portwatch")
+        self.assertEqual(done, {"2026-12-09": "-", "2026-12-08": "*", "2026-12-07": "*", "2026-12-06": "*", "2025-12-31": "-"})
+        r, rows = CS.read_year(base, "portwatch", "2026", set())
+        self.assertEqual(rows["2026-12-08"], {"CD": ["8"], "IR": ["8"]})
+        self.assertEqual(B.days_todo("portwatch", self.NOW, {}, set())[0], "2026-11-22")   # three weeks back
 
     def test_the_whole_record_a_month_at_a_time(self):
         base = tempfile.mkdtemp()
