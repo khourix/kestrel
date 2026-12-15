@@ -559,7 +559,8 @@ export type Sees = 'good' | 'fair' | 'poor' | 'unknown'
    outbreak of armed conflict or of any violence within 3 and 12 months after `data`, null where it gives none; the Joint
    War Committee's listing for marine war risk (the country itself, waters off it, or both), null when not listed; and Crisis
    Group's CrisisWatch lists naming it in the newest issue and the one before (an issue is filed under the month its alerts
-   look ahead to), null for a country CrisisWatch never listed. Each null when its file was not read */
+   look ahead to), null for a country CrisisWatch never listed; and IOM's displacement counts, each DTM operation's newest
+   round (never added together: operations can overlap), null where IOM lists none. Each null when its file was not read */
 export type Outlook = {
   views: {
     month: string
@@ -591,6 +592,16 @@ export type Outlook = {
     issue: string
     entries: CrisisWatchEntry[]
     prev: { issue: string; entries: CrisisWatchEntry[] } | null
+    url: string
+  } | null
+  dtm?: {
+    rounds: {
+      operation: string | null
+      idps: number
+      date: string
+      round: number | null
+      prev: { idps: number; date: string } | null
+    }[]
     url: string
   } | null
 }

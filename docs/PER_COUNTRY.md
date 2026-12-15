@@ -78,8 +78,10 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    lists the country or the waters off it for marine war risk (COUNTRIES.md). On 15 December the ports and
    expert families followed: IMF PortWatch's port calls by country are a daily signal (the lake's
    `portwatch` file holds five weeks, and each day is written once; the backfill reads it from 2019, one
-   country at a time), and Crisis Group's CrisisWatch lists join the outside forecast. The theatre series
-   stay as they are until the parallel run (phase 5).
+   country at a time), and Crisis Group's CrisisWatch lists join the outside forecast. Later that day,
+   with their keys set, ENTSO-E's electricity load became a daily signal for the 40 European countries that
+   report it (the lake's `entsoe` file; no backfill yet), and IOM's DTM displacement rounds joined the
+   outside forecast (`dtm`). The theatre series stay as they are until the parallel run (phase 5).
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.

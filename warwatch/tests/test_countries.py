@@ -491,6 +491,29 @@ class CountryPages(unittest.TestCase):
         self.assertEqual(D.crisiswatch_outlook(ROWS, os.path.join(d, "none.csv")), {})
         self.assertIn("cw", self.pages["cod"]["outlook"])   # the build reads the kept lists
 
+    def test_dtm_shows_each_operation_s_newest_round_and_never_adds_operations_together(self):
+        def row(op, date, rnd, n, **k):
+            return dict({"operation": op, "admin0Pcode": "COD", "reportingDate": date + "T00:00:00", "roundNumber": rnd,
+                         "numPresentIdpInd": n}, **k)
+        payload = {"since": "2023-12-15", "faults": {}, "countries": {
+            "COD": [row("North Kivu crisis", "2026-06-30", 4, 1500000), row("North Kivu crisis", "2026-10-31", 5, 1700000),
+                    row("North Kivu crisis", "2026-10-31", 5, 20000),          # a split row of the same round is added in
+                    row("Ituri crisis", "2026-09-30", 2, "830000"), row("Ituri crisis", "2026-09-30", 2, None)],
+            "Haiti": [{"Operation": "Haiti", "ReportingDate": "2026-11-15", "RoundNumber": 9, "NumPresentIdpInd": 1041000}],
+            "XXX": [row("Nowhere", "2026-01-01", 1, 5)]}}
+        dtm = D.dtm_outlook(payload, ROWS)
+        cd = dtm["CD"]["rounds"]
+        self.assertEqual([r["operation"] for r in cd], ["North Kivu crisis", "Ituri crisis"])    # newest first, side by side
+        self.assertEqual(cd[0], {"operation": "North Kivu crisis", "idps": 1720000, "date": "2026-10-31", "round": 5,
+                                 "prev": {"idps": 1500000, "date": "2026-06-30"}})
+        self.assertEqual((cd[1]["idps"], cd[1]["prev"]), (830000, None))
+        self.assertEqual(dtm["HT"]["rounds"][0]["idps"], 1041000)    # matched by name; field case ignored
+        self.assertEqual(dtm["CD"]["url"], D.DTM_URL)
+        self.assertEqual(set(dtm), {"CD", "HT"})                      # an unknown code is left out
+        self.assertEqual(D.dtm_outlook(None, ROWS), {})
+        self.assertIn("dtm", self.pages["cod"]["outlook"])
+        self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **self.pages["cod"])), [])
+
     def test_one_word_for_how_well_it_sees(self):
         """The map's "Sees poorly" layer and the country list read one word per country (countrydata.overall)."""
         row = {i["id"]: i for i in self.index}
@@ -774,6 +797,32 @@ class CountrySignals(unittest.TestCase):
         self.assertIn("deaths", ids("CH"))           # other counts still read a missing row as 0
         with self.assertRaises(ValueError):
             CS.from_portwatch({"fields": ["import"], "rows": []}, {})
+
+    def test_entsoe_keeps_a_full_day_s_load_and_a_country_off_its_grid_has_no_line(self):
+        d = tempfile.mkdtemp()
+        now = dt.datetime(2026, 12, 15, 13, 0, tzinfo=dt.timezone.utc)
+
+        def es(day, de):
+            return {"day": day, "fields": ["mean_mw", "min_mw", "hours"], "missing": {"MT": "nothing reported (HTTP Error 400)"},
+                    "areas": {"DE": [de, de - 9000.0, 24.0], "UA": [11000.0, 9000.0, 12.0]}}
+        files = {"entsoe-a.json.gz": es("2026-12-13", 55000.0), "entsoe-b.json.gz": es("2026-12-14", 52000.5)}
+        man = os.path.join(d, "manifest-2026.csv")
+        with open(man, "w") as f:
+            f.write("stored_at,source,release,asset,rows,json_bytes,gz_bytes,sha256\n")
+            for stamp, asset in (("2026-12-14T12:20:00Z", "entsoe-a.json.gz"), ("2026-12-15T12:20:00Z", "entsoe-b.json.gz")):
+                f.write(f"{stamp},entsoe,lake-entsoe-2026-12,{asset},2,0,0,{hashlib.sha256(json.dumps(files[asset]).encode()).hexdigest()}\n")
+        base = os.path.join(d, "country")
+        self.assertEqual(CS.update([man], "khourix/warwatch", ROWS, {}, lambda url: _gz(files[url.rsplit("/", 1)[-1]]), now, base), 2)
+        vals, read = CS.load(base, now)
+        self.assertEqual(read["entsoe"], ["2026-12-13", "2026-12-14"])
+        self.assertEqual(vals["power_mean"]["DE"], {"2026-12-13": 55000.0, "2026-12-14": 52000.5})
+        self.assertEqual(vals["power_min"]["DE"]["2026-12-14"], 43000.5)
+        self.assertNotIn("UA", vals["power_mean"])    # half a day reported: not the day's mean
+        ids = lambda iso: [x["id"] for x in CS.block(vals, read, iso)]
+        self.assertIn("power_mean", ids("DE"))
+        self.assertNotIn("power_mean", ids("UA"))     # no full day kept yet: no line
+        self.assertNotIn("power_mean", ids("CD"))     # not on ENTSO-E's grid: no line of zeros
+        self.assertEqual(CS.series(vals, read, "power_mean", "UA"), [])   # a level: a read day with no row is no value
 
     def test_demo_values_make_valid_pages(self):
         _, pages = D.build(ROWS, SNAPS, INFO, NOW, signals=CS.demo())

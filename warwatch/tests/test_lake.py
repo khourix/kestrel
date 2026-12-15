@@ -332,7 +332,7 @@ class LakeSecondWave(unittest.TestCase):
         self.assertEqual((n, set(p)), (2, {"disasters", "reports"}))
 
     def test_daily_group(self):
-        self.assertEqual(L.select("daily"), ["firms_n20", "firms_n21", "gdelt", "gdelt_tr", "gpsjam", "ooni"])
+        self.assertEqual(L.select("daily"), ["firms_n20", "firms_n21", "gdelt", "gdelt_tr", "gpsjam", "ooni", "entsoe"])
 
 
 def _gdelt2_line(sqldate, cc, adm1, root, quad, arts=3, gs=-5.0, tone=-2.5):
@@ -463,6 +463,76 @@ class LakeThirdWave(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "five countries failed in a row"):
             L.fetch_portwatch(lambda url, **k: {"error": {"code": 500, "message": "down"}}, NOW,
                               isos=["A", "B", "C", "D", "E", "F"], pause=0, wait=0)
+
+
+class LakeFourthWave(unittest.TestCase):
+    """ENTSO-E's actual total load and IOM's DTM displacement rounds (December 2026; docs/LAKE.md). Shapes from ENTSO-E's
+    Transparency Platform guide and IOM's dtmapi package, read on 15 December 2026; not yet read live."""
+
+    LOAD = ("<GL_MarketDocument><TimeSeries><Period><timeInterval><start>2026-12-10T00:00Z</start><end>2026-12-11T00:00Z</end>"
+            "</timeInterval><resolution>PT60M</resolution>"
+            + "".join(f"<Point><position>{i}</position><quantity>{q}</quantity></Point>" for i, q in ((1, 500), (13, 1000)))
+            + "</Period></TimeSeries></GL_MarketDocument>")
+
+    def test_entsoe_load_repeats_a_missing_point_and_weighs_each_slot_by_its_length(self):
+        self.assertEqual(L.entsoe_load(self.LOAD, "2026-12-10", "2026-12-10"), {"2026-12-10": (750.0, 500.0, 24.0)})
+        quarter = ("<Period><timeInterval><start>2026-12-10T22:00Z</start><end>2026-12-11T00:00Z</end></timeInterval>"
+                   "<resolution>PT15M</resolution><Point><position>1</position><quantity>2000</quantity></Point></Period>")
+        got = L.entsoe_load(self.LOAD.replace("</TimeSeries>", "</TimeSeries><TimeSeries>" + quarter + "</TimeSeries>"),
+                            "2026-12-10", "2026-12-10")
+        self.assertEqual(got["2026-12-10"], (round((500 * 12 + 1000 * 10 + 2000 * 2) / 24, 1), 500.0, 24.0))   # the later report wins its slots
+        self.assertEqual(L.entsoe_load(self.LOAD, "2026-12-11", "2026-12-11"), {})
+        self.assertEqual(L.entsoe_load("<Acknowledgement_MarketDocument/>", "2026-12-10", "2026-12-10"), {})
+
+    def test_entsoe_lists_an_area_that_reported_nothing_and_never_keeps_the_token(self):
+        asked = []
+
+        def get(url, raw=False, **k):
+            q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
+            asked.append(q)
+            if q["outBiddingZone_Domain"] == L.ENTSOE_AREAS["MT"]:
+                raise RuntimeError("HTTP Error 400: Bad Request <?xml version=\"1.0\"?><Acknowledgement_MarketDocument @ https://web-api")
+            if q["outBiddingZone_Domain"] == L.ENTSOE_AREAS["XK"]:
+                raise RuntimeError("HTTP Error 503: Service Unavailable token-1234-abcd @ https://web-api")
+            return self.LOAD
+        payload, n = L.fetch_entsoe(get, NOW, token="token-1234-abcd", pause=0)
+        self.assertEqual(len(asked), len(L.ENTSOE_AREAS))
+        self.assertEqual((asked[0]["documentType"], asked[0]["processType"]), ("A65", "A16"))
+        self.assertEqual((asked[0]["periodStart"], asked[0]["periodEnd"]), ("202612100000", "202612110000"))   # yesterday, UTC
+        self.assertEqual((n, payload["day"], payload["areas"]["DE"]), (len(L.ENTSOE_AREAS) - 2, "2026-12-10", [750.0, 500.0, 24.0]))
+        self.assertTrue(payload["missing"]["MT"].startswith("nothing reported"))
+        self.assertIn("503", payload["missing"]["XK"])
+        self.assertNotIn("token-1234-abcd", json.dumps(payload))
+        with self.assertRaisesRegex(RuntimeError, "every area failed") as e:
+            L.fetch_entsoe(lambda url, **k: (_ for _ in ()).throw(RuntimeError("HTTP Error 401: token-1234-abcd")), NOW,
+                           token="token-1234-abcd", pause=0)
+        self.assertNotIn("token-1234-abcd", str(e.exception))
+        with self.assertRaises(L.NoKey):
+            L.fetch_entsoe(get, NOW, token="")
+
+    def test_dtm_reads_each_listed_country_since_three_years_back_with_the_key_in_a_header(self):
+        asked = []
+
+        def get(url, headers=None, **k):
+            asked.append((url, headers))
+            if url.endswith("country-list"):
+                return {"isSuccess": True, "result": [{"admin0Name": "Haiti", "admin0Pcode": "HTI"}, {"admin0Name": "Sudan"}, {}]}
+            q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
+            if q.get("CountryName") == "Sudan":
+                return {"isSuccess": False, "errorMessages": ["Temporary failure dtm-key-5678"]}
+            return {"isSuccess": True, "result": [{"operation": "Haiti", "numPresentIdpInd": 1041000, "reportingDate": "2026-11-15"}]}
+        payload, n = L.fetch_dtm(get, NOW, key="dtm-key-5678", pause=0)
+        self.assertEqual(asked[0], (L.DTM + "country-list", {"Ocp-Apim-Subscription-Key": "dtm-key-5678"}))
+        self.assertEqual(dict(urllib.parse.parse_qsl(asked[1][0].split("?", 1)[1])),
+                         {"Admin0Pcode": "HTI", "FromReportingDate": "2023-12-12"})
+        self.assertEqual(len(asked), 3)                    # a listed row with neither code nor name is not asked for
+        self.assertEqual((n, list(payload["countries"]), payload["since"]), (1, ["HTI"], "2023-12-12"))
+        self.assertIn("Temporary failure", payload["faults"]["Sudan"])
+        self.assertNotIn("dtm-key-5678", json.dumps(payload))
+        with self.assertRaisesRegex(RuntimeError, "Access denied"):
+            L.fetch_dtm(lambda url, **k: {"isSuccess": False, "errorMessages": ["Access denied"]}, NOW, key="k" * 8, pause=0)
+        with self.assertRaises(L.NoKey):
+            L.fetch_dtm(get, NOW, key="")
 
 
 class JwcListed(unittest.TestCase):

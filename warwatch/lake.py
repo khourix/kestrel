@@ -44,8 +44,10 @@ Sources (every one free and public):
   conflictforecast  conflictforecast.org's newest monthly forecasts for every country: conflict and violence onset, deaths.
   jwc        The Joint War Committee's current listed areas: the circular's reference, link and hash.
   portwatch  IMF PortWatch's daily port calls by country, the last five weeks (it posts a week at a time).
+  dtm        IOM's Displacement Tracking Matrix: internally displaced people by country, three years of rounds (needs DTM_API_KEY).
   gpsjam     The whole-world GPSJam file two days back: aircraft with good and bad navigation per H3 cell.
   ooni       Yesterday's OONI measurements by country and test.
+  entsoe     Yesterday's electricity load in every European country that reports it to ENTSO-E (needs ENTSOE_TOKEN).
 
 Feeds that can be fetched later in full are kept here only as whole-world aggregates, so the global screen has the same
 history everywhere; their raw rows stay with the source.
@@ -76,12 +78,13 @@ HEAD = ["stored_at", "source", "release", "asset", "rows", "json_bytes", "gz_byt
 # latest slot has passed with no try since
 SLOTS = {"fast": (37, 3), "slow": (6 * 60 + 7, 24), "daily": (12 * 60 + 17, 24)}
 STALE_H = {"fast": 18, "slow": 54, "daily": 54}   # GitHub fires crons late and sometimes not at all, so allow missed runs
-SECRET_ENV = ("CLOUDFLARE_API_TOKEN", "FIRMS_MAP_KEY", "UCDP_TOKEN", "RELIEFWEB_APPNAME", "GITHUB_TOKEN")
+SECRET_ENV = ("CLOUDFLARE_API_TOKEN", "FIRMS_MAP_KEY", "UCDP_TOKEN", "RELIEFWEB_APPNAME", "GITHUB_TOKEN", "ENTSOE_TOKEN", "DTM_API_KEY")
 DOWN_AFTER = 3                       # consecutive failed tries before `check` fails
 
 
 LIMIT_S = 300                            # one source's fetch, all its requests together
-LIMIT = {"firms_n20": 420, "firms_n21": 420, "gdelt_tr": 600, "conflictforecast": 600, "portwatch": 900}
+LIMIT = {"firms_n20": 420, "firms_n21": 420, "gdelt_tr": 600, "conflictforecast": 600, "portwatch": 900,
+         "dtm": 600}
 
 
 TooLong, bounded = S.TooLong, S.bounded   # a source that hangs is cut off (sources.py)
@@ -672,6 +675,154 @@ def fetch_portwatch(get, now, days=PORTWATCH_DAYS, isos=None, pause=PORTWATCH_PA
     return {"fields": ["portcalls"], "rows": rows, "faults": faults}, len(rows)
 
 
+ENTSOE = "https://web-api.tp.entsoe.eu/api?"
+ENTSOE_AREAS = {   # iso2 -> the country's own area code for actual total load (ENTSO-E's area list, as entsoe-py keeps it)
+    "AL": "10YAL-KESH-----5", "AT": "10YAT-APG------L", "BA": "10YBA-JPCC-----D", "BE": "10YBE----------2",
+    "BG": "10YCA-BULGARIA-R", "CH": "10YCH-SWISSGRIDZ", "CY": "10YCY-1001A0003J", "CZ": "10YCZ-CEPS-----N",
+    "DE": "10Y1001A1001A83F", "DK": "10Y1001A1001A65H", "EE": "10Y1001A1001A39I", "ES": "10YES-REE------0",
+    "FI": "10YFI-1--------U", "FR": "10YFR-RTE------C", "GB": "10YGB----------A", "GE": "10Y1001A1001B012",
+    "GR": "10YGR-HTSO-----Y", "HR": "10YHR-HEP------M", "HU": "10YHU-MAVIR----U", "IE": "10YIE-1001A00010",
+    "IT": "10YIT-GRTN-----B", "LT": "10YLT-1001A0008Q", "LU": "10YLU-CEGEDEL-NQ", "LV": "10YLV-1001A00074",
+    "MD": "10Y1001A1001A990", "ME": "10YCS-CG-TSO---S", "MK": "10YMK-MEPSO----8", "MT": "10Y1001A1001A93C",
+    "NL": "10YNL----------L", "NO": "10YNO-0--------C", "PL": "10YPL-AREA-----S", "PT": "10YPT-REN------W",
+    "RO": "10YRO-TEL------P", "RS": "10YCS-SERBIATSOV", "SE": "10YSE-1--------K", "SI": "10YSI-ELES-----O",
+    "SK": "10YSK-SEPS-----K", "TR": "10YTR-TEIAS----W", "UA": "10Y1001C--00003F", "XK": "10Y1001C--00100H",
+}
+ENTSOE_STEP = {"PT15M": 15, "PT30M": 30, "PT60M": 60}
+ENTSOE_NONE = "No matching data found"   # the API's answer (HTTP 400) for an area that reported nothing for the period
+
+
+class EntsoeNothing(Exception):
+    """An area that reported nothing for the period (ENTSO-E answers HTTP 400 with an acknowledgement, not a fault)."""
+
+
+def entsoe_load(xml, first, last):
+    """An actual-total-load document -> {day: (mean MW, lowest MW, hours covered)} for the UTC days first..last (strings).
+    Each period's points are spread over its slots, a missing position repeating the one before (ENTSO-E's curve type A03),
+    and the mean weighs each slot by its length, so a day reported partly hourly and partly by quarter hours reads true."""
+    vals = {}
+    for per in re.findall(r"<Period>(.*?)</Period>", xml, re.S):
+        a = re.search(r"<start>([^<]+)</start>", per)
+        res = re.search(r"<resolution>([^<]+)</resolution>", per)
+        b = re.search(r"<end>([^<]+)</end>", per)
+        if not (a and b and res) or res.group(1) not in ENTSOE_STEP:
+            continue
+        step = dt.timedelta(minutes=ENTSOE_STEP[res.group(1)])
+        t0 = dt.datetime.strptime(a.group(1)[:16], "%Y-%m-%dT%H:%M")
+        n = int((dt.datetime.strptime(b.group(1)[:16], "%Y-%m-%dT%H:%M") - t0) / step)
+        pts = {int(p): float(q) for p, q in re.findall(r"<position>(\d+)</position>\s*<quantity>([\d.]+)</quantity>", per)}
+        q = None
+        for i in range(1, n + 1):
+            q = pts.get(i, q)
+            if q is not None:
+                vals[t0 + step * (i - 1)] = (q, ENTSOE_STEP[res.group(1)])
+    by = {}
+    for t, (q, m) in vals.items():
+        d = t.date().isoformat()
+        if first <= d <= last:
+            by.setdefault(d, []).append((q, m))
+    return {d: (round(sum(q * m for q, m in v) / sum(m for _, m in v), 1), round(min(q for q, _ in v), 1),
+                round(sum(m for _, m in v) / 60, 2)) for d, v in sorted(by.items())}
+
+
+def entsoe_get(get, token, eic, start, end):
+    """One area's actual total load from start to end (dates) -> the XML text. Raises EntsoeNothing when the area reported
+    nothing: ENTSO-E answers that with HTTP 400 and an acknowledgement whose reason S.get cuts off, so any 400 counts."""
+    q = urllib.parse.urlencode({"documentType": "A65", "processType": "A16", "outBiddingZone_Domain": eic,
+                                "periodStart": start.strftime("%Y%m%d0000"), "periodEnd": end.strftime("%Y%m%d0000"),
+                                "securityToken": token})
+    try:
+        return get(ENTSOE + q, raw=True, retries=2, timeout=120)
+    except Exception as e:   # S.get's message leaves the query, and so the token, out; scrub it anyway
+        msg = scrub(str(e), [token]).split(" @ ")[0][:160]
+        if ENTSOE_NONE in msg or "Error 400" in msg:
+            raise EntsoeNothing(msg[:60]) from None
+        raise RuntimeError(msg) from None
+
+
+def fetch_entsoe(get, now, token=None, pause=0.3):
+    """ENTSO-E's actual total load for yesterday (UTC), every European country that reports it: the day's mean and lowest
+    load in MW. A country that reported nothing is listed under missing; a fault on every country fails the source.
+    Needs ENTSOE_TOKEN."""
+    token = _key("ENTSOE_TOKEN", token)
+    day = now.date() - dt.timedelta(days=1)
+    areas, missing, faults = {}, {}, {}
+    for iso, eic in ENTSOE_AREAS.items():
+        try:
+            xml = entsoe_get(get, token, eic, day, day + dt.timedelta(days=1))
+        except EntsoeNothing as e:
+            missing[iso] = "nothing reported (" + str(e) + ")"
+            continue
+        except Exception as e:
+            faults[iso] = str(e)[:120]
+            continue
+        finally:
+            time.sleep(pause)
+        got = entsoe_load(xml, day.isoformat(), day.isoformat()).get(day.isoformat())
+        if got:
+            areas[iso] = list(got)
+        else:
+            missing[iso] = "nothing reported"
+    if faults and not areas:
+        raise RuntimeError("ENTSO-E: every area failed: " + next(iter(faults.values())))
+    return {"day": day.isoformat(), "fields": ["mean_mw", "min_mw", "hours"], "areas": areas,
+            "missing": dict(missing, **faults)}, len(areas)
+
+
+DTM = "https://dtmapi.iom.int/v3/displacement/"
+DTM_YEARS = 3             # the rounds of the last three years: a country's newest figure and how it got there
+
+
+def _dtm(get, key, path):
+    p = get(DTM + path, retries=2, timeout=120, headers={"Ocp-Apim-Subscription-Key": key}) or {}
+    if not p.get("isSuccess"):
+        raise RuntimeError("DTM: " + str((p.get("errorMessages") or ["no isSuccess in the answer"])[0])[:120])
+    return p.get("result") or []
+
+
+def _field(row, *names):
+    """A row's value under the first of `names` it has, the case of the key ignored."""
+    low = {k.lower(): v for k, v in row.items()}
+    for n in names:
+        if n.lower() in low:
+            return low[n.lower()]
+    return None
+
+
+def fetch_dtm(get, now, key=None, pause=0.3):
+    """IOM's Displacement Tracking Matrix (API v3): internally displaced people by country, each survey round of the last
+    three years as IOM published it, for every country it lists. Needs DTM_API_KEY (a free personal key)."""
+    key = _key("DTM_API_KEY", key)
+    since = (now.date() - dt.timedelta(days=365 * DTM_YEARS)).isoformat()
+    t0 = time.monotonic()
+    listed = _dtm(get, key, "country-list")
+    out, faults = {}, {}
+    for c in listed:
+        code = _field(c, "admin0Pcode", "iso3", "countryCode")
+        name = _field(c, "admin0Name", "countryName", "name")
+        if not (code or name):
+            continue
+        q = {"Admin0Pcode": code} if code else {"CountryName": name}
+        q["FromReportingDate"] = since
+        try:
+            rows = _dtm(get, key, "admin0?" + urllib.parse.urlencode(q))
+        except Exception as e:
+            faults[code or name] = scrub(str(e), [key])[:120]
+            continue
+        finally:
+            time.sleep(pause)
+        if rows:
+            out[code or name] = rows
+    if listed and not out and faults:
+        raise RuntimeError("DTM: every country failed: " + next(iter(faults.values())))
+    first = next(iter(out.values()), [{}])[0]
+    if len(listed) >= 10:   # in the log: how long a run takes, against its limit
+        print(f"dtm: {len(listed)} countries listed, {len(out)} with rounds, in {time.monotonic() - t0:.0f} s", flush=True)
+    if out and _field(first, "numPresentIdpInd") is None:
+        print("dtm: rows lack numPresentIdpInd; their fields are", ", ".join(sorted(first))[:300], flush=True)
+    return {"since": since, "countries": out, "faults": faults}, sum(len(v) for v in out.values())
+
+
 RELIEFWEB = "https://api.reliefweb.int/v2/{}?appname={}&preset=latest&profile=list&limit={}"
 
 
@@ -702,12 +853,14 @@ SOURCES = {
     "conflictforecast": ("slow", fetch_conflictforecast, 500),
     "jwc": ("slow", fetch_jwc, 1),
     "portwatch": ("slow", fetch_portwatch, 1000),
+    "dtm": ("slow", fetch_dtm, 100),
     "firms_n20": ("daily", _firms("VIIRS_NOAA20_NRT"), 5000),
     "firms_n21": ("daily", _firms("VIIRS_NOAA21_NRT"), 5000),
     "gdelt": ("daily", fetch_gdelt, 20000),
     "gdelt_tr": ("daily", fetch_gdelt_tr, 10000),
     "gpsjam": ("daily", fetch_gpsjam, 1000),
     "ooni": ("daily", fetch_ooni, 100),
+    "entsoe": ("daily", fetch_entsoe, 15),
 }
 
 
