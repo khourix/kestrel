@@ -507,6 +507,8 @@ class LakeFourthWave(unittest.TestCase):
         self.assertTrue(payload["missing"]["MT"].startswith("nothing reported"))
         self.assertIn("503", payload["missing"]["XK"])
         self.assertNotIn("token-1234-abcd", json.dumps(payload))
+        self.assertEqual(L.fetch_entsoe(get, NOW, token="token-1234-abcd", pause=0, at_once=1), (payload, n))   # side by side, same file
+        self.assertEqual(list(payload["areas"])[:3], ["AL", "AT", "BA"])                                           # in the list's order
         with self.assertRaisesRegex(RuntimeError, "every area failed") as e:
             L.fetch_entsoe(lambda url, **k: (_ for _ in ()).throw(RuntimeError("HTTP Error 401: token-1234-abcd")), NOW,
                            token="token-1234-abcd", pause=0)

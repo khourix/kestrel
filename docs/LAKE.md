@@ -72,10 +72,11 @@ dry-run:
   A16) for yesterday in UTC, one country at a time, by the country's own area code as the entsoe-py library
   lists it. The file keeps the day's mean load weighed by each slot's length, the lowest load and the hours
   reported. ENTSO-E answers a country that reported nothing with HTTP 400 and an acknowledgement, so a 400
-  is listed under `missing`, not counted as a fault. The API can take many seconds an answer: the first
-  dry-run's 40 countries took longer than 300 seconds. So it has 900, stops asking after 780 and lists the
-  countries left as not asked (a file is one day, so the countries it has are kept), and logs its progress
-  and slowest answers. The page's daily signal takes a country's day only when 20 or more hours were
+  is listed under `missing`, not counted as a fault. The API takes about 20 seconds an answer: asked one
+  after another, the 40 countries took 787 seconds on 15 December (35 with load). So four are asked at a
+  time, well inside its 400 requests a minute. It has 900 seconds, stops asking after 780 and lists the
+  countries left as not asked (a file is one day, so the countries it has are kept), and logs its slowest
+  answers and the countries without load. The page's daily signal takes a country's day only when 20 or more hours were
   reported. Its past can be asked again, but `countrybackfill.py` does not read it yet.
 - `dtm` reads IOM's DTM API (version 3): the list of countries it covers, then each country's national
   rounds since three years back, with the key in the `Ocp-Apim-Subscription-Key` header. A country can have

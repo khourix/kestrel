@@ -736,43 +736,43 @@ def entsoe_get(get, token, eic, start, end):
 
 
 ENTSOE_SPEND = 780        # seconds of asking before the countries left are listed as not asked, inside its 900 (LIMIT)
+ENTSOE_AT_ONCE = 4        # countries asked side by side: an answer took about 20 s on 15 December 2026 (40 countries,
+#                           one after another, 787 s), and the API allows 400 requests a minute
 
 
-def fetch_entsoe(get, now, token=None, pause=0.3, spend=ENTSOE_SPEND):
+def fetch_entsoe(get, now, token=None, pause=0.3, spend=ENTSOE_SPEND, at_once=ENTSOE_AT_ONCE):
     """ENTSO-E's actual total load for yesterday (UTC), every European country that reports it: the day's mean and lowest
-    load in MW. A country that reported nothing is listed under missing, and so is one not asked because `spend` seconds
-    had gone (each file is one day, so the countries it has are kept); a fault on every country fails the source. The
-    API can take many seconds an answer (40 countries took longer than 300 s on 15 December 2026), so its progress and
-    slowest answers go to the log. Needs ENTSOE_TOKEN."""
+    load in MW, ENTSOE_AT_ONCE countries at a time. A country that reported nothing is listed under missing, and so is one
+    not asked because `spend` seconds had gone (each file is one day, so the countries it has are kept); a fault on every
+    country fails the source. Its slowest answers and the countries without load go to the log. Needs ENTSOE_TOKEN."""
+    from concurrent.futures import ThreadPoolExecutor
     token = _key("ENTSOE_TOKEN", token)
     day = now.date() - dt.timedelta(days=1)
-    areas, missing, faults, took, t0 = {}, {}, {}, {}, time.monotonic()
-    for i, (iso, eic) in enumerate(ENTSOE_AREAS.items()):
-        if i and i % 10 == 0:
-            print(f"entsoe: {i} of {len(ENTSOE_AREAS)} countries in {time.monotonic() - t0:.0f} s", flush=True)
+    t0 = time.monotonic()
+
+    def one(item):
+        iso, eic = item
         if time.monotonic() - t0 > spend:
-            missing[iso] = "not asked: out of time"
-            continue
+            return iso, "missing", "not asked: out of time", 0.0
         t1 = time.monotonic()
         try:
             xml = entsoe_get(get, token, eic, day, day + dt.timedelta(days=1))
         except EntsoeNothing as e:
-            missing[iso] = "nothing reported (" + str(e) + ")"
-            continue
+            return iso, "missing", "nothing reported (" + str(e) + ")", time.monotonic() - t1
         except Exception as e:
-            faults[iso] = str(e)[:120]
-            continue
+            return iso, "fault", str(e)[:120], time.monotonic() - t1
         finally:
-            took[iso] = time.monotonic() - t1
             time.sleep(pause)
         got = entsoe_load(xml, day.isoformat(), day.isoformat()).get(day.isoformat())
-        if got:
-            areas[iso] = list(got)
-        else:
-            missing[iso] = "nothing reported"
+        return (iso, "area", list(got), time.monotonic() - t1) if got else (iso, "missing", "nothing reported", time.monotonic() - t1)
+    areas, missing, faults, took = {}, {}, {}, {}
+    with ThreadPoolExecutor(max_workers=at_once) as ex:
+        for iso, kind, v, secs in ex.map(one, ENTSOE_AREAS.items()):
+            {"area": areas, "missing": missing, "fault": faults}[kind][iso] = v
+            took[iso] = secs
     slow = ", ".join(f"{k} {v:.0f} s" for k, v in sorted(took.items(), key=lambda kv: -kv[1])[:3])
-    print(f"entsoe: {len(areas)} countries with load, {len(missing)} without, {len(faults)} failed, in "
-          f"{time.monotonic() - t0:.0f} s; slowest {slow}", flush=True)
+    print(f"entsoe: {len(areas)} countries with load in {time.monotonic() - t0:.0f} s, slowest {slow}; without: "
+          + (", ".join(f"{k} ({v[:40]})" for k, v in dict(missing, **faults).items()) or "none"), flush=True)
     if faults and not areas:
         raise RuntimeError("ENTSO-E: every area failed: " + next(iter(faults.values())))
     return {"day": day.isoformat(), "fields": ["mean_mw", "min_mw", "hours"], "areas": areas,
