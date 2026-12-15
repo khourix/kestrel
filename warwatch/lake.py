@@ -43,7 +43,7 @@ Sources (every one free and public):
   gdelt_tr   Yesterday's GDELT 2.0 translated events (news in 65 other languages), counted the same way.
   conflictforecast  conflictforecast.org's newest monthly forecasts for every country: conflict and violence onset, deaths.
   jwc        The Joint War Committee's current listed areas: the circular's reference, link and hash.
-  portwatch  IMF PortWatch's daily port calls and trade by country, the last five weeks (it posts a week at a time).
+  portwatch  IMF PortWatch's daily port calls by country, the last five weeks (it posts a week at a time).
   gpsjam     The whole-world GPSJam file two days back: aircraft with good and bad navigation per H3 cell.
   ooni       Yesterday's OONI measurements by country and test.
 
@@ -604,35 +604,64 @@ def fetch_jwc(get, now, fetch=None):
 PORTWATCH = S.PW + "Daily_Trade_Data_REG/FeatureServer/0/query?"
 PORTWATCH_DAYS = 35       # PortWatch posts a week at a time, about a week behind; five weeks rides over a missed post
 PORTWATCH_PAGE = 2000     # the layer's most rows per answer
-PORTWATCH_SKIP = {"ObjectId", "OBJECTID", "FID", "date", "ISO3"}
+PORTWATCH_PAUSE = 0.5     # between countries. The layer meters request units a minute (6,000), and one query over every
+#                           country at once cost 10,638 on 15 December 2026, so it is asked one country at a time
 
 
-def fetch_portwatch(get, now, days=PORTWATCH_DAYS):
-    """IMF PortWatch (keyless): daily port calls and trade by country, counted from satellite AIS. Its country-by-day layer
-    (the per-port one has asked for a token since late October 2026), every country, the last five weeks, a page at a time.
-    -> {"fields", "rows": [[day, ISO3, values...]]}, with every numeric field the layer gives, sorted by day and country."""
-    since = (now.date() - dt.timedelta(days=days)).isoformat()
-    feats, off = [], 0
+def portwatch_country(get, iso3, since, until=None, wait=60):
+    """One country's port calls from `since` (and before `until`), ISO dates -> [(day, calls)], a page at a time. An answer
+    that the layer's quota was spent (ArcGIS error 429) waits a minute and asks once more."""
+    where = f"ISO3 = '{iso3}' AND date >= DATE '{since}'" + (f" AND date < DATE '{until}'" if until else "")
+    out, off = [], 0
     while True:
-        q = urllib.parse.urlencode({"where": f"date >= DATE '{since}'", "outFields": "*", "returnGeometry": "false",
-                                    "orderByFields": "date ASC,ISO3 ASC", "resultOffset": off,
-                                    "resultRecordCount": PORTWATCH_PAGE, "f": "json"})
-        p = S._arcgis(get(PORTWATCH + q, retries=2, timeout=120) or {})
+        q = urllib.parse.urlencode({"where": where, "outFields": "date,portcalls", "returnGeometry": "false",
+                                    "orderByFields": "date ASC", "resultOffset": off, "resultRecordCount": PORTWATCH_PAGE,
+                                    "f": "json"})
+        for attempt in range(2):
+            try:
+                p = S._arcgis(get(PORTWATCH + q, retries=2, timeout=120) or {})
+                break
+            except RuntimeError as e:
+                if attempt or "error 429" not in str(e):
+                    raise
+                time.sleep(wait)
         got = p.get("features") or []
-        feats += [f.get("attributes") or {} for f in got]
+        for f in got:
+            a = f.get("attributes") or {}
+            d = a.get("date")
+            if isinstance(d, (int, float)):
+                d = dt.datetime.fromtimestamp(d / 1000, dt.timezone.utc).date().isoformat()
+            if d and a.get("portcalls") is not None:
+                out.append((str(d)[:10], a["portcalls"]))
         if not got or not p.get("exceededTransferLimit"):
-            break
+            return out
         off += len(got)
-    fields = sorted({k for a in feats for k, v in a.items() if k not in PORTWATCH_SKIP and isinstance(v, (int, float))})
-    rows = []
-    for a in feats:
-        d = a.get("date")
-        if isinstance(d, (int, float)):
-            d = dt.datetime.fromtimestamp(d / 1000, dt.timezone.utc).date().isoformat()
-        if d and a.get("ISO3"):
-            rows.append([str(d)[:10], a["ISO3"]] + [a.get(k) for k in fields])
+
+
+def fetch_portwatch(get, now, days=PORTWATCH_DAYS, isos=None, pause=PORTWATCH_PAUSE, wait=60):
+    """IMF PortWatch (keyless): daily port calls by country, counted from satellite AIS, from its country-by-day layer (the
+    per-port one has asked for a token since late October 2026), the last five weeks, one country at a time. A country with
+    no ports has no rows. Five failures in a row stop it: the layer is down, not one country.
+    -> {"fields": ["portcalls"], "rows": [[day, ISO3, calls]], "faults"}, sorted by day and country."""
+    import countries as K
+    since = (now.date() - dt.timedelta(days=days)).isoformat()
+    rows, faults, run = [], {}, 0
+    for iso in isos or [r["iso3"] for r in K.load()]:
+        try:
+            got = portwatch_country(get, iso, since, wait=wait)
+            run = 0
+        except Exception as e:
+            faults[iso], run = str(e)[:120], run + 1
+            if run >= 5:
+                raise RuntimeError(f"PortWatch: five countries failed in a row: {faults[iso]}") from None
+            continue
+        finally:
+            time.sleep(pause)
+        rows += [[d, iso, n] for d, n in got]
+    if faults and not rows:
+        raise RuntimeError("PortWatch: every country failed: " + next(iter(faults.values())))
     rows.sort(key=lambda r: (r[0], r[1]))
-    return {"fields": fields, "rows": rows}, len(rows)
+    return {"fields": ["portcalls"], "rows": rows, "faults": faults}, len(rows)
 
 
 RELIEFWEB = "https://api.reliefweb.int/v2/{}?appname={}&preset=latest&profile=list&limit={}"

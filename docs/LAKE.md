@@ -29,7 +29,7 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `gdelt_tr` | Yesterday's GDELT 2.0 translated events (news in 65 languages other than English), counted the same way from the day's 96 files | daily |
 | `conflictforecast` | conflictforecast.org's newest month for every country: chances of armed conflict and of any violence starting, and expected deaths, 3 and 12 months ahead | daily, stored when it changes |
 | `jwc` | The Joint War Committee's current listed areas: the circular's reference, link, size and hash | daily, stored when it changes |
-| `portwatch` | IMF PortWatch's daily port calls and trade by country (its country-by-day layer, every numeric field), the last five weeks | daily, stored when it changes |
+| `portwatch` | IMF PortWatch's daily port calls by country (its country-by-day layer, asked one country at a time), the last five weeks | daily, stored when it changes |
 | `gpsjam` | The whole-world GPSJam file: aircraft with good and bad navigation per H3 cell | daily |
 | `ooni` | Yesterday's OONI measurements by country and test | daily |
 
@@ -51,11 +51,12 @@ Added on 14 December 2026, for the move to countries (PER_COUNTRY.md, phase 3):
   with its shores, from JWLA-035 of 16 September 2026. When the snapshot's reference changes, type the new
   list into that file.
 
-Added on 15 December 2026: `portwatch`, the country-by-day layer the theatre series already read one country
-at a time (the per-port layer has asked for a token since late October 2026). PortWatch posts a week at a
-time, about a week behind, so a file holds five weeks and most days repeat from file to file;
-`countrysignals.py` writes each day once. Its history from 2019 can be read again, so `countrybackfill.py`
-reads it there.
+Added on 15 December 2026: `portwatch`, the country-by-day layer the theatre series already read (the
+per-port layer has asked for a token since late October 2026). It is asked one country at a time: the
+layer meters request units a minute, and one query over every country cost 10,638 of its 6,000 on 15
+December. PortWatch posts a week at a time, about a week behind, so a file holds five weeks and most days
+repeat from file to file; `countrysignals.py` writes each day once. Its history from 2019 can be read
+again, so `countrybackfill.py` reads it there.
 
 Checked and left out on 14 December 2026: POLECAT's weekly release on Harvard Dataverse stopped in August
 2024, so it is history only. EASA's conflict-zone bulletins sit behind a bot check on easa.europa.eu, and

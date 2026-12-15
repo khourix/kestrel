@@ -77,9 +77,9 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    conflictforecast.org's chances of an outbreak beside VIEWS, and says whether the Joint War Committee
    lists the country or the waters off it for marine war risk (COUNTRIES.md). On 15 December the ports and
    expert families followed: IMF PortWatch's port calls by country are a daily signal (the lake's
-   `portwatch` file holds five weeks, and each day is written once; the backfill reads it from 2019, a
-   year of every country at a time), and Crisis Group's CrisisWatch lists join the outside forecast. The
-   theatre series stay as they are until the parallel run (phase 5).
+   `portwatch` file holds five weeks, and each day is written once; the backfill reads it from 2019, one
+   country at a time), and Crisis Group's CrisisWatch lists join the outside forecast. The theatre series
+   stay as they are until the parallel run (phase 5).
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.

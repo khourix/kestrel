@@ -437,24 +437,29 @@ class LakeThirdWave(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "not a PDF"):
             L.fetch_jwc(lambda url, **k: self.JWC_HTML, NOW, fetch=lambda url: b"<html>login</html>")
 
-    def test_portwatch_pages_through_every_country_and_keeps_the_numeric_fields(self):
-        asked = []
+    def test_portwatch_asks_one_country_at_a_time_and_waits_out_its_quota(self):
+        asked, quota = [], {"left": 1}
 
         def get(url, **k):
             q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
-            asked.append((q["where"], int(q["resultOffset"])))
-            feats = [{"attributes": {"ObjectId": i, "date": 1796428800000 + 86400000 * (i // 2), "ISO3": ("COD", "IRN")[i % 2],
-                                     "portcalls": i, "import": 1.5, "country": "x"}} for i in range(5)]
-            off = int(q["resultOffset"])
+            iso, off = q["where"][8:11], int(q["resultOffset"])
+            asked.append((iso, off))
+            if iso == "IRN" and quota["left"]:
+                quota["left"] -= 1
+                return {"error": {"code": 429, "message": "Too many requests"}}
+            if iso == "CHE":
+                return {"features": []}            # no ports, no rows
+            feats = [{"attributes": {"date": 1796428800000 + 86400000 * i, "portcalls": i}} for i in range(3)]
             return {"features": feats[off:off + 2], "exceededTransferLimit": off + 2 < len(feats)}
-        payload, n = L.fetch_portwatch(get, NOW)
-        self.assertEqual(n, 5)
-        self.assertEqual([o for _, o in asked], [0, 2, 4])                     # a page at a time until the layer says done
-        self.assertTrue(asked[0][0].startswith("date >= DATE '"))
-        self.assertEqual(payload["fields"], ["import", "portcalls"])           # numbers only; ids, dates and names left out
-        self.assertEqual(payload["rows"][:2], [["2026-12-05", "COD", 1.5, 0], ["2026-12-05", "IRN", 1.5, 1]])
-        with self.assertRaisesRegex(RuntimeError, "ArcGIS error 498"):
-            L.fetch_portwatch(lambda url, **k: {"error": {"code": 498, "message": "Token Required"}}, NOW)
+        payload, n = L.fetch_portwatch(get, NOW, isos=["COD", "IRN", "CHE"], pause=0, wait=0)
+        self.assertEqual(n, 6)
+        self.assertEqual(asked, [("COD", 0), ("COD", 2), ("IRN", 0), ("IRN", 0), ("IRN", 2), ("CHE", 0)])   # a page at a time
+        self.assertEqual(payload["fields"], ["portcalls"])
+        self.assertEqual(payload["rows"][:3], [["2026-12-05", "COD", 0], ["2026-12-05", "IRN", 0], ["2026-12-06", "COD", 1]])
+        self.assertEqual(payload["faults"], {})
+        with self.assertRaisesRegex(RuntimeError, "five countries failed in a row"):
+            L.fetch_portwatch(lambda url, **k: {"error": {"code": 500, "message": "down"}}, NOW,
+                              isos=["A", "B", "C", "D", "E", "F"], pause=0, wait=0)
 
 
 class JwcListed(unittest.TestCase):

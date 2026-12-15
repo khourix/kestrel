@@ -894,29 +894,34 @@ class CountryBackfill(unittest.TestCase):
         self.assertEqual(vals["net_tests"]["IR"], {"2026-12-09": 7.0, "2026-12-10": 50.0})
         self.assertNotIn("ML", vals["net_tests"])
 
-    def test_portwatch_is_read_a_year_of_every_country_at_a_time(self):
+    def test_portwatch_is_read_one_country_at_a_time_and_written_only_when_all_are_read(self):
         import countrybackfill as B
         base = tempfile.mkdtemp()
         e0 = int(dt.datetime(2026, 12, 6, tzinfo=dt.timezone.utc).timestamp() * 1000)
-        asked = []
+        asked, fail = [], {"IRN": True}
 
         def get(url, retries=2, timeout=120):
             import urllib.parse as up
             q = dict(up.parse_qsl(url.split("?", 1)[1]))
-            asked.append(q["where"][14:18])
-            rows = ([{"attributes": {"date": e0 + 86400000 * i, "ISO3": c, "portcalls": i + 1}} for i in range(3) for c in ("COD", "IRN")]
-                    if q["where"].startswith("date >= DATE '2026") else [])
-            off = int(q["resultOffset"])
-            return {"features": rows[off:off + 4], "exceededTransferLimit": off + 4 < len(rows)}
+            iso = q["where"][8:11]
+            asked.append(q["where"])
+            if fail.get(iso):
+                return {"error": {"code": 500, "message": "down"}}
+            feats = [{"attributes": {"date": e0 + 86400000 * i, "portcalls": i + 1}} for i in range(3)]
+            return {"features": feats}
         todo = ["2026-12-09", "2026-12-08", "2026-12-07", "2026-12-06", "2025-12-31"]
         B.PAUSE["portwatch"], pause = 0, B.PAUSE["portwatch"]
         try:
-            n = B.portwatch_fill(base, todo, get, {"COD": "CD", "IRN": "IR"}, lambda *a: None, 9e12)
+            iso3 = {"COD": "CD", "IRN": "IR"}
+            self.assertEqual(B.portwatch_fill(base, todo, get, iso3, lambda *a: None, 9e12), 0)   # Iran failed: nothing written
+            self.assertEqual(CS.backfilled(base, "portwatch"), {})
+            fail["IRN"] = False
+            self.assertEqual(B.portwatch_fill(base, todo, get, iso3, lambda *a: None, 9e12), 5)
         finally:
             B.PAUSE["portwatch"] = pause
-        self.assertEqual((n, asked), (4, ["2026", "2026", "2025"]))   # two pages of 2026; 2025 came back empty
+        self.assertEqual(asked[-1], "ISO3 = 'IRN' AND date >= DATE '2025-12-31' AND date < DATE '2026-12-10'")
         done = CS.backfilled(base, "portwatch")
-        self.assertEqual(done, {"2026-12-09": "-", "2026-12-08": "*", "2026-12-07": "*", "2026-12-06": "*"})   # 2025 left to do
+        self.assertEqual(done, {"2026-12-09": "-", "2026-12-08": "*", "2026-12-07": "*", "2026-12-06": "*", "2025-12-31": "-"})
         r, rows = CS.read_year(base, "portwatch", "2026", set())
         self.assertEqual(rows["2026-12-08"], {"CD": ["3"], "IR": ["3"]})
         self.assertEqual(B.days_todo("portwatch", self.NOW, {}, set())[0], "2026-11-22")   # three weeks back
