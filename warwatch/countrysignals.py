@@ -69,6 +69,10 @@ METRICS = {
     "air_aircraft": (("gpsjam",), "Aircraft heard", "aircraft reports", "count",
                      "Aircraft that ADS-B receivers heard over the country, counted once per map cell they crossed",
                      "GPSJam", "https://gpsjam.org/"),
+    "air_mil": (("adsb",), "Military aircraft", "aircraft", "count",
+                "Different military aircraft that public ADS-B receivers heard over the country that day, each counted once, "
+                "from adsb.lol's daily archive, a day behind. Only aircraft with their transponders on, and only where a "
+                "receiver hears them", "adsb.lol", "https://adsb.lol/"),
     "air_badgps": (("gpsjam",), "Aircraft with bad GPS", "percent", "share",
                    f"Share of those aircraft reporting degraded navigation, a sign of jamming; given from {MIN_AIRCRAFT} aircraft",
                    "GPSJam", "https://gpsjam.org/"),
@@ -303,7 +307,8 @@ FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr"
           "gpsjam": ("air_aircraft", "air_badgps"), "ooni": ("net_tests", "net_blocked"),
           "notam": ("airspace_warn", "notams"),   # written by the news job's daily FAA pull only (sources.nms_country_day)
           "ucdp": ("deaths", "deaths_state", "conflict_events"), "portwatch": ("port_calls",),
-          "entsoe": ("power_mean", "power_min")}
+          "entsoe": ("power_mean", "power_min"),
+          "adsb": ("air_mil", "air_lift", "air_tanker", "air_isr", "air_fighter")}   # written by the adsb-daily job only
 STORED = [m for f in FIELDS.values() for m in f]
 
 
@@ -324,6 +329,37 @@ def wide(source, values):
     fields = FIELDS[source]
     isos = sorted({i for m in fields for i in values.get(m, {})})
     return [[iso] + [f"{values[m][iso]:g}" if iso in values.get(m, {}) else "" for m in fields] for iso in isos]
+
+
+class MilCountries:
+    """One day of military aircraft by the country under them, from adsb.lol's daily archive (backfill/sources_adsb.py):
+    each aircraft counted once in every country it was heard over, in "mil" and in each class it belongs to (airlift,
+    tanker, isr, fighter). locate: locator()'s (lon, lat) -> iso2. Consecutive points in the same 0.1 degree cell are looked
+    up once, so a long trace costs about one lookup per cell it crosses."""
+
+    def __init__(self, locate):
+        self.locate, self.seen = locate, {}
+
+    def add(self, hexid, classes, points):
+        isos, last = set(), None
+        for p in points:
+            la, lo = p[1], p[2]
+            if la is None or lo is None:
+                continue
+            cell = (round(lo * 10), round(la * 10))
+            if cell == last:
+                continue
+            last = cell
+            iso = self.locate(lo, la)
+            if iso:
+                isos.add(iso)
+        for iso in isos:
+            for c in classes:
+                self.seen.setdefault(c, {}).setdefault(iso, set()).add(hexid)
+
+    def values(self):
+        """-> {metric: {iso2: aircraft}}, the shape append_backfill() takes."""
+        return {"air_" + c: {iso: float(len(h)) for iso, h in by.items()} for c, by in self.seen.items()}
 
 
 def append(base, asset, source, day, values, stamp):
@@ -637,7 +673,7 @@ def demo():
                          ("airspace_warn", 6 * k + (i % 3)), ("notams", 80 * k),
                          ("deaths", 12 / k + (i % 3)), ("deaths_state", 8 / k), ("conflict_events", 4 / k),
                          ("port_calls", 30 * k + (i % 7)), ("power_mean", 9000 * k - 40 * (i % 7)),
-                         ("power_min", 7000 * k)):
+                         ("power_min", 7000 * k), ("air_mil", 12 * k + (i % 5)), ("air_tanker", k)):
                 vals[m].setdefault(iso, {})[d] = v
     return vals, {s: days for s in FIELDS}
 

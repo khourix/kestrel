@@ -156,9 +156,13 @@ called at the country's ports, posted a week at a time about a week behind (show
 port rows, so a country without a coast has no line of zeros); the mean electricity load the country's
 grid operator reported to ENTSO-E, for the 40 European countries that report it (a day is kept only with 20
 or more hours reported, and a country outside ENTSO-E has no line); the aircraft GPSJam heard and the share with
-bad GPS; OONI's internet tests and the share of web tests interfered with. Before the lake began they come
+bad GPS; the different military aircraft that public ADS-B receivers heard over the country, from adsb.lol's
+daily archive a day behind (each aircraft once a day, in every country it crossed; only aircraft with their
+transponders on and only where a receiver hears them, so none heard is not none there); OONI's internet tests
+and the share of web tests interfered with. Before the lake began they come
 from each source's own archive (`warwatch/countrybackfill.py`): UCDP from 1989, GDELT from 2013, its
-translated feed from 2015, OONI from 2012, GPSJam from 2022, FIRMS from 2018, PortWatch from 2019. Each
+translated feed from 2015, OONI from 2012, GPSJam from 2022, FIRMS from 2018, PortWatch from 2019. The
+military aircraft are read from adsb.lol's archive by the `adsb-daily` job alone, from 20 March 2024. Each
 shows its newest day and one line, switched for the whole part: the last 30 days, the last year a week at a
 time, or the whole record a month at a time (a week or a month as its mean per day). From 14 days kept it
 gives its usual, the median of the 90 days before the latest. They are counts and readings of what the

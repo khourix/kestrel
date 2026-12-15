@@ -1,9 +1,13 @@
 name: adsb-daily
 # Adds the latest days of military aircraft counts from the adsb.lol daily archives to backfill/data, which the live
-# adsb_* and package_* series read. Safe to re-run: days already present are skipped.
+# adsb_* and package_* series read, and the same aircraft by the country under them to the country record
+# (warwatch/history/country/backfill/adsb/), which the country pages read. With the time left inside 95 minutes it goes back
+# through the archive for days the country record lacks, newest first, to 20 March 2024 (about 45 days a run; the second
+# run a day doubles that until the record is full, then finds nothing to do). Safe to re-run: days already present are skipped.
 on:
   schedule:
     - cron: "0 14 * * *"
+    - cron: "0 22 * * *"
   workflow_dispatch:
     inputs:
       days:
@@ -27,6 +31,8 @@ jobs:
           DAYS: ${{ github.event.inputs.days || '5' }}
         run: |
           python3 -m pip install --quiet --break-system-packages orjson || true   # faster trace parsing for the flights pass; json works without it
-          python3 backfill/backfill.py adsb --start "$(date -u -d "$DAYS days ago" +%F)" --end "$(date -u -d yesterday +%F)"
+          python3 backfill/backfill.py adsb --countries --start "$(date -u -d "$DAYS days ago" +%F)" --end "$(date -u -d yesterday +%F)"
       - uses: ./.github/actions/commit-backfill
         if: always()
+        with:
+          paths: backfill warwatch/history/country/backfill/adsb
