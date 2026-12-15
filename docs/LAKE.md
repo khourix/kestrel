@@ -72,13 +72,17 @@ dry-run:
   A16) for yesterday in UTC, one country at a time, by the country's own area code as the entsoe-py library
   lists it. The file keeps the day's mean load weighed by each slot's length, the lowest load and the hours
   reported. ENTSO-E answers a country that reported nothing with HTTP 400 and an acknowledgement, so a 400
-  is listed under `missing`, not counted as a fault. The page's daily signal takes a country's day only when
-  20 or more hours were reported. Its past can be asked again, but `countrybackfill.py` does not read it yet.
+  is listed under `missing`, not counted as a fault. The API can take many seconds an answer: the first
+  dry-run's 40 countries took longer than 300 seconds. So it has 900, stops asking after 780 and lists the
+  countries left as not asked (a file is one day, so the countries it has are kept), and logs its progress
+  and slowest answers. The page's daily signal takes a country's day only when 20 or more hours were
+  reported. Its past can be asked again, but `countrybackfill.py` does not read it yet.
 - `dtm` reads IOM's DTM API (version 3): the list of countries it covers, then each country's national
   rounds since three years back, with the key in the `Ocp-Apim-Subscription-Key` header. A country can have
   more than one operation, each surveying its own areas, so the country page shows each operation's newest
   round on its own and never adds them together. The field names are those of IOM's `dtmapi` package; if
-  the rows lack `numPresentIdpInd`, the collector prints the fields it got.
+  the rows lack `numPresentIdpInd`, the collector prints the fields it got. The first dry-run read 54
+  listed countries, 34 with rounds (5,101 rows), in 93 seconds, with the fields as expected.
 
 Checked and left out on 14 December 2026: POLECAT's weekly release on Harvard Dataverse stopped in August
 2024, so it is history only. EASA's conflict-zone bulletins sit behind a bot check on easa.europa.eu, and

@@ -513,6 +513,9 @@ class LakeFourthWave(unittest.TestCase):
         self.assertNotIn("token-1234-abcd", str(e.exception))
         with self.assertRaises(L.NoKey):
             L.fetch_entsoe(get, NOW, token="")
+        payload, n = L.fetch_entsoe(get, NOW, token="token-1234-abcd", pause=0, spend=-1)   # out of time: listed, not asked
+        self.assertEqual((n, set(payload["missing"].values())), (0, {"not asked: out of time"}))
+        self.assertEqual(len(payload["missing"]), len(L.ENTSOE_AREAS))
 
     def test_dtm_reads_each_listed_country_since_three_years_back_with_the_key_in_a_header(self):
         asked = []

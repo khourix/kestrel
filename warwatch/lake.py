@@ -84,7 +84,7 @@ DOWN_AFTER = 3                       # consecutive failed tries before `check` f
 
 LIMIT_S = 300                            # one source's fetch, all its requests together
 LIMIT = {"firms_n20": 420, "firms_n21": 420, "gdelt_tr": 600, "conflictforecast": 600, "portwatch": 900,
-         "dtm": 600}
+         "dtm": 600, "entsoe": 900}
 
 
 TooLong, bounded = S.TooLong, S.bounded   # a source that hangs is cut off (sources.py)
@@ -727,7 +727,7 @@ def entsoe_get(get, token, eic, start, end):
                                 "periodStart": start.strftime("%Y%m%d0000"), "periodEnd": end.strftime("%Y%m%d0000"),
                                 "securityToken": token})
     try:
-        return get(ENTSOE + q, raw=True, retries=2, timeout=120)
+        return get(ENTSOE + q, raw=True, retries=2, timeout=60)
     except Exception as e:   # S.get's message leaves the query, and so the token, out; scrub it anyway
         msg = scrub(str(e), [token]).split(" @ ")[0][:160]
         if ENTSOE_NONE in msg or "Error 400" in msg:
@@ -735,14 +735,25 @@ def entsoe_get(get, token, eic, start, end):
         raise RuntimeError(msg) from None
 
 
-def fetch_entsoe(get, now, token=None, pause=0.3):
+ENTSOE_SPEND = 780        # seconds of asking before the countries left are listed as not asked, inside its 900 (LIMIT)
+
+
+def fetch_entsoe(get, now, token=None, pause=0.3, spend=ENTSOE_SPEND):
     """ENTSO-E's actual total load for yesterday (UTC), every European country that reports it: the day's mean and lowest
-    load in MW. A country that reported nothing is listed under missing; a fault on every country fails the source.
-    Needs ENTSOE_TOKEN."""
+    load in MW. A country that reported nothing is listed under missing, and so is one not asked because `spend` seconds
+    had gone (each file is one day, so the countries it has are kept); a fault on every country fails the source. The
+    API can take many seconds an answer (40 countries took longer than 300 s on 15 December 2026), so its progress and
+    slowest answers go to the log. Needs ENTSOE_TOKEN."""
     token = _key("ENTSOE_TOKEN", token)
     day = now.date() - dt.timedelta(days=1)
-    areas, missing, faults = {}, {}, {}
-    for iso, eic in ENTSOE_AREAS.items():
+    areas, missing, faults, took, t0 = {}, {}, {}, {}, time.monotonic()
+    for i, (iso, eic) in enumerate(ENTSOE_AREAS.items()):
+        if i and i % 10 == 0:
+            print(f"entsoe: {i} of {len(ENTSOE_AREAS)} countries in {time.monotonic() - t0:.0f} s", flush=True)
+        if time.monotonic() - t0 > spend:
+            missing[iso] = "not asked: out of time"
+            continue
+        t1 = time.monotonic()
         try:
             xml = entsoe_get(get, token, eic, day, day + dt.timedelta(days=1))
         except EntsoeNothing as e:
@@ -752,12 +763,16 @@ def fetch_entsoe(get, now, token=None, pause=0.3):
             faults[iso] = str(e)[:120]
             continue
         finally:
+            took[iso] = time.monotonic() - t1
             time.sleep(pause)
         got = entsoe_load(xml, day.isoformat(), day.isoformat()).get(day.isoformat())
         if got:
             areas[iso] = list(got)
         else:
             missing[iso] = "nothing reported"
+    slow = ", ".join(f"{k} {v:.0f} s" for k, v in sorted(took.items(), key=lambda kv: -kv[1])[:3])
+    print(f"entsoe: {len(areas)} countries with load, {len(missing)} without, {len(faults)} failed, in "
+          f"{time.monotonic() - t0:.0f} s; slowest {slow}", flush=True)
     if faults and not areas:
         raise RuntimeError("ENTSO-E: every area failed: " + next(iter(faults.values())))
     return {"day": day.isoformat(), "fields": ["mean_mw", "min_mw", "hours"], "areas": areas,
