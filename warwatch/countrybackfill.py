@@ -3,11 +3,12 @@
 
 The build turns each day's lake files into one value per country (countrysignals.py). The lake began on 11 December 2026,
 but each source keeps its own past: GDELT's daily event files from 1 April 2013, its translated files from 19 February 2015,
-OONI's aggregate counts from December 2012,
-GPSJam's daily files from 14 February 2022, and NASA FIRMS's archive for NOAA-20 (from 2018) and NOAA-21 (from 2024). This
-reads that past a day at a time, newest first, through the same parsers the lake uses and the same per-country rules
-(countrysignals.derive), and writes it to history/country/backfill/<source>/<year>.csv. A day the build reads itself always
-wins over the backfill's, and each day is read once: a run stops at its time budget and the next run carries on.
+OONI's aggregate counts from December 2012, GPSJam's daily files from 14 February 2022, NASA FIRMS's archive for NOAA-20 (from
+2018) and NOAA-21 (from 2024), and UCDP's conflict events from 1 January 1989. This reads that past a day at a time, newest
+first, through the same parsers the lake uses and the same per-country rules (countrysignals.derive), and writes it to
+history/country/backfill/<source>/<year>.csv. UCDP comes as a few whole files instead (its yearly release, then the candidate
+months since), read in one go. A day the build reads itself always wins over the backfill's, and each day is read once: a
+run stops at its time budget and the next run carries on.
 
 The country-backfill workflow runs it: started on its own change, then by the warwatch chain whenever it is not running,
 until every source reaches its first day. FIRMS needs FIRMS_MAP_KEY.
@@ -16,22 +17,31 @@ until every source reaches its first day. FIRMS needs FIRMS_MAP_KEY.
     python3 warwatch/countrybackfill.py status
 """
 import argparse
+import csv
 import datetime as dt
+import io
 import os
+import re
 import sys
 import time
 import urllib.parse
+import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import countrysignals as CS  # noqa: E402
 
 FIRST = {"gdelt": "2013-04-01", "gdelt_tr": "2015-02-19", "ooni": "2012-12-01", "gpsjam": "2022-02-14", "firms_n20": "2018-04-01",
-         "firms_n21": "2024-01-17"}
-LAG = {"gdelt": 1, "gdelt_tr": 1, "ooni": 1, "gpsjam": 2, "firms_n20": 1, "firms_n21": 1}   # days back the newest archived day is, as the lake reads it
+         "firms_n21": "2024-01-17", "ucdp": "1989-01-01"}
+LAG = {"gdelt": 1, "gdelt_tr": 1, "ooni": 1, "gpsjam": 2, "firms_n20": 1, "firms_n21": 1,
+       "ucdp": 0}   # days back the newest archived day is, as the lake reads it (UCDP: days not published yet stay to do)
 FIRMS_IDS = {"firms_n20": ("VIIRS_NOAA20_NRT", "VIIRS_NOAA20_SP"), "firms_n21": ("VIIRS_NOAA21_NRT", "VIIRS_NOAA21_SP")}
 FIRMS_AVAIL = "https://firms.modaps.eosdis.nasa.gov/api/data_availability/csv/{key}/all"
 PAUSE = {"gdelt": 0.2, "gdelt_tr": 0.2, "gpsjam": 1.0, "ooni": 1.0, "firms_n20": 5.0, "firms_n21": 5.0}   # between requests (gdelt_tr: between days of 96 files), to stay polite
+UCDP_DOWNLOADS = "https://ucdp.uu.se/downloads/"
+UCDP_YEARLY = re.compile(r"https://ucdp\.uu\.se/downloads/ged/ged(\d{2})1-csv\.zip")     # ged261: 1989 to the end of 2025
+UCDP_MONTH = re.compile(r"https://ucdp\.uu\.se/downloads/candidateged/GEDEvent_v(\d{2})_0_(\d{1,2})\.csv")   # v26_0_10: Oct 2026
+UCDP_SPAN = re.compile(r"https://ucdp\.uu\.se/downloads/candidateged/GEDEvent_v(\d{2})_(\d{2})_(\d{2})_(\d{2})\.csv")   # Jan-Sep
 
 
 def days_todo(source, now, done, live, years=None):
@@ -127,6 +137,58 @@ def ooni_month(first, until, get):
     return out
 
 
+def ucdp_plan(page):
+    """UCDP's downloads page -> {month: file url}: the newest yearly release for every month it covers (1989 to the end of the
+    year before its own), then candidate files for the months after it, a single month's file before a file of several."""
+    plan = {}
+    years = [int(y) for y in UCDP_YEARLY.findall(page)]
+    if years:
+        y = max(years)
+        url = f"https://ucdp.uu.se/downloads/ged/ged{y:02d}1-csv.zip"
+        for yr in range(1989, 2000 + y):
+            for m in range(1, 13):
+                plan[f"{yr}-{m:02d}"] = url
+    for m in UCDP_MONTH.finditer(page):
+        if 1 <= int(m.group(2)) <= 12:
+            plan.setdefault(f"20{m.group(1)}-{int(m.group(2)):02d}", m.group(0))
+    for m in UCDP_SPAN.finditer(page):
+        a, b = (2000 + int(m.group(1))) * 12 + int(m.group(2)) - 1, (2000 + int(m.group(3))) * 12 + int(m.group(4)) - 1
+        for k in range(a, min(b, a + 24) + 1):
+            plan.setdefault(f"{k // 12}-{k % 12 + 1:02d}", m.group(0))
+    return plan
+
+
+def ucdp_rows(raw):
+    """A downloaded UCDP file (the yearly zip or a candidate CSV) -> its events, as dicts, read as a stream."""
+    if raw[:2] == b"PK":
+        z = zipfile.ZipFile(io.BytesIO(raw))
+        name = next(n for n in z.namelist() if n.lower().endswith(".csv"))
+        yield from csv.DictReader(io.TextIOWrapper(z.open(name), encoding="utf-8-sig", newline=""))
+    else:
+        yield from csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+
+
+def ucdp_fill(base, todo, get, get_bytes, locate, named, log):
+    """The UCDP days in `todo` that UCDP's downloads cover, each file read once. -> days written."""
+    plan = ucdp_plan(get(UCDP_DOWNLOADS, raw=True, retries=2, timeout=60))
+    want = {}
+    for d in todo:
+        if d[:7] in plan:
+            want.setdefault(plan[d[:7]], set()).add(d[:7])
+    left, n = set(todo), 0
+    for url, months in sorted(want.items()):
+        days = CS.from_ucdp(ucdp_rows(get_bytes(url)), sorted(months), locate, named)
+        for d in sorted(days, reverse=True):
+            if d in left:
+                CS.append_backfill(base, "ucdp", d, days[d])
+                left.discard(d)
+                n += 1
+        log(f"ucdp: {url.rsplit('/', 1)[-1]}, {len(months)} months read")
+    if left:
+        log(f"ucdp: {len(left)} days not published yet (from {min(left)})")
+    return n
+
+
 # ---- the run ----------------------------------------------------------------------------------------------------
 
 class Missing(Exception):
@@ -155,6 +217,7 @@ def run(sources, minutes, base=None, now=None, get=None, get_bytes=None, key=Non
     fips = {r["fips"]: r["iso2"] for r in rows if r.get("fips")}
     locate = CS.locator(rows, rings or {})
     live = CS._live_days(base)
+    named = CS.ucdp_namer(rows)
     end = time.time() + minutes * 60
     done_n, avail, centre = {}, None, None
     for i, src in enumerate(sources):
@@ -180,6 +243,12 @@ def run(sources, minutes, base=None, now=None, get=None, get_bytes=None, key=Non
             except ImportError:
                 log("gpsjam: the h3 package is not installed, skipped")
                 continue
+        if src == "ucdp":   # a few whole files, not a day at a time
+            try:
+                done_n[src] = ucdp_fill(base, todo, get, get_bytes, locate, named, log)
+            except Exception as e:   # tried again on the next run
+                log(f"ucdp: {str(e)[:120]}")
+            continue
         n, errors = 0, 0
         while todo and time.time() < stop:
             if src == "ooni":   # a month at a time, newest month first
@@ -254,5 +323,5 @@ if __name__ == "__main__":
         status()
     else:
         ys = tuple(int(x) for x in a.years.split("-")) if a.years else None
-        run(a.source.split(",") if a.source else ["ooni", "gpsjam", "gdelt", "firms_n20", "firms_n21"], a.minutes,
-            years=(ys[0], ys[-1]) if ys else None)
+        every = ["ooni", "gpsjam", "gdelt", "gdelt_tr", "firms_n20", "firms_n21", "ucdp"]
+        run(a.source.split(",") if a.source else every, a.minutes, years=(ys[0], ys[-1]) if ys else None)

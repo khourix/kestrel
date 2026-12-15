@@ -396,21 +396,19 @@ def views_outlook(payload, rows, now):
 
 def ucdp_counts(payload, rows, rings):
     """Deaths in state-based armed conflict (UCDP's type 1, its 'best' estimate) by country in the monthly candidate release
-    the lake holds, for that release's month (26.0.10 is October 2026). Each event goes to the country whose shape holds
-    it, or, at sea or on a coast the map misses, to the country UCDP names. Candidate data: UCDP revises it in its yearly
-    release. -> ({iso2: deaths}, month, version)"""
+    the lake holds, for that release's month (26.0.10 is October 2026). Each event goes to the country
+    countrysignals.ucdp_place gives: UCDP's own, or the map's where UCDP did not list that country then (Gaza, which UCDP
+    codes as Israel). Candidate data: UCDP revises it in its yearly release. -> ({iso2: deaths}, month, version)"""
     version = (payload or {}).get("version") or ""
     ev = [e for e in (payload or {}).get("events") or [] if e.get("type_of_violence") == 1]
     v = re.fullmatch(r"(\d{2})\.0\.(\d{1,2})", version)
     month = f"20{v.group(1)}-{int(v.group(2)):02d}" if v else max((e.get("date_start") or "")[:7] for e in ev) if ev else None
-    names, out = K.names_index(rows), {}
+    named, out = CS.ucdp_namer(rows), {}
+    locate = (lambda lon, lat: country_at(lon, lat, rows, rings)) if rings else (lambda lon, lat: None)
     for e in ev:
         if (e.get("date_start") or "")[:7] != month:
             continue
-        iso = country_at(e["longitude"], e["latitude"], rows, rings) if rings and e.get("longitude") is not None else None
-        if not iso:
-            named = e.get("country") or ""
-            iso = names.get(K.norm(UCDP_NAMES.get(named, re.sub(r"\s*\(.*\)", "", named))))
+        iso = CS.ucdp_place(e, locate, named)
         if iso:
             out[iso] = out.get(iso, 0) + int(e.get("best") or 0)
     return out, month, version or None

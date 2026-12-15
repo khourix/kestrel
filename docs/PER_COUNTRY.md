@@ -51,7 +51,9 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    day at a time, newest first, through the lake's own parsers: GDELT's daily files from 1 April 2013,
    OONI's aggregate counts from December 2012 (a month per request), GPSJam's daily files from 14 February
    2022, and FIRMS's world days for NOAA-20 from April 2018 and NOAA-21 from January 2024 (the
-   near-real-time set while FIRMS holds the day, its standard archive before). The `country-backfill`
+   near-real-time set while FIRMS holds the day, its standard archive before), and UCDP's conflict events
+   from 1 January 1989 (its yearly release, then the candidate months since, from its public downloads,
+   read in one go). The `country-backfill`
    workflow runs it: it starts when the backfill changes on `main`, then the 30-minute chain starts it again
    whenever no run is going, each run stopping itself after 150 minutes, until every source reaches its
    first day. GDELT runs as four jobs by years, its translated feed (from 19 February 2015, 96 files a day)
@@ -65,7 +67,13 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    GDELT 2.0's translated feed fixes that and belongs in this phase. The lake has collected it since
    14 December (`gdelt_tr`, LAKE.md), with conflictforecast.org and the JWC listed areas. Every country
    page shows it as two more daily signals, news events and material conflict in other languages, kept
-   apart from GDELT 1.0's because its record starts in 2015, not 2013.
+   apart from GDELT 1.0's because its record starts in 2015, not 2013. UCDP's deaths in organised violence
+   are a daily signal too, from 1989: the lake's monthly candidate release is a month of days in one file,
+   each day marked read, and deaths in state-based conflict and the number of events are stored beside
+   them for the escalation labels (phase 5). An event counts in UCDP's own country, or the map's where UCDP
+   did not list that country on the day (`countrysignals.UCDP_LATER`: Gaza, which UCDP codes as Israel,
+   and the states that split off since 1989); anywhere else the map is too coarse at borders (it puts Goma
+   in Rwanda) and puts Crimea in Russia, so UCDP's country is taken.
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.
@@ -96,11 +104,12 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
 The build writes `history/country/<source>/<year>.csv`, one row per country with a value:
 `day,iso2,<the source's values>,stamp`. GDELT's values are news events, material conflict, and threats and
 shows of force, and the translated feed's (`gdelt_tr`) the same three; GPSJam's aircraft heard and the share
-with bad GPS; OONI's tests and the share of web tests interfered with; each FIRMS satellite's its detections.
+with bad GPS; OONI's tests and the share of web tests interfered with; each FIRMS satellite's its detections;
+UCDP's (`ucdp`, from the lake's `ucdp_candidate`) deaths, deaths in state-based conflict, and events.
 `stamp` is when the lake stored the file: the lake can store a day twice (an early, partial file, then the
 full one), and the later file's rows replace the earlier ones for that day. `history/country/read.csv` lists
-each lake file read (`asset,source,day`), so each is read once. A read day with no row for a country counts as
-0 for a count. A share (bad GPS, web interference) is given only from 20 aircraft or 50 web tests.
+each lake file read (`asset,source,day`, a line per day for UCDP's month), so each is read once. A read day
+with no row for a country counts as 0 for a count. A share (bad GPS, web interference) is given only from 20 aircraft or 50 web tests.
 
 The backfill writes `history/country/backfill/<source>/<year>.csv`: the same rows without a stamp, then a
 row `day,*` once the day is read, or `day,-` when the archive has no file for it (that day is a gap, not a
@@ -108,5 +117,7 @@ zero). A day the build read itself always wins over the backfill's. Each backfil
 the parallel jobs never touch one file. Every file is append-only and merges by union (`.gitattributes`),
 like the theatre series. A file that fails its hash or its parse is skipped and tried again next time.
 The whole record comes to about 60 MB of text when the backfill is done, plus about 20 MB for the translated
-feed (GDELT 1.0's country rows take 1.7 MB a year; the translated feed's should take no more), and then grows
-by a few megabytes a year.
+feed (GDELT 1.0's country rows take 1.7 MB a year; the translated feed's should take no more) and 3 MB for
+UCDP from 1989, and then grows by a few megabytes a year. UCDP's candidate months keep their first published
+figures; its yearly release revises them, and reading each yearly release over the candidate months is left
+for later.
