@@ -437,32 +437,36 @@ class LakeThirdWave(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "not a PDF"):
             L.fetch_jwc(lambda url, **k: self.JWC_HTML, NOW, fetch=lambda url: b"<html>login</html>")
 
-    def test_portwatch_asks_one_country_at_a_time_and_waits_out_its_quota(self):
-        asked, quota = [], {"left": L.PORTWATCH_WAITS}
+    def test_portwatch_asks_a_week_of_every_country_at_a_time_and_waits_out_the_quota(self):
+        asked, wheres, quota = [], [], {"left": L.PORTWATCH_WAITS}
+        e0 = int(dt.datetime(2026, 11, 20, tzinfo=dt.timezone.utc).timestamp() * 1000)
 
         def get(url, **k):
             q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
-            iso, off = q["where"][8:11], int(q["resultOffset"])
-            asked.append((iso, off))
-            if iso == "IRN" and quota["left"]:
+            since, off = q["where"][14:24], int(q["resultOffset"])
+            asked.append((since, off))
+            wheres.append(q["where"])
+            if since == "2026-11-13" and quota["left"]:
                 quota["left"] -= 1
-                return {"error": {"code": 429, "message": "Too many requests"}}
-            if iso == "CHE":
-                return {"features": []}            # no ports, no rows
-            feats = [{"attributes": {"date": 1796428800000 + 86400000 * i, "portcalls": i}} for i in range(3)]
-            return {"features": feats[off:off + 2], "exceededTransferLimit": off + 2 < len(feats)}
-        payload, n = L.fetch_portwatch(get, NOW, isos=["COD", "IRN", "CHE"], pause=0, wait=0)
-        self.assertEqual(n, 6)
-        self.assertEqual(asked, [("COD", 0), ("COD", 2)] + [("IRN", 0)] * (L.PORTWATCH_WAITS + 1) + [("IRN", 2), ("CHE", 0)])   # a page at a time
-        self.assertEqual(payload["fields"], ["portcalls"])
-        self.assertEqual(payload["rows"][:3], [["2026-12-05", "COD", 0], ["2026-12-05", "IRN", 0], ["2026-12-06", "COD", 1]])
-        self.assertEqual(payload["faults"], {})
-        quota["left"] = L.PORTWATCH_WAITS + 1     # still spent after the last wait: that country is a fault, the rest go on
-        payload, n = L.fetch_portwatch(get, NOW, isos=["COD", "IRN"], pause=0, wait=0)
-        self.assertEqual((n, list(payload["faults"])), (3, ["IRN"]))
-        with self.assertRaisesRegex(RuntimeError, "five countries failed in a row"):
-            L.fetch_portwatch(lambda url, **k: {"error": {"code": 500, "message": "down"}}, NOW,
-                              isos=["A", "B", "C", "D", "E", "F"], pause=0, wait=0)
+                return {"error": {"code": 429, "message": "Unable to perform query. Too many requests."}}
+            if since != "2026-11-20":
+                return {"features": []}
+            feats = [{"attributes": {"date": e0 + 86400000 * (i // 2), "ISO3": ("COD", "IRN")[i % 2], "portcalls": i}}
+                     for i in range(6)]
+            return {"features": feats[off:off + 4], "exceededTransferLimit": off + 4 < len(feats)}
+        payload, n = L.fetch_portwatch(get, NOW, pause=0, wait=0)
+        self.assertEqual(asked[0], ("2026-11-06", 0))      # five weeks back, then a week at a time up to today
+        self.assertEqual([x for x in asked if x[0] == "2026-11-13"], [("2026-11-13", 0)] * (L.PORTWATCH_WAITS + 1))
+        self.assertEqual([x for x in asked if x[0] == "2026-11-20"], [("2026-11-20", 0), ("2026-11-20", 4)])   # a page at a time
+        self.assertEqual(asked[-1][0], "2026-12-11")       # the last week ends after today
+        self.assertEqual(wheres[-1], "date >= DATE '2026-12-11' AND date < DATE '2026-12-12'")   # cut at tomorrow
+        self.assertEqual((n, payload["fields"], payload["faults"]), (6, ["portcalls"], {}))
+        self.assertEqual(payload["rows"][:3], [["2026-11-20", "COD", 0], ["2026-11-20", "IRN", 1], ["2026-11-21", "COD", 2]])
+        quota["left"] = L.PORTWATCH_WAITS + 1     # still spent after the last wait: that week is a fault, the rest go on
+        payload, n = L.fetch_portwatch(get, NOW, pause=0, wait=0)
+        self.assertEqual((n, list(payload["faults"])), (6, ["2026-11-13"]))
+        with self.assertRaisesRegex(RuntimeError, "every week failed"):
+            L.fetch_portwatch(lambda url, **k: {"error": {"code": 500, "message": "down"}}, NOW, pause=0, wait=0)
 
 
 class LakeFourthWave(unittest.TestCase):
