@@ -26,16 +26,16 @@
   "stored": "firms_n21-20261214T131514Z.json.gz"
  },
  "gdacs": {
-  "error": "",
-  "fails": 0,
+  "error": "HTTP Error 400: Bad Request {\"message\":\"Timeout expired.  The timeout period elapsed prior to obtaining a connection from the pool.  This may have occurred because all pooled connections w @ https://www.gdacs.org/gdacsapi/api/events/geteven",
+  "fails": 1,
   "group": "fast",
   "gz_bytes": 33171,
   "json_bytes": 443954,
   "last_ok": "2026-12-15T00:50:32Z",
   "last_stored": "2026-12-15T00:50:32Z",
-  "last_try": "2026-12-15T00:50:32Z",
+  "last_try": "2026-12-15T04:04:12Z",
   "rows": 362,
-  "state": "ok",
+  "state": "down",
   "stored": "gdacs-20261215T005032Z.json.gz"
  },
  "gdelt": {
@@ -81,14 +81,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 121356,
-  "json_bytes": 1175057,
-  "last_ok": "2026-12-15T00:51:34Z",
-  "last_stored": "2026-12-15T00:51:34Z",
-  "last_try": "2026-12-15T00:51:34Z",
+  "gz_bytes": 121502,
+  "json_bytes": 1174065,
+  "last_ok": "2026-12-15T04:04:49Z",
+  "last_stored": "2026-12-15T04:04:49Z",
+  "last_try": "2026-12-15T04:04:49Z",
   "rows": 5000,
   "state": "ok",
-  "stored": "ioda-20261215T005134Z.json.gz"
+  "stored": "ioda-20261215T040449Z.json.gz"
  },
  "ooni": {
   "error": "",
@@ -109,9 +109,9 @@
   "group": "fast",
   "gz_bytes": 1214,
   "json_bytes": 4034,
-  "last_ok": "2026-12-15T00:51:52Z",
+  "last_ok": "2026-12-15T04:05:11Z",
   "last_stored": "2026-12-14T13:15:10Z",
-  "last_try": "2026-12-15T00:51:52Z",
+  "last_try": "2026-12-15T04:05:11Z",
   "rows": 8,
   "state": "ok",
   "stored": "unchanged"
@@ -191,14 +191,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 2066,
-  "json_bytes": 11650,
-  "last_ok": "2026-12-15T00:51:33Z",
-  "last_stored": "2026-12-15T00:51:33Z",
-  "last_try": "2026-12-15T00:51:33Z",
-  "rows": 16,
+  "gz_bytes": 2338,
+  "json_bytes": 13753,
+  "last_ok": "2026-12-15T04:04:47Z",
+  "last_stored": "2026-12-15T04:04:47Z",
+  "last_try": "2026-12-15T04:04:47Z",
+  "rows": 19,
   "state": "ok",
-  "stored": "usgs-20261215T005133Z.json.gz"
+  "stored": "usgs-20261215T040447Z.json.gz"
  },
  "views": {
   "error": "",
