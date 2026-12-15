@@ -292,6 +292,17 @@ SNAPS = {   # shaped like the lake's files of 12 December 2026
         {"type_of_violence": 3, "best": 9, "date_start": "2026-10-03", "longitude": 51.4, "latitude": 35.7, "country": "Iran"},
         {"type_of_violence": 1, "best": 7, "date_start": "2026-09-28", "longitude": 51.4, "latitude": 35.7, "country": "Iran"},
         {"type_of_violence": 1, "best": 3, "date_start": "2026-10-11", "longitude": 25.0, "latitude": -4.0, "country": "DR Congo (Zaire)"}]},
+    # conflictforecast.org: four of its country files, newest month only; the BEST model is the _all column
+    "conflictforecast": {"files": {
+        **{f"conflictforecast_{v}.csv": {"period": "202610", "fields": ["isocode", "period", f"{v}_text", f"{v}_all", "fatalities_UCDP"],
+                                        "rows": [["IRN", "202610", "0.5", str(a), "47.0"], ["FRA", "202610", "0.01", str(b), "0.0"],
+                                                 ["XKX", "202610", "0.2", "0.2", "0.0"]]}
+           for v, a, b in (("ons_armedconf_03", 0.31234, 0.002), ("ons_armedconf_12", 0.6, 0.011), ("ons_anyviolence_03", 1.0, ""),
+                           ("ons_anyviolence_12", 1.0, 0.09))},
+        "conflictforecast_int_lnbest_12.csv": {"period": "202610", "fields": ["isocode", "period", "int_lnbest_12_all"],
+                                               "rows": [["IRN", "202610", "6.2"]]}}},
+    "jwc": {"ref": "JWLA-035", "url": "https://lmalloyds.com/wp-content/uploads/2026/09/JWLA-035-Black-Sea.pdf", "bytes": 187465,
+            "sha256": "0" * 64, "reviewed": "September 2026"},
 }
 INFO = {s: {"stored": "2026-12-12T04:25:00Z", "ok": True, "why": None} for s in D.SOURCES}
 import countrysignals as CS  # noqa: E402
@@ -437,6 +448,26 @@ class CountryPages(unittest.TestCase):
         self.assertEqual((irn["month"], irn["deaths"], irn["version"]), ("2026-10", 47, "26.0.10"))
         self.assertEqual(self.pages["cod"]["outlook"]["ucdp"]["deaths"], 3)   # no shape on this map: by UCDP's name
         self.assertEqual(self.pages["fra"]["outlook"]["ucdp"]["deaths"], 0)
+
+    def test_conflictforecast_gives_its_best_models_chances_of_an_outbreak(self):
+        cf = self.pages["irn"]["outlook"]["cf"]
+        self.assertEqual((cf["data"], cf["armed3"], cf["armed12"], cf["any3"], cf["any12"]), ("2026-10", 0.312, 0.6, 1.0, 1.0))
+        self.assertEqual(cf["url"], "https://conflictforecast.org/")
+        fr = self.pages["fra"]["outlook"]["cf"]
+        self.assertEqual((fr["armed12"], fr["any3"], fr["any12"]), (0.011, None, 0.09))   # a blank figure stays blank
+        self.assertIsNone(self.pages["cod"]["outlook"]["cf"])   # no row in the files
+
+    def test_the_war_risk_listing_names_the_country_or_the_waters_off_it(self):
+        ir = self.pages["irn"]["outlook"]["jwc"]
+        self.assertEqual((ir["ref"], ir["issued"], ir["country"]), ("JWLA-035", "2026-09-16", True))
+        self.assertTrue(ir["waters"][0].startswith("Persian/Arabian Gulf"))
+        self.assertTrue(ir["url"].endswith("JWLA-035-Black-Sea.pdf"))   # the lake's copy is the same circular
+        ua = self.pages["ukr"]["outlook"]["jwc"]
+        self.assertEqual((ua["country"], ua["waters"]), (False, ["Sea of Azov, Black Sea and inland waters"]))
+        self.assertIn("offshore installations", self.pages["guy"]["outlook"]["jwc"]["scope"])
+        self.assertIsNone(self.pages["fra"]["outlook"]["jwc"])
+        old = D.jwc_listing(ROWS, {"ref": "JWLA-034", "url": "https://example.org/old.pdf"})
+        self.assertEqual(old["IR"]["url"], D.JWC_URL)   # an older circular's link is not used for this one
 
     def test_one_word_for_how_well_it_sees(self):
         """The map's "Sees poorly" layer and the country list read one word per country (countrydata.overall)."""

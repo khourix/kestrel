@@ -555,7 +555,10 @@ export type CountryRow = {
 }
 export type Sees = 'good' | 'fair' | 'poor' | 'unknown'
 /* the outside forecast (December 2026): VIEWS's expected deaths by month from this month (months[0] is month), from data
-   through `data`; UCDP's count of deaths in the candidate release's month. Each null when its file was not read */
+   through `data`; UCDP's count of deaths in the candidate release's month; conflictforecast.org's chances (0 to 1) of an
+   outbreak of armed conflict or of any violence within 3 and 12 months after `data`, null where it gives none; the Joint
+   War Committee's listing for marine war risk (the country itself, waters off it, or both), null when not listed. Each
+   null when its file was not read */
 export type Outlook = {
   views: {
     month: string
@@ -567,6 +570,22 @@ export type Outlook = {
     url: string
   } | null
   ucdp: { month: string; deaths: number; version: string | null; url: string } | null
+  cf: {
+    data: string | null
+    armed3: number | null
+    armed12: number | null
+    any3: number | null
+    any12: number | null
+    url: string
+  } | null
+  jwc: {
+    ref: string
+    issued: string | null
+    country: boolean
+    scope: string | null
+    waters: string[]
+    url: string
+  } | null
 }
 export type CountryIndex = { generated: string; countries: CountryRow[]; sources: Record<string, LakeSource> }
 export type Advice = {
