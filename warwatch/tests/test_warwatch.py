@@ -222,6 +222,57 @@ class TestParsers(unittest.TestCase):
         self.assertEqual(got(["UKLV", "UKXX"], "UK"), ["1", "2", "3"])
         self.assertEqual(got(["HLLL"], "HL"), ["5"])    # Helena, Montana (HLN) is a US airport, not Libya
 
+    def test_icao_codes_name_their_country(self):
+        import countries
+        import icao
+        want = {"ukraine": "UA", "europe_east": None, "iran": None, "iraq": "IQ", "gulf": None, "yemen": "YE", "israel": None,
+                "taiwan": "TW", "lebanon": "LB", "syria": "SY", "scs": None, "korea": None, "southasia": None, "libya": "LY",
+                "sudan": "SD", "drc": "CD", "venezuela": "VE"}
+        for th, firs in C.FIRS.items():
+            if want.get(th):
+                self.assertEqual({icao.country(f) for f in firs}, {want[th]}, th)
+        self.assertEqual([icao.country(f) for f in C.FIRS["gulf"]], ["KW", "BH", "QA", "AE", "SA", "OM"])
+        self.assertEqual([icao.country(f) for f in C.FIRS["korea"]], ["KR", "KP"])
+        self.assertEqual([icao.country(f) for f in C.FIRS["europe_east"]], ["PL", "LV", "LT", "EE", "BY"])
+        self.assertEqual([icao.country(c) for c in ("KZNY", "UUWV", "UMKK", "UTDD", "LYPG", "FMCZ", "FMMI", "NSTU", "PGSN", "ZKKP",
+                                                    "VHHK", "uKbb", "HLN", "", None, "OI1X")],
+                         ["US", "RU", "RU", "TJ", "ME", "YT", "MG", "AS", "MP", "KP", "HK", "UA", None, None, None, None])
+        known = {r["iso2"] for r in countries.load()}
+        self.assertEqual(sorted(set(icao.PREFIX.values()) - known), [])
+
+    def test_nms_countries_places_each_notam_once_by_location_then_region(self):
+        def f(i, issued, text, fir="", loc="", icao_loc="", code="QXXXX", typ="N"):
+            return {"properties": {"coreNOTAMData": {"notam": {"id": i, "issued": issued, "text": text, "selectionCode": code,
+                                                               "type": typ, "affectedFir": fir, "location": loc, "icaoLocation": icao_loc}}}}
+        items = [f("1", "2026-10-05T00:00:00Z", "AIRSPACE CLOSED", fir="KZLC", loc="UKOV"),     # the location wins over the region
+                 f("1", "2026-10-05T00:00:00Z", "AIRSPACE CLOSED", fir="KZLC", loc="UKOV"),     # the same notice twice: once
+                 f("2", "2026-10-06T00:00:00Z", "RWY LGT U/S", loc="UKBB"),                    # in force, no warning
+                 f("3", "2026-10-06T00:00:00Z", "x", code="QRTCA", fir="OIIX", loc="XYZ"),     # a place the prefix cannot name: its region
+                 f("4", "2026-08-01T00:00:00Z", "PROHIBITED AREA", loc="OIIE"),                # a warning, but issued before the 30 days
+                 f("5", "2026-10-06T00:00:00Z", "PROHIBITED", loc="OIIE", typ="C"),            # a cancellation: not counted
+                 f("6", "2026-10-06T00:00:00Z", "TWY CLSD", loc="JFK", fir="KZNY", icao_loc="KJFK"),
+                 f("7", "2026-10-06T00:00:00Z", "GNSS JAMMING", loc="HLN"),                     # Helena, Montana: no ICAO code, no country
+                 f("8", "2026-10-06T00:00:00Z", "CRANE", loc="EGLL")]
+        got = S.nms_countries(items, dt.date(2026, 10, 8))
+        self.assertEqual(got["notams"], {"UA": 2.0, "IR": 2.0, "US": 1.0, "GB": 1.0})
+        self.assertEqual(got["airspace_warn"], {"UA": 1.0, "IR": 1.0, "US": 1.0, "GB": 0.0})   # "CLSD" warns, as in parse_nms
+        # the theatre count and the country count agree on the same notices
+        self.assertEqual(S.parse_nms([items[0], items[2]], dt.date(2026, 10, 8)), got["airspace_warn"]["UA"])
+
+    def test_nms_country_day_writes_a_day_once_and_never_an_empty_one(self):
+        import tempfile
+        import countrysignals as CS
+        base = tempfile.mkdtemp()
+        item = {"properties": {"coreNOTAMData": {"notam": {"id": "1", "issued": "2026-10-06T00:00:00Z", "text": "MISSILE FIRING",
+                                                           "location": "OYSN", "type": "N"}}}}
+        day = dt.date(2026, 10, 8)
+        self.assertFalse(S.nms_country_day([{"properties": {}}], day, base))      # nothing placed: no day marked read
+        self.assertEqual(CS.backfilled(base, "notam"), {})
+        self.assertTrue(S.nms_country_day([item], day, base))
+        self.assertFalse(S.nms_country_day([item, item], day, base))              # a second run the same day writes nothing
+        with open(os.path.join(base, "backfill", "notam", "2026.csv")) as fh:
+            self.assertEqual(fh.read(), "2026-10-08,YE,1,1\n2026-10-08,*\n")
+
     def test_sar_detector_counts_ships_not_land_or_big_blobs(self):
         try:
             import numpy as np

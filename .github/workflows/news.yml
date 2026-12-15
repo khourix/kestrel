@@ -46,15 +46,22 @@ jobs:
         run: |
           git config user.name "warwatch-bot"
           git config user.email "warwatch-bot@users.noreply.github.com"
+          # cache: the theatre series; country/backfill/notam: the FAA's daily load by country (sources.nms_country_day)
           git add warwatch/history/cache 2>/dev/null || true
+          git add warwatch/history/country/backfill/notam 2>/dev/null || true   # absent until the first pull with the FAA keys
           git diff --cached --quiet && exit 0
           git commit -qm "news: $(date -u +%FT%H:%MZ)"
           for i in 1 2 3; do
             git pull --rebase -q -X theirs origin main && git push -q && exit 0
             git rebase --abort 2>/dev/null || true
             # the dashboard build pushed in between: re-apply only this job's files on top of the new head
-            mkdir -p /tmp/mine && cp warwatch/history/cache/news_* warwatch/history/cache/gdelt_* warwatch/history/cache/gpsjam_* warwatch/history/cache/notam_* warwatch/history/cache/bsky_* warwatch/history/cache/uaair_* warwatch/history/cache/ucdp_* /tmp/mine/ 2>/dev/null || true
+            mkdir -p /tmp/mine /tmp/mine_notam && cp warwatch/history/cache/news_* warwatch/history/cache/gdelt_* warwatch/history/cache/gpsjam_* warwatch/history/cache/notam_* warwatch/history/cache/bsky_* warwatch/history/cache/uaair_* warwatch/history/cache/ucdp_* /tmp/mine/ 2>/dev/null || true
+            cp warwatch/history/country/backfill/notam/*.csv /tmp/mine_notam/ 2>/dev/null || true
             git fetch -q origin main && git reset -q --hard origin/main
-            cp /tmp/mine/* warwatch/history/cache/ && git add warwatch/history/cache && git commit -qm "news: $(date -u +%FT%H:%MZ)" || exit 0
+            cp /tmp/mine/* warwatch/history/cache/ 2>/dev/null || true
+            if ls /tmp/mine_notam/*.csv >/dev/null 2>&1; then mkdir -p warwatch/history/country/backfill/notam && cp /tmp/mine_notam/*.csv warwatch/history/country/backfill/notam/; fi
+            git add warwatch/history/cache 2>/dev/null || true
+            git add warwatch/history/country/backfill/notam 2>/dev/null || true
+            git commit -qm "news: $(date -u +%FT%H:%MZ)" || exit 0
           done
           echo "push skipped"
