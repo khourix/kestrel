@@ -649,6 +649,49 @@ class CountrySignals(unittest.TestCase):
         vals, read = CS.load(base, now)
         self.assertEqual((vals["net_tests"]["IR"], read), ({"2026-12-11": 3.0}, {"ooni": ["2026-12-11"]}))
 
+    def test_ucdp_events_go_to_ucdps_country_unless_it_did_not_list_the_one_on_the_map(self):
+        named = CS.ucdp_namer(ROWS)
+        def at(where):
+            return lambda lon, lat: where
+        def ev(country, day="2024-03-01", lon=1.0, lat=1.0):
+            return {"country": country, "date_start": day, "longitude": lon, "latitude": lat}
+        self.assertEqual(CS.ucdp_place(ev("Israel"), at("PS"), named), "PS")            # Gaza: UCDP codes it as Israel
+        self.assertEqual(CS.ucdp_place(ev("DR Congo (Zaire)"), at("RW"), named), "CD")  # Goma, which the coarse map puts in Rwanda
+        self.assertEqual(CS.ucdp_place(ev("Ukraine"), at("RU"), named), "UA")           # Crimea, which the map puts in Russia
+        self.assertEqual(CS.ucdp_place(ev("Sudan", "2005-06-01"), at("SS"), named), "SS")   # before South Sudan was a state
+        self.assertEqual(CS.ucdp_place(ev("Sudan", "2012-04-10"), at("SS"), named), "SD")   # after it: UCDP's call
+        self.assertEqual(CS.ucdp_place(ev("Serbia (Yugoslavia)", "1999-04-01"), at("XK"), named), "XK")
+        self.assertEqual(CS.ucdp_place(ev("Myanmar (Burma)", lon=None), at(None), named), "MM")   # no point: UCDP's name
+        self.assertEqual(CS.ucdp_place(ev("Somewhere"), at("ML"), named), "ML")         # a name the table lacks: the map
+        self.assertIsNone(CS.ucdp_place(ev("Somewhere"), at(None), named))
+
+    def test_a_ucdp_release_is_a_month_of_days_each_marked_read(self):
+        d = tempfile.mkdtemp()
+        now = dt.datetime(2026, 12, 14, 13, 0, tzinfo=dt.timezone.utc)
+        rel = {"version": "26.0.10", "events": [
+            {"date_start": "2026-10-05", "country": "Iran", "longitude": None, "latitude": None, "best": 40, "type_of_violence": 1},
+            {"date_start": "2026-10-05", "country": "Iran", "longitude": None, "latitude": None, "best": 7, "type_of_violence": 3},
+            {"date_start": "2026-10-31", "country": "Mali", "longitude": None, "latitude": None, "best": 0, "type_of_violence": 2},
+            {"date_start": "2026-09-28", "country": "Iran", "longitude": None, "latitude": None, "best": 99, "type_of_violence": 1}]}
+        man = os.path.join(d, "manifest-2026.csv")
+        with open(man, "w") as f:
+            f.write("stored_at,source,release,asset,rows,json_bytes,gz_bytes,sha256\n")
+            f.write("2026-12-12T04:27:03Z,ucdp_candidate,lake-ucdp_candidate-2026-12,ucdp_candidate-x.json.gz,4,0,0,"
+                    f"{hashlib.sha256(json.dumps(rel).encode()).hexdigest()}\n")
+        base = os.path.join(d, "country")
+        self.assertEqual(CS.update([man], "khourix/warwatch", ROWS, {}, lambda url: _gz(rel), now, base), 1)
+        self.assertEqual(CS.update([man], "khourix/warwatch", ROWS, {}, lambda url: _gz(rel), now, base), 0)   # read once
+        vals, read = CS.load(base, now)
+        self.assertEqual((read["ucdp"][0], read["ucdp"][-1], len(read["ucdp"])), ("2026-10-01", "2026-10-31", 31))
+        self.assertEqual(vals["deaths"]["IR"], {"2026-10-05": 47.0})        # the September straggler is left out
+        self.assertEqual(vals["deaths_state"]["IR"], {"2026-10-05": 40.0})
+        self.assertEqual(vals["conflict_events"]["ML"], {"2026-10-31": 1.0})
+        pts = CS.series(vals, read, "deaths", "IR")
+        self.assertEqual((pts[0], pts[4], len(pts)), (("2026-10-01", 0.0), ("2026-10-05", 47.0), 31))
+        b = {x["id"]: x for x in CS.block(vals, read, "IR")}["deaths"]
+        self.assertEqual((b["day"], b["latest"], b["source"]), ("2026-10-31", 0.0, "UCDP"))
+        self.assertEqual(CS.from_ucdp(rel["events"], CS.ucdp_months("26.1"), None, CS.ucdp_namer(ROWS)), {})   # not a candidate
+
     def test_demo_values_make_valid_pages(self):
         _, pages = D.build(ROWS, SNAPS, INFO, NOW, signals=CS.demo())
         self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **pages["cod"])), [])
@@ -791,6 +834,45 @@ class CountryBackfill(unittest.TestCase):
         self.assertEqual(b["net_tests"]["weeks"], [["2024-01-01", 5.0], ["2024-01-29", 10.0]])
         ml = {x["id"]: x for x in CS.block(vals, read, "ML", long)}
         self.assertEqual(ml["net_tests"]["months"], [["2024-01", 0.0], ["2024-02", 0.0]])   # read, and nothing there
+
+    def test_ucdp_is_read_from_the_yearly_release_then_the_candidate_months_in_one_go(self):
+        import countrybackfill as B
+        base = tempfile.mkdtemp()
+        page = ('<a href="https://ucdp.uu.se/downloads/ged/ged251-csv.zip">old</a>'
+                '<a href="https://ucdp.uu.se/downloads/ged/ged261-csv.zip">26.1</a>'
+                '<a href="https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_01_26_09.csv">Jan-Sep</a>'
+                '<a href="https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_9.csv">Sep</a>'
+                '<a href="https://ucdp.uu.se/downloads/candidateged/GEDEvent_v26_0_10.csv">Oct</a>')
+        plan = B.ucdp_plan(page)
+        self.assertEqual((min(plan), max(plan), len(plan)), ("1989-01", "2026-10", 37 * 12 + 10))
+        self.assertTrue(plan["2025-12"].endswith("ged261-csv.zip"))
+        self.assertTrue(plan["2026-08"].endswith("v26_01_26_09.csv"))
+        self.assertTrue(plan["2026-09"].endswith("v26_0_9.csv"))     # a month's own file before the file of several
+        head = "country,date_start,longitude,latitude,best,type_of_violence\n"
+        files = {"ged261-csv.zip": _zip("GEDEvent_v26_1.csv", head + "Rwanda,1994-04-07 00:00:00.000,30.06,-1.95,500,3\n"
+                                                                     "Iran,2026-01-02 00:00:00.000,51.4,35.7,9,1\n"),
+                 "GEDEvent_v26_01_26_09.csv": (head + "Iran,2026-01-02,51.4,35.7,3,1\n").encode(),
+                 "GEDEvent_v26_0_9.csv": (head + "Mali,2026-09-30,-4.0,17.0,6,2\n").encode(),
+                 "GEDEvent_v26_0_10.csv": (head + "Mali,2026-10-01,-4.0,17.0,2,2\n").encode()}
+        asked = []
+
+        def get_bytes(url):
+            asked.append(url.rsplit("/", 1)[1])
+            return files[url.rsplit("/", 1)[1]]
+        with open(os.path.join(base, "read.csv"), "w") as f:
+            f.write("ucdp_candidate-x.json.gz,ucdp,2026-10-01\n")   # the build has read October from the lake
+        n = B.run(["ucdp"], 1, base=base, now=self.NOW, get=lambda url, **k: page, get_bytes=get_bytes, rows=ROWS, rings={},
+                  log=lambda *a: None)
+        self.assertEqual(sorted(asked), ["GEDEvent_v26_01_26_09.csv", "GEDEvent_v26_0_9.csv", "ged261-csv.zip"])
+        done = CS.backfilled(base, "ucdp")
+        self.assertEqual((min(done), max(done), n["ucdp"]), ("1989-01-01", "2026-09-30", len(done)))
+        vals, read = CS.load(base, self.NOW, days=400)
+        self.assertEqual(vals["deaths"]["IR"], {"2026-01-02": 3.0})   # 2026 from the candidate file, not the yearly one
+        self.assertEqual(vals["deaths"]["ML"], {"2026-09-30": 6.0})
+        months, _ = CS.monthly(base)
+        self.assertIn(["1994-04", round(500 / 30, 1)], months["deaths"]["by"]["RW"])
+        self.assertEqual(B.run(["ucdp"], 1, base=base, now=self.NOW, get=lambda url, **k: page, get_bytes=get_bytes, rows=ROWS,
+                               rings={}, log=lambda *a: None), {})   # every day before the build's first is done
 
 
 if __name__ == "__main__":

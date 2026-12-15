@@ -3,9 +3,10 @@
 
 Each day the lake stores yesterday's whole-world files: GDELT events by country (English, and translated from 65 other
 languages), VIIRS fire detections on a 0.25 degree grid from two satellites, GPSJam aircraft per H3 cell, and OONI measurements
-by country and test. This module turns each file into
-one value per country and day and appends them to history/country/<metric>.csv (day,iso2,value,stamp), append-only like the
-theatre series, so every country builds its own record from the day the lake began. stamp is when the lake stored the file:
+by country and test. Once a month it stores UCDP's candidate release of conflict events with deaths, a month of days in one
+file. This module turns each file into one value per country and day and appends them to history/country/<source>/<year>.csv
+(day,iso2,values...,stamp), append-only like the theatre series, so every country builds its own record from the day the
+lake began. stamp is when the lake stored the file:
 the lake can store a day twice (an early, partial file, then the full one), and the later file's rows replace the earlier
 ones for that day. history/country/read.csv lists each lake file read (asset,source,day), so a file is read once, and a day
 with no row for a country reads as 0 for a count: the file was read and held nothing there. Country pages read the last
@@ -13,9 +14,11 @@ DAYS days.
 
     python3 warwatch/countrysignals.py update     # read the lake files not read yet (run.py does this on each build)
 """
+import calendar
 import csv
 import datetime as dt
 import os
+import re
 import statistics
 import sys
 
@@ -49,6 +52,10 @@ METRICS = {
     "tr_conflict": (("gdelt_tr",), "Material conflict in other-language news", "events", "count",
                     "Material conflict (quad class 4) in that translated news: assaults, fighting, mass violence",
                     "GDELT (translated)", "https://www.gdeltproject.org/"),
+    "deaths": (("ucdp",), "Deaths in organised violence", "deaths", "count",
+               "Deaths UCDP counted in fighting between states and armed groups, between armed groups, and in attacks on "
+               "civilians (its best estimate), on the day each event began. Published a month at a time, one to two months "
+               "behind", "UCDP", "https://ucdp.uu.se/"),
     "fires": (("firms_n20", "firms_n21"), "Fire detections", "detections", "count",
               "VIIRS hot spots on land, the mean of the NOAA-20 and NOAA-21 passes; cloud can hide a fire",
               "NASA FIRMS", "https://firms.modaps.eosdis.nasa.gov/map/"),
@@ -65,7 +72,8 @@ METRICS = {
                     f"Share of OONI's web tests that met interference, a sign of blocking; given from {MIN_WEB} tests",
                     "OONI", "https://explorer.ooni.org/"),
 }
-SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni")
+SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni", "ucdp_candidate")   # the lake's names
+STORE = {"ucdp_candidate": "ucdp"}   # stored under another name: the backfill reads UCDP's yearly release into the same record
 TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
 
@@ -137,6 +145,77 @@ def from_ooni(payload):
             "net_blocked": {i: round(100.0 * hit.get(i, 0) / n, 2) for i, n in web.items() if n >= MIN_WEB}}
 
 
+def ucdp_months(version):
+    """A candidate release's month: 26.0.10 is October 2026. -> ["2026-10"], or [] for a version that is not a candidate."""
+    m = re.fullmatch(r"(\d{2})\.0\.(\d{1,2})", version or "")
+    return [f"20{m.group(1)}-{int(m.group(2)):02d}"] if m and 1 <= int(m.group(2)) <= 12 else []
+
+
+def month_days(month):
+    y, m = int(month[:4]), int(month[5:7])
+    return [f"{month}-{d:02d}" for d in range(1, calendar.monthrange(y, m)[1] + 1)]
+
+
+# Countries UCDP did not list as states on a date (Palestine and Western Sahara never), from the day it does: an event there
+# is coded under the state that held the ground, so the map's answer is taken for these. Every other disagreement between
+# the map and UCDP's country is a border the 1:50m map draws coarsely (Goma falls in Rwanda) or Crimea, which the map puts in
+# Russia: there UCDP's country is taken.
+_USSR, _BALTIC = "1991-12-21", "1991-09-06"
+UCDP_LATER = {"PS": "9999", "EH": "9999", "NA": "1990-03-21", "SI": "1991-06-25", "HR": "1991-06-25", "MK": "1991-09-08",
+              "BA": "1992-04-27", "ER": "1993-05-24", "TL": "2002-05-20", "ME": "2006-06-03", "XK": "2008-02-17",
+              "SS": "2011-07-09", "EE": _BALTIC, "LV": _BALTIC, "LT": _BALTIC, **{i: _USSR for i in (
+                  "AM", "AZ", "BY", "GE", "KZ", "KG", "MD", "TJ", "TM", "UA", "UZ")}}
+
+
+def ucdp_place(e, locate, named):
+    """The country a UCDP event happened in, on today's map: UCDP's own country, unless the map puts the event in a country
+    UCDP did not list on that date (UCDP_LATER), or UCDP's name is not one the table knows; the map alone for neither."""
+    try:
+        at = locate(float(e["longitude"]), float(e["latitude"]))
+    except (KeyError, TypeError, ValueError):
+        at = None
+    said = named(e.get("country") or "")
+    if at and at != said and (not said or str(e.get("date_start") or "")[:10] < UCDP_LATER.get(at, "")):
+        return at
+    return said or at
+
+
+def ucdp_namer(rows):
+    """UCDP's country name -> iso2: "Myanmar (Burma)" reads as Myanmar, and the one name the table's aliases miss is mapped."""
+    import countries as K
+    import countrydata as D
+    idx, memo = K.names_index(rows), {}
+
+    def iso(named):
+        if named not in memo:
+            memo[named] = idx.get(K.norm(D.UCDP_NAMES.get(named, re.sub(r"\s*\(.*\)", "", named))))
+        return memo[named]
+    return iso
+
+
+def from_ucdp(events, months, locate, named):
+    """UCDP events -> {day: {metric: {iso2: value}}} for every day of `months`, a day with no event included, so that it is
+    marked read: deaths (UCDP's best estimate, all three kinds of organised violence), deaths in state-based conflict (type 1,
+    the kind VIEWS forecasts) and events. Each event counts on the day it began, in the country ucdp_place gives. Events
+    outside `months` are left out: a candidate release carries a few late ones from earlier months, whose own release has
+    been read."""
+    keep = set(months)
+    out = {d: {m: {} for m in FIELDS["ucdp"]} for mo in sorted(keep) for d in month_days(mo)}
+    for e in events:
+        v = out.get(str(e.get("date_start") or "")[:10])
+        if v is None:
+            continue
+        iso = ucdp_place(e, locate, named)
+        if not iso:
+            continue
+        n = float(e.get("best") or 0)
+        v["deaths"][iso] = v["deaths"].get(iso, 0) + n
+        if str(e.get("type_of_violence")) == "1":
+            v["deaths_state"][iso] = v["deaths_state"].get(iso, 0) + n
+        v["conflict_events"][iso] = v["conflict_events"].get(iso, 0) + 1
+    return out
+
+
 def derive(source, payload, fips, locate, centre=None):
     """-> (day, {metric: {iso2: value}}) for one lake file."""
     day = payload.get("day")
@@ -168,23 +247,28 @@ def locator(rows, rings):
 
 # ---- the files -------------------------------------------------------------------------------------------------
 # root()/<source>/<year>.csv           the build's rows: day,iso2,<FIELDS[source]...>,stamp (one row per country with a value)
-# root()/read.csv                      each lake file the build read: asset,source,day
+# root()/read.csv                      each lake file the build read: asset,source,day (a line per day for a file of many days)
 # root()/backfill/<source>/<year>.csv  countrybackfill.py's rows from each source's own archive: day,iso2,<FIELDS[source]...>;
 #                                      a row day,* marks the day read (after its rows), day,- a day the archive does not have
 # A day the build read wins over the backfill's. Each backfill file has one writer, so parallel jobs never touch one file.
 
 FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr": ("tr_events", "tr_conflict", "tr_preforce"),
           "firms_n20": ("fires_n20",), "firms_n21": ("fires_n21",),
-          "gpsjam": ("air_aircraft", "air_badgps"), "ooni": ("net_tests", "net_blocked")}
+          "gpsjam": ("air_aircraft", "air_badgps"), "ooni": ("net_tests", "net_blocked"),
+          "ucdp": ("deaths", "deaths_state", "conflict_events")}
 STORED = [m for f in FIELDS.values() for m in f]
 
 
-def _read_log(base):
+def _read_rows(base):
     p = os.path.join(base, "read.csv")
     if not os.path.exists(p):
-        return {}
+        return []
     with open(p, newline="") as f:
-        return {r[0]: (r[1], r[2]) for r in csv.reader(f) if len(r) == 3}
+        return [r for r in csv.reader(f) if len(r) == 3]
+
+
+def _read_log(base):
+    return {r[0]: (r[1], r[2]) for r in _read_rows(base)}
 
 
 def wide(source, values):
@@ -197,14 +281,22 @@ def wide(source, values):
 def append(base, asset, source, day, values, stamp):
     """Write one lake file's values, stamped with when the lake stored it, then log the file as read. Two builds that race
     write the same rows twice, which load() reads once."""
+    append_days(base, asset, source, {day: values}, stamp)
+
+
+def append_days(base, asset, source, days, stamp):
+    """append() for a file of many days ({day: values}, UCDP's month): every day's rows, then a line in read.csv per day."""
     d = os.path.join(base, source)
     os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, day[:4] + ".csv"), "a", newline="") as f:
-        w = csv.writer(f)
-        for row in wide(source, values):
-            w.writerow([day] + row + [stamp])
+    for day in sorted(days):
+        with open(os.path.join(d, day[:4] + ".csv"), "a", newline="") as f:
+            w = csv.writer(f)
+            for row in wide(source, days[day]):
+                w.writerow([day] + row + [stamp])
     with open(os.path.join(base, "read.csv"), "a", newline="") as f:
-        csv.writer(f).writerow([asset, source, day])
+        w = csv.writer(f)
+        for day in sorted(days):
+            w.writerow([asset, source, day])
 
 
 def append_backfill(base, source, day, values, missing=False):
@@ -269,7 +361,7 @@ def read_year(base, source, year, live_days):
 
 def _live_days(base):
     out = {}
-    for _, (src, day) in _read_log(base).items():
+    for _, src, day in _read_rows(base):
         out.setdefault(src, set()).add(day)
     return out
 
@@ -289,6 +381,7 @@ def update(manifests, repo, rows, rings, get=None, now=None, base=None):
         return 0
     fips = {r["fips"]: r["iso2"] for r in rows if r.get("fips")}
     locate = locator(rows, rings)
+    named = ucdp_namer(rows)
     centre = None
     if any(r["source"] == "gpsjam" for r in todo):
         try:
@@ -298,13 +391,19 @@ def update(manifests, repo, rows, rings, get=None, now=None, base=None):
             todo = [r for r in todo if r["source"] != "gpsjam"]
     n = 0
     for r in sorted(todo, key=lambda r: r["stored_at"]):
+        src = r["source"]
         try:
-            day, values = derive(r["source"], D.fetch(r, repo, get or D._get), fips, locate, centre)
+            payload = D.fetch(r, repo, get or D._get)
+            if src == "ucdp_candidate":   # a month of days in one file
+                days = from_ucdp(payload.get("events") or [], ucdp_months(payload.get("version")), locate, named)
+            else:
+                day, values = derive(src, payload, fips, locate, centre)
+                days = {day: values} if day else {}
         except Exception as e:   # one bad file must not stop the rest; it is tried again next build
             print("country signals:", r["asset"], "skipped:", str(e)[:120])
             continue
-        if day:
-            append(base, r["asset"], r["source"], day, values, r["stored_at"])
+        if days:
+            append_days(base, r["asset"], STORE.get(src, src), days, r["stored_at"])
             n += 1
     return n
 
@@ -475,9 +574,10 @@ def demo():
         for i, d in enumerate(days):
             for m, v in (("news_events", 400 * k + 10 * i), ("news_conflict", 20 * k + i), ("news_preforce", 5 * k + (i % 4)),
                          ("fires_n20", 300 / k + 5 * i), ("fires_n21", 280 / k + 5 * i), ("air_aircraft", 900 * k),
-                         ("air_badgps", 2.0 * k), ("net_tests", 600 * k), ("net_blocked", 4.0 * k)):
+                         ("air_badgps", 2.0 * k), ("net_tests", 600 * k), ("net_blocked", 4.0 * k),
+                         ("deaths", 12 / k + (i % 3)), ("deaths_state", 8 / k), ("conflict_events", 4 / k)):
                 vals[m].setdefault(iso, {})[d] = v
-    return vals, {s: days for s in SOURCES}
+    return vals, {s: days for s in FIELDS}
 
 
 def demo_long():
@@ -488,7 +588,7 @@ def demo_long():
         by = {iso: [[mo, round(k * (100 + 40 * ((i % 12) in (6, 7, 8)) + i), 1)] for i, mo in enumerate(months)]
               for iso, k in (("CD", 1.0), ("IR", 3.0))}
         out[m] = {"months": months, "by": by}
-    return out, {s: ("2023-01-01", 1065) for s in SOURCES}
+    return out, {s: ("2023-01-01", 1065) for s in FIELDS}
 
 
 if __name__ == "__main__":
