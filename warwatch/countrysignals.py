@@ -35,7 +35,7 @@ MIN_AIRCRAFT = 20    # GPSJam's own floor for a share of aircraft with bad GPS
 MIN_WEB = 50         # web tests before an interference share is given
 
 # id: (lake sources, label, unit, kind, what it is, credit, link). kind "count" reads a missing row on a read day as 0;
-# "share" reads it as no value (too few to give one).
+# "share" reads it as no value (too few to give one), and so does "level" (a reading such as a grid's load, not a count).
 METRICS = {
     "news_events": (("gdelt",), "News events", "events", "count",
                     "Events of every kind GDELT coded in the country's news that day: how much news WarWatch can read",
@@ -62,6 +62,10 @@ METRICS = {
     "port_calls": (("portwatch",), "Port calls", "calls", "count",
                    "Merchant ships that called at the country's ports that day, counted by IMF PortWatch from satellite AIS. "
                    "Posted a week at a time, about a week behind", "IMF PortWatch", "https://portwatch.imf.org/"),
+    "power_mean": (("entsoe",), "Electricity demand", "MW", "level",
+                   "The country's mean electricity load that day, as its grid operator reported it to ENTSO-E. A sudden fall "
+                   "can be a blackout or damage to the grid; holidays and warm days lower it too", "ENTSO-E",
+                   "https://transparency.entsoe.eu/"),
     "air_aircraft": (("gpsjam",), "Aircraft heard", "aircraft reports", "count",
                      "Aircraft that ADS-B receivers heard over the country, counted once per map cell they crossed",
                      "GPSJam", "https://gpsjam.org/"),
@@ -75,11 +79,12 @@ METRICS = {
                     f"Share of OONI's web tests that met interference, a sign of blocking; given from {MIN_WEB} tests",
                     "OONI", "https://explorer.ooni.org/"),
 }
-SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni", "ucdp_candidate", "portwatch")   # the lake's names
+SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni", "ucdp_candidate", "portwatch", "entsoe")   # the lake's names
 STORE = {"ucdp_candidate": "ucdp"}   # stored under another name: the backfill reads UCDP's yearly release into the same record
 TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
-SEEN_ONLY = {"port_calls"}   # shown only for a country with a row in the record: a country with no port has no line, not zeros
+SEEN_ONLY = {"port_calls", "power_mean"}   # shown only for a country with a row in the record: no port or no ENTSO-E
+#                                            report means no line, not zeros or an empty one
 
 
 def root():
@@ -238,6 +243,18 @@ def from_portwatch(payload, iso3, skip=()):
     return out
 
 
+def from_entsoe(payload):
+    """An ENTSO-E file (one day, every reporting country) -> the day's mean and lowest load, MW. A country that reported
+    less than 20 of the day's hours is left out: a part day's mean is not the day's."""
+    fields = payload.get("fields") or []
+    out = {"power_mean": {}, "power_min": {}}
+    for iso, v in (payload.get("areas") or {}).items():
+        r = dict(zip(fields, v))
+        if (r.get("hours") or 0) >= 20:
+            out["power_mean"][iso], out["power_min"][iso] = r["mean_mw"], r["min_mw"]
+    return out
+
+
 def derive(source, payload, fips, locate, centre=None):
     """-> (day, {metric: {iso2: value}}) for one lake file."""
     day = payload.get("day")
@@ -251,6 +268,8 @@ def derive(source, payload, fips, locate, centre=None):
         return day, from_gpsjam(payload, locate, centre)
     if source == "ooni":
         return day, from_ooni(payload)
+    if source == "entsoe":
+        return day, from_entsoe(payload)
     raise ValueError(source)
 
 
@@ -277,7 +296,8 @@ def locator(rows, rings):
 FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr": ("tr_events", "tr_conflict", "tr_preforce"),
           "firms_n20": ("fires_n20",), "firms_n21": ("fires_n21",),
           "gpsjam": ("air_aircraft", "air_badgps"), "ooni": ("net_tests", "net_blocked"),
-          "ucdp": ("deaths", "deaths_state", "conflict_events"), "portwatch": ("port_calls",)}
+          "ucdp": ("deaths", "deaths_state", "conflict_events"), "portwatch": ("port_calls",),
+          "entsoe": ("power_mean", "power_min")}
 STORED = [m for f in FIELDS.values() for m in f]
 
 
@@ -609,7 +629,8 @@ def demo():
                          ("fires_n20", 300 / k + 5 * i), ("fires_n21", 280 / k + 5 * i), ("air_aircraft", 900 * k),
                          ("air_badgps", 2.0 * k), ("net_tests", 600 * k), ("net_blocked", 4.0 * k),
                          ("deaths", 12 / k + (i % 3)), ("deaths_state", 8 / k), ("conflict_events", 4 / k),
-                         ("port_calls", 30 * k + (i % 7))):
+                         ("port_calls", 30 * k + (i % 7)), ("power_mean", 9000 * k - 40 * (i % 7)),
+                         ("power_min", 7000 * k)):
                 vals[m].setdefault(iso, {})[d] = v
     return vals, {s: days for s in FIELDS}
 

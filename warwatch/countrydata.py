@@ -34,11 +34,11 @@ import countries as K  # noqa: E402
 import countrysignals as CS  # noqa: E402
 
 SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt", "views", "ucdp_candidate",
-           "conflictforecast", "jwc")
+           "conflictforecast", "jwc", "dtm")
 NAMES = {"travel_us": "US State Department", "travel_uk": "UK FCDO", "travel_ca": "Global Affairs Canada",
          "travel_de": "German Federal Foreign Office", "gdacs": "GDACS", "who_don": "WHO", "ioda": "IODA", "usgs": "USGS",
          "gdelt": "GDELT", "views": "VIEWS", "ucdp_candidate": "UCDP", "conflictforecast": "conflictforecast.org",
-         "jwc": "Joint War Committee"}
+         "jwc": "Joint War Committee", "dtm": "IOM DTM"}
 ASSET = "https://github.com/{repo}/releases/download/{release}/{asset}"
 WHO_DAYS = 90        # a WHO notice stays on the page this long after it was published
 OUTAGE_DAYS = 7      # an IODA outage, after it started
@@ -456,6 +456,51 @@ def jwc_listing(rows, snap=None, path=None):
     return out
 
 
+DTM_URL = "https://dtm.iom.int/"
+DTM_SHOWN = 3   # operations named on a page, newest round first
+
+
+def dtm_outlook(payload, rows):
+    """IOM's Displacement Tracking Matrix (the lake's dtm file): for each country, each DTM operation's newest survey round,
+    with its internally displaced people (the rows of that operation, round and date added up) and the round before. A
+    country's operations can cover different areas or overlap, so each is shown on its own and never added together.
+    -> {iso2: {"rounds": [{"operation", "idps", "date", "round", "prev": {"idps", "date"} or None}], "url"}}"""
+    import lake as L
+    iso3 = {r["iso3"]: r["iso2"] for r in rows}
+    named = {r["name"].lower(): r["iso2"] for r in rows}
+    out = {}
+    for code, items in ((payload or {}).get("countries") or {}).items():
+        iso = iso3.get(code) or named.get(str(code).lower())
+        if not iso:
+            continue
+        ops = {}
+        for x in items:
+            d = str(L._field(x, "reportingDate") or "")[:10]
+            try:
+                n = int(float(L._field(x, "numPresentIdpInd")))
+            except (TypeError, ValueError):
+                continue
+            if not d:
+                continue
+            try:
+                rnd = int(float(L._field(x, "roundNumber")))
+            except (TypeError, ValueError):
+                rnd = None
+            op = str(L._field(x, "operation") or "")
+            ops.setdefault(op, {}).setdefault((d, rnd), 0)
+            ops[op][(d, rnd)] += n
+        got = []
+        for op, by in ops.items():
+            seq = sorted(by.items(), key=lambda kv: (kv[0][0], kv[0][1] or 0))
+            (d, rnd), n = seq[-1]
+            prev = {"idps": seq[-2][1], "date": seq[-2][0][0]} if len(seq) > 1 else None
+            got.append({"operation": op or None, "idps": n, "date": d, "round": rnd, "prev": prev})
+        got.sort(key=lambda g: g["date"], reverse=True)
+        if got:
+            out[iso] = {"rounds": got[:DTM_SHOWN], "url": DTM_URL}
+    return out
+
+
 CW_URL = "https://www.crisisgroup.org/crisiswatch"
 CW_PLACES = {   # CrisisWatch entries that are not one country's name (countries.csv's name, as a slug) -> (entry, countries);
                 # a blank entry is the country itself under another name
@@ -645,6 +690,7 @@ def build(rows, snaps, info, now, topo=None, signals=None):
     cf = cf_outlook(snaps["conflictforecast"], rows) if "conflictforecast" in snaps else None
     jwc = jwc_listing(rows, snaps.get("jwc"))
     cw = crisiswatch_outlook(rows)
+    dtm = dtm_outlook(snaps["dtm"], rows) if "dtm" in snaps else None
     ucdp = ucdp_counts(snaps["ucdp_candidate"], rows, rings) if "ucdp_candidate" in snaps else None
     news = news_counts(snaps.get("gdelt"), rows)
     day = (snaps.get("gdelt") or {}).get("day")
@@ -668,7 +714,8 @@ def build(rows, snaps, info, now, topo=None, signals=None):
                    if ucdp is not None and ucdp[1] else None,
                    "cf": cf.get(r["iso2"]) if cf is not None else None,
                    "jwc": jwc.get(r["iso2"]),
-                   "cw": cw.get(r["iso2"])}
+                   "cw": cw.get(r["iso2"]),
+                   "dtm": dtm.get(r["iso2"]) if dtm is not None else None}
         ll = [float(r["cap_lon"]), float(r["cap_lat"])] if r["cap_lat"] != "" else None
         box = [float(r["lon_min"]), float(r["lat_min"]), float(r["lon_max"]), float(r["lat_max"])] if r["lat_min"] != "" else None
         pages[cid] = {"id": cid, "iso2": r["iso2"], "iso3": r["iso3"], "name": r["name"], "continent": r["continent"],
@@ -775,6 +822,9 @@ def demo_snapshots():
             "rows": [["COD", "202610", str(x)]]} for v, x in (("ons_armedconf_03", 0.4), ("ons_armedconf_12", 0.7),
                                                               ("ons_anyviolence_03", 0.9), ("ons_anyviolence_12", 0.95))}},
         "jwc": {"ref": "JWLA-035", "url": JWC_URL, "bytes": 0, "sha256": "", "reviewed": ""},
+        "dtm": {"since": "2023-12-15", "faults": {}, "countries": {"COD": [
+            {"operation": "Demo operation", "reportingDate": d, "roundNumber": r, "numPresentIdpInd": n}
+            for d, r, n in (("2026-06-30T00:00:00", 7, 1000), ("2026-09-30T00:00:00", 8, 1200))]}},
     }
 
 

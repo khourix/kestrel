@@ -30,8 +30,10 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `conflictforecast` | conflictforecast.org's newest month for every country: chances of armed conflict and of any violence starting, and expected deaths, 3 and 12 months ahead | daily, stored when it changes |
 | `jwc` | The Joint War Committee's current listed areas: the circular's reference, link, size and hash | daily, stored when it changes |
 | `portwatch` | IMF PortWatch's daily port calls by country (its country-by-day layer, a week of every country at a time), the last five weeks | daily, stored when it changes |
+| `dtm` | IOM's Displacement Tracking Matrix: internally displaced people in every country it lists, each survey round of the last three years (needs `DTM_API_KEY`) | daily, stored when it changes |
 | `gpsjam` | The whole-world GPSJam file: aircraft with good and bad navigation per H3 cell | daily |
 | `ooni` | Yesterday's OONI measurements by country and test | daily |
+| `entsoe` | Yesterday's electricity load in the 40 European countries that report it to ENTSO-E: the day's mean and lowest MW, and the hours reported (needs `ENTSOE_TOKEN`) | daily |
 
 Feeds whose past can be fetched later in full (FIRMS, GDELT, GPSJam, OONI) are kept only as whole-world
 aggregates, so the global screen has the same history everywhere. Their raw rows stay with the source.
@@ -57,11 +59,33 @@ time, six queries for five weeks. ArcGIS answers 429 ("API calls quota exceeded"
 organisation, every user of every PortWatch layer, is over its 6,000 request units a minute, and a query
 costs only 0 to 3 of them, so fewer queries are better than smaller ones. Asked one country at a time on
 15 December, it met that limit so often that fewer than 50 countries were read in 15 minutes. Each query
-now waits out the quota, a minute at a time, up to five times, and the source has 900 seconds. A week that
-still fails is left out of the file and read from the next one. PortWatch posts a week at a time, about a
+now waits out the quota, a minute at a time, up to five times, and the source has 900 seconds. The newest
+week is asked first, and after 540 seconds the weeks left are not asked (a dry-run that afternoon met the
+quota so often that it ran out of time with nothing). A week that fails or is not asked is left out of the
+file and read from the next one. PortWatch posts a week at a time, about a
 week behind, so a file holds five weeks and most days repeat from file to file; `countrysignals.py` writes
 each day once. Its history from 2019 can be read again, so `countrybackfill.py` reads it there, a week at a
 time.
+
+Added later on 15 December 2026, with the two keys set that day; neither was read live before its first
+dry-run:
+
+- `entsoe` asks ENTSO-E's Transparency Platform for each country's actual total load (document A65, process
+  A16) for yesterday in UTC, one country at a time, by the country's own area code as the entsoe-py library
+  lists it. The file keeps the day's mean load weighed by each slot's length, the lowest load and the hours
+  reported. ENTSO-E answers a country that reported nothing with HTTP 400 and an acknowledgement, so a 400
+  is listed under `missing`, not counted as a fault. The API takes about 20 seconds an answer: asked one
+  after another, the 40 countries took 787 seconds on 15 December (35 with load). So four are asked at a
+  time, well inside its 400 requests a minute. It has 900 seconds, stops asking after 780 and lists the
+  countries left as not asked (a file is one day, so the countries it has are kept), and logs its slowest
+  answers and the countries without load. The page's daily signal takes a country's day only when 20 or more hours were
+  reported. Its past can be asked again, but `countrybackfill.py` does not read it yet.
+- `dtm` reads IOM's DTM API (version 3): the list of countries it covers, then each country's national
+  rounds since three years back, with the key in the `Ocp-Apim-Subscription-Key` header. A country can have
+  more than one operation, each surveying its own areas, so the country page shows each operation's newest
+  round on its own and never adds them together. The field names are those of IOM's `dtmapi` package; if
+  the rows lack `numPresentIdpInd`, the collector prints the fields it got. The first dry-run read 54
+  listed countries, 34 with rounds (5,101 rows), in 93 seconds, with the fields as expected.
 
 Checked and left out on 14 December 2026: POLECAT's weekly release on Harvard Dataverse stopped in August
 2024, so it is history only. EASA's conflict-zone bulletins sit behind a bot check on easa.europa.eu, and

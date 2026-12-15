@@ -47,6 +47,8 @@ jobs:
           FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
           UCDP_TOKEN: ${{ secrets.UCDP_TOKEN }}
           RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+          DTM_API_KEY: ${{ secrets.DTM_API_KEY }}
           WHICH: ${{ github.event.inputs.which || 'due' }}
         run: python3 $WW/lake.py collect "$WHICH"
       - name: Commit manifest and health (public data only)
@@ -76,4 +78,6 @@ jobs:
           FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
           UCDP_TOKEN: ${{ secrets.UCDP_TOKEN }}
           RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+          DTM_API_KEY: ${{ secrets.DTM_API_KEY }}
         run: python3 $WW/lake.py collect all --dry-run

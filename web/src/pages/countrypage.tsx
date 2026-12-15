@@ -51,6 +51,7 @@ const SOURCE: Record<string, string> = {
   ucdp_candidate: 'UCDP',
   conflictforecast: 'conflictforecast.org',
   jwc: 'Joint War Committee',
+  dtm: 'IOM DTM',
   ioda: 'IODA',
   usgs: 'USGS',
   gdelt: 'GDELT',
@@ -188,14 +189,15 @@ function Bars({ months, first }: { months: number[]; first: string }) {
 }
 
 /* the outside forecast and the count it can be read against: VIEWS's expected deaths, conflictforecast.org's chances of an
-   outbreak, Crisis Group's monthly lists, UCDP's recorded deaths, and the marine insurers' war-risk listing, each in its own
-   figures and credited */
+   outbreak, Crisis Group's monthly lists, UCDP's recorded deaths, IOM's displacement counts, and the marine insurers'
+   war-risk listing, each in its own figures and credited */
 function OutlookRows({ o, name }: { o: Outlook; name: string }) {
   const v = o.views,
     u = o.ucdp,
     f = o.cf,
     j = o.jwc,
-    w = o.cw
+    w = o.cw,
+    d = o.dtm
   const row = 'grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-1 bg-s1 px-4 py-3 max-[640px]:grid-cols-1'
   return (
     <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
@@ -286,6 +288,33 @@ function OutlookRows({ o, name }: { o: Outlook; name: string }) {
           </div>
         ) : (
           <p className="text-sm leading-snug text-fg3">No UCDP count this run</p>
+        )}
+      </li>
+      <li className={row}>
+        <span className="text-xs font-medium text-fg">Displacement</span>
+        {d ? (
+          <div className="min-w-0">
+            {d.rounds.map((x, i) => (
+              <p key={i} className={`text-sm leading-snug text-fg ${i ? 'mt-1' : ''}`}>
+                {x.idps.toLocaleString('en-GB')} internally displaced {x.idps === 1 ? 'person' : 'people'} counted on{' '}
+                {dayName(x.date)}
+                {x.operation ? ` (${x.operation}${x.round ? `, round ${x.round}` : ''})` : ''}
+                {x.prev ? `, against ${x.prev.idps.toLocaleString('en-GB')} on ${dayName(x.prev.date)}` : ''}.
+              </p>
+            ))}
+            {d.rounds.length > 1 && (
+              <p className="mt-0.5 text-2xs leading-snug text-fg2">
+                Each IOM operation surveys its own areas, so their counts are not added together.
+              </p>
+            )}
+            <p className="mt-1 text-2xs text-fg3">
+              <a href={d.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+                IOM Displacement Tracking Matrix
+              </a>
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm leading-snug text-fg3">No IOM displacement count for {name}</p>
         )}
       </li>
       <li className={row}>
@@ -613,9 +642,9 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
       </Part>
 
       {c.outlook && (
-        <Part title="Outside forecast" aside="five outside sources, in their own figures">
+        <Part title="Outside forecast" aside="six outside sources, in their own figures">
           <OutlookRows o={c.outlook} name={c.name} />
-          <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate']} />
+          <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate', 'dtm']} />
         </Part>
       )}
 
