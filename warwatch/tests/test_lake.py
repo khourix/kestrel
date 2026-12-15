@@ -438,7 +438,7 @@ class LakeThirdWave(unittest.TestCase):
             L.fetch_jwc(lambda url, **k: self.JWC_HTML, NOW, fetch=lambda url: b"<html>login</html>")
 
     def test_portwatch_asks_one_country_at_a_time_and_waits_out_its_quota(self):
-        asked, quota = [], {"left": 1}
+        asked, quota = [], {"left": L.PORTWATCH_WAITS}
 
         def get(url, **k):
             q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
@@ -453,10 +453,13 @@ class LakeThirdWave(unittest.TestCase):
             return {"features": feats[off:off + 2], "exceededTransferLimit": off + 2 < len(feats)}
         payload, n = L.fetch_portwatch(get, NOW, isos=["COD", "IRN", "CHE"], pause=0, wait=0)
         self.assertEqual(n, 6)
-        self.assertEqual(asked, [("COD", 0), ("COD", 2), ("IRN", 0), ("IRN", 0), ("IRN", 2), ("CHE", 0)])   # a page at a time
+        self.assertEqual(asked, [("COD", 0), ("COD", 2)] + [("IRN", 0)] * (L.PORTWATCH_WAITS + 1) + [("IRN", 2), ("CHE", 0)])   # a page at a time
         self.assertEqual(payload["fields"], ["portcalls"])
         self.assertEqual(payload["rows"][:3], [["2026-12-05", "COD", 0], ["2026-12-05", "IRN", 0], ["2026-12-06", "COD", 1]])
         self.assertEqual(payload["faults"], {})
+        quota["left"] = L.PORTWATCH_WAITS + 1     # still spent after the last wait: that country is a fault, the rest go on
+        payload, n = L.fetch_portwatch(get, NOW, isos=["COD", "IRN"], pause=0, wait=0)
+        self.assertEqual((n, list(payload["faults"])), (3, ["IRN"]))
         with self.assertRaisesRegex(RuntimeError, "five countries failed in a row"):
             L.fetch_portwatch(lambda url, **k: {"error": {"code": 500, "message": "down"}}, NOW,
                               isos=["A", "B", "C", "D", "E", "F"], pause=0, wait=0)

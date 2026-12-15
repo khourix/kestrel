@@ -81,7 +81,7 @@ DOWN_AFTER = 3                       # consecutive failed tries before `check` f
 
 
 LIMIT_S = 300                            # one source's fetch, all its requests together
-LIMIT = {"firms_n20": 420, "firms_n21": 420, "gdelt_tr": 600, "conflictforecast": 600}
+LIMIT = {"firms_n20": 420, "firms_n21": 420, "gdelt_tr": 600, "conflictforecast": 600, "portwatch": 900}
 
 
 TooLong, bounded = S.TooLong, S.bounded   # a source that hangs is cut off (sources.py)
@@ -604,26 +604,31 @@ def fetch_jwc(get, now, fetch=None):
 PORTWATCH = S.PW + "Daily_Trade_Data_REG/FeatureServer/0/query?"
 PORTWATCH_DAYS = 35       # PortWatch posts a week at a time, about a week behind; five weeks rides over a missed post
 PORTWATCH_PAGE = 2000     # the layer's most rows per answer
-PORTWATCH_PAUSE = 0.5     # between countries. The layer meters request units a minute (6,000), and one query over every
-#                           country at once cost 10,638 on 15 December 2026, so it is asked one country at a time
+PORTWATCH_PAUSE = 0.2     # between countries. The layer meters request units a minute (6,000), and one query over every
+#                           country at once cost 10,638 on 15 December 2026, so it is asked one country at a time; 250
+#                           countries took longer than 300 s that day, so it has 900 (LIMIT)
+PORTWATCH_WAITS = 3       # times one page may wait a minute for the layer's quota
 
 
-def portwatch_country(get, iso3, since, until=None, wait=60):
+def portwatch_country(get, iso3, since, until=None, wait=60, waits=None):
     """One country's port calls from `since` (and before `until`), ISO dates -> [(day, calls)], a page at a time. An answer
-    that the layer's quota was spent (ArcGIS error 429) waits a minute and asks once more."""
+    that the layer's quota was spent (ArcGIS error 429) waits a minute and asks again, up to PORTWATCH_WAITS times; each
+    wait is noted in `waits` (a list) when one is given."""
     where = f"ISO3 = '{iso3}' AND date >= DATE '{since}'" + (f" AND date < DATE '{until}'" if until else "")
     out, off = [], 0
     while True:
         q = urllib.parse.urlencode({"where": where, "outFields": "date,portcalls", "returnGeometry": "false",
                                     "orderByFields": "date ASC", "resultOffset": off, "resultRecordCount": PORTWATCH_PAGE,
                                     "f": "json"})
-        for attempt in range(2):
+        for attempt in range(PORTWATCH_WAITS + 1):
             try:
                 p = S._arcgis(get(PORTWATCH + q, retries=2, timeout=120) or {})
                 break
             except RuntimeError as e:
-                if attempt or "error 429" not in str(e):
+                if attempt == PORTWATCH_WAITS or "error 429" not in str(e):
                     raise
+                if waits is not None:
+                    waits.append(iso3)
                 time.sleep(wait)
         got = p.get("features") or []
         for f in got:
@@ -645,10 +650,13 @@ def fetch_portwatch(get, now, days=PORTWATCH_DAYS, isos=None, pause=PORTWATCH_PA
     -> {"fields": ["portcalls"], "rows": [[day, ISO3, calls]], "faults"}, sorted by day and country."""
     import countries as K
     since = (now.date() - dt.timedelta(days=days)).isoformat()
-    rows, faults, run = [], {}, 0
-    for iso in isos or [r["iso3"] for r in K.load()]:
+    isos = isos or [r["iso3"] for r in K.load()]
+    rows, faults, run, waits, t0 = [], {}, 0, [], time.monotonic()
+    for i, iso in enumerate(isos, 1):
+        if i % 50 == 0 or i == len(isos) >= 50:   # in the log, so a run that times out shows how far it got
+            print(f"portwatch: {i} of {len(isos)} countries in {time.monotonic() - t0:.0f} s, {len(waits)} quota waits", flush=True)
         try:
-            got = portwatch_country(get, iso, since, wait=wait)
+            got = portwatch_country(get, iso, since, wait=wait, waits=waits)
             run = 0
         except Exception as e:
             faults[iso], run = str(e)[:120], run + 1

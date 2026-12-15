@@ -54,7 +54,8 @@ Added on 14 December 2026, for the move to countries (PER_COUNTRY.md, phase 3):
 Added on 15 December 2026: `portwatch`, the country-by-day layer the theatre series already read (the
 per-port layer has asked for a token since late October 2026). It is asked one country at a time: the
 layer meters request units a minute, and one query over every country cost 10,638 of its 6,000 on 15
-December. PortWatch posts a week at a time, about a week behind, so a file holds five weeks and most days
+December. Asked that way, 250 countries took longer than the usual 300 seconds, so it has 900, and a page
+that meets the quota waits a minute, up to three times. PortWatch posts a week at a time, about a week behind, so a file holds five weeks and most days
 repeat from file to file; `countrysignals.py` writes each day once. Its history from 2019 can be read
 again, so `countrybackfill.py` reads it there.
 
