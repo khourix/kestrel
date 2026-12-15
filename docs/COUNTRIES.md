@@ -121,13 +121,20 @@ smaller quakes, WHO notices and outages are routine rows under All. An alert tha
 of the lake's newest files, so it drops out of the feed too: an outage after 7 days, a WHO notice after
 90, a GDACS event 7 days after its last day.
 
-**Outside forecast** is two other institutions' figures, side by side and credited. VIEWS (Uppsala
+**Outside forecast** is four other institutions' figures, side by side and credited. VIEWS (Uppsala
 University and PRIO) gives the expected deaths in state-based armed conflict this month and over the
-next twelve, its own `main_mean`, from the newest run the lake holds. UCDP's monthly candidate release
-gives the deaths it recorded in state-based conflict (type 1, its "best" estimate) in that release's
-month, in UCDP's own country, or the map's where UCDP did not list that country on the day (Gaza, which
-UCDP codes as Israel; South Sudan before July 2011). Candidate data is revised in UCDP's yearly release. Neither is WarWatch's judgement, so both are drawn
-in neutral ink, and the country list's overview names the twelve countries where VIEWS expects the most.
+next twelve, its own `main_mean`, from the newest run the lake holds. conflictforecast.org (Mueller and
+Rauh, CC BY 4.0) gives the chance, from its BEST model (news text and conflict history, the `_all`
+column), of an outbreak of armed conflict (from no deaths to more than 0.5 per million people) and of
+any deadly violence within 3 and within 12 months after the month its data runs to. It is built for
+outbreaks in countries at peace, so where fighting goes on both read near certain. UCDP's monthly
+candidate release gives the deaths it recorded in state-based conflict (type 1, its "best" estimate) in
+that release's month, in UCDP's own country, or the map's where UCDP did not list that country on the
+day (Gaza, which UCDP codes as Israel; South Sudan before July 2011). Candidate data is revised in UCDP's
+yearly release. The Joint War Committee's listing (`data/jwc_listed.csv`, from its circular, LAKE.md)
+says whether marine insurers must be told of a voyage to the country, or to listed waters off or in it,
+and may charge for war risk. None of it is WarWatch's judgement, so all of it is drawn in neutral ink, and
+the country list's overview names the twelve countries where VIEWS expects the most.
 
 **Daily signals** (`warwatch/countrysignals.py`, December 2026; PER_COUNTRY.md) are the same counts for
 every country, from the lake's whole-world files: GDELT's news events, material conflict, and threats and

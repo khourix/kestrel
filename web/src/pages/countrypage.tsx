@@ -48,6 +48,8 @@ const SOURCE: Record<string, string> = {
   who_don: 'WHO',
   views: 'VIEWS',
   ucdp_candidate: 'UCDP',
+  conflictforecast: 'conflictforecast.org',
+  jwc: 'Joint War Committee',
   ioda: 'IODA',
   usgs: 'USGS',
   gdelt: 'GDELT',
@@ -115,6 +117,16 @@ const deaths = (n: number) => {
   const k = n < 100 ? 1 : 10 ** (Math.floor(Math.log10(n)) - 1)
   return (Math.round(n / k) * k).toLocaleString('en-GB')
 }
+/* a chance as a reader holds it: whole percents, and the two ends said in words rather than as 0% or 100% */
+const chance = (x: number | null) =>
+  x === null ? 'no figure' : x >= 0.995 ? 'over 99%' : x < 0.005 ? 'under 1%' : `${Math.round(x * 100)}%`
+const dayName = (d: string) =>
+  new Date(d + 'T00:00Z').toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
 const monthName = (m: string, short = false) =>
   new Date(m + '-01T00:00Z').toLocaleDateString('en-GB', {
     month: short ? 'short' : 'long',
@@ -154,10 +166,13 @@ function Bars({ months, first }: { months: number[]; first: string }) {
   )
 }
 
-/* the outside forecast and the count it can be read against: VIEWS's expected deaths, UCDP's recorded ones, each credited */
+/* the outside forecast and the count it can be read against: VIEWS's expected deaths, conflictforecast.org's chances of an
+   outbreak, UCDP's recorded deaths, and the marine insurers' war-risk listing, each in its own figures and credited */
 function OutlookRows({ o, name }: { o: Outlook; name: string }) {
   const v = o.views,
-    u = o.ucdp
+    u = o.ucdp,
+    f = o.cf,
+    j = o.jwc
   const row = 'grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-1 bg-s1 px-4 py-3 max-[640px]:grid-cols-1'
   return (
     <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
@@ -182,6 +197,28 @@ function OutlookRows({ o, name }: { o: Outlook; name: string }) {
         )}
       </li>
       <li className={row}>
+        <span className="text-xs font-medium text-fg">conflictforecast.org</span>
+        {f ? (
+          <div className="min-w-0">
+            <p className="text-sm leading-snug text-fg">
+              Armed conflict breaking out: {chance(f.armed3)} within 3 months, {chance(f.armed12)} within 12. Any deadly
+              violence: {chance(f.any3)} within 3 months, {chance(f.any12)} within 12.
+            </p>
+            <p className="mt-0.5 text-2xs leading-snug text-fg2">
+              Built for outbreaks in countries at peace; where fighting goes on, both read near certain.
+            </p>
+            <p className="mt-1 text-2xs text-fg3">
+              <a href={f.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+                conflictforecast.org, Mueller and Rauh
+              </a>
+              {f.data ? ` · from data through ${monthName(f.data)}` : ''}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm leading-snug text-fg3">No conflictforecast.org forecast for {name}</p>
+        )}
+      </li>
+      <li className={row}>
         <span className="text-xs font-medium text-fg">UCDP count</span>
         {u ? (
           <div className="min-w-0">
@@ -201,6 +238,35 @@ function OutlookRows({ o, name }: { o: Outlook; name: string }) {
           </div>
         ) : (
           <p className="text-sm leading-snug text-fg3">No UCDP count this run</p>
+        )}
+      </li>
+      <li className={row}>
+        <span className="text-xs font-medium text-fg">War-risk listing</span>
+        {j ? (
+          <div className="min-w-0">
+            <p className="text-sm leading-snug text-fg">
+              {j.country
+                ? `${name} is a listed area: marine insurers must be told of a voyage there and may charge for war risk.`
+                : `${name} is not listed itself, but listed waters reach it.`}
+              {j.country && j.waters.length > 0 ? ' Listed waters reach it too.' : ''}
+            </p>
+            {(j.scope || j.waters.length > 0) && (
+              <p className="mt-0.5 text-2xs leading-snug text-fg2">
+                {[j.scope, ...j.waters.map(w => `Waters: ${w}`)].filter(Boolean).join('. ')}.
+              </p>
+            )}
+            <p className="mt-1 text-2xs text-fg3">
+              <a href={j.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+                Joint War Committee
+              </a>
+              {` · circular ${j.ref}`}
+              {j.issued ? ` of ${dayName(j.issued)}` : ''}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm leading-snug text-fg3">
+            Not on the Joint War Committee's listed areas for marine war risk
+          </p>
         )}
       </li>
     </ul>
@@ -499,9 +565,9 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
       </Part>
 
       {c.outlook && (
-        <Part title="Outside forecast" aside="VIEWS and UCDP, in their own figures">
+        <Part title="Outside forecast" aside="four outside sources, in their own figures">
           <OutlookRows o={c.outlook} name={c.name} />
-          <Missing sources={c.sources} keys={['views', 'ucdp_candidate']} />
+          <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate']} />
         </Part>
       )}
 

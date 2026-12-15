@@ -33,10 +33,12 @@ import contract  # noqa: E402
 import countries as K  # noqa: E402
 import countrysignals as CS  # noqa: E402
 
-SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt", "views", "ucdp_candidate")
+SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt", "views", "ucdp_candidate",
+           "conflictforecast", "jwc")
 NAMES = {"travel_us": "US State Department", "travel_uk": "UK FCDO", "travel_ca": "Global Affairs Canada",
          "travel_de": "German Federal Foreign Office", "gdacs": "GDACS", "who_don": "WHO", "ioda": "IODA", "usgs": "USGS",
-         "gdelt": "GDELT", "views": "VIEWS", "ucdp_candidate": "UCDP"}
+         "gdelt": "GDELT", "views": "VIEWS", "ucdp_candidate": "UCDP", "conflictforecast": "conflictforecast.org",
+         "jwc": "Joint War Committee"}
 ASSET = "https://github.com/{repo}/releases/download/{release}/{asset}"
 WHO_DAYS = 90        # a WHO notice stays on the page this long after it was published
 OUTAGE_DAYS = 7      # an IODA outage, after it started
@@ -394,6 +396,66 @@ def views_outlook(payload, rows, now):
     return out
 
 
+CF_URL = "https://conflictforecast.org/"
+CF_FILES = {"armed3": "ons_armedconf_03", "armed12": "ons_armedconf_12", "any3": "ons_anyviolence_03", "any12": "ons_anyviolence_12"}
+
+
+def cf_outlook(payload, rows):
+    """conflictforecast.org (Mueller and Rauh, CC BY 4.0) by country, from the files the lake holds: the chance its BEST model
+    (news text and conflict history together, the _all column) gives that a country sees an outbreak of armed conflict (from no
+    deaths to more than 0.5 per million people) or of any violence (from none to any) within 3 and within 12 months after the
+    month its data runs to. Built for outbreaks in countries at peace; where fighting goes on, both read near certain. An
+    outside forecast, shown as conflictforecast.org gives it. -> {iso2: {"data", "armed3", "armed12", "any3", "any12", "url"}}"""
+    iso3 = {r["iso3"]: r["iso2"] for r in rows}
+    out = {}
+    for name, f in ((payload or {}).get("files") or {}).items():
+        key = next((k for k, v in CF_FILES.items() if name == f"conflictforecast_{v}.csv"), None)
+        fields = f.get("fields") or []
+        col = f"{CF_FILES[key]}_all" if key else None
+        if not key or "isocode" not in fields or col not in fields:
+            continue
+        ii, ci, p = fields.index("isocode"), fields.index(col), str(f.get("period") or "")
+        for r in f.get("rows") or []:
+            iso = iso3.get(r[ii])
+            if not iso:
+                continue
+            x = out.setdefault(iso, {"data": None, **{k: None for k in CF_FILES}, "url": CF_URL})
+            if len(p) == 6:
+                x["data"] = max(x["data"] or "", f"{p[:4]}-{p[4:]}")
+            try:
+                x[key] = round(min(max(float(r[ci]), 0.0), 1.0), 3)
+            except (TypeError, ValueError):
+                pass
+    return out
+
+
+JWC_URL = "https://lmalloyds.com/specialist-areas/underwriting/listed-areas/"
+
+
+def jwc_listing(rows, snap=None, path=None):
+    """The Joint War Committee's listed areas (data/jwc_listed.csv, from its circular): where marine insurers must be told of a
+    voyage and may charge for war risk. A country is listed itself (with the circular's words where it limits the listing), or
+    borders a listed stretch of water, or both. snap: the lake's jwc file, whose link is used when it is the same circular.
+    -> {iso2: {"ref", "issued", "country", "scope", "waters", "url"}}"""
+    import csv
+    iso3 = {r["iso3"]: r["iso2"] for r in rows}
+    out = {}
+    with open(path or os.path.join(HERE, "data", "jwc_listed.csv"), newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            url = (snap or {}).get("url") if (snap or {}).get("ref") == r["ref"] else JWC_URL
+            for code in ([r["code"]] if r["kind"] == "country" else r["shores"].split(";")):
+                iso = iso3.get(code.strip())
+                if not iso:
+                    continue
+                x = out.setdefault(iso, {"ref": r["ref"], "issued": r["issued"] or None, "country": False, "scope": None,
+                                         "waters": [], "url": url or JWC_URL})
+                if r["kind"] == "country":
+                    x["country"], x["scope"] = True, r["scope"] or None
+                else:
+                    x["waters"].append(r["name"])
+    return out
+
+
 def ucdp_counts(payload, rows, rings):
     """Deaths in state-based armed conflict (UCDP's type 1, its 'best' estimate) by country in the monthly candidate release
     the lake holds, for that release's month (26.0.10 is October 2026). Each event goes to the country
@@ -527,6 +589,8 @@ def build(rows, snaps, info, now, topo=None, signals=None):
             for iso, items in got().items():
                 alerts.setdefault(iso, []).extend(items)
     views = views_outlook(snaps["views"], rows, now) if "views" in snaps else None
+    cf = cf_outlook(snaps["conflictforecast"], rows) if "conflictforecast" in snaps else None
+    jwc = jwc_listing(rows, snaps.get("jwc"))
     ucdp = ucdp_counts(snaps["ucdp_candidate"], rows, rings) if "ucdp_candidate" in snaps else None
     news = news_counts(snaps.get("gdelt"), rows)
     day = (snaps.get("gdelt") or {}).get("day")
@@ -547,7 +611,9 @@ def build(rows, snaps, info, now, topo=None, signals=None):
                       "sees": overall(seen), "map": r["map_name"] or None})
         outlook = {"views": fc,
                    "ucdp": {"month": ucdp[1], "deaths": ucdp[0].get(r["iso2"], 0), "version": ucdp[2], "url": UCDP_URL}
-                   if ucdp is not None and ucdp[1] else None}
+                   if ucdp is not None and ucdp[1] else None,
+                   "cf": cf.get(r["iso2"]) if cf is not None else None,
+                   "jwc": jwc.get(r["iso2"])}
         ll = [float(r["cap_lon"]), float(r["cap_lat"])] if r["cap_lat"] != "" else None
         box = [float(r["lon_min"]), float(r["lat_min"]), float(r["lon_max"]), float(r["lat_max"])] if r["lat_min"] != "" else None
         pages[cid] = {"id": cid, "iso2": r["iso2"], "iso3": r["iso3"], "name": r["name"], "continent": r["continent"],
@@ -649,6 +715,11 @@ def demo_snapshots():
                   "rows": [{"isoab": "COD", "year": 2026 + (m > 12), "month": (m - 1) % 12 + 1, "main_mean": 100.0 + m} for m in range(12, 24)]},
         "ucdp_candidate": {"version": "26.0.10", "events": [{"type_of_violence": 1, "best": 90, "date_start": "2026-10-05",
                                                               "longitude": 29.2, "latitude": -1.7, "country": "DR Congo (Zaire)"}]},
+        "conflictforecast": {"files": {f"conflictforecast_{v}.csv": {
+            "period": "202610", "fields": ["isocode", "period", f"{v}_all"],
+            "rows": [["COD", "202610", str(x)]]} for v, x in (("ons_armedconf_03", 0.4), ("ons_armedconf_12", 0.7),
+                                                              ("ons_anyviolence_03", 0.9), ("ons_anyviolence_12", 0.95))}},
+        "jwc": {"ref": "JWLA-035", "url": JWC_URL, "bytes": 0, "sha256": "", "reviewed": ""},
     }
 
 

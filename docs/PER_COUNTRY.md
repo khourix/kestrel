@@ -73,7 +73,9 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    them for the escalation labels (phase 5). An event counts in UCDP's own country, or the map's where UCDP
    did not list that country on the day (`countrysignals.UCDP_LATER`: Gaza, which UCDP codes as Israel,
    and the states that split off since 1989); anywhere else the map is too coarse at borders (it puts Goma
-   in Rwanda) and puts Crimea in Russia, so UCDP's country is taken.
+   in Rwanda) and puts Crimea in Russia, so UCDP's country is taken. The page's outside forecast adds
+   conflictforecast.org's chances of an outbreak beside VIEWS, and says whether the Joint War Committee
+   lists the country or the waters off it for marine war risk (COUNTRIES.md).
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.
