@@ -361,7 +361,7 @@ def monthly(base=None):
     time, so the whole record never sits in memory at once."""
     base = base or root()
     live = _live_days(base)
-    sums = {m: {} for m in METRICS}    # metric -> iso -> month -> [sum, n] (n only used by shares)
+    sums = {m: {} for m in {**METRICS, **dict.fromkeys(STORED)}}   # metric -> iso -> month -> [sum, n] (n: shares); stored-only too
     nread = {}                         # source -> month -> days read
     span = {}
     for src, fields in FIELDS.items():

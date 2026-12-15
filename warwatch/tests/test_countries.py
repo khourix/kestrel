@@ -775,8 +775,11 @@ class CountryBackfill(unittest.TestCase):
         CS.append_backfill(base, "firms_n20", "2024-01-01", {"fires_n20": {"IR": 10.0}})
         CS.append_backfill(base, "firms_n21", "2024-01-01", {"fires_n21": {"IR": 20.0}})
         CS.append_backfill(base, "firms_n20", "2024-01-02", {"fires_n20": {"IR": 4.0}})
+        CS.append_backfill(base, "gdelt_tr", "2024-01-01", {"tr_events": {"IR": 6.0}, "tr_preforce": {"IR": 2.0}})   # stored, not shown
         long = CS.monthly(base)
         months, span = long
+        self.assertEqual(months["tr_events"]["by"]["IR"], [["2024-01", 6.0]])
+        self.assertNotIn("tr_preforce", months)
         self.assertEqual(months["net_tests"]["by"]["IR"], [["2024-01", 5.0], ["2024-02", 10.0]])   # 10 then 0, a day each
         self.assertEqual(months["net_blocked"]["by"]["IR"], [["2024-01", 20.0], ["2024-02", 20.0]])  # a share has no zero
         self.assertEqual(months["fires"]["by"]["IR"], [["2024-01", 9.5]])   # (10 + 20) / 2 on the 1st, 4 on the 2nd
