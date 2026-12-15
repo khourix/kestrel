@@ -2,7 +2,8 @@
 """Per-country signals before the lake began, from each source's own archive (December 2026; docs/PER_COUNTRY.md, phase 2).
 
 The build turns each day's lake files into one value per country (countrysignals.py). The lake began on 11 December 2026,
-but each source keeps its own past: GDELT's daily event files from 1 April 2013, OONI's aggregate counts from December 2012,
+but each source keeps its own past: GDELT's daily event files from 1 April 2013, its translated files from 19 February 2015,
+OONI's aggregate counts from December 2012,
 GPSJam's daily files from 14 February 2022, and NASA FIRMS's archive for NOAA-20 (from 2018) and NOAA-21 (from 2024). This
 reads that past a day at a time, newest first, through the same parsers the lake uses and the same per-country rules
 (countrysignals.derive), and writes it to history/country/backfill/<source>/<year>.csv. A day the build reads itself always
@@ -25,11 +26,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import countrysignals as CS  # noqa: E402
 
-FIRST = {"gdelt": "2013-04-01", "ooni": "2012-12-01", "gpsjam": "2022-02-14", "firms_n20": "2018-04-01", "firms_n21": "2024-01-17"}
-LAG = {"gdelt": 1, "ooni": 1, "gpsjam": 2, "firms_n20": 1, "firms_n21": 1}   # days back the newest archived day is, as the lake reads it
+FIRST = {"gdelt": "2013-04-01", "gdelt_tr": "2015-02-19", "ooni": "2012-12-01", "gpsjam": "2022-02-14", "firms_n20": "2018-04-01",
+         "firms_n21": "2024-01-17"}
+LAG = {"gdelt": 1, "gdelt_tr": 1, "ooni": 1, "gpsjam": 2, "firms_n20": 1, "firms_n21": 1}   # days back the newest archived day is, as the lake reads it
 FIRMS_IDS = {"firms_n20": ("VIIRS_NOAA20_NRT", "VIIRS_NOAA20_SP"), "firms_n21": ("VIIRS_NOAA21_NRT", "VIIRS_NOAA21_SP")}
 FIRMS_AVAIL = "https://firms.modaps.eosdis.nasa.gov/api/data_availability/csv/{key}/all"
-PAUSE = {"gdelt": 0.2, "gpsjam": 1.0, "ooni": 1.0, "firms_n20": 5.0, "firms_n21": 5.0}   # between requests, to stay polite
+PAUSE = {"gdelt": 0.2, "gdelt_tr": 0.2, "gpsjam": 1.0, "ooni": 1.0, "firms_n20": 5.0, "firms_n21": 5.0}   # between requests (gdelt_tr: between days of 96 files), to stay polite
 
 
 def days_todo(source, now, done, live, years=None):
@@ -54,6 +56,14 @@ def gdelt_day(day, get_bytes):
     import lake
     raw = get_bytes(lake.GDELT.format(day.replace("-", "")))
     return lake.gdelt_payload(raw, day)[0]
+
+
+def gdelt_tr_day(day, get_bytes):
+    """One day of GDELT 2.0's translated files (96 of them), as the lake counts them; lake.GdeltDayMissing when the archive
+    lacks more than a few of them."""
+    import lake
+    after = dt.datetime.fromisoformat(day) + dt.timedelta(days=1)
+    return lake.fetch_gdelt_tr(None, after, fetch=get_bytes)[0]
 
 
 def gpsjam_day(day, get):
@@ -192,6 +202,11 @@ def run(sources, minutes, base=None, now=None, get=None, get_bytes=None, key=Non
             try:
                 if src == "gdelt":
                     payload = gdelt_day(day, get_bytes)
+                elif src == "gdelt_tr":
+                    try:
+                        payload = gdelt_tr_day(day, get_bytes)
+                    except lake.GdeltDayMissing:
+                        raise Missing(day) from None
                 elif src == "gpsjam":
                     payload = gpsjam_day(day, get)
                 else:
