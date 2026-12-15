@@ -121,7 +121,7 @@ smaller quakes, WHO notices and outages are routine rows under All. An alert tha
 of the lake's newest files, so it drops out of the feed too: an outage after 7 days, a WHO notice after
 90, a GDACS event 7 days after its last day.
 
-**Outside forecast** is six other institutions' figures, side by side and credited. VIEWS (Uppsala
+**Outside forecast** is seven other institutions' figures, side by side and credited. VIEWS (Uppsala
 University and PRIO) gives the expected deaths in state-based armed conflict this month and over the next
 twelve, its own `main_mean`, from the newest run the lake holds. conflictforecast.org (Mueller and Rauh,
 CC BY 4.0) gives the chance, from its BEST model (news text and conflict history, the `_all` column), of
@@ -131,6 +131,10 @@ countries at peace, so where fighting goes on both read near certain. UCDP's mon
 gives the deaths it recorded in state-based conflict (type 1, its "best" estimate) in that release's
 month, in UCDP's own country, or the map's where UCDP did not list that country on the day (Gaza, which
 UCDP codes as Israel; South Sudan before July 2011). Candidate data is revised in UCDP's yearly release.
+ACLED, through HDX HAPI (the lake's `acled` file, sums by country and month only), gives the political violence
+events it recorded in the newest complete month with their reported deaths, the events targeting civilians and the
+demonstrations, each beside its median over the twelve months before. ACLED's kinds can overlap, so they are never added
+together, and its newest months are revised as reports come in. A country HAPI does not carry has no ACLED line.
 The Joint War Committee's listing (`data/jwc_listed.csv`, from its circular, LAKE.md) says whether marine
 insurers must be told of a voyage to the country, or to listed waters off or in it, and may charge for war
 risk. Crisis Group's monthly CrisisWatch says whether the country is on its lists of conflict risk alerts,

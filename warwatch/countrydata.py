@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import re
+import statistics
 import sys
 import time
 import urllib.request
@@ -34,11 +35,11 @@ import countries as K  # noqa: E402
 import countrysignals as CS  # noqa: E402
 
 SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt", "views", "ucdp_candidate",
-           "conflictforecast", "jwc", "dtm")
+           "conflictforecast", "jwc", "dtm", "acled")
 NAMES = {"travel_us": "US State Department", "travel_uk": "UK FCDO", "travel_ca": "Global Affairs Canada",
          "travel_de": "German Federal Foreign Office", "gdacs": "GDACS", "who_don": "WHO", "ioda": "IODA", "usgs": "USGS",
          "gdelt": "GDELT", "views": "VIEWS", "ucdp_candidate": "UCDP", "conflictforecast": "conflictforecast.org",
-         "jwc": "Joint War Committee", "dtm": "IOM DTM"}
+         "jwc": "Joint War Committee", "dtm": "IOM DTM", "acled": "ACLED"}
 ASSET = "https://github.com/{repo}/releases/download/{release}/{asset}"
 WHO_DAYS = 90        # a WHO notice stays on the page this long after it was published
 OUTAGE_DAYS = 7      # an IODA outage, after it started
@@ -501,6 +502,45 @@ def dtm_outlook(payload, rows):
     return out
 
 
+ACLED_URL = "https://acleddata.com/"
+ACLED_KINDS = {"political_violence": "violence", "civilian_targeting": "civilians", "demonstration": "demonstrations"}
+
+
+def acled_outlook(payload, rows):
+    """ACLED's events through HDX HAPI (the lake's acled file: sums by country, month and kind): for each country HAPI
+    carries, the newest complete month (the one before the month the file was asked in), its political violence events and
+    their reported deaths, events targeting civilians and demonstrations, and the median of each over the months before it in
+    the file. A month with no row for a carried country is 0. Kinds can overlap, so they are never added together.
+    -> {iso2: {"month", "violence", "deaths", "civilians", "demonstrations", "usual": {...} or None, "url"}}"""
+    p = payload or {}
+    f = p.get("fields") or []
+    if not f:
+        return {}
+    ix = {k: f.index(k) for k in ("month", "iso3", "event_type", "events", "fatalities")}
+    done = [m for m in p.get("months") or [] if m < str(p.get("asked") or "")[:7]]
+    if not done:
+        return {}
+    month, before = done[-1], done[:-1]
+    iso3 = {r["iso3"]: r["iso2"] for r in rows}
+    by = {}
+    for r in p.get("rows") or []:
+        iso = iso3.get(r[ix["iso3"]])
+        kind = ACLED_KINDS.get(r[ix["event_type"]])
+        if not iso or not kind:
+            continue
+        mo = by.setdefault(iso, {}).setdefault(r[ix["month"]], {})
+        mo[kind] = mo.get(kind, 0) + int(r[ix["events"]] or 0)
+        if kind == "violence":
+            mo["deaths"] = mo.get("deaths", 0) + int(r[ix["fatalities"]] or 0)
+    keys = ("violence", "deaths", "civilians", "demonstrations")
+    out = {}
+    for iso, months in by.items():
+        now = months.get(month, {})
+        usual = {k: round(statistics.median([months.get(m, {}).get(k, 0) for m in before]), 1) for k in keys} if len(before) >= 6 else None
+        out[iso] = {"month": month, **{k: now.get(k, 0) for k in keys}, "usual": usual, "url": ACLED_URL}
+    return out
+
+
 CW_URL = "https://www.crisisgroup.org/crisiswatch"
 CW_PLACES = {   # CrisisWatch entries that are not one country's name (countries.csv's name, as a slug) -> (entry, countries);
                 # a blank entry is the country itself under another name
@@ -691,6 +731,7 @@ def build(rows, snaps, info, now, topo=None, signals=None):
     jwc = jwc_listing(rows, snaps.get("jwc"))
     cw = crisiswatch_outlook(rows)
     dtm = dtm_outlook(snaps["dtm"], rows) if "dtm" in snaps else None
+    acled = acled_outlook(snaps["acled"], rows) if "acled" in snaps else None
     ucdp = ucdp_counts(snaps["ucdp_candidate"], rows, rings) if "ucdp_candidate" in snaps else None
     news = news_counts(snaps.get("gdelt"), rows)
     day = (snaps.get("gdelt") or {}).get("day")
@@ -715,7 +756,8 @@ def build(rows, snaps, info, now, topo=None, signals=None):
                    "cf": cf.get(r["iso2"]) if cf is not None else None,
                    "jwc": jwc.get(r["iso2"]),
                    "cw": cw.get(r["iso2"]),
-                   "dtm": dtm.get(r["iso2"]) if dtm is not None else None}
+                   "dtm": dtm.get(r["iso2"]) if dtm is not None else None,
+                   "acled": acled.get(r["iso2"]) if acled is not None else None}
         ll = [float(r["cap_lon"]), float(r["cap_lat"])] if r["cap_lat"] != "" else None
         box = [float(r["lon_min"]), float(r["lat_min"]), float(r["lon_max"]), float(r["lat_max"])] if r["lat_min"] != "" else None
         pages[cid] = {"id": cid, "iso2": r["iso2"], "iso3": r["iso3"], "name": r["name"], "continent": r["continent"],
@@ -825,6 +867,10 @@ def demo_snapshots():
         "dtm": {"since": "2023-12-15", "faults": {}, "countries": {"COD": [
             {"operation": "Demo operation", "reportingDate": d, "roundNumber": r, "numPresentIdpInd": n}
             for d, r, n in (("2026-06-30T00:00:00", 7, 1000), ("2026-09-30T00:00:00", 8, 1200))]}},
+        "acled": {"asked": "2026-12-12", "months": [f"{2025 + (m > 12)}-{(m - 1) % 12 + 1:02d}" for m in range(11, 25)],
+                  "fields": ["month", "iso3", "event_type", "events", "fatalities"],
+                  "rows": [[f"{2025 + (m > 12)}-{(m - 1) % 12 + 1:02d}", "COD", k, n + m, d] for m in range(11, 25)
+                           for k, n, d in (("political_violence", 300, 500), ("civilian_targeting", 120, 200), ("demonstration", 20, 0))]},
     }
 
 
