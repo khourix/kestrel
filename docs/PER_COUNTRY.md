@@ -81,7 +81,14 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    week of every country at a time), and Crisis Group's CrisisWatch lists join the outside forecast. Later
    that day, with their keys set, ENTSO-E's electricity load became a daily signal for the 40 European
    countries that report it (the lake's `entsoe` file; no backfill yet), and IOM's DTM displacement rounds
-   joined the outside forecast (`dtm`). The theatre series stay as they are until the parallel run (phase 5).
+   joined the outside forecast (`dtm`). On 15 December the air family followed: military aircraft per
+   country, every country, from adsb.lol's daily archive (the release tars the `adsb-daily` job already
+   reads for the theatre counts, `backfill/sources_adsb.py`), not the live `/v2/mil` call, which sees one
+   moment. Each aircraft is counted once a day in every country it crossed, by the same map the other signals
+   use, in all and by kind (airlift, tanker, ISR, fighter; the page shows all). The job writes
+   `history/country/backfill/adsb/`, newest days first, then goes back through the archive with the time
+   left, about 45 days a run and two runs a day, to 20 March 2024. The theatre series stay as they are until
+   the parallel run (phase 5).
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.
@@ -114,6 +121,8 @@ The build writes `history/country/<source>/<year>.csv`, one row per country with
 shows of force, and the translated feed's (`gdelt_tr`) the same three; GPSJam's aircraft heard and the share
 with bad GPS; OONI's tests and the share of web tests interfered with; each FIRMS satellite's its detections;
 UCDP's (`ucdp`, from the lake's `ucdp_candidate`) deaths, deaths in state-based conflict, and events.
+adsb.lol's military aircraft (`adsb`: all, airlift, tanker, ISR, fighter) exist only as backfill files, which
+the `adsb-daily` job writes for yesterday as well as for the past.
 `stamp` is when the lake stored the file: the lake can store a day twice (an early, partial file, then the
 full one), and the later file's rows replace the earlier ones for that day. `history/country/read.csv` lists
 each lake file read (`asset,source,day`, a line per day for UCDP's month), so each is read once. A read day

@@ -11,6 +11,11 @@ The live series counts aircraft present at one instant, so its level is lower; t
 The same pass also reads the civil traces that come near a theatre airport (warwatch/flights.py): airline departures, diversions,
 turnbacks, holding and business-jet departures per theatre (flights_* and bizjet_* series), with the day's diversions and per-airport
 counts in backfill/flights/. `backfill.py flights` reads the archive for those alone, for days the military counts already hold.
+
+Since 15 December 2026 it also counts the military aircraft by the country under them, every country (countrysignals.MilCountries),
+into the country record's backfill file (warwatch/history/country/backfill/adsb/), which the country pages read. Each run fills the
+newest days, then spends what is left of its time going back through the archive for days the country record lacks, newest first,
+to COUNTRY_FIRST.
 """
 import datetime as dt
 import gzip
@@ -18,12 +23,17 @@ import json
 import os
 import re
 import tarfile
+import time
 import urllib.request
 
 import common as K
 import config as C
+import countrysignals as CS
 import flights as F
 import sources as S
+
+COUNTRY_FIRST = dt.date(2024, 3, 20)   # the first day of the theatre counts in backfill/data (adsb_global_mil)
+MINUTES = 95                           # each run's time for reading days, inside the workflow's 120
 
 CLASSES = {"lift": S.AIRLIFT, "tanker": S.TANKER, "isr": S.ISR, "fighter": S.FIGHTER}
 FLAGS = re.compile(rb'"dbFlags":\s*(\d+)')
@@ -111,8 +121,9 @@ except ImportError:
     loads = json.loads
 
 
-def run_day(urls, boxes, day=None, mil=True):
-    """day: a flights.Day that also takes the civil traces passing near a theatre airport. mil=False skips the military counts."""
+def run_day(urls, boxes, day=None, mil=True, countries=None):
+    """day: a flights.Day that also takes the civil traces passing near a theatre airport. mil=False skips the theatre counts.
+    countries: a countrysignals.MilCountries that also takes every military trace, by the country under it."""
     seen = {("global", "mil"): set()}
     for th in boxes:
         for c in ["mil"] + list(CLASSES):
@@ -133,9 +144,12 @@ def run_day(urls, boxes, day=None, mil=True):
                 day.add(d, d.get("trace", []))
             continue
         n_mil += 1
-        if mil:
+        if mil or countries is not None:
             d = loads(b)
-            count_trace(d, d.get("trace", []), boxes, seen)
+            if mil:
+                count_trace(d, d.get("trace", []), boxes, seen)
+            if countries is not None:
+                countries.add(d.get("icao"), ["mil"] + classify(d.get("t")), d.get("trace", []))
     return {k: float(len(v)) for k, v in seen.items()}, n_files, n_mil
 
 
@@ -150,29 +164,67 @@ def save_flights(d, day):
     F.write_places(os.path.join(out, "places.csv"), day)
 
 
-def cmd_adsb(start, end, step=1, token=None, only=None, mil=True, flights=True):
+def country_locator():
+    """The country pages' own (lon, lat) -> iso2, from the same map and country table."""
+    import countries
+    import countrydata as D
+    import geo
+    rows = countries.load()
+    locate = CS.locator(rows, D.shapes(geo.load(), rows))
+    if locate(30.52, 50.45) != "UA":       # Kyiv: without the map every point is nowhere, and each day would be marked read empty
+        raise RuntimeError("the country map did not load")
+    return locate
+
+
+def cmd_adsb(start, end, step=1, token=None, only=None, mil=True, flights=True, countries=False, minutes=None, base=None,
+             locate=None, avail=None, read=run_day):
     """only: theatre ids to fill (e.g. ["iraq", "gulf"]) for theatres added after the archive was first read; days are then
     re-read whatever the other theatres already hold, and only those theatres' files are written (no flights).
-    mil / flights: which of the two counts to make; a day is read when either is missing."""
+    mil / flights / countries: which counts to make; a day is read when any of them is missing. Then, with countries,
+    while `minutes` last (None: no limit), older days the country record lacks are read for it alone, newest first, back to
+    COUNTRY_FIRST. Only adsb-daily asks for countries, so the country record has one writer (the quarter shards of
+    backfill.yml run in parallel and leave it alone).
+    base, locate, avail, read: for tests (the country record's folder, the locator, the archive list and run_day)."""
+    stop = time.time() + minutes * 60 if minutes else float("inf")
     boxes = {t: b for t, b in C.BOXES.items() if not only or t in only}
     flights = flights and not only
-    avail = releases(range(start.year, end.year + 1), token)
+    countries_on = countries and not only
+    base = base or CS.root()
+    first = min(start, COUNTRY_FIRST) if countries_on else start
+    avail = avail if avail is not None else releases(range(first.year, end.year + 1), token)
     todo = [d for d in K.days(start, end) if (d - start).days % step == 0 and d in avail]
     K.log("adsb: days with an archive", len(todo), "of", (end - start).days + 1)
     have = {} if only or not mil else K.load("adsb_global_mil")
     have_fl = K.load(F.DONE) if flights else {}
+    if countries_on and locate is None:
+        try:
+            locate = country_locator()
+        except Exception as e:
+            K.log("adsb: countries skipped:", str(e)[:120])
+            countries_on = False
+    have_c = CS.backfilled(base, "adsb") if countries_on else {}
     ap = routes = None
+
+    def country_day(d, res_c):
+        CS.append_backfill(base, "adsb", d.isoformat(), res_c.values())
+        have_c[d.isoformat()] = "*"
+
     for d in todo:
+        if time.time() >= stop:
+            K.log("adsb: out of time before", d)
+            return
         need_mil = mil and d.isoformat() not in have
         need_fl = flights and d.isoformat() not in have_fl
-        if not (need_mil or need_fl):
+        need_c = countries_on and d >= COUNTRY_FIRST and d.isoformat() not in have_c
+        if not (need_mil or need_fl or need_c):
             continue
         if need_fl and ap is None:
             ap, routes = F.fetch_standing_data()
             K.log("standing data: airports", len(ap.info), "routes", len(routes))
         day = F.Day(ap, routes) if need_fl else None
+        per_c = CS.MilCountries(locate) if need_c else None
         try:
-            res, nf, nm = run_day(avail[d], boxes, day, need_mil)
+            res, nf, nm = read(avail[d], boxes, day, need_mil, per_c)
         except Exception as e:     # a truncated or missing asset: leave the day empty and move on
             K.log("fail", d, str(e)[:120])
             continue
@@ -183,5 +235,23 @@ def cmd_adsb(start, end, step=1, token=None, only=None, mil=True, flights=True):
                 K.save("adsb_global_mil" if th == "global" else f"adsb_{th}_{c}", {d.isoformat(): v})
         if need_fl:
             save_flights(d, day)
+        if need_c:
+            country_day(d, per_c)
         K.log("ok", d, "traces", nf, "military", nm, {k: int(v) for k, v in res.items() if k[1] in ("mil",) and v},
-              "flights", day.summary() if day else "-")
+              "flights", day.summary() if day else "-", "countries", len(per_c.seen.get("mil", {})) if per_c else "-")
+    if not countries_on:
+        return
+    back = sorted((d for d in avail if COUNTRY_FIRST <= d < start and d.isoformat() not in have_c), reverse=True)
+    n = 0
+    for d in back:
+        if time.time() >= stop:
+            break
+        per_c = CS.MilCountries(locate)
+        try:
+            read(avail[d], {}, None, False, per_c)
+        except Exception as e:
+            K.log("fail", d, str(e)[:120])
+            continue
+        country_day(d, per_c)
+        n += 1
+    K.log("adsb: country record filled back", n, "days;", len(back) - n, "left, back to", COUNTRY_FIRST)

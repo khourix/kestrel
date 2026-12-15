@@ -824,6 +824,23 @@ class CountrySignals(unittest.TestCase):
         self.assertNotIn("power_mean", ids("CD"))     # not on ENTSO-E's grid: no line of zeros
         self.assertEqual(CS.series(vals, read, "power_mean", "UA"), [])   # a level: a read day with no row is no value
 
+    def test_military_aircraft_come_from_the_adsb_backfill_and_a_day_read_with_no_row_is_zero(self):
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        now = dt.datetime(2026, 12, 15, 13, 0, tzinfo=dt.timezone.utc)
+        mc = CS.MilCountries(lambda lo, la: "UA" if lo > 22 else "PL")
+        mc.add("aaaaaa", ["mil", "tanker"], [[1, 50.0, 30.0], [2, 50.0, 20.0]])
+        mc.add("bbbbbb", ["mil"], [[1, 50.0, 31.0]])
+        CS.append_backfill(base, "adsb", "2026-12-13", mc.values())
+        CS.append_backfill(base, "adsb", "2026-12-14", {"air_mil": {"UA": 3.0}})
+        vals, read = CS.load(base, now)
+        self.assertEqual(read["adsb"], ["2026-12-13", "2026-12-14"])
+        self.assertEqual(vals["air_mil"]["UA"], {"2026-12-13": 2.0, "2026-12-14": 3.0})
+        self.assertEqual(vals["air_tanker"]["PL"], {"2026-12-13": 1.0})
+        self.assertEqual(CS.series(vals, read, "air_mil", "PL"), [("2026-12-13", 1.0), ("2026-12-14", 0.0)])
+        sig = {x["id"]: x for x in CS.block(vals, read, "CH")}
+        self.assertEqual(sig["air_mil"]["latest"], 0.0)          # every country gets the line: none heard is 0
+        self.assertEqual(sig["air_mil"]["source"], "adsb.lol")
+
     def test_demo_values_make_valid_pages(self):
         _, pages = D.build(ROWS, SNAPS, INFO, NOW, signals=CS.demo())
         self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **pages["cod"])), [])
