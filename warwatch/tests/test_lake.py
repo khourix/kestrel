@@ -455,16 +455,18 @@ class LakeThirdWave(unittest.TestCase):
                      for i in range(6)]
             return {"features": feats[off:off + 4], "exceededTransferLimit": off + 4 < len(feats)}
         payload, n = L.fetch_portwatch(get, NOW, pause=0, wait=0)
-        self.assertEqual(asked[0], ("2026-11-06", 0))      # five weeks back, then a week at a time up to today
+        self.assertEqual(asked[0][0], "2026-12-11")        # the newest week first, cut at tomorrow
+        self.assertEqual(wheres[0], "date >= DATE '2026-12-11' AND date < DATE '2026-12-12'")
+        self.assertEqual(asked[-1], ("2026-11-06", 0))     # back to five weeks before today
         self.assertEqual([x for x in asked if x[0] == "2026-11-13"], [("2026-11-13", 0)] * (L.PORTWATCH_WAITS + 1))
         self.assertEqual([x for x in asked if x[0] == "2026-11-20"], [("2026-11-20", 0), ("2026-11-20", 4)])   # a page at a time
-        self.assertEqual(asked[-1][0], "2026-12-11")       # the last week ends after today
-        self.assertEqual(wheres[-1], "date >= DATE '2026-12-11' AND date < DATE '2026-12-12'")   # cut at tomorrow
         self.assertEqual((n, payload["fields"], payload["faults"]), (6, ["portcalls"], {}))
         self.assertEqual(payload["rows"][:3], [["2026-11-20", "COD", 0], ["2026-11-20", "IRN", 1], ["2026-11-21", "COD", 2]])
         quota["left"] = L.PORTWATCH_WAITS + 1     # still spent after the last wait: that week is a fault, the rest go on
         payload, n = L.fetch_portwatch(get, NOW, pause=0, wait=0)
         self.assertEqual((n, list(payload["faults"])), (6, ["2026-11-13"]))
+        with self.assertRaisesRegex(RuntimeError, "not asked: out of time"):   # out of time before any week was read
+            L.fetch_portwatch(get, NOW, pause=0, wait=0, spend=-1)
         with self.assertRaisesRegex(RuntimeError, "every week failed"):
             L.fetch_portwatch(lambda url, **k: {"error": {"code": 500, "message": "down"}}, NOW, pause=0, wait=0)
 

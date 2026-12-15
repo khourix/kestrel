@@ -647,23 +647,36 @@ def portwatch_window(get, since, until, wait=60, waits=None):
         off += len(got)
 
 
-def fetch_portwatch(get, now, days=PORTWATCH_DAYS, pause=PORTWATCH_PAUSE, wait=60):
+PORTWATCH_SPEND = 540     # seconds of asking before the weeks left are listed as not asked: a week that meets the quota can
+#                           take five minutes more, inside the source's 900 (LIMIT). A dry-run on 15 December 2026 met it so
+#                           often that the source ran out of time with nothing to show
+
+
+def fetch_portwatch(get, now, days=PORTWATCH_DAYS, pause=PORTWATCH_PAUSE, wait=60, spend=PORTWATCH_SPEND):
     """IMF PortWatch (keyless): daily port calls by country, counted from satellite AIS, from its country-by-day layer (the
-    per-port one has asked for a token since late October 2026), the last five weeks, a week of every country at a time. A
-    country with no ports has no rows. A week that fails is left out and listed under faults: its days are not in the file,
-    so they are read from the next one. -> {"fields": ["portcalls"], "rows": [[day, ISO3, calls]], "faults"}"""
+    per-port one has asked for a token since late October 2026), the last five weeks, a week of every country at a time,
+    newest first. A country with no ports has no rows. A week that fails, or is not asked because `spend` seconds have
+    gone, is left out and listed under faults: its days are not in the file, so they are read from the next one.
+    -> {"fields": ["portcalls"], "rows": [[day, ISO3, calls]], "faults"}"""
     end, day = now.date() + dt.timedelta(days=1), now.date() - dt.timedelta(days=days)
-    rows, faults, waits, t0, n = [], {}, [], time.monotonic(), 0
+    weeks = []
     while day < end:
-        a, b = day.isoformat(), min(day + dt.timedelta(days=PORTWATCH_SPAN), end).isoformat()
+        weeks.append((day.isoformat(), min(day + dt.timedelta(days=PORTWATCH_SPAN), end).isoformat()))
+        day = dt.date.fromisoformat(weeks[-1][1])
+    rows, faults, waits, t0, n = [], {}, [], time.monotonic(), 0
+    for a, b in reversed(weeks):   # the newest weeks first: the older ones are in earlier files too
+        if time.monotonic() - t0 > spend:
+            faults[a] = "not asked: out of time"
+            continue
         try:
             rows += [list(r) for r in portwatch_window(get, a, b, wait=wait, waits=waits)]
         except Exception as e:
             faults[a] = str(e)[:120]
         finally:
             time.sleep(pause)
-        day, n = dt.date.fromisoformat(b), n + 1
-    print(f"portwatch: {n} queries in {time.monotonic() - t0:.0f} s, {len(waits)} quota waits, {len(faults)} failed", flush=True)
+        n += 1
+    print(f"portwatch: {n} of {len(weeks)} weeks asked in {time.monotonic() - t0:.0f} s, {len(waits)} quota waits, "
+          f"{len(faults)} left out", flush=True)
     if faults and not rows:
         raise RuntimeError("PortWatch: every week failed: " + next(iter(faults.values())))
     rows.sort(key=lambda r: (r[0], r[1]))

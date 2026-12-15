@@ -59,8 +59,10 @@ time, six queries for five weeks. ArcGIS answers 429 ("API calls quota exceeded"
 organisation, every user of every PortWatch layer, is over its 6,000 request units a minute, and a query
 costs only 0 to 3 of them, so fewer queries are better than smaller ones. Asked one country at a time on
 15 December, it met that limit so often that fewer than 50 countries were read in 15 minutes. Each query
-now waits out the quota, a minute at a time, up to five times, and the source has 900 seconds. A week that
-still fails is left out of the file and read from the next one. PortWatch posts a week at a time, about a
+now waits out the quota, a minute at a time, up to five times, and the source has 900 seconds. The newest
+week is asked first, and after 540 seconds the weeks left are not asked (a dry-run that afternoon met the
+quota so often that it ran out of time with nothing). A week that fails or is not asked is left out of the
+file and read from the next one. PortWatch posts a week at a time, about a
 week behind, so a file holds five weeks and most days repeat from file to file; `countrysignals.py` writes
 each day once. Its history from 2019 can be read again, so `countrybackfill.py` reads it there, a week at a
 time.
