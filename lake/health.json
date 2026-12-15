@@ -39,16 +39,16 @@
   "stored": "firms_n21-20261214T131514Z.json.gz"
  },
  "gdacs": {
-  "error": "",
-  "fails": 0,
+  "error": "The read operation timed out @ https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARC",
+  "fails": 1,
   "group": "fast",
   "gz_bytes": 34116,
   "json_bytes": 450863,
   "last_ok": "2026-12-15T07:34:55Z",
   "last_stored": "2026-12-15T07:34:55Z",
-  "last_try": "2026-12-15T07:34:55Z",
+  "last_try": "2026-12-15T10:01:29Z",
   "rows": 375,
-  "state": "ok",
+  "state": "down",
   "stored": "gdacs-20261215T073455Z.json.gz"
  },
  "gdelt": {
@@ -94,14 +94,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 121879,
-  "json_bytes": 1174092,
-  "last_ok": "2026-12-15T07:35:07Z",
-  "last_stored": "2026-12-15T07:35:07Z",
-  "last_try": "2026-12-15T07:35:07Z",
+  "gz_bytes": 121911,
+  "json_bytes": 1173817,
+  "last_ok": "2026-12-15T10:03:49Z",
+  "last_stored": "2026-12-15T10:03:49Z",
+  "last_try": "2026-12-15T10:03:49Z",
   "rows": 5000,
   "state": "ok",
-  "stored": "ioda-20261215T073507Z.json.gz"
+  "stored": "ioda-20261215T100349Z.json.gz"
  },
  "jwc": {
   "error": "",
@@ -135,9 +135,9 @@
   "group": "fast",
   "gz_bytes": 1214,
   "json_bytes": 4034,
-  "last_ok": "2026-12-15T07:35:30Z",
+  "last_ok": "2026-12-15T10:04:07Z",
   "last_stored": "2026-12-14T13:15:10Z",
-  "last_try": "2026-12-15T07:35:30Z",
+  "last_try": "2026-12-15T10:04:07Z",
   "rows": 8,
   "state": "ok",
   "stored": "unchanged"
@@ -217,14 +217,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 2146,
-  "json_bytes": 12355,
-  "last_ok": "2026-12-15T07:35:06Z",
-  "last_stored": "2026-12-15T07:35:06Z",
-  "last_try": "2026-12-15T07:35:06Z",
-  "rows": 17,
+  "gz_bytes": 2038,
+  "json_bytes": 11660,
+  "last_ok": "2026-12-15T10:03:48Z",
+  "last_stored": "2026-12-15T10:03:48Z",
+  "last_try": "2026-12-15T10:03:48Z",
+  "rows": 16,
   "state": "ok",
-  "stored": "usgs-20261215T073506Z.json.gz"
+  "stored": "usgs-20261215T100348Z.json.gz"
  },
  "views": {
   "error": "",
