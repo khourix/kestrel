@@ -43,6 +43,7 @@ Sources (every one free and public):
   gdelt_tr   Yesterday's GDELT 2.0 translated events (news in 65 other languages), counted the same way.
   conflictforecast  conflictforecast.org's newest monthly forecasts for every country: conflict and violence onset, deaths.
   jwc        The Joint War Committee's current listed areas: the circular's reference, link and hash.
+  portwatch  IMF PortWatch's daily port calls and trade by country, the last five weeks (it posts a week at a time).
   gpsjam     The whole-world GPSJam file two days back: aircraft with good and bad navigation per H3 cell.
   ooni       Yesterday's OONI measurements by country and test.
 
@@ -600,6 +601,40 @@ def fetch_jwc(get, now, fetch=None):
             "reviewed": m.group(1) if m else ""}, 1
 
 
+PORTWATCH = S.PW + "Daily_Trade_Data_REG/FeatureServer/0/query?"
+PORTWATCH_DAYS = 35       # PortWatch posts a week at a time, about a week behind; five weeks rides over a missed post
+PORTWATCH_PAGE = 2000     # the layer's most rows per answer
+PORTWATCH_SKIP = {"ObjectId", "OBJECTID", "FID", "date", "ISO3"}
+
+
+def fetch_portwatch(get, now, days=PORTWATCH_DAYS):
+    """IMF PortWatch (keyless): daily port calls and trade by country, counted from satellite AIS. Its country-by-day layer
+    (the per-port one has asked for a token since late October 2026), every country, the last five weeks, a page at a time.
+    -> {"fields", "rows": [[day, ISO3, values...]]}, with every numeric field the layer gives, sorted by day and country."""
+    since = (now.date() - dt.timedelta(days=days)).isoformat()
+    feats, off = [], 0
+    while True:
+        q = urllib.parse.urlencode({"where": f"date >= DATE '{since}'", "outFields": "*", "returnGeometry": "false",
+                                    "orderByFields": "date ASC,ISO3 ASC", "resultOffset": off,
+                                    "resultRecordCount": PORTWATCH_PAGE, "f": "json"})
+        p = S._arcgis(get(PORTWATCH + q, retries=2, timeout=120) or {})
+        got = p.get("features") or []
+        feats += [f.get("attributes") or {} for f in got]
+        if not got or not p.get("exceededTransferLimit"):
+            break
+        off += len(got)
+    fields = sorted({k for a in feats for k, v in a.items() if k not in PORTWATCH_SKIP and isinstance(v, (int, float))})
+    rows = []
+    for a in feats:
+        d = a.get("date")
+        if isinstance(d, (int, float)):
+            d = dt.datetime.fromtimestamp(d / 1000, dt.timezone.utc).date().isoformat()
+        if d and a.get("ISO3"):
+            rows.append([str(d)[:10], a["ISO3"]] + [a.get(k) for k in fields])
+    rows.sort(key=lambda r: (r[0], r[1]))
+    return {"fields": fields, "rows": rows}, len(rows)
+
+
 RELIEFWEB = "https://api.reliefweb.int/v2/{}?appname={}&preset=latest&profile=list&limit={}"
 
 
@@ -629,6 +664,7 @@ SOURCES = {
     "reliefweb": ("slow", fetch_reliefweb, 10),
     "conflictforecast": ("slow", fetch_conflictforecast, 500),
     "jwc": ("slow", fetch_jwc, 1),
+    "portwatch": ("slow", fetch_portwatch, 1000),
     "firms_n20": ("daily", _firms("VIIRS_NOAA20_NRT"), 5000),
     "firms_n21": ("daily", _firms("VIIRS_NOAA21_NRT"), 5000),
     "gdelt": ("daily", fetch_gdelt, 20000),

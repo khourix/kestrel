@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import lake as L  # noqa: E402
@@ -435,6 +436,25 @@ class LakeThirdWave(unittest.TestCase):
             L.fetch_jwc(lambda url, **k: "<p>moved</p>", NOW, fetch=lambda url: b"")
         with self.assertRaisesRegex(RuntimeError, "not a PDF"):
             L.fetch_jwc(lambda url, **k: self.JWC_HTML, NOW, fetch=lambda url: b"<html>login</html>")
+
+    def test_portwatch_pages_through_every_country_and_keeps_the_numeric_fields(self):
+        asked = []
+
+        def get(url, **k):
+            q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
+            asked.append((q["where"], int(q["resultOffset"])))
+            feats = [{"attributes": {"ObjectId": i, "date": 1796428800000 + 86400000 * (i // 2), "ISO3": ("COD", "IRN")[i % 2],
+                                     "portcalls": i, "import": 1.5, "country": "x"}} for i in range(5)]
+            off = int(q["resultOffset"])
+            return {"features": feats[off:off + 2], "exceededTransferLimit": off + 2 < len(feats)}
+        payload, n = L.fetch_portwatch(get, NOW)
+        self.assertEqual(n, 5)
+        self.assertEqual([o for _, o in asked], [0, 2, 4])                     # a page at a time until the layer says done
+        self.assertTrue(asked[0][0].startswith("date >= DATE '"))
+        self.assertEqual(payload["fields"], ["import", "portcalls"])           # numbers only; ids, dates and names left out
+        self.assertEqual(payload["rows"][:2], [["2026-12-05", "COD", 1.5, 0], ["2026-12-05", "IRN", 1.5, 1]])
+        with self.assertRaisesRegex(RuntimeError, "ArcGIS error 498"):
+            L.fetch_portwatch(lambda url, **k: {"error": {"code": 498, "message": "Token Required"}}, NOW)
 
 
 class JwcListed(unittest.TestCase):

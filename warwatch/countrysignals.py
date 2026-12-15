@@ -59,6 +59,9 @@ METRICS = {
     "fires": (("firms_n20", "firms_n21"), "Fire detections", "detections", "count",
               "VIIRS hot spots on land, the mean of the NOAA-20 and NOAA-21 passes; cloud can hide a fire",
               "NASA FIRMS", "https://firms.modaps.eosdis.nasa.gov/map/"),
+    "port_calls": (("portwatch",), "Port calls", "calls", "count",
+                   "Merchant ships that called at the country's ports that day, counted by IMF PortWatch from satellite AIS. "
+                   "Posted a week at a time, about a week behind", "IMF PortWatch", "https://portwatch.imf.org/"),
     "air_aircraft": (("gpsjam",), "Aircraft heard", "aircraft reports", "count",
                      "Aircraft that ADS-B receivers heard over the country, counted once per map cell they crossed",
                      "GPSJam", "https://gpsjam.org/"),
@@ -72,10 +75,11 @@ METRICS = {
                     f"Share of OONI's web tests that met interference, a sign of blocking; given from {MIN_WEB} tests",
                     "OONI", "https://explorer.ooni.org/"),
 }
-SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni", "ucdp_candidate")   # the lake's names
+SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni", "ucdp_candidate", "portwatch")   # the lake's names
 STORE = {"ucdp_candidate": "ucdp"}   # stored under another name: the backfill reads UCDP's yearly release into the same record
 TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
+SEEN_ONLY = {"port_calls"}   # shown only for a country with a row in the record: a country with no port has no line, not zeros
 
 
 def root():
@@ -216,6 +220,24 @@ def from_ucdp(events, months, locate, named):
     return out
 
 
+def from_portwatch(payload, iso3, skip=()):
+    """A PortWatch file (five weeks of country-by-day rows) -> {day: {"port_calls": {iso2: calls}}} for each day it holds, less
+    the days in `skip` (already read: PortWatch posts each week once, so a day is written once, not once a file)."""
+    fields = payload.get("fields") or []
+    if "portcalls" not in fields:
+        raise ValueError("PortWatch file has no portcalls field")
+    k = fields.index("portcalls") + 2
+    out = {}
+    for r in payload.get("rows") or []:
+        day, iso = r[0], iso3.get(r[1])
+        if day in skip:
+            continue
+        v = out.setdefault(day, {"port_calls": {}})["port_calls"]
+        if iso and r[k] is not None:
+            v[iso] = v.get(iso, 0) + float(r[k])
+    return out
+
+
 def derive(source, payload, fips, locate, centre=None):
     """-> (day, {metric: {iso2: value}}) for one lake file."""
     day = payload.get("day")
@@ -255,7 +277,7 @@ def locator(rows, rings):
 FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr": ("tr_events", "tr_conflict", "tr_preforce"),
           "firms_n20": ("fires_n20",), "firms_n21": ("fires_n21",),
           "gpsjam": ("air_aircraft", "air_badgps"), "ooni": ("net_tests", "net_blocked"),
-          "ucdp": ("deaths", "deaths_state", "conflict_events")}
+          "ucdp": ("deaths", "deaths_state", "conflict_events"), "portwatch": ("port_calls",)}
 STORED = [m for f in FIELDS.values() for m in f]
 
 
@@ -382,6 +404,8 @@ def update(manifests, repo, rows, rings, get=None, now=None, base=None):
     fips = {r["fips"]: r["iso2"] for r in rows if r.get("fips")}
     locate = locator(rows, rings)
     named = ucdp_namer(rows)
+    iso3 = {r["iso3"]: r["iso2"] for r in rows}
+    live = _live_days(base)
     centre = None
     if any(r["source"] == "gpsjam" for r in todo):
         try:
@@ -396,6 +420,9 @@ def update(manifests, repo, rows, rings, get=None, now=None, base=None):
             payload = D.fetch(r, repo, get or D._get)
             if src == "ucdp_candidate":   # a month of days in one file
                 days = from_ucdp(payload.get("events") or [], ucdp_months(payload.get("version")), locate, named)
+            elif src == "portwatch":      # five weeks in one file; only the days not read yet
+                days = from_portwatch(payload, iso3, live.get("portwatch", set()))
+                live.setdefault("portwatch", set()).update(days)
             else:
                 day, values = derive(src, payload, fips, locate, centre)
                 days = {day: values} if day else {}
@@ -404,6 +431,10 @@ def update(manifests, repo, rows, rings, get=None, now=None, base=None):
             continue
         if days:
             append_days(base, r["asset"], STORE.get(src, src), days, r["stored_at"])
+            n += 1
+        elif src == "portwatch" and (payload.get("rows") or []):   # nothing new: log the file once, so it is not fetched again
+            with open(os.path.join(base, "read.csv"), "a", newline="") as f:
+                csv.writer(f).writerow([r["asset"], src, payload["rows"][-1][0]])
             n += 1
     return n
 
@@ -534,6 +565,8 @@ def block(vals, read, iso, long=None):
     out = []
     months, span = long or ({}, {})
     for m, (srcs, label, unit, kind, says, credit, url) in METRICS.items():
+        if m in SEEN_ONLY and not (vals or {}).get(m, {}).get(iso) and not (months.get(m) or {}).get("by", {}).get(iso):
+            continue
         pts = series(vals, read, m, iso)
         latest = pts[-1] if pts else None
         cut = (dt.date.fromisoformat(latest[0]) - dt.timedelta(days=DAYS)).isoformat() if latest else ""
@@ -575,7 +608,8 @@ def demo():
             for m, v in (("news_events", 400 * k + 10 * i), ("news_conflict", 20 * k + i), ("news_preforce", 5 * k + (i % 4)),
                          ("fires_n20", 300 / k + 5 * i), ("fires_n21", 280 / k + 5 * i), ("air_aircraft", 900 * k),
                          ("air_badgps", 2.0 * k), ("net_tests", 600 * k), ("net_blocked", 4.0 * k),
-                         ("deaths", 12 / k + (i % 3)), ("deaths_state", 8 / k), ("conflict_events", 4 / k)):
+                         ("deaths", 12 / k + (i % 3)), ("deaths_state", 8 / k), ("conflict_events", 4 / k),
+                         ("port_calls", 30 * k + (i % 7))):
                 vals[m].setdefault(iso, {})[d] = v
     return vals, {s: days for s in FIELDS}
 

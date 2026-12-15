@@ -75,7 +75,11 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    and the states that split off since 1989); anywhere else the map is too coarse at borders (it puts Goma
    in Rwanda) and puts Crimea in Russia, so UCDP's country is taken. The page's outside forecast adds
    conflictforecast.org's chances of an outbreak beside VIEWS, and says whether the Joint War Committee
-   lists the country or the waters off it for marine war risk (COUNTRIES.md).
+   lists the country or the waters off it for marine war risk (COUNTRIES.md). On 15 December the ports and
+   expert families followed: IMF PortWatch's port calls by country are a daily signal (the lake's
+   `portwatch` file holds five weeks, and each day is written once; the backfill reads it from 2019, a
+   year of every country at a time), and Crisis Group's CrisisWatch lists join the outside forecast. The
+   theatre series stay as they are until the parallel run (phase 5).
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.

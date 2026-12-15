@@ -20,6 +20,7 @@ import {
   type CountrySignal,
   type LakeSource,
   type Outlook,
+  type CrisisWatchEntry,
 } from '../data/data'
 
 /* Countries (December 2026): every country on one list, and a page for each, built from the lake's newest files by
@@ -139,6 +140,26 @@ const monthAt = (first: string, i: number) => {
   return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}`
 }
 
+/* one CrisisWatch issue's lists for a country in words. An issue is filed under the month its alerts look ahead to, so its
+   deteriorated and improved situations are the month before; an entry that is not the country itself (Korean Peninsula)
+   is named */
+const cwSay = (entries: CrisisWatchEntry[], issue: string, name: string, lead = true) =>
+  entries
+    .map((e, i) => {
+      const up = lead || i > 0
+      const said = e.lists.map(l =>
+        l === 'alert'
+          ? `a conflict risk alert for ${monthName(issue)}`
+          : l === 'resolution'
+            ? `a resolution opportunity for ${monthName(issue)}`
+            : `${l} in ${monthName(monthAt(issue, -1))}`,
+      )
+      const what = said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}` : said[0]
+      if (e.entry !== name) return `${up ? 'Its' : 'its'} ${e.entry} entry: ${what}`
+      return up ? what[0].toUpperCase() + what.slice(1) : what
+    })
+    .join('. ') + '.'
+
 /* VIEWS's months as plain bars in neutral ink: the shape of the forecast, not a level */
 function Bars({ months, first }: { months: number[]; first: string }) {
   const top = Math.max(...months, 1)
@@ -167,12 +188,14 @@ function Bars({ months, first }: { months: number[]; first: string }) {
 }
 
 /* the outside forecast and the count it can be read against: VIEWS's expected deaths, conflictforecast.org's chances of an
-   outbreak, UCDP's recorded deaths, and the marine insurers' war-risk listing, each in its own figures and credited */
+   outbreak, Crisis Group's monthly lists, UCDP's recorded deaths, and the marine insurers' war-risk listing, each in its own
+   figures and credited */
 function OutlookRows({ o, name }: { o: Outlook; name: string }) {
   const v = o.views,
     u = o.ucdp,
     f = o.cf,
-    j = o.jwc
+    j = o.jwc,
+    w = o.cw
   const row = 'grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-1 bg-s1 px-4 py-3 max-[640px]:grid-cols-1'
   return (
     <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
@@ -216,6 +239,31 @@ function OutlookRows({ o, name }: { o: Outlook; name: string }) {
           </div>
         ) : (
           <p className="text-sm leading-snug text-fg3">No conflictforecast.org forecast for {name}</p>
+        )}
+      </li>
+      <li className={row}>
+        <span className="text-xs font-medium text-fg">CrisisWatch</span>
+        {w ? (
+          <div className="min-w-0">
+            <p className="text-sm leading-snug text-fg">
+              {w.entries.length
+                ? cwSay(w.entries, w.issue, name)
+                : `Not on its lists in the ${monthName(w.issue)} issue.`}
+            </p>
+            {w.prev && (
+              <p className="mt-0.5 text-2xs leading-snug text-fg2">
+                {monthName(w.prev.issue)} issue: {cwSay(w.prev.entries, w.prev.issue, name, false)}
+              </p>
+            )}
+            <p className="mt-1 text-2xs text-fg3">
+              <a href={w.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+                Crisis Group CrisisWatch
+              </a>
+              {` · issue of ${monthName(w.issue)}`}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm leading-snug text-fg3">Not on CrisisWatch's lists</p>
         )}
       </li>
       <li className={row}>
@@ -565,7 +613,7 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
       </Part>
 
       {c.outlook && (
-        <Part title="Outside forecast" aside="four outside sources, in their own figures">
+        <Part title="Outside forecast" aside="five outside sources, in their own figures">
           <OutlookRows o={c.outlook} name={c.name} />
           <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate']} />
         </Part>
