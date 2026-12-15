@@ -5,7 +5,7 @@ name: tests
 on:
   push:
     branches: [main]
-    paths: ["warwatch/**/*.py", "web/**", "tools/**", ".github/workflows/tests.yml"]
+    paths: ["warwatch/**/*.py", "backfill/**/*.py", "web/**", "tools/**", ".github/workflows/tests.yml"]
   pull_request:
   schedule:
     - cron: "23 5 * * *"
@@ -29,6 +29,8 @@ jobs:
             https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json || echo "basemap download failed; those tests skip"
       - name: Unit tests
         run: python3 warwatch/tests/test_warwatch.py
+      - name: Backfill tests (parsers and the adsb day loop; no network)
+        run: python3 backfill/test_backfill.py
       - name: Agent text
         # AGENTS.md fits its standard, no secret literal, the live build is standard library only,
         # and the repo stays public with llm-forecast disabled (the two checks that read GitHub).

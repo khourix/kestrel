@@ -134,19 +134,105 @@ class T(unittest.TestCase):
         K.save("adsb_global_mil", {"2026-10-01": 5})       # the day is already held for every older theatre
         day = dt.date(2026, 10, 1)
         seen = []
-        orig = (A.releases, A.run_day)
-        A.releases = lambda years, token=None: {day: ["u"]}
-        A.run_day = lambda urls, boxes, day=None, mil=True: (seen.append(sorted(boxes)) or {("global", "mil"): 9.0, ("iraq", "mil"): 3.0, ("gulf", "mil"): 0.0}, 1, 1)
+
+        def read(urls, boxes, day=None, mil=True, countries=None):
+            seen.append((sorted(boxes), countries))
+            return {("global", "mil"): 9.0, ("iraq", "mil"): 3.0, ("gulf", "mil"): 0.0}, 1, 1
+        base = tempfile.mkdtemp()
         try:
-            A.cmd_adsb(day, day, only=["iraq", "gulf"])
+            A.cmd_adsb(day, day, only=["iraq", "gulf"], countries=True, base=base, avail={day: ["u"]}, read=read)
         finally:
-            A.releases, A.run_day = orig
             K.DATA = old_data
-        self.assertEqual(seen, [["gulf", "iraq"]])
+        self.assertEqual(seen, [(["gulf", "iraq"], None)])     # a theatre fill does not count countries
+        self.assertFalse(os.path.exists(os.path.join(base, "backfill")))
         K.DATA = d
         self.assertEqual(K.load("adsb_iraq_mil"), {"2026-10-01": 3.0})
         self.assertEqual(K.load("adsb_global_mil"), {"2026-10-01": 5.0})   # the denominator is left alone
         K.DATA = old_data
+
+    def test_mil_countries_counts_each_aircraft_once_per_country_and_class(self):
+        import countrysignals as CS
+        calls = []
+
+        def locate(lo, la):
+            calls.append((lo, la))
+            return "UA" if lo > 22 else ("PL" if lo > 14 else None)
+        mc = CS.MilCountries(locate)
+        mc.add("aaaaaa", ["mil", "tanker"], [[1, 50.0, 30.0], [2, 50.01, 30.01], [3, 50.0, 20.0], [4, None, None], [5, 50.0, 30.0]])
+        mc.add("bbbbbb", ["mil"], [[1, 50.0, 31.0], [2, 50.0, 10.0]])     # 10 E: no country under it here
+        mc.add("aaaaaa", ["mil", "tanker"], [[1, 50.0, 30.0]])             # the same aircraft again: still one
+        self.assertEqual(mc.values(), {"air_mil": {"UA": 2.0, "PL": 1.0}, "air_tanker": {"UA": 1.0, "PL": 1.0}})
+        self.assertEqual(len([c for c in calls[:4] if c == (30.01, 50.01)]), 0)   # the same 0.1 degree cell is looked up once
+
+    def test_adsb_counts_countries_for_new_days_then_fills_back_newest_first_within_the_time(self):
+        import countrysignals as CS
+        d, old_data = tempfile.mkdtemp(), K.DATA
+        K.DATA = d
+        base = tempfile.mkdtemp()
+        days = [dt.date(2024, 3, 18) + dt.timedelta(days=i) for i in range(10)]   # 18 to 27 March 2024; the record starts the 20th
+        for x in days:
+            K.save("adsb_global_mil", {x.isoformat(): 5})                         # the theatre counts are all held already
+            K.save(A.F.DONE, {x.isoformat(): 1})
+        CS.append_backfill(base, "adsb", "2024-03-23", {"air_mil": {"UA": 1.0}})   # one older day the record already has
+        read_days, clock = [], [0.0]
+
+        def read(urls, boxes, day=None, mil=True, countries=None):
+            read_days.append((urls[0], bool(boxes), mil, day is not None))
+            countries.add("h" + urls[0], ["mil", "isr"], [[1, 50.0, 30.0]])
+            clock[0] += 60.0
+            return {}, 1, 1
+        orig = A.time.time
+        A.time.time = lambda: clock[0]
+        try:
+            A.cmd_adsb(days[-2], days[-1], countries=True, minutes=5, base=base, locate=lambda lo, la: "UA",
+                       avail={x: [x.isoformat()] for x in days}, read=read)
+        finally:
+            A.time.time, K.DATA = orig, old_data
+        # the two newest days first (theatre boxes passed, nothing else to count), then back: 25th, 24th, 22nd; 23rd held
+        self.assertEqual([r[0] for r in read_days], ["2024-03-26", "2024-03-27", "2024-03-25", "2024-03-24", "2024-03-22"])
+        self.assertTrue(all(not r[2] and not r[3] for r in read_days))     # no theatre or flight counts were asked again
+        self.assertEqual(sorted(CS.backfilled(base, "adsb")), ["2024-03-22", "2024-03-23", "2024-03-24", "2024-03-25", "2024-03-26", "2024-03-27"])
+        with open(os.path.join(base, "backfill", "adsb", "2024.csv")) as f:
+            self.assertIn("2024-03-27,UA,1,,,1,\n", f.read())                # air_mil, lift, tanker, isr, fighter
+
+    def test_adsb_without_the_country_map_skips_countries_and_marks_no_day(self):
+        d, old_data = tempfile.mkdtemp(), K.DATA
+        K.DATA = d
+        day = dt.date(2026, 10, 3)
+        got, base = [], tempfile.mkdtemp()
+
+        def read(urls, boxes, fday=None, mil=True, countries=None):
+            got.append(countries)
+            return {("global", "mil"): 1.0}, 1, 1
+
+        def no_map():
+            raise RuntimeError("the country map did not load")
+        orig = A.country_locator
+        A.country_locator = no_map
+        try:
+            A.cmd_adsb(day, day, flights=False, countries=True, base=base, avail={day: ["u"]}, read=read)
+        finally:
+            A.country_locator, K.DATA = orig, old_data
+        self.assertEqual(got, [None])
+        self.assertFalse(os.path.exists(os.path.join(base, "backfill")))
+
+    def test_adsb_counts_no_countries_unless_asked(self):
+        d, old_data = tempfile.mkdtemp(), K.DATA
+        K.DATA = d
+        day = dt.date(2026, 10, 2)
+        K.save("adsb_global_mil", {day.isoformat(): 5})
+        got = []
+
+        def read(urls, boxes, fday=None, mil=True, countries=None):
+            got.append((mil, countries))
+            raise RuntimeError("stop here")      # the flights part needs the standing data; this test only checks the call
+        orig = A.F.fetch_standing_data
+        A.F.fetch_standing_data = lambda: (type("Ap", (), {"info": {}})(), {})
+        try:
+            A.cmd_adsb(day, day, mil=False, base=tempfile.mkdtemp(), avail={day: ["u"]}, read=read)
+        finally:
+            A.F.fetch_standing_data, K.DATA = orig, old_data
+        self.assertEqual(got, [(False, None)])
 
     def test_news_backfill_skips_held_days_and_leaves_failed_days_empty(self):
         import sources_news as N

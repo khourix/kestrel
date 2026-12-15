@@ -6,6 +6,8 @@
     python3 backfill/backfill.py gfw   THEATRE [--start D --end D]
     python3 backfill/backfill.py nga   [--start D --end D]
     python3 backfill/backfill.py adsb [theatre,theatre] [--start D --end D --step N]   # military counts and civil flights (warwatch/flights.py)
+    python3 backfill/backfill.py adsb --countries [--start D --end D]   # the same, plus military aircraft per country, then back through the
+                                                                        # archive for the country record within 95 minutes (adsb-daily only)
     python3 backfill/backfill.py flights [--start D --end D]   # civil flights only, for days whose military counts are held
     python3 backfill/backfill.py pla   [--start D --end D]
     python3 backfill/backfill.py wiki  [--start D --end D]     # Wikipedia page views per theatre
@@ -162,6 +164,7 @@ def main():
     ap.add_argument("--start", type=date, default=K.START)
     ap.add_argument("--end", type=date, default=K.YDAY)
     ap.add_argument("--step", type=int, default=1)
+    ap.add_argument("--countries", action="store_true", help="adsb: also count military aircraft per country (one writer: adsb-daily)")
     a = ap.parse_args()
     if a.cmd in ("firms", "gfw", "nga"):
         import sources_fast as F
@@ -176,7 +179,8 @@ def main():
         F.cmd_nga(a.start, a.end)
     elif a.cmd == "adsb":
         import sources_adsb as A
-        A.cmd_adsb(max(a.start, dt.date(2022, 1, 1)), a.end, a.step, os.environ.get("GITHUB_TOKEN"), [t for t in a.arg.split(",") if t])
+        A.cmd_adsb(max(a.start, dt.date(2022, 1, 1)), a.end, a.step, os.environ.get("GITHUB_TOKEN"), [t for t in a.arg.split(",") if t],
+                   countries=a.countries, minutes=A.MINUTES if a.countries else None)
     elif a.cmd == "flights":
         import sources_adsb as A
         A.cmd_adsb(max(a.start, dt.date(2022, 1, 1)), a.end, a.step, os.environ.get("GITHUB_TOKEN"), mil=False)
