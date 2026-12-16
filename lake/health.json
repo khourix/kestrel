@@ -62,14 +62,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 37137,
-  "json_bytes": 498214,
-  "last_ok": "2026-12-16T10:00:41Z",
-  "last_stored": "2026-12-16T10:00:41Z",
-  "last_try": "2026-12-16T10:00:41Z",
-  "rows": 422,
+  "gz_bytes": 37732,
+  "json_bytes": 504877,
+  "last_ok": "2026-12-16T13:22:58Z",
+  "last_stored": "2026-12-16T13:22:58Z",
+  "last_try": "2026-12-16T13:22:58Z",
+  "rows": 428,
   "state": "ok",
-  "stored": "gdacs-20261216T100041Z.json.gz"
+  "stored": "gdacs-20261216T132258Z.json.gz"
  },
  "gdelt": {
   "error": "",
@@ -124,16 +124,16 @@
   "stored": "unchanged"
  },
  "ioda": {
-  "error": "",
-  "fails": 0,
+  "error": "The read operation timed out @ https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events",
+  "fails": 1,
   "group": "fast",
   "gz_bytes": 107958,
   "json_bytes": 1042599,
   "last_ok": "2026-12-16T10:02:20Z",
   "last_stored": "2026-12-16T10:02:20Z",
-  "last_try": "2026-12-16T10:02:20Z",
+  "last_try": "2026-12-16T13:23:14Z",
   "rows": 4454,
-  "state": "ok",
+  "state": "down",
   "stored": "ioda-20261216T100220Z.json.gz"
  },
  "jwc": {
@@ -181,12 +181,12 @@
   "group": "fast",
   "gz_bytes": 1393,
   "json_bytes": 4855,
-  "last_ok": "2026-12-16T10:03:08Z",
+  "last_ok": "2026-12-16T13:25:33Z",
   "last_stored": "2026-12-16T10:03:08Z",
-  "last_try": "2026-12-16T10:03:08Z",
+  "last_try": "2026-12-16T13:25:33Z",
   "rows": 9,
   "state": "ok",
-  "stored": "radar-20261216T100308Z.json.gz"
+  "stored": "unchanged"
  },
  "reliefweb": {
   "error": "RELIEFWEB_APPNAME is not set",
@@ -263,14 +263,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 2511,
-  "json_bytes": 14571,
-  "last_ok": "2026-12-16T10:02:19Z",
-  "last_stored": "2026-12-16T10:02:19Z",
-  "last_try": "2026-12-16T10:02:19Z",
-  "rows": 20,
+  "gz_bytes": 2713,
+  "json_bytes": 15971,
+  "last_ok": "2026-12-16T13:23:13Z",
+  "last_stored": "2026-12-16T13:23:13Z",
+  "last_try": "2026-12-16T13:23:13Z",
+  "rows": 22,
   "state": "ok",
-  "stored": "usgs-20261216T100219Z.json.gz"
+  "stored": "usgs-20261216T132313Z.json.gz"
  },
  "views": {
   "error": "",
