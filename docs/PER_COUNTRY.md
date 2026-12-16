@@ -103,7 +103,13 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    goes back with what is left, to 1 January 2024; a window where more than a tenth of the countries failed is
    not written. Country pages show routing and probing as two daily readings, and the build's 30 IODA series
    for 15 theatre countries read the same record instead of calling IODA, which had held up every build on
-   13 December.
+   13 December. Cloudflare Radar and Google News followed on the same job, for country pages: Radar's web and
+   network traffic for the countries read longest ago, 300 calls a run (about 150 countries), each day stored as
+   its ratio to the median day of its 28-day answer because Radar scales every answer to its own largest value;
+   and Google News, 125 searches a run, one per country and day, for headlines naming the country with words of
+   force or crisis. Both are readings: a day not read has no value. The build's theatre series from Radar and
+   Google News are unchanged for now. Radar's stitch five 28-day answers that each carry their own scale, so
+   their level jumps where two answers meet; a later change should read them from the country record.
 5. **Theatres as groups of countries.** A theatre becomes a list of countries, plus a box only where it
    watches a sea lane. Its series are its countries' series, added up. The country table already
    generates the theatres' code lists (COUNTRIES.md), so the regrouping is a change of definition, not a new

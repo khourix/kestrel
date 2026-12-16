@@ -21,7 +21,19 @@ Until 16 December 2026 the build asked IODA for 15 theatre countries itself, 150
 IODA held up every build (13 December). The build's ioda_* series now read this record (catalog._ioda) and keep their own
 cached history for days it does not have; this job stamps them fetched (store.ok_stamp) when the record reaches yesterday.
 
-    python3 warwatch/countryrotate.py ioda [--budget N] [--minutes M]
+Cloudflare Radar by location (CLOUDFLARE_API_TOKEN), on a rotation: the countries whose rows are oldest, two calls each
+(web traffic and network flows over the last RADAR_DAYS days), RADAR_BUDGET calls a run; the days newer than a country's
+last row go to history/country/backfill/radar/. Radar scales each answer to its own largest value, so a day is stored as
+its ratio to the answer's median day (1 is usual), which compares across answers. root()/rotation/radar.csv keeps the day
+each country was last asked, so a country Radar has nothing for waits its turn instead of being asked every run.
+
+Google News (RSS search, no key), on a rotation: one search a country and a day for headlines naming the country with
+words of force or crisis, yesterday first, then the days of the last week not yet read, GNEWS_BUDGET searches a run;
+history/country/backfill/gnews/. A search returns at most 100 headlines.
+
+A rotation reads a country at a time, so its lines are readings: a day not read has no value, never a zero.
+
+    python3 warwatch/countryrotate.py ioda|radar|gnews [--budget N] [--minutes M]
 """
 import argparse
 import datetime as dt
@@ -162,6 +174,162 @@ def ioda(rows, get=None, now=None, base=None, budget=IODA_BUDGET, minutes=IODA_M
     return written, calls
 
 
+# ---- Cloudflare Radar by location (CLOUDFLARE_API_TOKEN) ----------------------------------------------------------------
+RADAR_API = "https://api.cloudflare.com/client/v4/radar/"
+RADAR_PATHS = {"web_traffic": "http/timeseries", "net_flows": "netflows/timeseries"}
+RADAR_DAYS = 28              # a call's window; Radar refuses daily buckets over much longer ranges
+RADAR_BUDGET = 300           # calls a run: two a country, so 150 countries; every country about every 1.7 runs
+RADAR_SCALED = ("MIN0_MAX", "MIN_MAX", "PERCENTAGE_CHANGE")   # values that only compare within one answer
+
+
+def radar_parse(payload, first, last):
+    """One Radar timeseries answer -> {day: value} for first..last. Radar scales traffic to the largest value in each answer
+    (MIN0_MAX), so two answers do not compare: a scaled series is turned into each day's ratio to the median day of the
+    whole answer, which does. A percentage is kept as it is."""
+    res = payload.get("result") or {}
+    s = res.get("serie_0") or {}
+    by = {}
+    for t, v in zip(s.get("timestamps") or [], s.get("values") or []):
+        if v is not None:
+            by.setdefault(t[:10], []).append(float(v))
+    days = {d: sum(v) / len(v) for d, v in by.items()}
+    if (res.get("meta") or {}).get("normalization", "MIN0_MAX") in RADAR_SCALED:
+        mid = sorted(days.values())[len(days) // 2] if days else 0
+        days = {d: v / mid for d, v in days.items()} if mid > 0 else {}
+    return {d: v for d, v in days.items() if first <= d <= last}
+
+
+def newest_rows(base, source):
+    """{iso2: newest day with a row} in a rotation's record."""
+    out = {}
+    for y in CS.years(base, source):
+        _, rows = CS.read_year(base, source, y, set())
+        for d, by in rows.items():
+            for iso in by:
+                out[iso] = max(out.get(iso, ""), d)
+    return out
+
+
+def tried_load(base, source):
+    """{iso2: last day the rotation asked for it}, from root()/rotation/<source>.csv (outside the record's folders)."""
+    p = os.path.join(base, "rotation", source + ".csv")
+    if not os.path.exists(p):
+        return {}
+    with open(p) as f:
+        return dict(line.strip().split(",", 1) for line in f if "," in line)
+
+
+def tried_save(base, source, tried):
+    d = os.path.join(base, "rotation")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, source + ".csv"), "w") as f:
+        f.write("".join(f"{k},{v}\n" for k, v in sorted(tried.items())))
+
+
+def append_rows(base, source, values):
+    """{day: {metric: {iso2: value}}} -> rows in the rotation's record, each day then marked read. A rotation reads a country
+    at a time, so its metrics are levels: a day with no row for a country has no value, not a zero."""
+    for d in sorted(values):
+        CS.append_backfill(base, source, d, values[d])
+
+
+def radar(rows, token, get=None, now=None, base=None, budget=RADAR_BUDGET, pause=IODA_PAUSE):
+    """Read the countries whose Radar rows are oldest, two calls each, until the budget runs out; write the days newer
+    than each country's last row. -> (countries read, calls)."""
+    import sources as S
+    hdr = {"Authorization": "Bearer " + token}
+    get = get or (lambda url: S.get(url, headers=hdr, retries=2, timeout=IODA_TIMEOUT))
+    now = now or dt.datetime.now(dt.timezone.utc)
+    base = base or CS.root()
+    yesterday = now.date() - dt.timedelta(days=1)
+    first = (yesterday - dt.timedelta(days=RADAR_DAYS - 1)).isoformat()
+    last = yesterday.isoformat()
+    newest, tried = newest_rows(base, "radar"), tried_load(base, "radar")
+    seen = lambda c: max(newest.get(c, ""), tried.get(c, ""))    # a country Radar has nothing for waits its turn like the rest
+    order = sorted({r["iso2"] for r in rows if r.get("iso2")}, key=lambda c: (seen(c), c))
+    q = urllib.parse.urlencode({"dateStart": first + "T00:00:00Z", "dateEnd": now.date().isoformat() + "T00:00:00Z",
+                                "aggInterval": "1d", "format": "json"})
+    calls, read, fails, out = 0, [], 0, {}
+    for cc in order:
+        if seen(cc) >= last or calls + len(RADAR_PATHS) > budget:
+            continue
+        tried[cc] = last
+        got = {}
+        for metric, path in RADAR_PATHS.items():
+            calls += 1
+            try:
+                p = get(f"{RADAR_API}{path}?location={cc}&{q}")
+                if p.get("success") is False:
+                    raise RuntimeError(str(p.get("errors"))[:120])
+                got[metric] = radar_parse(p, first, last)
+            except Exception as e:
+                print(f"radar: {cc} {metric} failed: {str(e)[:120]}", flush=True)
+            time.sleep(pause)
+        if not got:
+            fails += 1
+            if fails >= 5 and not read:
+                print("radar: the first five countries all failed; Radar looks down", flush=True)
+                break
+            continue
+        read.append(cc)
+        for metric, by in got.items():
+            for d, v in by.items():
+                if d > newest.get(cc, ""):
+                    out.setdefault(d, {}).setdefault(metric, {})[cc] = v
+    append_rows(base, "radar", out)
+    tried_save(base, "radar", tried)
+    print(f"radar: {len(read)} countries read in {calls} calls", flush=True)
+    return read, calls
+
+
+# ---- Google News per country (RSS search, no key) ------------------------------------------------------------------------
+GNEWS_WORDS = ('(attack OR airstrike OR shelling OR clashes OR troops OR missile OR drone OR mobilization OR evacuation OR '
+               '"martial law" OR coup OR "state of emergency")')
+GNEWS_BUDGET = 125           # searches a run, a country and a day each: two runs a day read yesterday for every country
+GNEWS_PAUSE = 2.0            # seconds between searches, as the news job's own Google News pull
+GNEWS_BACK = 7               # a day stays to be read for this long, then is left
+
+
+def gnews_query(row):
+    return f'"{row["name"]}" {GNEWS_WORDS}'
+
+
+def gnews(rows, day_count=None, now=None, base=None, budget=GNEWS_BUDGET, pause=GNEWS_PAUSE):
+    """Search the news of the last GNEWS_BACK days for the countries not yet read on each day, yesterday first, until the
+    budget runs out. day_count(query, day) -> headlines (sources.gnews_day: at most 100). -> (searches made, failures)."""
+    import sources as S
+    day_count = day_count or S.gnews_day
+    now = now or dt.datetime.now(dt.timezone.utc)
+    base = base or CS.root()
+    done = {}
+    for y in CS.years(base, "gnews"):
+        _, got = CS.read_year(base, "gnews", y, set())
+        for d, by in got.items():
+            done.setdefault(d, set()).update(by)
+    calls, fails, out = 0, 0, {}
+    for k in range(1, GNEWS_BACK + 1):
+        day = now.date() - dt.timedelta(days=k)
+        for r in sorted((r for r in rows if r.get("iso2") and r.get("name")), key=lambda r: r["iso2"]):
+            if r["iso2"] in done.get(day.isoformat(), set()):
+                continue
+            if calls >= budget:
+                break
+            calls += 1
+            try:
+                n = day_count(gnews_query(r), day)
+            except Exception as e:
+                fails += 1
+                print(f"gnews: {r['iso2']} {day} failed: {str(e)[:120]}", flush=True)
+                if fails >= 5:
+                    calls = budget     # five failures: Google is refusing; stop for this run
+                continue
+            out.setdefault(day.isoformat(), {}).setdefault("news_headlines", {})[r["iso2"]] = float(n)
+            time.sleep(pause)
+    append_rows(base, "gnews", out)
+    print(f"gnews: {calls} searches, {fails} failed", flush=True)
+    return calls, fails
+
+
 def record(metric, iso2, days=150, base=None, today=None):
     """One country's values of an IODA metric from the record, for the build's ioda_* series: [(day, value)], the last
     `days` days, oldest first, only days that have a value."""
@@ -183,13 +351,22 @@ def record(metric, iso2, days=150, base=None, today=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("feed", choices=["ioda"])
-    ap.add_argument("--budget", type=int, default=IODA_BUDGET)
+    ap.add_argument("feed", choices=["ioda", "radar", "gnews"])
+    ap.add_argument("--budget", type=int)
     ap.add_argument("--minutes", type=int, default=IODA_MINUTES)
     a = ap.parse_args()
     import countries as K
-    written, calls = ioda(K.load(), budget=a.budget, minutes=a.minutes)
-    print(f"ioda: {len(written)} days written in {calls} calls", flush=True)
+    if a.feed == "ioda":
+        written, calls = ioda(K.load(), budget=a.budget or IODA_BUDGET, minutes=a.minutes)
+        print(f"ioda: {len(written)} days written in {calls} calls", flush=True)
+    elif a.feed == "radar":
+        token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
+        if not token:
+            print("radar: CLOUDFLARE_API_TOKEN is not set; skipped", flush=True)
+            return
+        radar(K.load(), token, budget=a.budget or RADAR_BUDGET)
+    else:
+        gnews(K.load(), budget=a.budget or GNEWS_BUDGET)
 
 
 if __name__ == "__main__":

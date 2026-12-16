@@ -88,6 +88,19 @@ METRICS = {
     "net_ping": (("ioda",), "Networks answering probes", "/24 blocks", "level",
                  "Address blocks (/24) that answered IODA's active probing, its daily mean: it also sees power cuts and access "
                  "networks failing, which routing misses", "IODA", "https://ioda.inetintel.cc.gatech.edu/"),
+    "web_traffic": (("radar",), "Web traffic", "times usual", "level",
+                    "Web requests from the country that reached Cloudflare, as a ratio to the median day of the 28 days to "
+                    "the latest: 1 is usual, a fall to half or less an outage, a shutdown or people leaving. Read on a "
+                    "rotation, every country about once a day", "Cloudflare Radar", "https://radar.cloudflare.com/"),
+    "net_flows": (("radar",), "Network traffic", "times usual", "level",
+                  "All traffic from the country to Cloudflare's network (NetFlows), as the same ratio to its usual: it "
+                  "falls with power cuts and cable damage as well as shutdowns", "Cloudflare Radar",
+                  "https://radar.cloudflare.com/"),
+    "news_headlines": (("gnews",), "Headlines with words of force", "headlines", "level",
+                       "Google News headlines that day naming the country with words of force or crisis (attack, airstrike, "
+                       "shelling, clashes, troops, missile, drone, mobilization, evacuation, martial law, coup, state of "
+                       "emergency), in its English edition. A search returns at most 100, so the largest countries often "
+                       "sit at the cap; a day not searched has no value", "Google News", "https://news.google.com/"),
     "airspace_warn": (("notam",), "Airspace warnings", "notices", "count",
                       "Notices to airmen (NOTAMs) for the country's airports and flight regions that close or restrict "
                       "airspace or warn of firing, missiles, drones or GPS jamming, issued in the last 30 days and still in "
@@ -98,8 +111,9 @@ SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni", "ucd
 STORE = {"ucdp_candidate": "ucdp"}   # stored under another name: the backfill reads UCDP's yearly release into the same record
 TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
-SEEN_ONLY = {"port_calls", "power_mean", "airspace_warn", "net_bgp", "net_ping"}   # shown only for a country with a row in the
-#     record: no port, no ENTSO-E report, no NOTAM in the FAA's feed or no IODA reading means no line, not zeros or an empty one
+SEEN_ONLY = {"port_calls", "power_mean", "airspace_warn", "net_bgp", "net_ping", "web_traffic", "net_flows",
+             "news_headlines"}   # shown only for a country with a row in the record: no port, no ENTSO-E report, no NOTAM in the
+#                                  FAA's feed, or no reading from a rotation means no line, not zeros or an empty one
 
 
 def root():
@@ -315,7 +329,8 @@ FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr"
           "ucdp": ("deaths", "deaths_state", "conflict_events"), "portwatch": ("port_calls",),
           "entsoe": ("power_mean", "power_min"),
           "adsb": ("air_mil", "air_lift", "air_tanker", "air_isr", "air_fighter"),   # written by the adsb-daily job only
-          "ioda": ("net_bgp", "net_ping")}   # written by the country-rotate job only (countryrotate.py)
+          "ioda": ("net_bgp", "net_ping"),   # these three are written by the country-rotate job only (countryrotate.py)
+          "radar": ("web_traffic", "net_flows"), "gnews": ("news_headlines",)}
 STORED = [m for f in FIELDS.values() for m in f]
 
 
@@ -681,7 +696,9 @@ def demo():
                          ("deaths", 12 / k + (i % 3)), ("deaths_state", 8 / k), ("conflict_events", 4 / k),
                          ("port_calls", 30 * k + (i % 7)), ("power_mean", 9000 * k - 40 * (i % 7)),
                          ("power_min", 7000 * k), ("air_mil", 12 * k + (i % 5)), ("air_tanker", k),
-                         ("net_bgp", 3000 * k - 10 * (i % 4)), ("net_ping", 1200 * k - 5 * (i % 3))):
+                         ("net_bgp", 3000 * k - 10 * (i % 4)), ("net_ping", 1200 * k - 5 * (i % 3)),
+                         ("web_traffic", 1.0 - 0.02 * (i % 5)), ("net_flows", 1.0 + 0.01 * (i % 4)),
+                         ("news_headlines", 10 * k + (i % 6))):
                 vals[m].setdefault(iso, {})[d] = v
     return vals, {s: days for s in FIELDS}
 

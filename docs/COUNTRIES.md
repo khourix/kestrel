@@ -182,6 +182,16 @@ readings, not counts, so a day with no reading has no value. The `country-rotate
 (`warwatch/countryrotate.py`), one call per country for up to 60 days, from 1 January 2024. A country IODA does not
 cover has no line.
 
+**Web traffic** and **Network traffic** come from Cloudflare Radar: the web requests, and all traffic, from the country
+that reached Cloudflare. Radar scales each answer to its own largest day, so each day is shown as its ratio to the median
+day of the 28 days to the latest: 1 is usual, half or less an outage, a shutdown or people leaving. **Headlines with words
+of force** counts Google News headlines that day naming the country with words such as attack, airstrike, clashes,
+troops, mobilization, coup or state of emergency, in its English edition; a search returns at most 100, so the largest
+countries often sit at the cap, and a country's name can catch other news (Georgia, Jordan, Chad). The same job reads both
+on a rotation: Radar for the countries read longest ago (about 150 a run, so every country about once a day), and Google
+News one search per country and day, yesterday first, then the days of the past week not yet read. A day not read has no
+value, not a zero.
+
 **How well WarWatch sees here** grades each family from counts, not judgement: travel advice (all
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more
 good, 50 or more fair), aircraft GPSJam heard over the country (1,000 or more good, 100 or more fair),
