@@ -1,9 +1,14 @@
 {
- "about": "Each theatre's members: core (where the fighting would happen), party (would fight mostly from home), spillover (takes fire, refugees or closures), and its sea lanes. ISO3 codes; lanes are defined below. docs/THEATRES.md has the rules.",
- "weights": {
+ "about": "Each theatre's members: core (where the fighting would happen), party (would fight mostly from home), spillover (takes fire, refugees or closures), and its sea lanes. ISO3 codes; lanes are defined below. sum_weights add up members' signals into the theatre's series; chance_weights combine members' own chances. docs/THEATRES.md has the rules.",
+ "sum_weights": {
   "core": 1.0,
   "party": 0.0,
   "spillover": 0.0
+ },
+ "chance_weights": {
+  "core": 1.0,
+  "party": 1.0,
+  "spillover": 0.5
  },
  "lanes": {
   "hormuz": {

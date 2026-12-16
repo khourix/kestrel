@@ -6,11 +6,11 @@ track the theatre series the model reads today. Standard library only; reads the
 
 The test, written down before it was first run (16 December 2026), with the one change made after that run:
 
-  * Members and weights are warwatch/data/theatres.json's. The member sum is the weighted sum of the members' country
+  * Members and weights are warwatch/data/theatres.json's (sum_weights). The member sum is the weighted sum of the members' country
     values (a share is the members' mean weighted by its denominator times their weight). The first run used the weights
     THEATRES.md gave then: core 1, party 1, spillover 0.5. That run showed a party's whole country swamping the sums, and
     Anthony decided on 16 December that a theatre adds up its core members only (core 1, party 0, spillover 0); parties
-    and neighbours count through their own country's chance. The gate now decides on the file's weights. Because that
+    and neighbours count through their own country's chance (chance_weights). The gate now decides on the file's weights. Because that
     choice was made after seeing the data, the sum with the earlier weights stays in the report beside it.
   * A daily family tracks a theatre when the Pearson correlation of 7-day means of the member sum and of the theatre series
     is 0.5 or more, over at least 8 weeks that both hold in the last 365 days. A monthly family (UCDP, ACLED) tracks when the
@@ -168,14 +168,14 @@ def main():
     rows = K.load()
     iso2 = {r["iso3"]: r["iso2"] for r in rows}
     spec = json.load(open(os.path.join(ROOT, "warwatch", "data", "theatres.json")))
-    weights = spec["weights"]
+    weights = spec["sum_weights"]
     weight_text = ", ".join(f"{role} {weights.get(role, 0):g}" for role in ("core", "party", "spillover"))
     vals, read = CS.load(None, now, days=366)
     long, _span = CS.monthly()
     cut = (now.date() - dt.timedelta(days=365)).isoformat()
     lines = [f"# Phase 3 gate, {now:%d %B %Y}", "",
              "Written by `tools/phase3-gate.py`; the test is in its docstring, written down before the first run. A theatre's "
-             f"members added up with the weights in warwatch/data/theatres.json ({weight_text}), against the theatre series "
+             f"members added up with the sum weights in warwatch/data/theatres.json ({weight_text}), against the theatre series "
              f"the model reads today: Pearson r of 7-day means over the last 365 days (monthly means per day back to 2018 for "
              f"UCDP), tracking at r >= {R_MIN}; a family passes when it tracks in {SHARE_PASS:.0%} of the theatres with enough "
              "data on both sides.", "",

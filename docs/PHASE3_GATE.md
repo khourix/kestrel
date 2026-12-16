@@ -1,6 +1,6 @@
 # Phase 3 gate, 16 December 2026
 
-Written by `tools/phase3-gate.py`; the test is in its docstring, written down before the first run. A theatre's members added up with the weights in warwatch/data/theatres.json (core 1, party 0, spillover 0), against the theatre series the model reads today: Pearson r of 7-day means over the last 365 days (monthly means per day back to 2018 for UCDP), tracking at r >= 0.5; a family passes when it tracks in 75% of the theatres with enough data on both sides.
+Written by `tools/phase3-gate.py`; the test is in its docstring, written down before the first run. A theatre's members added up with the sum weights in warwatch/data/theatres.json (core 1, party 0, spillover 0), against the theatre series the model reads today: Pearson r of 7-day means over the last 365 days (monthly means per day back to 2018 for UCDP), tracking at r >= 0.5; a family passes when it tracks in 75% of the theatres with enough data on both sides.
 
 The first run, on 16 December, added members up as THEATRES.md said then: core and party 1, spillover 0.5. Only the news family passed; a party's whole country swamped the sums (the United States in Iran's, Russia in Ukraine's, China in the South China Sea's). Anthony then decided that a theatre adds up its core members only, and parties and neighbours count through their own country's chance. That choice was made after seeing the data, so the sum with the earlier weights stays beside each result. It and the rank correlation decide nothing.
 
