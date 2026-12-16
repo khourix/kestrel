@@ -175,6 +175,13 @@ location code, or of its flight region (`warwatch/icao.py`). A flight region can
 sea (New York Oceanic is the United States'), and exercises count as
 much as real closures. A country with no NOTAM in the FAA's feed has no line. The record starts in December 2026.
 
+**Networks reachable by routing** and **Networks answering probes** are IODA's daily means for the country: the IPv4 /24
+address blocks global routing (BGP) could reach, and the ones that answered IODA's active probing. A national blackout
+or a cable cut shows in routing within minutes; probing also sees power cuts and access networks failing. They are
+readings, not counts, so a day with no reading has no value. The `country-rotate` job reads every country twice a day
+(`warwatch/countryrotate.py`), one call per country for up to 60 days, from 1 January 2024. A country IODA does not
+cover has no line.
+
 **How well WarWatch sees here** grades each family from counts, not judgement: travel advice (all
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more
 good, 50 or more fair), aircraft GPSJam heard over the country (1,000 or more good, 100 or more fair),

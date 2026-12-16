@@ -229,13 +229,14 @@ jobs:
         # chain, which does run every 30 minutes, starts each collector that is due. Their crons stay as a fallback.
         # lake.yml is started at most every 25 minutes and itself fetches only the groups whose slot has passed (lake.py collect due).
         # country-backfill.yml reads the per-country archive until it is done; after that each run ends in seconds.
+        # country-rotate.yml reads IODA for every country twice a day (warwatch/countryrotate.py).
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           R: ${{ github.repository }}
         run: |
           now=$(date +%s)
-          for spec in ais.yml:25 news.yml:355 imagery.yml:355 lake.yml:25 country-backfill.yml:60; do
+          for spec in ais.yml:25 news.yml:355 imagery.yml:355 lake.yml:25 country-backfill.yml:60 country-rotate.yml:715; do
             wf=${spec%%:*}; every=${spec##*:}
             # a run still "queued" or "in progress" after 3 hours is stuck on GitHub's side (one sat queued from 7 to 11 Dec 2026
             # and stopped the whole chain): it no longer counts as busy

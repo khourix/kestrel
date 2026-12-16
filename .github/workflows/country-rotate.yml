@@ -1,0 +1,28 @@
+name: country-rotate
+# Feeds that answer one country at a time, read here inside a fixed budget of calls instead of in the build
+# (warwatch/countryrotate.py, docs/PER_COUNTRY.md phase 4). IODA: one call per country covers up to 60 days, so a run brings
+# every country up to yesterday (about 250 calls), then goes back with what is left of 600 calls, to 1 January 2024. The
+# rows go to warwatch/history/country/backfill/ioda/, which country pages and the build's ioda_* series read. GitHub runs
+# this repo's crons late or not at all, so the warwatch chain also starts this job when 12 hours have passed (warwatch.yml).
+on:
+  schedule:
+    - cron: "30 1 * * *"
+    - cron: "30 13 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: country-rotate
+  cancel-in-progress: false
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: IODA for every country
+        run: python3 warwatch/countryrotate.py ioda
+      - uses: ./.github/actions/commit-backfill
+        if: always()
+        with:
+          paths: warwatch/history/country/backfill/ioda warwatch/history/cache/ioda_*.ok

@@ -82,6 +82,12 @@ METRICS = {
     "net_blocked": (("ooni",), "Web tests interfered with", "percent", "share",
                     f"Share of OONI's web tests that met interference, a sign of blocking; given from {MIN_WEB} tests",
                     "OONI", "https://explorer.ooni.org/"),
+    "net_bgp": (("ioda",), "Networks reachable by routing", "/24 blocks", "level",
+                "IPv4 address blocks (/24) that global routing (BGP) could reach, IODA's daily mean. A national blackout or a "
+                "cable cut shows as a sharp fall within minutes", "IODA", "https://ioda.inetintel.cc.gatech.edu/"),
+    "net_ping": (("ioda",), "Networks answering probes", "/24 blocks", "level",
+                 "Address blocks (/24) that answered IODA's active probing, its daily mean: it also sees power cuts and access "
+                 "networks failing, which routing misses", "IODA", "https://ioda.inetintel.cc.gatech.edu/"),
     "airspace_warn": (("notam",), "Airspace warnings", "notices", "count",
                       "Notices to airmen (NOTAMs) for the country's airports and flight regions that close or restrict "
                       "airspace or warn of firing, missiles, drones or GPS jamming, issued in the last 30 days and still in "
@@ -92,8 +98,8 @@ SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni", "ucd
 STORE = {"ucdp_candidate": "ucdp"}   # stored under another name: the backfill reads UCDP's yearly release into the same record
 TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
-SEEN_ONLY = {"port_calls", "power_mean", "airspace_warn"}   # shown only for a country with a row in the record: no port, no
-#                                            ENTSO-E report or no NOTAM in the FAA's feed means no line, not zeros or an empty one
+SEEN_ONLY = {"port_calls", "power_mean", "airspace_warn", "net_bgp", "net_ping"}   # shown only for a country with a row in the
+#     record: no port, no ENTSO-E report, no NOTAM in the FAA's feed or no IODA reading means no line, not zeros or an empty one
 
 
 def root():
@@ -308,7 +314,8 @@ FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr"
           "notam": ("airspace_warn", "notams"),   # written by the news job's daily FAA pull only (sources.nms_country_day)
           "ucdp": ("deaths", "deaths_state", "conflict_events"), "portwatch": ("port_calls",),
           "entsoe": ("power_mean", "power_min"),
-          "adsb": ("air_mil", "air_lift", "air_tanker", "air_isr", "air_fighter")}   # written by the adsb-daily job only
+          "adsb": ("air_mil", "air_lift", "air_tanker", "air_isr", "air_fighter"),   # written by the adsb-daily job only
+          "ioda": ("net_bgp", "net_ping")}   # written by the country-rotate job only (countryrotate.py)
 STORED = [m for f in FIELDS.values() for m in f]
 
 
@@ -673,7 +680,8 @@ def demo():
                          ("airspace_warn", 6 * k + (i % 3)), ("notams", 80 * k),
                          ("deaths", 12 / k + (i % 3)), ("deaths_state", 8 / k), ("conflict_events", 4 / k),
                          ("port_calls", 30 * k + (i % 7)), ("power_mean", 9000 * k - 40 * (i % 7)),
-                         ("power_min", 7000 * k), ("air_mil", 12 * k + (i % 5)), ("air_tanker", k)):
+                         ("power_min", 7000 * k), ("air_mil", 12 * k + (i % 5)), ("air_tanker", k),
+                         ("net_bgp", 3000 * k - 10 * (i % 4)), ("net_ping", 1200 * k - 5 * (i % 3))):
                 vals[m].setdefault(iso, {})[d] = v
     return vals, {s: days for s in FIELDS}
 
