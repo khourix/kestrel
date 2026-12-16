@@ -106,6 +106,19 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    and its lanes, and `data/event_scope.csv` gives every event where force was used, who used it and which
    lanes it touched. Nothing live reads them until the parallel run.
 
+## The phase 3 gate
+
+`tools/phase3-gate.py` writes `docs/PHASE3_GATE.md`; its test was written down before the first run. On 16
+December every class B family had a country record (ACLED's through the lake's `acled` file). Of the theatre sums,
+only the news family tracked its theatre series as the method in THEATRES.md adds members up (core and party at 1,
+spillover at 0.5): 14 of 17 theatres for threats and shows of force. Fires, port calls, bad GPS, web interference
+and UCDP deaths did not. Summed over core members alone, news (17 of 17), fires (7 of 7), port calls (17 of 17) and
+web interference (13 of 14) track. A party's whole country swamps the sum: the United States in Iran's, Russia in
+Ukraine's, China in the South China Sea's. Bad GPS and UCDP also differ where a theatre series reads a box that cuts
+across countries (Ukraine's and the Baltic's jamming, Kashmir in South Asia) or holds UCDP events dated at their start
+over many months (Yemen, November 2020 and January 2021). Military aircraft and airspace warnings wait for their first
+8 weeks of country data. How theatres add their members up is a phase 5 decision; this records the evidence for it.
+
 ## Known gaps
 
 - The HDX Signals collector stores HDX's location list (`hdx_signals_location_metadata.csv`), not the
