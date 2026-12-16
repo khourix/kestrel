@@ -944,6 +944,13 @@ NMS_RESTRICT = re.compile(
     r"|MISSILE|ROCKET|LIVE FIRING|MILITARY|GNSS|GPS|JAMM|SPOOF|UAV|DRONE|CLSD|CLOSED|WARNING|CAUTION", re.I)
 
 
+def nms_warns(nt):
+    """A NOTAM that restricts or warns about airspace: a Q-code R (restricted, prohibited, danger areas) or W (warnings), or
+    warning words in its text."""
+    code = str(nt.get("selectionCode", ""))
+    return code[:2] in ("QR", "QW") or bool(NMS_RESTRICT.search(str(nt.get("text", ""))))
+
+
 def parse_nms(items, today, days=30):
     """NOTAMs issued in the last `days` that restrict or warn about airspace (Q-code R/W areas, or warning words in the text)."""
     cut = str(today - dt.timedelta(days=days))
@@ -958,10 +965,34 @@ def parse_nms(items, today, days=30):
         if nid in seen or nt.get("type") == "C" or str(nt.get("issued", ""))[:10] < cut:
             continue
         seen.add(nid)
-        code = str(nt.get("selectionCode", ""))
-        if code[:2] in ("QR", "QW") or NMS_RESTRICT.search(str(nt.get("text", ""))):
+        if nms_warns(nt):
             n += 1
     return float(n)
+
+
+def nms_countries(items, today, days=30):
+    """The whole load by country -> {"airspace_warn": {iso2: n}, "notams": {iso2: n}}: the NOTAMs of each country (icao.country
+    of its ICAO location, else of its flight region) and, of those, the ones parse_nms counts (issued in the last `days`, restricting
+    or warning). Every country with a NOTAM gets a warning count, 0 included."""
+    import icao
+    cut = str(today - dt.timedelta(days=days))
+    seen, warn, every = set(), {}, {}
+    for f in items:
+        try:
+            nt = f["properties"]["coreNOTAMData"]["notam"]
+        except (KeyError, TypeError):
+            continue
+        nid = nt.get("id")
+        if nid in seen or nt.get("type") == "C":
+            continue
+        seen.add(nid)
+        iso = (icao.country(nt.get("icaoLocation")) or icao.country(nt.get("location"))
+               or icao.country(nt.get("affectedFir") or nt.get("affectedFIR")))
+        if not iso:
+            continue
+        every[iso] = every.get(iso, 0.0) + 1
+        warn[iso] = warn.get(iso, 0.0) + (1 if str(nt.get("issued", ""))[:10] >= cut and nms_warns(nt) else 0)
+    return {"airspace_warn": warn, "notams": every}
 
 
 NMS_HOSTS = ("https://api-nms.aim.faa.gov", "https://api-staging.cgifederal-aim.com")   # production first, test environment as fallback
@@ -1026,6 +1057,21 @@ def nms_update(firs, store, today=None, cid=None, secret=None):
         have = dict(store.cache_load(f"notam_{th}"))
         have[str(today)] = parse_nms(mine, today)
         store.cache_save(f"notam_{th}", sorted(have.items()))
+    nms_country_day(items, today)
+
+
+def nms_country_day(items, today, base=None):
+    """The same load, every country, into the country record (countrysignals, source "notam"): one day, written once. The
+    FAA's archive is not public, so the record starts on the first day the build pulled the load for it."""
+    import countrysignals as CS
+    base = base or CS.root()
+    if str(today) in CS.backfilled(base, "notam"):
+        return False
+    vals = nms_countries(items, today)
+    if not vals["notams"]:
+        return False             # nothing placed: a changed format, not a quiet world; leave the day unread
+    CS.append_backfill(base, "notam", str(today), vals)
+    return True
 
 
 # ---- UCDP Georeferenced Event Dataset (Uppsala), token in the x-ucdp-access-token header; 5,000 requests a day ----

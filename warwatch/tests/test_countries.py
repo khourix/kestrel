@@ -798,6 +798,20 @@ class CountrySignals(unittest.TestCase):
         with self.assertRaises(ValueError):
             CS.from_portwatch({"fields": ["import"], "rows": []}, {})
 
+    def test_airspace_warnings_come_from_the_news_job_and_a_country_with_no_notam_has_no_line(self):
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        now = dt.datetime(2026, 12, 15, 13, 0, tzinfo=dt.timezone.utc)
+        CS.append_backfill(base, "notam", "2026-12-13", {"airspace_warn": {"IR": 40.0, "FR": 0.0}, "notams": {"IR": 90.0, "FR": 300.0}})
+        CS.append_backfill(base, "notam", "2026-12-14", {"airspace_warn": {"IR": 47.0}, "notams": {"IR": 95.0}})
+        vals, read = CS.load(base, now)
+        self.assertEqual(read["notam"], ["2026-12-13", "2026-12-14"])
+        self.assertEqual(vals["airspace_warn"]["IR"], {"2026-12-13": 40.0, "2026-12-14": 47.0})
+        self.assertEqual(CS.series(vals, read, "airspace_warn", "FR"), [("2026-12-13", 0.0), ("2026-12-14", 0.0)])
+        ids = lambda iso: [x["id"] for x in CS.block(vals, read, iso)]
+        self.assertIn("airspace_warn", ids("IR"))
+        self.assertIn("airspace_warn", ids("FR"))       # in the feed with no warning: a line at 0
+        self.assertNotIn("airspace_warn", ids("CD"))    # not in the feed: no line of zeros
+
     def test_entsoe_keeps_a_full_day_s_load_and_a_country_off_its_grid_has_no_line(self):
         d = tempfile.mkdtemp()
         now = dt.datetime(2026, 12, 15, 13, 0, tzinfo=dt.timezone.utc)
