@@ -62,14 +62,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 38102,
-  "json_bytes": 508230,
-  "last_ok": "2026-12-16T18:40:16Z",
-  "last_stored": "2026-12-16T18:40:16Z",
-  "last_try": "2026-12-16T18:40:16Z",
-  "rows": 431,
+  "gz_bytes": 39667,
+  "json_bytes": 538519,
+  "last_ok": "2026-12-16T21:44:15Z",
+  "last_stored": "2026-12-16T21:44:15Z",
+  "last_try": "2026-12-16T21:44:15Z",
+  "rows": 457,
   "state": "ok",
-  "stored": "gdacs-20261216T184016Z.json.gz"
+  "stored": "gdacs-20261216T214415Z.json.gz"
  },
  "gdelt": {
   "error": "",
@@ -124,16 +124,16 @@
   "stored": "unchanged"
  },
  "ioda": {
-  "error": "",
-  "fails": 0,
+  "error": "HTTP Error 403: Forbidden {\"error\": \"Endpoint temporarily restricted due to abuse\"} @ https://api.ioda.inetintel.cc.gatech.edu/v2/outages/events",
+  "fails": 1,
   "group": "fast",
   "gz_bytes": 103038,
   "json_bytes": 989147,
   "last_ok": "2026-12-16T18:40:32Z",
   "last_stored": "2026-12-16T18:40:32Z",
-  "last_try": "2026-12-16T18:40:32Z",
+  "last_try": "2026-12-16T21:45:22Z",
   "rows": 4228,
-  "state": "ok",
+  "state": "down",
   "stored": "ioda-20261216T184032Z.json.gz"
  },
  "jwc": {
@@ -181,9 +181,9 @@
   "group": "fast",
   "gz_bytes": 1393,
   "json_bytes": 4855,
-  "last_ok": "2026-12-16T18:40:58Z",
+  "last_ok": "2026-12-16T21:45:22Z",
   "last_stored": "2026-12-16T10:03:08Z",
-  "last_try": "2026-12-16T18:40:58Z",
+  "last_try": "2026-12-16T21:45:22Z",
   "rows": 9,
   "state": "ok",
   "stored": "unchanged"
@@ -263,14 +263,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 2434,
-  "json_bytes": 13927,
-  "last_ok": "2026-12-16T18:40:30Z",
-  "last_stored": "2026-12-16T18:40:30Z",
-  "last_try": "2026-12-16T18:40:30Z",
-  "rows": 19,
+  "gz_bytes": 2277,
+  "json_bytes": 12609,
+  "last_ok": "2026-12-16T21:45:20Z",
+  "last_stored": "2026-12-16T21:45:20Z",
+  "last_try": "2026-12-16T21:45:20Z",
+  "rows": 17,
   "state": "ok",
-  "stored": "usgs-20261216T184030Z.json.gz"
+  "stored": "usgs-20261216T214520Z.json.gz"
  },
  "views": {
   "error": "",
