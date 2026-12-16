@@ -99,7 +99,8 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.
 5. **Theatres as groups of countries.** A theatre becomes a list of countries, plus a box only where it
-   watches a sea lane. Its series are its countries' series, added up. The country table already
+   watches a sea lane. Its series are its core countries' series, added up; a party or a neighbour counts
+   through its own country's chance (decided on 16 December after the phase 3 gate). The country table already
    generates the theatres' code lists (COUNTRIES.md), so the regrouping is a change of definition, not a new
    collector. Signals are scored per country first, and a theatre's level comes from its countries.
    The groups are written down (THEATRES.md): `data/theatres.json` lists each theatre's countries by role
@@ -109,15 +110,17 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
 ## The phase 3 gate
 
 `tools/phase3-gate.py` writes `docs/PHASE3_GATE.md`; its test was written down before the first run. On 16
-December every class B family had a country record (ACLED's through the lake's `acled` file). Of the theatre sums,
-only the news family tracked its theatre series as the method in THEATRES.md adds members up (core and party at 1,
-spillover at 0.5): 14 of 17 theatres for threats and shows of force. Fires, port calls, bad GPS, web interference
-and UCDP deaths did not. Summed over core members alone, news (17 of 17), fires (7 of 7), port calls (17 of 17) and
-web interference (13 of 14) track. A party's whole country swamps the sum: the United States in Iran's, Russia in
-Ukraine's, China in the South China Sea's. Bad GPS and UCDP also differ where a theatre series reads a box that cuts
-across countries (Ukraine's and the Baltic's jamming, Kashmir in South Asia) or holds UCDP events dated at their start
-over many months (Yemen, November 2020 and January 2021). Military aircraft and airspace warnings wait for their first
-8 weeks of country data. How theatres add their members up is a phase 5 decision; this records the evidence for it.
+December every class B family had a country record (ACLED's through the lake's `acled` file). The first run added
+members up as THEATRES.md said then (core and party at 1, spillover at 0.5), and only the news family tracked its
+theatre series, in 14 of 17 theatres: a party's whole country swamped the sums, the United States in Iran's, Russia
+in Ukraine's, China in the South China Sea's. Anthony then chose to add up core members only. With that rule news
+(17 of 17 theatres), fires (7 of 7), port calls (17 of 17) and web interference (13 of 14) pass. Bad GPS (10 of 14)
+and UCDP deaths (10 of 15) do not reach the three quarters the test asks. Both differ where a theatre series reads a
+box that cuts across countries (Ukraine's and the Baltic's jamming, the South China Sea, Kashmir in South Asia), and
+UCDP also where the theatre series holds events dated at their start over many months (Yemen, November 2020 and
+January 2021). Phase 5's parallel run shows whether those theatres keep their box beside the country sum.
+Military aircraft and airspace warnings wait for their first 8 weeks of country data; the gate runs again
+then.
 
 ## Known gaps
 
