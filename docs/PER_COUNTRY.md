@@ -87,11 +87,17 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    moment. Each aircraft is counted once a day in every country it crossed, by the same map the other signals
    use, in all and by kind (airlift, tanker, ISR, fighter; the page shows all). The job writes
    `history/country/backfill/adsb/`, newest days first, then goes back through the archive with the time
-   left, about 45 days a run and two runs a day, to 20 March 2024. The conflict and unrest family came next:
-   ACLED's events through HDX HAPI, which the theatre series read a country at a time, are read a month of every
-   country at a time into the lake (`acled`, sums by country, month and kind only), and each country page shows the
-   newest complete month beside the year before it, next to UCDP's count. The theatre series stay as they are until
-   the parallel run (phase 5).
+   left, about 45 days a run and two runs a day, to 20 March 2024. Then the airspace family: the FAA's
+   international NOTAM load, which the news job already pulls once a day for the theatres (the FAA allows one
+   bulk call a day), is counted for every country too (`sources.nms_country_day`). Each NOTAM goes to the
+   country of its ICAO location, or of its flight region when the location has no ICAO code
+   (`warwatch/icao.py`, the nationality letters of ICAO Doc 7910), and the daily signal "Airspace warnings"
+   counts the ones the theatre series counts: issued in the last 30 days and restricting or warning. The FAA's
+   archive is not public, so that record starts on the first pull after the change. The conflict and unrest
+   family came next: ACLED's events through HDX HAPI, which the theatre series read a country at a time, are
+   read a month of every country at a time into the lake (`acled`, sums by country, month and kind only), and
+   each country page shows the newest complete month beside the year before it, next to UCDP's count. The
+   theatre series stay as they are until the parallel run (phase 5).
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.
@@ -126,7 +132,9 @@ shows of force, and the translated feed's (`gdelt_tr`) the same three; GPSJam's 
 with bad GPS; OONI's tests and the share of web tests interfered with; each FIRMS satellite's its detections;
 UCDP's (`ucdp`, from the lake's `ucdp_candidate`) deaths, deaths in state-based conflict, and events.
 adsb.lol's military aircraft (`adsb`: all, airlift, tanker, ISR, fighter) exist only as backfill files, which
-the `adsb-daily` job writes for yesterday as well as for the past.
+the `adsb-daily` job writes for yesterday as well as for the past. So do the FAA's NOTAMs (`notam`: airspace
+warnings, and all NOTAMs in force as a measure of how fully the country is in the feed), which the news job
+writes for the day of each pull.
 `stamp` is when the lake stored the file: the lake can store a day twice (an early, partial file, then the
 full one), and the later file's rows replace the earlier ones for that day. `history/country/read.csv` lists
 each lake file read (`asset,source,day`, a line per day for UCDP's month), so each is read once. A read day

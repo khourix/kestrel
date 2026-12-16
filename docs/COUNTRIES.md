@@ -172,6 +172,13 @@ time, or the whole record a month at a time (a week or a month as its mean per d
 gives its usual, the median of the 90 days before the latest. They are counts and readings of what the
 feeds hold, not a level, so they are drawn in neutral ink.
 
+**Airspace warnings** are the FAA's international NOTAMs for the country's airports and flight regions that close or
+restrict airspace or warn of firing, missiles, drones or GPS jamming, issued in the last 30 days and still in force:
+the same count as each theatre's NOTAM series, from the same daily pull. A NOTAM belongs to the country of its ICAO
+location code, or of its flight region (`warwatch/icao.py`). A flight region can reach past the border or over the
+sea (New York Oceanic is the United States'), and exercises count as
+much as real closures. A country with no NOTAM in the FAA's feed has no line. The record starts in December 2026.
+
 **How well WarWatch sees here** grades each family from counts, not judgement: travel advice (all
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more
 good, 50 or more fair), aircraft GPSJam heard over the country (1,000 or more good, 100 or more fair),

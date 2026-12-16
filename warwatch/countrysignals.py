@@ -82,13 +82,18 @@ METRICS = {
     "net_blocked": (("ooni",), "Web tests interfered with", "percent", "share",
                     f"Share of OONI's web tests that met interference, a sign of blocking; given from {MIN_WEB} tests",
                     "OONI", "https://explorer.ooni.org/"),
+    "airspace_warn": (("notam",), "Airspace warnings", "notices", "count",
+                      "Notices to airmen (NOTAMs) for the country's airports and flight regions that close or restrict "
+                      "airspace or warn of firing, missiles, drones or GPS jamming, issued in the last 30 days and still in "
+                      "force, from the FAA's international NOTAM feed. Exercises count too, and a flight region can reach "
+                      "past the border or over the sea", "FAA", "https://notams.aim.faa.gov/"),
 }
 SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni", "ucdp_candidate", "portwatch", "entsoe")   # the lake's names
 STORE = {"ucdp_candidate": "ucdp"}   # stored under another name: the backfill reads UCDP's yearly release into the same record
 TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
-SEEN_ONLY = {"port_calls", "power_mean"}   # shown only for a country with a row in the record: no port or no ENTSO-E
-#                                            report means no line, not zeros or an empty one
+SEEN_ONLY = {"port_calls", "power_mean", "airspace_warn"}   # shown only for a country with a row in the record: no port, no
+#                                            ENTSO-E report or no NOTAM in the FAA's feed means no line, not zeros or an empty one
 
 
 def root():
@@ -300,6 +305,7 @@ def locator(rows, rings):
 FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr": ("tr_events", "tr_conflict", "tr_preforce"),
           "firms_n20": ("fires_n20",), "firms_n21": ("fires_n21",),
           "gpsjam": ("air_aircraft", "air_badgps"), "ooni": ("net_tests", "net_blocked"),
+          "notam": ("airspace_warn", "notams"),   # written by the news job's daily FAA pull only (sources.nms_country_day)
           "ucdp": ("deaths", "deaths_state", "conflict_events"), "portwatch": ("port_calls",),
           "entsoe": ("power_mean", "power_min"),
           "adsb": ("air_mil", "air_lift", "air_tanker", "air_isr", "air_fighter")}   # written by the adsb-daily job only
@@ -664,6 +670,7 @@ def demo():
             for m, v in (("news_events", 400 * k + 10 * i), ("news_conflict", 20 * k + i), ("news_preforce", 5 * k + (i % 4)),
                          ("fires_n20", 300 / k + 5 * i), ("fires_n21", 280 / k + 5 * i), ("air_aircraft", 900 * k),
                          ("air_badgps", 2.0 * k), ("net_tests", 600 * k), ("net_blocked", 4.0 * k),
+                         ("airspace_warn", 6 * k + (i % 3)), ("notams", 80 * k),
                          ("deaths", 12 / k + (i % 3)), ("deaths_state", 8 / k), ("conflict_events", 4 / k),
                          ("port_calls", 30 * k + (i % 7)), ("power_mean", 9000 * k - 40 * (i % 7)),
                          ("power_min", 7000 * k), ("air_mil", 12 * k + (i % 5)), ("air_tanker", k)):
