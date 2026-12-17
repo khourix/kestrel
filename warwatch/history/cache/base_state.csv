@@ -10,7 +10,7 @@ akrotiri,normal,2026-12-14,2026-12-14,2026-12-08,-0.34,apron,,apron:normal:-0.34
 incirlik,nodata,,2026-11-20,2026-12-08,0.34,apron,,apron:nodata:0.34::8:7:5:12;ground:nodata:-2.07::217:267:218:285
 lemonnier,normal,2026-12-16,2026-12-16,2026-12-15,-0.67,apron,,apron:normal:-0.67:2026-12-16:2:3:2:4;harbour:normal:-2.00:2026-12-16:1:3:2:3;ground:normal:-0.67:2026-12-16:27:29:25:33
 souda,changed,2026-12-16,2026-12-16,2026-12-17,-3.23,apron,,apron:changed:-3.23:2026-12-16:26:31:29:34;harbour:normal:0.00:2026-12-16:0:0:0:1;ground:changed:3.90:2026-12-16:90:65:57:77
-nevatim,nodata,,2026-11-27,2026-12-15,0.00,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (53 ha of the base changed).,apron:nodata:0.00::10:10:9:13;ground:nodata:1.01::211:198:188:223
+nevatim,nodata,,2026-11-28,2026-12-15,-0.67,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (53 ha of the base changed).,apron:nodata:-0.67::11:13:10:14;ground:nodata:-0.28::178:181:171:188
 ramon,normal,2026-12-16,2026-12-16,2026-12-15,0.00,apron,,apron:normal:0.00:2026-12-16:1:1:0:1
 hatzerim,nodata,,2026-11-16,2026-12-15,-0.67,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (54 ha of the base changed).,apron:nodata:-0.67::2:3:2:4;ground:nodata:-0.74::215:244:202:258
 bandar_abbas,normal,2026-12-14,2026-12-14,2026-12-13,-1.35,apron,,apron:normal:-1.35:2026-12-14:1:3:1:5;harbour:normal:0.54:2026-12-14:36:34:33:43;ground:normal:0.17:2026-12-14:43:43:38:46
@@ -136,7 +136,7 @@ by_asipovichy_465_missile_brigade,normal,2026-12-16,2026-12-16,2026-12-15,-0.19,
 ru_yelnya_camp,changed,2026-12-17,2026-12-17,2026-10-28,2.63,ground,Burn scars seen on 2026-10-28 (761.8 ha).,ground:changed:2.63:2026-12-17:298:136:87:250
 crimea_kurhanne_s400,nodata,,2026-11-21,2026-11-08,0.90,ground,,ground:nodata:0.90::143:128:105:159
 crimea_cape_zyuk_airdef,normal,2026-12-16,2026-12-16,2026-12-08,0.22,ground,Burn scars seen on 2026-11-06 (3.8 ha).,ground:normal:0.22:2026-12-16:21:21:19:25
-ru_gelendzhik_s400,normal,2026-12-16,2026-12-16,2026-12-10,0.72,ground,,ground:normal:0.72:2026-12-16:106:99:87:120
+ru_gelendzhik_s400,normal,2026-12-17,2026-12-17,2026-12-10,-1.08,ground,,ground:normal:-1.08:2026-12-17:101:110:102:120
 kp_sino_ri,normal,2026-12-10,2026-12-10,2026-11-20,0.63,ground,,ground:normal:0.63:2026-12-10:51:37:17:214
 kp_sakkanmol,nodata,,2026-12-17,2026-11-10,-2.01,ground,,ground:nodata:-2.01::186:266:138:315
 kp_kal_gol,normal,2026-12-11,2026-12-17,2026-11-10,-1.06,ground,Burn scars seen on 2026-11-05 (5.5 ha).,ground:normal:-1.06:2026-12-11:113:148:120:220
