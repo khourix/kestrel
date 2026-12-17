@@ -5,19 +5,25 @@
   "group": "slow",
   "gz_bytes": 34547,
   "json_bytes": 105790,
-  "last_ok": "2026-12-16T07:14:18Z",
+  "last_ok": "2026-12-17T06:36:37Z",
   "last_stored": "2026-12-15T07:37:26Z",
-  "last_try": "2026-12-16T07:14:18Z",
+  "last_try": "2026-12-17T06:36:37Z",
   "rows": 1092,
   "state": "ok",
   "stored": "unchanged"
  },
  "dtm": {
-  "error": "<urlopen error timed out> @ https://dtmapi.iom.int/v3/displacement/country-list",
-  "fails": 1,
+  "error": "",
+  "fails": 0,
   "group": "slow",
-  "last_try": "2026-12-16T07:14:48Z",
-  "state": "down"
+  "gz_bytes": 79700,
+  "json_bytes": 1980705,
+  "last_ok": "2026-12-17T06:37:28Z",
+  "last_stored": "2026-12-17T06:37:28Z",
+  "last_try": "2026-12-17T06:37:28Z",
+  "rows": 5163,
+  "state": "ok",
+  "stored": "dtm-20261217T063728Z.json.gz"
  },
  "entsoe": {
   "error": "",
@@ -116,9 +122,9 @@
   "group": "slow",
   "gz_bytes": 11056,
   "json_bytes": 114430,
-  "last_ok": "2026-12-16T07:13:45Z",
+  "last_ok": "2026-12-17T06:36:07Z",
   "last_stored": "2026-12-12T04:26:45Z",
-  "last_try": "2026-12-16T07:13:45Z",
+  "last_try": "2026-12-17T06:36:07Z",
   "rows": 251,
   "state": "ok",
   "stored": "unchanged"
@@ -142,9 +148,9 @@
   "group": "slow",
   "gz_bytes": 191,
   "json_bytes": 217,
-  "last_ok": "2026-12-16T07:14:27Z",
+  "last_ok": "2026-12-17T06:36:47Z",
   "last_stored": "2026-12-15T07:37:35Z",
-  "last_try": "2026-12-16T07:14:27Z",
+  "last_try": "2026-12-17T06:36:47Z",
   "rows": 1,
   "state": "ok",
   "stored": "unchanged"
@@ -166,14 +172,14 @@
   "error": "",
   "fails": 0,
   "group": "slow",
-  "gz_bytes": 23137,
-  "json_bytes": 142997,
-  "last_ok": "2026-12-16T07:14:28Z",
-  "last_stored": "2026-12-16T07:14:28Z",
-  "last_try": "2026-12-16T07:14:28Z",
-  "rows": 6076,
+  "gz_bytes": 22414,
+  "json_bytes": 138388,
+  "last_ok": "2026-12-17T06:36:49Z",
+  "last_stored": "2026-12-17T06:36:49Z",
+  "last_try": "2026-12-17T06:36:49Z",
+  "rows": 5880,
   "state": "ok",
-  "stored": "portwatch-20261216T071428Z.json.gz"
+  "stored": "portwatch-20261217T063649Z.json.gz"
  },
  "radar": {
   "error": "",
@@ -191,7 +197,7 @@
  "reliefweb": {
   "error": "RELIEFWEB_APPNAME is not set",
   "group": "slow",
-  "last_try": "2026-12-16T07:14:18Z",
+  "last_try": "2026-12-17T06:36:37Z",
   "state": "nokey"
  },
  "travel_ca": {
@@ -200,9 +206,9 @@
   "group": "slow",
   "gz_bytes": 21798,
   "json_bytes": 186061,
-  "last_ok": "2026-12-16T07:13:42Z",
+  "last_ok": "2026-12-17T06:36:05Z",
   "last_stored": "2026-12-12T04:26:40Z",
-  "last_try": "2026-12-16T07:13:42Z",
+  "last_try": "2026-12-17T06:36:05Z",
   "rows": 230,
   "state": "ok",
   "stored": "unchanged"
@@ -213,25 +219,25 @@
   "group": "slow",
   "gz_bytes": 7537,
   "json_bytes": 56892,
-  "last_ok": "2026-12-16T07:13:43Z",
+  "last_ok": "2026-12-17T06:36:06Z",
   "last_stored": "2026-12-16T07:13:43Z",
-  "last_try": "2026-12-16T07:13:43Z",
+  "last_try": "2026-12-17T06:36:06Z",
   "rows": 200,
   "state": "ok",
-  "stored": "travel_de-20261216T071343Z.json.gz"
+  "stored": "unchanged"
  },
  "travel_uk": {
   "error": "",
   "fails": 0,
   "group": "slow",
-  "gz_bytes": 15802,
-  "json_bytes": 107764,
-  "last_ok": "2026-12-16T07:11:48Z",
-  "last_stored": "2026-12-16T07:11:48Z",
-  "last_try": "2026-12-16T07:11:48Z",
+  "gz_bytes": 15690,
+  "json_bytes": 107601,
+  "last_ok": "2026-12-17T06:34:54Z",
+  "last_stored": "2026-12-17T06:34:54Z",
+  "last_try": "2026-12-17T06:34:54Z",
   "rows": 226,
   "state": "ok",
-  "stored": "travel_uk-20261216T071148Z.json.gz"
+  "stored": "travel_uk-20261217T063454Z.json.gz"
  },
  "travel_us": {
   "error": "",
@@ -239,9 +245,9 @@
   "group": "slow",
   "gz_bytes": 104562,
   "json_bytes": 494297,
-  "last_ok": "2026-12-16T07:11:47Z",
+  "last_ok": "2026-12-17T06:34:52Z",
   "last_stored": "2026-12-12T04:25:54Z",
-  "last_try": "2026-12-16T07:11:47Z",
+  "last_try": "2026-12-17T06:34:52Z",
   "rows": 218,
   "state": "ok",
   "stored": "unchanged"
@@ -252,9 +258,9 @@
   "group": "slow",
   "gz_bytes": 406500,
   "json_bytes": 3577165,
-  "last_ok": "2026-12-16T07:14:07Z",
+  "last_ok": "2026-12-17T06:36:27Z",
   "last_stored": "2026-12-12T04:26:55Z",
-  "last_try": "2026-12-16T07:14:07Z",
+  "last_try": "2026-12-17T06:36:27Z",
   "rows": 2418,
   "state": "ok",
   "stored": "unchanged"
@@ -278,9 +284,9 @@
   "group": "slow",
   "gz_bytes": 75992,
   "json_bytes": 1088062,
-  "last_ok": "2026-12-16T07:14:02Z",
+  "last_ok": "2026-12-17T06:36:21Z",
   "last_stored": "2026-12-12T04:26:48Z",
-  "last_try": "2026-12-16T07:14:02Z",
+  "last_try": "2026-12-17T06:36:21Z",
   "rows": 6876,
   "state": "ok",
   "stored": "unchanged"
@@ -291,11 +297,11 @@
   "group": "slow",
   "gz_bytes": 24483,
   "json_bytes": 89126,
-  "last_ok": "2026-12-16T07:11:45Z",
+  "last_ok": "2026-12-17T06:34:51Z",
   "last_stored": "2026-12-16T07:11:45Z",
-  "last_try": "2026-12-16T07:11:45Z",
+  "last_try": "2026-12-17T06:34:51Z",
   "rows": 50,
   "state": "ok",
-  "stored": "who_don-20261216T071145Z.json.gz"
+  "stored": "unchanged"
  }
 }
