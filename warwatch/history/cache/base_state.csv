@@ -10,7 +10,7 @@ akrotiri,normal,2026-12-14,2026-12-14,2026-12-08,-0.34,apron,,apron:normal:-0.34
 incirlik,nodata,,2026-11-20,2026-12-08,0.34,apron,,apron:nodata:0.34::8:7:5:12;ground:nodata:-2.07::217:267:218:285
 lemonnier,normal,2026-12-16,2026-12-16,2026-12-15,-0.67,apron,,apron:normal:-0.67:2026-12-16:2:3:2:4;harbour:normal:-2.00:2026-12-16:1:3:2:3;ground:normal:-0.67:2026-12-16:27:29:25:33
 souda,changed,2026-12-16,2026-12-16,2026-11-25,-3.23,apron,,apron:changed:-3.23:2026-12-16:26:31:29:34;harbour:normal:0.00:2026-12-16:0:0:0:1;ground:changed:3.90:2026-12-16:90:65:57:77
-nevatim,nodata,,2026-11-22,2026-12-15,0.67,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (53 ha of the base changed).,apron:nodata:0.67::14:13:10:14;ground:nodata:-1.05::171:181:174:188
+nevatim,nodata,,2026-11-26,2026-12-15,0.00,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (53 ha of the base changed).,apron:nodata:0.00::19:19:16:21;ground:nodata:0.70::267:258:247:281
 ramon,normal,2026-12-16,2026-12-16,2026-12-15,0.00,apron,,apron:normal:0.00:2026-12-16:1:1:0:1
 hatzerim,nodata,,2026-11-16,2026-12-15,-0.67,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (54 ha of the base changed).,apron:nodata:-0.67::2:3:2:4;ground:nodata:-0.74::215:244:202:258
 bandar_abbas,normal,2026-12-14,2026-12-14,2026-12-13,-1.35,apron,,apron:normal:-1.35:2026-12-14:1:3:1:5;harbour:normal:0.54:2026-12-14:36:34:33:43;ground:normal:0.17:2026-12-14:43:43:38:46
