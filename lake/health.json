@@ -59,17 +59,17 @@
   "stored": "firms_n21-20261216T123518Z.json.gz"
  },
  "gdacs": {
-  "error": "The read operation timed out @ https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARC",
-  "fails": 1,
+  "error": "",
+  "fails": 0,
   "group": "fast",
-  "gz_bytes": 39667,
-  "json_bytes": 538519,
-  "last_ok": "2026-12-16T21:44:15Z",
-  "last_stored": "2026-12-16T21:44:15Z",
-  "last_try": "2026-12-17T01:25:12Z",
-  "rows": 457,
-  "state": "down",
-  "stored": "gdacs-20261216T214415Z.json.gz"
+  "gz_bytes": 36613,
+  "json_bytes": 497822,
+  "last_ok": "2026-12-17T03:46:11Z",
+  "last_stored": "2026-12-17T03:46:11Z",
+  "last_try": "2026-12-17T03:46:11Z",
+  "rows": 421,
+  "state": "ok",
+  "stored": "gdacs-20261217T034611Z.json.gz"
  },
  "gdelt": {
   "error": "",
@@ -127,14 +127,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 100337,
-  "json_bytes": 954867,
-  "last_ok": "2026-12-17T01:27:33Z",
-  "last_stored": "2026-12-17T01:27:33Z",
-  "last_try": "2026-12-17T01:27:33Z",
-  "rows": 4074,
+  "gz_bytes": 97985,
+  "json_bytes": 930038,
+  "last_ok": "2026-12-17T03:46:31Z",
+  "last_stored": "2026-12-17T03:46:31Z",
+  "last_try": "2026-12-17T03:46:31Z",
+  "rows": 3958,
   "state": "ok",
-  "stored": "ioda-20261217T012733Z.json.gz"
+  "stored": "ioda-20261217T034631Z.json.gz"
  },
  "jwc": {
   "error": "",
@@ -179,14 +179,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 1393,
-  "json_bytes": 4855,
-  "last_ok": "2026-12-17T01:27:36Z",
-  "last_stored": "2026-12-16T10:03:08Z",
-  "last_try": "2026-12-17T01:27:36Z",
-  "rows": 9,
+  "gz_bytes": 1332,
+  "json_bytes": 4561,
+  "last_ok": "2026-12-17T03:46:34Z",
+  "last_stored": "2026-12-17T03:46:34Z",
+  "last_try": "2026-12-17T03:46:34Z",
+  "rows": 8,
   "state": "ok",
-  "stored": "unchanged"
+  "stored": "radar-20261217T034634Z.json.gz"
  },
  "reliefweb": {
   "error": "RELIEFWEB_APPNAME is not set",
@@ -263,14 +263,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 2218,
-  "json_bytes": 12549,
-  "last_ok": "2026-12-17T01:27:31Z",
-  "last_stored": "2026-12-17T01:27:31Z",
-  "last_try": "2026-12-17T01:27:31Z",
-  "rows": 17,
+  "gz_bytes": 2042,
+  "json_bytes": 11164,
+  "last_ok": "2026-12-17T03:46:30Z",
+  "last_stored": "2026-12-17T03:46:30Z",
+  "last_try": "2026-12-17T03:46:30Z",
+  "rows": 15,
   "state": "ok",
-  "stored": "usgs-20261217T012731Z.json.gz"
+  "stored": "usgs-20261217T034630Z.json.gz"
  },
  "views": {
   "error": "",
