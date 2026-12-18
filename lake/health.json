@@ -65,17 +65,17 @@
   "stored": "firms_n21-20261218T121721Z.json.gz"
  },
  "gdacs": {
-  "error": "HTTP Error 400: Bad Request {\"message\":\"Timeout expired.  The timeout period elapsed prior to obtaining a connection from the pool.  This may have occurred because all pooled connections w @ https://www.gdacs.org/gdacsapi/api/events/geteven",
-  "fails": 2,
+  "error": "",
+  "fails": 0,
   "group": "fast",
-  "gz_bytes": 38424,
-  "json_bytes": 518554,
-  "last_ok": "2026-12-18T03:58:38Z",
-  "last_stored": "2026-12-18T03:58:38Z",
-  "last_try": "2026-12-18T09:59:52Z",
-  "rows": 438,
-  "state": "down",
-  "stored": "gdacs-20261218T035838Z.json.gz"
+  "gz_bytes": 11297,
+  "json_bytes": 143984,
+  "last_ok": "2026-12-18T13:22:29Z",
+  "last_stored": "2026-12-18T13:22:29Z",
+  "last_try": "2026-12-18T13:22:29Z",
+  "rows": 120,
+  "state": "ok",
+  "stored": "gdacs-20261218T132229Z.json.gz"
  },
  "gdelt": {
   "error": "",
@@ -133,14 +133,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 92743,
-  "json_bytes": 871840,
-  "last_ok": "2026-12-18T10:01:25Z",
-  "last_stored": "2026-12-18T10:01:25Z",
-  "last_try": "2026-12-18T10:01:25Z",
-  "rows": 3697,
+  "gz_bytes": 87004,
+  "json_bytes": 810030,
+  "last_ok": "2026-12-18T13:24:15Z",
+  "last_stored": "2026-12-18T13:24:15Z",
+  "last_try": "2026-12-18T13:24:15Z",
+  "rows": 3426,
   "state": "ok",
-  "stored": "ioda-20261218T100125Z.json.gz"
+  "stored": "ioda-20261218T132415Z.json.gz"
  },
  "jwc": {
   "error": "",
@@ -187,9 +187,9 @@
   "group": "fast",
   "gz_bytes": 1115,
   "json_bytes": 3631,
-  "last_ok": "2026-12-18T10:01:28Z",
+  "last_ok": "2026-12-18T13:24:17Z",
   "last_stored": "2026-12-17T09:44:21Z",
-  "last_try": "2026-12-18T10:01:28Z",
+  "last_try": "2026-12-18T13:24:17Z",
   "rows": 7,
   "state": "ok",
   "stored": "unchanged"
@@ -269,14 +269,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 1753,
-  "json_bytes": 9529,
-  "last_ok": "2026-12-18T10:01:24Z",
-  "last_stored": "2026-12-18T10:01:24Z",
-  "last_try": "2026-12-18T10:01:24Z",
-  "rows": 13,
+  "gz_bytes": 1962,
+  "json_bytes": 11749,
+  "last_ok": "2026-12-18T13:24:14Z",
+  "last_stored": "2026-12-18T13:24:14Z",
+  "last_try": "2026-12-18T13:24:14Z",
+  "rows": 15,
   "state": "ok",
-  "stored": "usgs-20261218T100124Z.json.gz"
+  "stored": "usgs-20261218T132414Z.json.gz"
  },
  "views": {
   "error": "",
