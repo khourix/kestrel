@@ -706,7 +706,10 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
       </Part>
 
       {c.outlook && (
-        <Part title="Outside forecast" aside="seven outside sources, in their own figures">
+        <Part
+          title="Outside forecast"
+          aside={`${c.outlook.marad ? 'eight' : 'seven'} outside sources, in their own figures`}
+        >
           <OutlookRows o={c.outlook} name={c.name} />
           <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate', 'acled', 'dtm']} />
         </Part>
