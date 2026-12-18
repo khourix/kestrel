@@ -65,17 +65,17 @@
   "stored": "firms_n21-20261218T121721Z.json.gz"
  },
  "gdacs": {
-  "error": "The read operation timed out @ https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARC",
-  "fails": 1,
+  "error": "",
+  "fails": 0,
   "group": "fast",
-  "gz_bytes": 40503,
-  "json_bytes": 546945,
-  "last_ok": "2026-12-18T15:57:32Z",
-  "last_stored": "2026-12-18T15:57:32Z",
-  "last_try": "2026-12-18T19:10:14Z",
-  "rows": 462,
-  "state": "down",
-  "stored": "gdacs-20261218T155732Z.json.gz"
+  "gz_bytes": 42509,
+  "json_bytes": 581597,
+  "last_ok": "2026-12-18T22:07:15Z",
+  "last_stored": "2026-12-18T22:07:15Z",
+  "last_try": "2026-12-18T22:07:15Z",
+  "rows": 491,
+  "state": "ok",
+  "stored": "gdacs-20261218T220715Z.json.gz"
  },
  "gdelt": {
   "error": "",
@@ -133,14 +133,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 82431,
-  "json_bytes": 761915,
-  "last_ok": "2026-12-18T19:12:34Z",
-  "last_stored": "2026-12-18T19:12:34Z",
-  "last_try": "2026-12-18T19:12:34Z",
-  "rows": 3210,
+  "gz_bytes": 82238,
+  "json_bytes": 762300,
+  "last_ok": "2026-12-18T22:07:31Z",
+  "last_stored": "2026-12-18T22:07:31Z",
+  "last_try": "2026-12-18T22:07:31Z",
+  "rows": 3209,
   "state": "ok",
-  "stored": "ioda-20261218T191234Z.json.gz"
+  "stored": "ioda-20261218T220731Z.json.gz"
  },
  "jwc": {
   "error": "",
@@ -187,9 +187,9 @@
   "group": "fast",
   "gz_bytes": 1115,
   "json_bytes": 3631,
-  "last_ok": "2026-12-18T19:12:37Z",
+  "last_ok": "2026-12-18T22:07:34Z",
   "last_stored": "2026-12-17T09:44:21Z",
-  "last_try": "2026-12-18T19:12:37Z",
+  "last_try": "2026-12-18T22:07:34Z",
   "rows": 7,
   "state": "ok",
   "stored": "unchanged"
@@ -269,14 +269,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 1834,
-  "json_bytes": 10460,
-  "last_ok": "2026-12-18T19:12:33Z",
-  "last_stored": "2026-12-18T19:12:33Z",
-  "last_try": "2026-12-18T19:12:33Z",
-  "rows": 13,
+  "gz_bytes": 2142,
+  "json_bytes": 12582,
+  "last_ok": "2026-12-18T22:07:30Z",
+  "last_stored": "2026-12-18T22:07:30Z",
+  "last_try": "2026-12-18T22:07:30Z",
+  "rows": 16,
   "state": "ok",
-  "stored": "usgs-20261218T191233Z.json.gz"
+  "stored": "usgs-20261218T220730Z.json.gz"
  },
  "views": {
   "error": "",
