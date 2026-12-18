@@ -588,10 +588,6 @@ export type Outlook = {
     waters: string[]
     url: string
   } | null
-  marad?: {
-    advisories: { num: string; title: string; from: string | null; until: string | null; url: string }[]
-    url: string
-  } | null
   cw?: {
     issue: string
     entries: CrisisWatchEntry[]

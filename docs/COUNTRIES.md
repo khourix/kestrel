@@ -137,10 +137,7 @@ demonstrations, each beside its median over the twelve months before. ACLED's ki
 together, and its newest months are revised as reports come in. A country HAPI does not carry has no ACLED line.
 The Joint War Committee's listing (`data/jwc_listed.csv`, from its circular, LAKE.md) says whether marine
 insurers must be told of a voyage to the country, or to listed waters off or in it, and may charge for war
-risk. The US Maritime Administration's advisories in force (the lake's `marad` file) are listed where an advisory names
-the country or waters off it: the part of its title before the subject is matched against the sea lanes of
-`data/theatres.json` and a few more waters (`countrydata.MARAD_WATERS`, each with its shores), then against country names.
-Until the lake has read MARAD's page once, the line is not shown. Crisis Group's monthly CrisisWatch says whether the country is on its lists of conflict risk alerts,
+risk. Crisis Group's monthly CrisisWatch says whether the country is on its lists of conflict risk alerts,
 deteriorated and improved situations or resolution opportunities, in the newest issue and the one before.
 An issue is filed under the month its alerts look ahead to, so its deteriorated and improved situations
 are the month before. The lists come from Crisis Group's RSS feed, which the build already reads

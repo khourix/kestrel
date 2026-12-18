@@ -115,11 +115,11 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    their level jumps where two answers meet; a later change should read them from the country record. On
    18 December the same job added Wikipedia page views: each country's own article on English Wikipedia and in its
    main other languages, found through Wikidata, read from the day after its last row and back to July 2015 on the
-   first read (about 450 calls a run, all within one run). The same day two sources outside the rotation followed:
-   UKMTO's incidents at sea, which the build already keeps in one list, now count on the country they happened off
-   (within 200 nautical miles), the record rewritten from that list on every build; and the US Maritime
-   Administration's advisories in force go to the lake (`marad`) and onto the pages of the countries whose waters
-   they name. Both belong to sea lanes as much as to countries, so theatres will read them by lane in phase 5.
+   first read (about 450 calls a run, all within one run). The same day UKMTO's incidents at sea, which the build
+   already keeps in one list, began to count on the country they happened off (within 200 nautical miles), the record
+   rewritten from that list on every build. They belong to sea lanes as much as to countries, so theatres will read
+   them by lane in phase 5. The US Maritime Administration's advisories were left out: their page refuses GitHub's
+   runners (LAKE.md).
 5. **Theatres as groups of countries.** A theatre becomes a list of countries, plus a box only where it
    watches a sea lane. Its series are its core countries' series, added up; a party or a neighbour counts
    through its own country's chance (decided on 16 December after the phase 3 gate). The country table already
