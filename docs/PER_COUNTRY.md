@@ -132,7 +132,8 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    collector. Signals are scored per country first, and a theatre's level comes from its countries.
    The groups are written down (THEATRES.md): `data/theatres.json` lists each theatre's countries by role
    and its lanes, and `data/event_scope.csv` gives every event where force was used, who used it and which
-   lanes it touched. Nothing live reads them until the parallel run.
+   lanes it touched. Nothing live reads them until the parallel run. Phase 5a gives every country a 30-day chance in
+   shadow first; its labels, evidence, test and gate were written down before the first run (COUNTRY_MODEL_PLAN.md).
 
 ## The phase 3 gate
 
