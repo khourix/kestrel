@@ -53,4 +53,5 @@ dated 2024 or later alone (a check, not part of the rule).
 The base watch re-scored with each pass known one day after it was taken (the live lag is a median of about
 20 hours through Planetary Computer) was read on 2026-12-13 before this plan: p 0.176, so the two-pass rule does
 not pass at a one-day lag. It is recorded in COPERNICUS_COUNTRY.md from `sarcountry.py baselag` so it can be
-re-run, and it is the reason for the faster Sentinel-1 source (`basewatch.py`, `WARWATCH_S1_SOURCE=cdse`).
+re-run, and it is the reason for the faster Sentinel-1 source (`basewatch.py`, `WARWATCH_S1_SOURCE=cdse`). From 18 December 2026 the
+imagery job runs that source in compare mode first, under a rule written before the comparison (CDSE_S1_PLAN.md).
