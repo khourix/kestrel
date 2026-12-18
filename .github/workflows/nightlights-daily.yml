@@ -1,6 +1,7 @@
 name: nightlights-daily
-# Adds the latest nights of NASA Black Marble night lights (VJ146A2 from NOAA-20; VNP46A2 from Suomi NPP until it stopped on 2 Nov 2026) for every reference place on the map to
-# backfill/data/nightlights/ (backfill/sources_nightlights.py). Black Marble is published a few days late, so each run
+# Adds the latest nights of NASA Black Marble night lights (VJ146A2 from NOAA-20; VNP46A2 from Suomi NPP until it stopped on 2 Nov 2026) for every reference place on the map,
+# and from 18 Dec 2026 every country's capital, to backfill/data/nightlights/ (backfill/sources_nightlights.py), then writes
+# the capitals into the country record (warwatch/history/country/backfill/lights/, countrysignals.lights_record). Black Marble is published a few days late, so each run
 # looks back DAYS days; days already held are skipped. A push that changes the collector or this file runs it once,
 # so a change is tested on its own branch. For a history, run it by hand with start and end.
 on:
@@ -44,5 +45,10 @@ jobs:
         run: |
           start="${START:-$(date -u -d "$DAYS days ago" +%F)}"; end="${END:-$(date -u -d yesterday +%F)}"
           python3 backfill/backfill.py nightlights --start "$start" --end "$end"
+      - name: The capitals into the country record
+        if: always()
+        run: python3 warwatch/countrysignals.py lights
       - uses: ./.github/actions/commit-backfill
         if: always()
+        with:
+          paths: backfill warwatch/history/country/backfill/lights
