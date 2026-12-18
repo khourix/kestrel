@@ -106,6 +106,9 @@ class Refused(Exception):
     pass
 
 
+REFUSED_IN_A_ROW = 3   # files refused one after another, with none read between, before the run stops on the token
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k):
         return None
@@ -194,7 +197,7 @@ def _write(path, rows):
 def cmd_nightlights(token, start, end):
     token = token.strip().removeprefix("Bearer ").strip()   # a pasted "Bearer ..." or trailing newline would be refused
     K.log("token:", token_note(token))
-    pts, errors, listed = places(), [], 0
+    pts, errors, listed, refused = places(), [], 0, 0
     by_tile = {}
     for p in pts:
         by_tile.setdefault(tile_of(p[2], p[3]), []).append(p)
@@ -221,13 +224,24 @@ def cmd_nightlights(token, start, end):
                         tmp.write(fetch(url, token))
                         tmp.flush()
                         vals = read_tile(tmp.name, ps)
-                    except Refused as e:   # every file needs the token: stop the run so it shows red, nothing half-written
-                        sys.exit(f"Earthdata refused the token for {files[tile]}: {e}. Generate a new token at "
-                                 "https://urs.earthdata.nasa.gov (Generate Token) and save it as the EARTHDATA_TOKEN secret.")
+                    except Refused as e:
+                        # A bad token is refused on every file. LAADS also refuses a single file now and then (a plain
+                        # 401, or a 303 to its licence page) while the files around it are served, so one refusal is a
+                        # skip that the next run retries. REFUSED_IN_A_ROW refusals with no file read between stop the
+                        # run so it shows red; the tiles read so far are already in their rows.
+                        refused += 1
+                        if refused >= REFUSED_IN_A_ROW:
+                            _write(path, rows)
+                            sys.exit(f"Earthdata refused the token for {refused} files in a row, last {files[tile]}: {e}. "
+                                     "Generate a new token at https://urs.earthdata.nasa.gov (Generate Token) and save it "
+                                     "as the EARTHDATA_TOKEN secret.")
+                        K.log("skip", iso, tile, "refused:", str(e)[:160])
+                        continue
                     except Exception as e:
                         K.log("skip", iso, tile, str(e)[:160])
                         continue
                 read += 1
+                refused = 0
                 for t, name, lat, lon in ps:
                     rad, good = vals[(t, name)]
                     rows[(iso, t, name)] = {"day": iso, "theatre": t, "place": name, "lat": lat, "lon": lon,
