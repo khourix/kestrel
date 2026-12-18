@@ -850,6 +850,70 @@ class TestCdse(unittest.TestCase):
         self.assertEqual([(i["id"], i["_src"]) for i in got], [("S1A_x_rtc", "pc"), ("S1C_y_rtc", "cdse")])
 
 
+    def test_publication_delay_and_units_are_read_when_given(self):
+        import cdse
+        it = cdse.item_of({"Name": "S1C_IW_GRDH_1SDV_20261210T144957_20261210T145022_003715_006A68_9F3C.SAFE",
+                           "ContentDate": {"Start": "2026-12-10T14:49:57.000Z", "End": "2026-12-10T14:50:22.000Z"},
+                           "PublicationDate": "2026-12-10T17:19:57.000Z", "Attributes": []})
+        self.assertEqual(cdse.lag_hours(it), 2.5)
+        self.assertIsNone(cdse.lag_hours(dict(it, _published=None)))
+        self.assertEqual(cdse.units({"content-type": "image/tiff", "x-processingunits-spent": "0.0412"}), 0.0412)
+        self.assertIsNone(cdse.units({"content-type": "image/tiff"}))
+
+    @unittest.skipUnless(_have("numpy", "scipy"), "needs numpy and scipy (imagery workflow only)")
+    def test_compare_keeps_both_readings_with_delay_and_cost_up_to_its_cap(self):
+        import numpy as np
+        import basewatch as B
+        pc_db = np.full((40, 40), -20.0)
+        pc_db[5:8, 5:8] = 0.0                                     # one bright group in the apron
+        cd_lin = np.full((40, 40), 0.01)
+        cd_lin[5:8, 5:8] = 1.0
+        cd_lin[20:23, 20:23] = 1.0                                # CDSE sees a second one
+        masks = {"apron": np.ones((40, 40), bool)}
+        it = {"id": "S1C_x_rtc", "_src": "pc", "properties": {"datetime": "2026-12-18T02:00:00Z", "sat:orbit_state": "ascending",
+                                                              "sat:relative_orbit": 101}}
+        hit = dict(it, _src="cdse", _t0="2026-12-18T02:00:00Z", _published="2026-12-18T04:30:00Z")
+
+        def read(item, bbox, w, h, meta=None):
+            meta["pu"] = 0.0412
+            return cd_lin
+        saved, cap = dict(B._COMPARED), B.COMPARE_MAX
+        B._COMPARED.update(n=0, rows=[])
+        B.COMPARE_MAX = 1
+        try:
+            for _ in range(2):                                    # the second window is over the cap: not read
+                B.compare({"id": "al_udeid"}, it, (0, 0, 1, 1), 40, 40, masks, pc_db, log=lambda *a: None,
+                          search=lambda *a: [hit], read=read)
+            rows = list(B._COMPARED["rows"])
+        finally:
+            B._COMPARED.clear()
+            B._COMPARED.update(saved)
+            B.COMPARE_MAX = cap
+        self.assertEqual(len(rows), 1)
+        r = rows[0]
+        self.assertEqual((r["site"], r["part"], r["orbit"], r["pc"], r["cdse"], r["lag_h"], r["pu_window"]),
+                         ("al_udeid", "apron", "A101", 1.0, 2.0, 2.5, "0.0412"))
+
+    def test_s1_verdict_waits_for_its_sample_then_passes_or_fails_on_the_written_rule(self):
+        import basewatch as B
+        rows = [{"scene_id": f"s{i}", "site": f"site{i % 30}", "date": f"2026-12-{1 + i % 10:02d}", "part": "apron",
+                 "pc": str(10 + i % 17), "cdse": str(10 + i % 17 + (1 if i % 5 == 0 else 0)), "lag_h": "2.5", "pu_window": "0.05"}
+                for i in range(160)]
+        self.assertEqual(B.s1_verdict(rows[:100], 1000)[0], "wait")              # under 150 parts
+        verdict, m = B.s1_verdict(rows, 1000)
+        self.assertEqual(verdict, "pass", m)
+        self.assertEqual((m["parts"], m["sites"], m["days"]), (160, 30, 9))
+        self.assertEqual(m["units_a_month"], 50.0)
+        biased = [dict(r, cdse=str(float(r["pc"]) * 1.3)) for r in rows]           # CDSE reads 30% higher
+        self.assertEqual(B.s1_verdict(biased, 1000)[0], "fail")
+        slow = [dict(r, lag_h="20") for r in rows]
+        self.assertEqual(B.s1_verdict(slow, 1000)[0], "fail")
+        unpriced = [dict(r, pu_window="") for r in rows]                          # no units given: cost unknown, no pass
+        self.assertEqual(B.s1_verdict(unpriced, 1000)[0], "fail")
+        self.assertEqual(B.windows_a_month([{"scene_id": "a", "site": "x", "date": "2026-12-10"}, {"scene_id": "a", "site": "x", "date": "2026-12-10"},
+                                            {"scene_id": "b", "site": "x", "date": "2026-10-01"}], dt.date(2026, 12, 18)), 1)
+
+
 class TestSarCountry(unittest.TestCase):
     """warwatch/studies/sarcountry.py: every event has a country, and labels follow the plan."""
 
