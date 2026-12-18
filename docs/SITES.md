@@ -105,4 +105,5 @@ How a site's fields are set:
   refresh, not the list.
 
 Wikidata is asked through QLever's Wikidata endpoint, which answers GitHub's runners, with Wikidata's own query
-service as the fallback.
+service as the fallback when QLever fails or answers no rows. Its three questions (bases, nuclear plants, dams) are
+sources of their own, so one that fails keeps only its own rows.

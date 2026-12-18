@@ -49,6 +49,9 @@ class SiteCandidatesTest(unittest.TestCase):
 
         self.assertEqual(SC.sparql("SELECT ?item WHERE {}", get), [{"item": WD + "Q7"}])
         self.assertEqual(len(asked), 2)
+        empty = json.dumps({"results": {"bindings": []}}).encode()
+        answers = iter([empty, json.dumps({"results": {"bindings": [{"x": {"value": "1"}}]}}).encode()])
+        self.assertEqual(SC.sparql("q", lambda *a, **k: next(answers)), [{"x": "1"}])   # no rows from the first: ask the next
         with self.assertRaises(RuntimeError):
             SC.sparql("q", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("down")))
 
@@ -126,6 +129,21 @@ class SiteCandidatesTest(unittest.TestCase):
         self.assertEqual({r["tier"] for r in got.values()}, {"3"})
         with open(path) as f:
             self.assertTrue(f.readline().startswith("# Contains data from Wikidata"))
+
+    def test_a_failed_wikidata_question_keeps_only_its_own_rows(self):
+        d = tempfile.mkdtemp()
+        path, bases = os.path.join(d, "site_candidates.csv"), os.path.join(d, "bases.json")
+        with open(bases, "w") as f:
+            json.dump([], f)
+        rows = [{"iso2": "QA", "iso3": "QAT", "map_name": "Qatar", "lat_min": "24.4", "lat_max": "26.2", "lon_min": "50.7", "lon_max": "51.7"}]
+        rings = {"QA": [[(50.7, 24.4), (51.7, 24.4), (51.7, 26.2), (50.7, 26.2)]]}
+        first = {"wikidata military": lambda: [_site("wd:Q1", 25.5, 51.2)],
+                 "wikidata nuclear": lambda: [_site("wd:Q2", 25.0, 51.5, "nuclear", "nuclear")]}
+        SC.build(rows, rings, first, today=dt.date(2026, 12, 18), path=path, bases_path=bases)
+        second = {"wikidata military": lambda: [], "wikidata nuclear": lambda: [_site("wd:Q3", 25.9, 51.4, "nuclear", "nuclear")]}
+        sites, report = SC.build(rows, rings, second, today=dt.date(2027, 1, 3), path=path, bases_path=bases)
+        self.assertEqual(sorted(r["id"] for r in SC.read(path)), ["wd:Q1", "wd:Q3"])   # Q2 is gone: its question answered
+        self.assertTrue(report["wikidata military"].startswith("failed, kept 1"))
 
     def test_fire_list_gives_named_refineries_and_ports_only(self):
         p = os.path.join(tempfile.mkdtemp(), "fire_sites.csv")

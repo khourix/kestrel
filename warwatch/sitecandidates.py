@@ -10,7 +10,8 @@ so a military candidate within BASE_KM of one is left out.
 
 Sources, each read on its own (one that fails keeps its rows from the last list, so a dead service costs nothing):
   wikidata  air bases, naval bases and other military bases; nuclear power plants; dams DAM_M metres or higher (CC0).
-            Asked through QLever's Wikidata endpoint, with Wikidata's own query service as the fallback.
+            Asked through QLever's Wikidata endpoint, with Wikidata's own query service as the fallback when QLever
+            fails or answers no rows. The three questions are sources of their own.
   wri       power plants of WRI_MW or more, and every nuclear plant, from WRI's Global Power Plant Database (CC BY 4.0).
   wpi       large and medium harbours in NGA's World Port Index (public domain).
   osm, gem  named refineries, oil and gas works and ports already in data/fire_sites.csv, which fireref.yml builds from
@@ -54,7 +55,7 @@ UA = "warwatch/1.0 (https://github.com/khourix/warwatch)"
 ENDPOINTS = ("https://qlever.dev/api/wikidata", "https://query.wikidata.org/sparql")
 WRI = "https://raw.githubusercontent.com/wri/global-power-plant-database/master/output_database/global_power_plant_database.csv"
 WPI = "https://msi.nga.mil/api/publications/download?type=view&key=16920959/SFH00000/UpdatedPub150.csv"
-SOURCES = ("wikidata", "wri", "wpi", "osm", "gem")   # read in this order; the first of two near sites is kept
+SOURCES = ("wikidata", "wri", "wpi", "osm", "gem")   # the first of two near sites is kept
 TIER = 3
 WRI_MW = 1000         # a power plant this large or larger is a candidate (every nuclear plant is)
 DAM_M = 100           # a dam this high or higher, in metres
@@ -82,8 +83,8 @@ MILITARY_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?opIso3 ?clsLabel WHER
   VALUES ?root { wd:Q695850 wd:Q6981985 wd:Q245016 }
   ?cls wdt:P279* ?root .
   ?cls rdfs:label ?clsLabel FILTER(LANG(?clsLabel) = "en")
-  FILTER(REGEX(LCASE(STR(?clsLabel)), "air ?base|air station|airfield|naval base|navy base|naval station|military base|missile")
-         && !REGEX(LCASE(STR(?clsLabel)), "former|historic|abandoned|disused|closed"))
+  FILTER(REGEX(?clsLabel, "air ?base|air station|airfield|naval base|navy base|naval station|military base|missile", "i"))
+  FILTER(!REGEX(?clsLabel, "former|historic|abandoned|disused|closed", "i"))
   ?item wdt:P31 ?cls ; wdt:P625 ?coord .
 """ + OPEN + """  OPTIONAL { ?item wdt:P137 ?op . ?op wdt:P17 ?opc . ?opc wdt:P298 ?opIso3 }
 }"""
@@ -117,16 +118,22 @@ def _get(url, data=None, headers=None, timeout=300, tries=3):
 
 
 def sparql(query, get=_get, endpoints=ENDPOINTS):
-    """SELECT results as [{var: value}], from the first endpoint that answers."""
+    """SELECT results as [{var: value}], from the first endpoint that answers with rows. An empty answer goes on to the next
+    endpoint too: on 18 Dec 2026 QLever answered the bases query with no rows."""
     errors = []
     for url in endpoints:
+        host = urllib.parse.urlparse(url).hostname
         try:
             body = get(url, data=urllib.parse.urlencode({"query": query}).encode(),
                        headers={"Accept": "application/sparql-results+json", "Content-Type": "application/x-www-form-urlencoded"})
-            d = json.loads(body)
-            return [{v: b[v]["value"] for v in b} for b in d["results"]["bindings"]]
+            rows = [{v: b[v]["value"] for v in b} for b in json.loads(body)["results"]["bindings"]]
         except Exception as e:
-            errors.append(f"{urllib.parse.urlparse(url).hostname}: {str(e)[:120]}")
+            errors.append(f"{host}: {str(e)[:120]}")
+            continue
+        if rows:
+            log(f"  {host}: {len(rows)} rows")
+            return rows
+        errors.append(f"{host}: no rows")
     raise RuntimeError("; ".join(errors))
 
 
@@ -177,15 +184,13 @@ def from_wikidata(rows, category, kind):
     return list(by.values())
 
 
-def wikidata_sites(get=_get):
-    out = []
-    for q, category, kind in ((MILITARY_Q, "military", military_kind), (NUCLEAR_Q, "nuclear", "nuclear"), (DAMS_Q, "other", "dam")):
-        got = from_wikidata(sparql(q, get), category, kind)
-        log(f"  wikidata {category} {kind if isinstance(kind, str) else 'bases'}: {len(got)}")
-        if not got:
-            raise RuntimeError(f"no {category} sites from Wikidata")
-        out += got
-    return out
+WIKIDATA = {"military": (MILITARY_Q, military_kind), "nuclear": (NUCLEAR_Q, "nuclear"), "dam": (DAMS_Q, "dam")}
+
+
+def wikidata_sites(what, get=_get):
+    """One of WIKIDATA's three questions; each is a source of its own, so one that fails keeps only its own rows."""
+    q, kind = WIKIDATA[what]
+    return from_wikidata(sparql(q, get), "other" if what == "dam" else what, kind)
 
 
 def from_wri(text, mw=WRI_MW):
@@ -345,25 +350,27 @@ def build(rows, rings, fetchers=None, today=None, path=OUT, bases_path=BASES):
     """Reads every source, merges, places and writes the list. A source that fails or gives nothing keeps its rows from
     the last list. -> (sites written, {source: count or 'kept N'})."""
     today = (today or dt.date.today()).isoformat()
-    fetchers = fetchers or {"wikidata": wikidata_sites, "wri": wri_sites, "wpi": wpi_sites,
-                            "osm": lambda: [s for s in fire_list_sites() if s["src"] == "osm"],
-                            "gem": lambda: [s for s in fire_list_sites() if s["src"] == "gem"]}
+    fetchers = fetchers or dict({f"wikidata {w}": (lambda w=w: wikidata_sites(w)) for w in WIKIDATA},
+                                wri=wri_sites, wpi=wpi_sites,
+                                osm=lambda: [s for s in fire_list_sites() if s["src"] == "osm"],
+                                gem=lambda: [s for s in fire_list_sites() if s["src"] == "gem"])
     old = read(path)
     added = {r["id"]: r["added"] for r in old}
     with open(bases_path, encoding="utf-8") as f:
         bases = [{"lat": float(b["lat"]), "lon": float(b["lon"])} for b in json.load(f)]
     fresh, keep, report = [], [], {}
-    for src in SOURCES:
+    for name, fetch in fetchers.items():   # "wikidata nuclear" is source wikidata, its rows of kind nuclear
+        src, _, kind = name.partition(" ")
         try:
-            got = fetchers[src]()
+            got = fetch()
             if not got:
                 raise RuntimeError("nothing read")
             fresh += got
-            report[src] = len(got)
+            report[name] = len(got)
         except Exception as e:
-            was = [r for r in old if r["src"] == src]
+            was = [r for r in old if r["src"] == src and (not kind or r["kind"] == kind or (kind == "military" and r["category"] == "military"))]
             keep += was
-            report[src] = f"failed, kept {len(was)}: {str(e)[:200]}"
+            report[name] = f"failed, kept {len(was)}: {str(e)[:200]}"
     sites = place(merge(fresh, bases), rows, rings)
     for s in sites:
         s["tier"], s["added"] = TIER, added.get(s["id"], today)
