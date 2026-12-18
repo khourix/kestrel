@@ -606,6 +606,46 @@ def fetch_jwc(get, now, fetch=None):
             "reviewed": m.group(1) if m else ""}, 1
 
 
+MARAD_PAGE = "https://www.maritime.dot.gov/msci-advisories"
+MARAD_LINK = re.compile(r'<a\s[^>]*?href="([^"]+)"[^>]*>(.*?)</a>', re.S | re.I)
+MARAD_TITLE = re.compile(r"^(?:MSCI\s+Advisory\s+)?(20\d\d-\d{3})\s*[-\u2013:]\s*(.+)$", re.I)
+MARAD_DATE = re.compile(r"\b(\d{1,2})/(\d{1,2})/(20\d\d)\b")
+
+
+def _text(html):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).replace("&amp;", "&").replace("&nbsp;", " ").strip()
+
+
+def marad_parse(page, base=MARAD_PAGE):
+    """The US Maritime Administration's active advisories page -> [{"num", "title", "from", "until", "url"}], newest number
+    first. Each advisory is a link reading "<number>-<waters or countries>-<subject>"; the first two dates after it, before the
+    next advisory, are when it took effect and when it expires (ISO dates; None when the page gives none)."""
+    found = []
+    for m in MARAD_LINK.finditer(page):
+        t = MARAD_TITLE.match(_text(m.group(2)))
+        if t and len(t.group(2).split()) >= 3:     # not a bare link to the same advisory's PDF
+            found.append((m.start(), m.end(), t.group(1), t.group(2).strip(), urllib.parse.urljoin(base, m.group(1))))
+    out = {}
+    for i, (_, end, num, title, url) in enumerate(found):
+        if num in out:
+            continue
+        nxt = found[i + 1][0] if i + 1 < len(found) else len(page)
+        dates = [f"{y}-{int(mo):02d}-{int(d):02d}" for mo, d, y in MARAD_DATE.findall(_text(page[end:nxt]))]
+        out[num] = {"num": num, "title": title, "from": dates[0] if dates else None,
+                    "until": dates[1] if len(dates) > 1 else None, "url": url}
+    return [out[k] for k in sorted(out, reverse=True)]
+
+
+def fetch_marad(get, now):
+    """The US Maritime Administration's active MSCI advisories: threats to shipping by waters and country (Houthi attacks in
+    the Red Sea, Iranian seizures in the Gulf, piracy, GPS interference). The page lists only those in force; each advisory's
+    number, title, dates and link are kept, so a new or cancelled one shows as a new snapshot (docs/LAKE.md)."""
+    found = marad_parse(get(MARAD_PAGE, raw=True, retries=2, timeout=60))
+    if not found:
+        raise RuntimeError("the MARAD page lists no advisory")
+    return {"advisories": found}, len(found)
+
+
 PORTWATCH = S.PW + "Daily_Trade_Data_REG/FeatureServer/0/query?"
 PORTWATCH_DAYS = 35       # PortWatch posts a week at a time, about a week behind; five weeks rides over a missed post
 PORTWATCH_SPAN = 7        # days a query, every country at once: about 1,300 rows, one page
@@ -930,6 +970,7 @@ SOURCES = {
     "reliefweb": ("slow", fetch_reliefweb, 10),
     "conflictforecast": ("slow", fetch_conflictforecast, 500),
     "jwc": ("slow", fetch_jwc, 1),
+    "marad": ("slow", fetch_marad, 1),
     "portwatch": ("slow", fetch_portwatch, 1000),
     "dtm": ("slow", fetch_dtm, 100),
     "acled": ("slow", fetch_acled, 500),

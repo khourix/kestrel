@@ -183,5 +183,89 @@ class CountryRotateTest(unittest.TestCase):
         self.assertEqual(asked, [("Mali", "2026-12-14")])            # what is left of the week, newest first
 
 
+def _views(days, base=1000):
+    """The pageviews API's answer: one item a day, timestamp YYYYMMDD00."""
+    return {"items": [{"project": "x", "article": "y", "granularity": "daily", "timestamp": d.replace("-", "") + "00",
+                       "access": "all-access", "agent": "user", "views": base + i} for i, d in enumerate(days)]}
+
+
+class WikiTest(unittest.TestCase):
+    ROWS = [{"iso2": "UA", "name": "Ukraine"}, {"iso2": "GE", "name": "Georgia"}, {"iso2": "US", "name": "United States"}]
+
+    def test_titles_come_from_wikidata_links_and_a_redirect_is_asked_on_its_own(self):
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            if "Ukraine%7C" in url or "%7CUkraine" in url:      # the batch: Wikidata follows no redirect it cannot match
+                return {"entities": {"Q212": {"sitelinks": {"enwiki": {"title": "Ukraine"}, "ukwiki": {"title": "Україна"},
+                                                            "ruwiki": {"title": "Украина"}, "dewiki": {"title": "Ukraine"}}},
+                                     "Q30": {"sitelinks": {"enwiki": {"title": "United States"}}},
+                                     "Q230": {"sitelinks": {"enwiki": {"title": "Georgia (country)"}, "kawiki": {"title": "საქართველო"}}}}}
+            return {"entities": {"-1": {"site": "enwiki", "title": "x", "missing": ""}}}
+        got = R.wiki_resolve(self.ROWS, get, pause=0)
+        self.assertEqual(got["UA"], [("en.wikipedia", "Ukraine"), ("uk.wikipedia", "Україна"), ("ru.wikipedia", "Украина")])
+        self.assertEqual(got["US"], [("en.wikipedia", "United States")])                 # English is its own language
+        self.assertEqual(got["GE"], [("en.wikipedia", "Georgia (country)"), ("ka.wikipedia", "საქართველო")])   # the override
+        self.assertEqual(len(asked), 1)
+
+    def test_a_country_is_read_from_the_day_after_its_last_row_and_written_only_when_every_article_answered(self):
+        with tempfile.TemporaryDirectory() as base:
+            CS.append_backfill(base, "wiki", "2026-12-14", {"wiki_en": {"UA": 5.0}, "wiki_local": {"UA": 3.0}})
+            titles = {"UA": [("en.wikipedia", "Ukraine"), ("uk.wikipedia", "Україна"), ("ru.wikipedia", "Украина")],
+                      "GE": [("en.wikipedia", "Georgia (country)"), ("ka.wikipedia", "საქართველო")],
+                      "US": [("en.wikipedia", "United States")]}
+            asked = []
+
+            def get(url):
+                asked.append(url)
+                if "ka.wikipedia" in url:
+                    raise RuntimeError("HTTP Error 500: Internal Server Error")
+                if "ru.wikipedia" in url:
+                    return _views(["2026-12-15", "2026-12-16"], 10)         # the 17th not posted yet in this language
+                return _views(["2026-12-15", "2026-12-16", "2026-12-17"])
+            now = dt.datetime(2026, 12, 18, 13, 30, tzinfo=dt.timezone.utc)
+            read, calls = R.wiki(self.ROWS, get, now=now, base=base, pause=0, titles=titles)
+            self.assertEqual((sorted(read), calls), (["UA", "US"], 6))
+            self.assertIn("/Ukraine/daily/2026121500/2026121700", asked[-3])     # from the day after its last row
+            self.assertIn("/Georgia_%28country%29/daily/2015070100/", next(u for u in asked if "Georgia" in u))   # never read
+            vals, _ = CS.load(base, now)
+            self.assertEqual(vals["wiki_en"]["UA"], {"2026-12-14": 5.0, "2026-12-15": 1000.0, "2026-12-16": 1001.0,
+                                                     "2026-12-17": 1002.0})
+            self.assertEqual(vals["wiki_local"]["UA"], {"2026-12-14": 3.0, "2026-12-15": 1010.0, "2026-12-16": 1012.0})
+            self.assertNotIn("GE", vals["wiki_en"])          # one of its articles failed: no sum that would read as a fall
+            self.assertNotIn("US", vals["wiki_local"])
+            read, calls = R.wiki(self.ROWS, get, now=now, base=base, pause=0, titles=titles)
+            self.assertEqual((read, calls), ([], 2))          # UA and US are up to date; Georgia is asked again
+
+    def test_a_day_not_posted_yet_is_no_failure(self):
+        with tempfile.TemporaryDirectory() as base:
+            def get(url):
+                raise RuntimeError("HTTP Error 404: Not Found {\"title\":\"Not found.\"}")
+            read, calls = R.wiki(self.ROWS[:1], get, now=dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc), base=base,
+                                 pause=0, titles={"UA": [("en.wikipedia", "Ukraine")]})
+            self.assertEqual((read, calls), (["UA"], 1))
+            self.assertEqual(CS.load(base, dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc))[0]["wiki_en"], {})
+
+    def test_the_title_list_is_kept_and_looked_up_again_after_a_week_or_when_the_lookup_breaks(self):
+        with tempfile.TemporaryDirectory() as base:
+            calls = []
+
+            def resolve(rows, get):
+                calls.append(1)
+                return {r["iso2"]: [("en.wikipedia", r["name"])] for r in rows}
+            today = dt.date(2026, 12, 18)
+            got = R.wiki_titles(self.ROWS, None, base, today, resolve)
+            self.assertEqual(len(got), 3)
+            R.wiki_titles(self.ROWS, None, base, today + dt.timedelta(days=3), resolve)
+            self.assertEqual(len(calls), 1)                                        # kept
+            got = R.wiki_titles(self.ROWS, None, base, today + dt.timedelta(days=8), lambda rows, get: {"UA": []})
+            self.assertEqual(len(got), 3)                                          # a lookup that lost most countries is not used
+
+            def broken(rows, get):
+                raise RuntimeError("HTTP Error 503")
+            self.assertEqual(len(R.wiki_titles(self.ROWS, None, base, today + dt.timedelta(days=9), broken)), 3)
+
+
 if __name__ == "__main__":
     unittest.main()

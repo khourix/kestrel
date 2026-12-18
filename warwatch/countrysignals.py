@@ -101,6 +101,19 @@ METRICS = {
                        "shelling, clashes, troops, missile, drone, mobilization, evacuation, martial law, coup, state of "
                        "emergency), in its English edition. A search returns at most 100, so the largest countries often "
                        "sit at the cap; a day not searched has no value", "Google News", "https://news.google.com/"),
+    "wiki_en": (("wiki",), "Wikipedia views in English", "views", "level",
+                "Views by people (not bots) of the country's own article on English Wikipedia that day, on every device: how "
+                "much the world is reading about it. It jumps with the news, rarely before it. Read on a rotation, "
+                "every country about once a day", "Wikimedia", "https://pageviews.wmcloud.org/"),
+    "wiki_local": (("wiki",), "Wikipedia views in its own languages", "views", "level",
+                   "Views by people of the same article in the country's main languages other than English (for Ukraine, "
+                   "Ukrainian and Russian), added up: attention at home and in the region", "Wikimedia",
+                   "https://pageviews.wmcloud.org/"),
+    "sea_incidents": (("ukmto",), "Incidents at sea off the coast", "incidents", "count",
+                      "Incidents reported to UKMTO, the Royal Navy's maritime trade office, within 200 nautical miles of the "
+                      "country's coast: attacks, boardings, approaches and suspicious activity, each on the day it happened "
+                      "and on the nearest country. UKMTO covers the Indian Ocean, the Red Sea and the Gulf",
+                      "UKMTO", "https://www.ukmto.org/recent-incidents"),
     "airspace_warn": (("notam",), "Airspace warnings", "notices", "count",
                       "Notices to airmen (NOTAMs) for the country's airports and flight regions that close or restrict "
                       "airspace or warn of firing, missiles, drones or GPS jamming, issued in the last 30 days and still in "
@@ -112,8 +125,9 @@ STORE = {"ucdp_candidate": "ucdp"}   # stored under another name: the backfill r
 TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
 SEEN_ONLY = {"port_calls", "power_mean", "airspace_warn", "net_bgp", "net_ping", "web_traffic", "net_flows",
-             "news_headlines"}   # shown only for a country with a row in the record: no port, no ENTSO-E report, no NOTAM in the
-#                                  FAA's feed, or no reading from a rotation means no line, not zeros or an empty one
+             "news_headlines", "wiki_en", "wiki_local", "sea_incidents"}   # shown only for a country with a row in the record: no port, no ENTSO-E report, no NOTAM in the
+#                                  FAA's feed, no reading from a rotation, or no UKMTO incident off the coast means no line,
+#                                  not zeros or an empty one
 
 
 def root():
@@ -315,6 +329,19 @@ def locator(rows, rings):
     return at
 
 
+def shore_locator(rows, rings, km=None):
+    """(lon, lat) -> the country a point at sea is off (countrydata.nearest_shore), within SHORE_KM."""
+    import countrydata as D
+    memo = {}
+
+    def at(lon, lat):
+        k = (round(lon * 20), round(lat * 20))
+        if k not in memo:
+            memo[k] = D.nearest_shore(lon, lat, rows, rings, km or SHORE_KM)
+        return memo[k]
+    return at
+
+
 # ---- the files -------------------------------------------------------------------------------------------------
 # root()/<source>/<year>.csv           the build's rows: day,iso2,<FIELDS[source]...>,stamp (one row per country with a value)
 # root()/read.csv                      each lake file the build read: asset,source,day (a line per day for a file of many days)
@@ -330,7 +357,8 @@ FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr"
           "entsoe": ("power_mean", "power_min"),
           "adsb": ("air_mil", "air_lift", "air_tanker", "air_isr", "air_fighter"),   # written by the adsb-daily job only
           "ioda": ("net_bgp", "net_ping"),   # these three are written by the country-rotate job only (countryrotate.py)
-          "radar": ("web_traffic", "net_flows"), "gnews": ("news_headlines",)}
+          "radar": ("web_traffic", "net_flows"), "gnews": ("news_headlines",), "wiki": ("wiki_en", "wiki_local"),
+          "ukmto": ("sea_incidents",)}   # ukmto is rewritten whole by each build from UKMTO's incident list (ukmto_record)
 STORED = [m for f in FIELDS.values() for m in f]
 
 
@@ -523,6 +551,63 @@ def update(manifests, repo, rows, rings, get=None, now=None, base=None):
     return n
 
 
+SHORE_KM = 370       # 200 nautical miles: an incident at sea counts on the nearest country within this distance
+
+
+def from_ukmto(incidents, shore):
+    """UKMTO's incidents [(day, lat, lon)] -> {day: {"sea_incidents": {iso2: incidents}}}. shore: (lon, lat) -> the nearest
+    country within SHORE_KM, or None for an incident in open water."""
+    out = {}
+    for d, la, lo in incidents:
+        iso = shore(lo, la)
+        if iso:
+            by = out.setdefault(d, {}).setdefault("sea_incidents", {})
+            by[iso] = by.get(iso, 0.0) + 1
+    return out
+
+
+def ukmto_record(incidents, shore, today, base=None):
+    """Rewrite root()/backfill/ukmto/ whole from UKMTO's incident list (history/cache/ukmto_inc.csv, which the build keeps
+    and which keeps what the feed later drops): every day from the first incident to yesterday is marked read, so a day with
+    no incident off a country reads 0. The list holds every incident UKMTO has published, so the file is derived, not
+    appended: a day the feed was down is filled once the feed answers again. -> days written."""
+    base = base or root()
+    incidents = [(d, la, lo) for d, la, lo in incidents if d < today.isoformat()]
+    if not incidents:
+        return 0
+    days = from_ukmto(incidents, shore)
+    d0, n = dt.date.fromisoformat(min(d for d, _, _ in incidents)), 0
+    folder = os.path.join(base, "backfill", "ukmto")
+    os.makedirs(folder, exist_ok=True)
+    files = {}
+    while d0 < today:
+        day = d0.isoformat()
+        f = files.get(day[:4])
+        if f is None:
+            f = files[day[:4]] = open(os.path.join(folder, day[:4] + ".tmp"), "w", newline="")
+        w = csv.writer(f)
+        for row in wide("ukmto", days.get(day, {})):
+            w.writerow([day] + row)
+        w.writerow([day, "*"])
+        d0 += dt.timedelta(days=1)
+        n += 1
+    for y, f in files.items():
+        f.close()
+        os.replace(os.path.join(folder, y + ".tmp"), os.path.join(folder, y + ".csv"))
+    return n
+
+
+def ukmto_incidents(rows=None):
+    """[(day, lat, lon)] from the build's UKMTO list, history/cache/ukmto_inc.csv (incident, date, lat, lon)."""
+    out = set()   # an incident the feed lists twice under two numbers (same day and place) counts once
+    for r in store.cache_rows("ukmto_inc") if rows is None else rows:
+        try:
+            out.add((dt.date.fromisoformat(r[1]).isoformat(), round(float(r[2]), 3), round(float(r[3]), 3)))
+        except (IndexError, ValueError):
+            continue
+    return sorted(out)
+
+
 def load(base=None, now=None, days=WEEKS * 7 + 1):
     """-> ({metric: {iso2: {day: value}}}, {source: sorted days read}) for the last `days` days (a year and a week: the
     page's weekly line)."""
@@ -698,7 +783,8 @@ def demo():
                          ("power_min", 7000 * k), ("air_mil", 12 * k + (i % 5)), ("air_tanker", k),
                          ("net_bgp", 3000 * k - 10 * (i % 4)), ("net_ping", 1200 * k - 5 * (i % 3)),
                          ("web_traffic", 1.0 - 0.02 * (i % 5)), ("net_flows", 1.0 + 0.01 * (i % 4)),
-                         ("news_headlines", 10 * k + (i % 6))):
+                         ("news_headlines", 10 * k + (i % 6)), ("wiki_en", 20000 * k + 300 * (i % 5)),
+                         ("wiki_local", 6000 * k + 100 * (i % 3)), ("sea_incidents", float(i % 9 == 0) * k)):
                 vals[m].setdefault(iso, {})[d] = v
     return vals, {s: days for s in FIELDS}
 

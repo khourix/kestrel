@@ -229,7 +229,7 @@ jobs:
         # chain, which does run every 30 minutes, starts each collector that is due. Their crons stay as a fallback.
         # lake.yml is started at most every 25 minutes and itself fetches only the groups whose slot has passed (lake.py collect due).
         # country-backfill.yml reads the per-country archive until it is done; after that each run ends in seconds.
-        # country-rotate.yml reads IODA for every country twice a day (warwatch/countryrotate.py).
+        # country-rotate.yml reads IODA, Radar, Google News and Wikipedia per country twice a day (warwatch/countryrotate.py).
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
