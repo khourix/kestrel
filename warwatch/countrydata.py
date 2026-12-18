@@ -36,11 +36,11 @@ import countries as K  # noqa: E402
 import countrysignals as CS  # noqa: E402
 
 SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt", "views", "ucdp_candidate",
-           "conflictforecast", "jwc", "marad", "dtm", "acled")
+           "conflictforecast", "jwc", "dtm", "acled")
 NAMES = {"travel_us": "US State Department", "travel_uk": "UK FCDO", "travel_ca": "Global Affairs Canada",
          "travel_de": "German Federal Foreign Office", "gdacs": "GDACS", "who_don": "WHO", "ioda": "IODA", "usgs": "USGS",
          "gdelt": "GDELT", "views": "VIEWS", "ucdp_candidate": "UCDP", "conflictforecast": "conflictforecast.org",
-         "jwc": "Joint War Committee", "marad": "US Maritime Administration", "dtm": "IOM DTM", "acled": "ACLED"}
+         "jwc": "Joint War Committee", "dtm": "IOM DTM", "acled": "ACLED"}
 ASSET = "https://github.com/{repo}/releases/download/{release}/{asset}"
 WHO_DAYS = 90        # a WHO notice stays on the page this long after it was published
 OUTAGE_DAYS = 7      # an IODA outage, after it started
@@ -487,51 +487,6 @@ def jwc_listing(rows, snap=None, path=None):
     return out
 
 
-MARAD_URL = "https://www.maritime.dot.gov/msci-advisories"
-# Waters MARAD's advisories name, beyond the lanes in data/theatres.json, and the countries on their shores (ISO3)
-MARAD_WATERS = {
-    r"Bab[ -]el[ -]Mandeb|Bab al[ -]Mandab": "bab_el_mandeb", r"Arabian Gulf|Persian Gulf": "persian_gulf",
-    r"(?:Strait of )?Hormuz": "hormuz", r"Suez": "suez", r"Bosp[oh]orus": "bosporus",
-    r"Somali Basin": ["SOM", "KEN"], r"Sea of Azov": ["UKR", "RUS"], r"Eastern Mediterranean": ["ISR", "LBN", "SYR", "CYP", "EGY", "TUR"],
-    r"Gulf of Guinea": ["NGA", "BEN", "TGO", "GHA", "CIV", "CMR", "GNQ", "GAB", "STP"],
-    r"Sulu|Celebes": ["PHL", "MYS", "IDN"], r"Singapore Strait|Strait of Singapore": ["SGP", "MYS", "IDN"],
-}
-
-
-def marad_listing(rows, snap, lanes=None):
-    """The US Maritime Administration's advisories in force (the lake's marad file) on the countries they name or whose
-    waters they name: the part of each title before its subject ("Red Sea, Bab el Mandeb Strait ... -Houthi Attacks")
-    is matched against the lanes' names in data/theatres.json and MARAD_WATERS (each naming its shores), then against country
-    names, longest first, once the waters are taken out (so the Gulf of Guinea does not read as Guinea).
-    -> {iso2: {"advisories": [{"num", "title", "from", "until", "url"}], "url"}} for every country, empty lists where none
-    applies; None without a snapshot."""
-    if not snap:
-        return None
-    if lanes is None:
-        with open(os.path.join(HERE, "data", "theatres.json"), encoding="utf-8") as f:
-            lanes = json.load(f).get("lanes") or {}
-    iso3 = {r["iso3"]: r["iso2"] for r in rows}
-    waters = [(re.escape(v["name"]), v["shores"]) for v in lanes.values() if v.get("name")]
-    waters += [(k, lanes[v]["shores"] if isinstance(v, str) else v) for k, v in MARAD_WATERS.items() if not isinstance(v, str) or v in lanes]
-    names = sorted({(n.strip(), r["iso2"]) for r in rows for n in [r["name"]] + (r.get("aliases") or "").split(";") if n.strip()},
-                   key=lambda x: -len(x[0]))
-    out = {r["iso2"]: {"advisories": [], "url": MARAD_URL} for r in rows}
-    for a in snap.get("advisories") or []:
-        region = a["title"].rsplit("-", 1)[0] if "-" in a["title"] else a["title"]
-        hit = set()
-        for pat, shores in sorted(waters, key=lambda w: -len(w[0])):
-            if re.search(pat, region, re.I):
-                hit |= {iso3[c] for c in shores if c in iso3}
-                region = re.sub(pat, " ", region, flags=re.I)
-        for n, iso in names:
-            if re.search(r"\b" + re.escape(n) + r"\b", region):
-                hit.add(iso)
-                region = re.sub(r"\b" + re.escape(n) + r"\b", " ", region)
-        for iso in hit:
-            out[iso]["advisories"].append({k: a.get(k) for k in ("num", "title", "from", "until", "url")})
-    return out
-
-
 DTM_URL = "https://dtm.iom.int/"
 DTM_SHOWN = 3   # operations named on a page, newest round first
 
@@ -804,7 +759,6 @@ def build(rows, snaps, info, now, topo=None, signals=None):
     views = views_outlook(snaps["views"], rows, now) if "views" in snaps else None
     cf = cf_outlook(snaps["conflictforecast"], rows) if "conflictforecast" in snaps else None
     jwc = jwc_listing(rows, snaps.get("jwc"))
-    marad = marad_listing(rows, snaps.get("marad"))
     cw = crisiswatch_outlook(rows)
     dtm = dtm_outlook(snaps["dtm"], rows) if "dtm" in snaps else None
     acled = acled_outlook(snaps["acled"], rows) if "acled" in snaps else None
@@ -831,7 +785,6 @@ def build(rows, snaps, info, now, topo=None, signals=None):
                    if ucdp is not None and ucdp[1] else None,
                    "cf": cf.get(r["iso2"]) if cf is not None else None,
                    "jwc": jwc.get(r["iso2"]),
-                   "marad": marad.get(r["iso2"]) if marad is not None else None,
                    "cw": cw.get(r["iso2"]),
                    "dtm": dtm.get(r["iso2"]) if dtm is not None else None,
                    "acled": acled.get(r["iso2"]) if acled is not None else None}
@@ -941,8 +894,6 @@ def demo_snapshots():
             "rows": [["COD", "202610", str(x)]]} for v, x in (("ons_armedconf_03", 0.4), ("ons_armedconf_12", 0.7),
                                                               ("ons_anyviolence_03", 0.9), ("ons_anyviolence_12", 0.95))}},
         "jwc": {"ref": "JWLA-035", "url": JWC_URL, "bytes": 0, "sha256": "", "reviewed": ""},
-        "marad": {"advisories": [{"num": "2026-900", "title": "Persian Gulf and Strait of Hormuz-Demo: an advisory in MARAD's words",
-                                  "from": "2026-11-20", "until": "2027-05-19", "url": MARAD_URL}]},
         "dtm": {"since": "2023-12-15", "faults": {}, "countries": {"COD": [
             {"operation": "Demo operation", "reportingDate": d, "roundNumber": r, "numPresentIdpInd": n}
             for d, r, n in (("2026-06-30T00:00:00", 7, 1000), ("2026-09-30T00:00:00", 8, 1200))]}},

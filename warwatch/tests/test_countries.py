@@ -469,23 +469,6 @@ class CountryPages(unittest.TestCase):
         old = D.jwc_listing(ROWS, {"ref": "JWLA-034", "url": "https://example.org/old.pdf"})
         self.assertEqual(old["IR"]["url"], D.JWC_URL)   # an older circular's link is not used for this one
 
-    def test_us_maritime_advisories_name_the_countries_on_the_waters_they_list(self):
-        snap = {"advisories": [
-            {"num": "2026-006", "title": "Red Sea, Bab el Mandeb Strait, Gulf of Aden, Arabian Sea, and Somali Basin-Houthi Attacks "
-             "on Commercial Vessels", "from": "2026-03-26", "until": "2026-09-22", "url": "https://example.org/6"},
-            {"num": "2026-001", "title": "Gulf of Guinea-Piracy and Armed Robbery", "from": None, "until": None, "url": "u"},
-            {"num": "2025-010", "title": "Venezuela-Military Activity off Guyana", "from": None, "until": None, "url": "u"}]}
-        got = D.marad_listing(ROWS, snap)
-        self.assertEqual([a["num"] for a in got["YE"]["advisories"]], ["2026-006"])
-        self.assertEqual(got["SO"]["advisories"][0]["from"], "2026-03-26")          # the Somali Basin
-        self.assertEqual(got["NG"]["advisories"][0]["num"], "2026-001")
-        self.assertEqual(got["GN"]["advisories"], [])          # the Gulf of Guinea is not Guinea
-        self.assertEqual(got["VE"]["advisories"][0]["num"], "2025-010")
-        self.assertEqual(got["GY"]["advisories"], [])          # named in the subject, after the last dash, not in the waters
-        self.assertEqual(got["FR"], {"advisories": [], "url": D.MARAD_URL})
-        self.assertIsNone(D.marad_listing(ROWS, None))
-        self.assertIsNone(self.pages["irn"]["outlook"]["marad"])      # no snapshot read: no line on the page
-
     def test_a_point_at_sea_goes_to_the_nearest_coast_within_reach_and_a_point_deep_inland_to_none(self):
         rings = D.shapes(_square_topo(), ROWS)
         self.assertEqual(D.nearest_shore(55.0, 24.0, ROWS, rings, 370), "IR")      # about 110 km off the south coast
