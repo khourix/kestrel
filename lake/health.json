@@ -65,16 +65,16 @@
   "stored": "firms_n21-20261218T121721Z.json.gz"
  },
  "gdacs": {
-  "error": "",
-  "fails": 0,
+  "error": "The read operation timed out @ https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARC",
+  "fails": 1,
   "group": "fast",
   "gz_bytes": 40503,
   "json_bytes": 546945,
   "last_ok": "2026-12-18T15:57:32Z",
   "last_stored": "2026-12-18T15:57:32Z",
-  "last_try": "2026-12-18T15:57:32Z",
+  "last_try": "2026-12-18T19:10:14Z",
   "rows": 462,
-  "state": "ok",
+  "state": "down",
   "stored": "gdacs-20261218T155732Z.json.gz"
  },
  "gdelt": {
@@ -133,14 +133,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 81927,
-  "json_bytes": 756050,
-  "last_ok": "2026-12-18T15:57:58Z",
-  "last_stored": "2026-12-18T15:57:58Z",
-  "last_try": "2026-12-18T15:57:58Z",
-  "rows": 3188,
+  "gz_bytes": 82431,
+  "json_bytes": 761915,
+  "last_ok": "2026-12-18T19:12:34Z",
+  "last_stored": "2026-12-18T19:12:34Z",
+  "last_try": "2026-12-18T19:12:34Z",
+  "rows": 3210,
   "state": "ok",
-  "stored": "ioda-20261218T155758Z.json.gz"
+  "stored": "ioda-20261218T191234Z.json.gz"
  },
  "jwc": {
   "error": "",
@@ -187,9 +187,9 @@
   "group": "fast",
   "gz_bytes": 1115,
   "json_bytes": 3631,
-  "last_ok": "2026-12-18T15:58:01Z",
+  "last_ok": "2026-12-18T19:12:37Z",
   "last_stored": "2026-12-17T09:44:21Z",
-  "last_try": "2026-12-18T15:58:01Z",
+  "last_try": "2026-12-18T19:12:37Z",
   "rows": 7,
   "state": "ok",
   "stored": "unchanged"
@@ -269,14 +269,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 1924,
-  "json_bytes": 11116,
-  "last_ok": "2026-12-18T15:57:57Z",
-  "last_stored": "2026-12-18T15:57:57Z",
-  "last_try": "2026-12-18T15:57:57Z",
-  "rows": 14,
+  "gz_bytes": 1834,
+  "json_bytes": 10460,
+  "last_ok": "2026-12-18T19:12:33Z",
+  "last_stored": "2026-12-18T19:12:33Z",
+  "last_try": "2026-12-18T19:12:33Z",
+  "rows": 13,
   "state": "ok",
-  "stored": "usgs-20261218T155757Z.json.gz"
+  "stored": "usgs-20261218T191233Z.json.gz"
  },
  "views": {
   "error": "",
