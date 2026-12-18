@@ -28,9 +28,12 @@ class SiteCandidatesTest(unittest.TestCase):
             {"item": WD + "Q2", "label": "Tartus", "coord": "Point(35.87 34.9)", "clsLabel": "naval base"},
             {"item": WD + "Q3", "label": "On the Moon", "coord": "<http://www.wikidata.org/entity/Q405> Point(1 2)"},
             {"item": WD + "Q4", "label": "No place", "coord": "Point(0 0)"},
+            {"item": "<" + WD + "Q5>", "label": "Upper case", "coord": "POINT(10.5 20.25)", "clsLabel": "Missile base"},
+            {"item": WD + "Q6", "label": "On Earth", "coord": "<http://www.wikidata.org/entity/Q2> Point(3 4)"},
         ]
         got = {s["id"]: s for s in SC.from_wikidata(rows, "military", SC.military_kind)}
-        self.assertEqual(sorted(got), ["wd:Q1", "wd:Q2"])                     # another globe and 0,0 are left out
+        self.assertEqual(sorted(got), ["wd:Q1", "wd:Q2", "wd:Q5", "wd:Q6"])   # another globe and 0,0 are left out
+        self.assertEqual((got["wd:Q5"]["lat"], got["wd:Q5"]["lon"], got["wd:Q5"]["kind"]), (20.25, 10.5, "missile"))
         q1 = got["wd:Q1"]
         self.assertEqual((q1["lat"], q1["lon"]), (24.2481, 54.5481))         # WKT gives longitude first
         self.assertEqual(q1["kind"], "air")                                  # the airbase class beats the plain one

@@ -138,8 +138,13 @@ def sparql(query, get=_get, endpoints=ENDPOINTS):
 
 
 def point(wkt):
-    """'Point(lon lat)' -> (lat, lon); None for another globe ('<...Q405> Point(...)' is the Moon) or a bad value."""
-    m = re.fullmatch(r"\s*Point\(\s*(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s*\)\s*", wkt or "")
+    """'Point(lon lat)' -> (lat, lon), any case (QLever writes POINT); None for another globe ('<...Q405> Point(...)' is the
+    Moon; Earth is Q2) or a bad value."""
+    wkt = (wkt or "").strip()
+    globe = re.match(r"<[^>]*?(Q\d+)>", wkt)
+    if globe and globe.group(1) != "Q2":
+        return None
+    m = re.search(r"(?i)point\s*\(\s*(-?[\d.eE+-]+)\s+(-?[\d.eE+-]+)\s*\)", wkt)
     if not m:
         return None
     lon, lat = float(m.group(1)), float(m.group(2))
@@ -164,7 +169,7 @@ def from_wikidata(rows, category, kind):
     of the class label."""
     by = {}
     for r in rows:
-        qid = (r.get("item") or "").rsplit("/", 1)[-1]
+        qid = (r.get("item") or "").strip("<> ").rsplit("/", 1)[-1]
         if not re.fullmatch(r"Q\d+", qid):
             continue
         s = by.get(qid)
@@ -190,7 +195,11 @@ WIKIDATA = {"military": (MILITARY_Q, military_kind), "nuclear": (NUCLEAR_Q, "nuc
 def wikidata_sites(what, get=_get):
     """One of WIKIDATA's three questions; each is a source of its own, so one that fails keeps only its own rows."""
     q, kind = WIKIDATA[what]
-    return from_wikidata(sparql(q, get), "other" if what == "dam" else what, kind)
+    rows = sparql(q, get)
+    got = from_wikidata(rows, "other" if what == "dam" else what, kind)
+    if rows and not got:   # an answer this reader cannot read: show its first row (public data) so the fix is plain
+        log(f"  wikidata {what}: {len(rows)} rows but no site read; first row: {json.dumps(rows[0])[:300]}")
+    return got
 
 
 def from_wri(text, mw=WRI_MW):
