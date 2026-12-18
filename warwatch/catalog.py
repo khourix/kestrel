@@ -331,14 +331,30 @@ for frag, th in C.CHOKEPOINTS.items():
 
 IODA = {"iran": "IR", "ukraine": "UA", "israel": "IL", "lebanon": "LB", "syria": "SY", "yemen": "YE", "europe_east": "PL", "taiwan": "TW", "scs": "PH", "korea": "KR",
         "southasia": "IN", "libya": "LY", "sudan": "SD", "drc": "CD", "venezuela": "VE"}
+
+
+def _ioda(sid, cc, metric):
+    """IODA from the country record that the country-rotate job fills (countryrotate.py), not from IODA itself: a slow IODA
+    held up every build on 13 December 2026. The record's days win; this series' own cached history fills the days before
+    the record starts."""
+    def go():
+        import countryrotate
+        pts = dict(store.cache_load(sid))
+        pts.update(countryrotate.record(metric, cc, days=150))
+        if not pts:
+            raise C.Pending("first refresh pending (the country-rotate job fills it)")
+        return sorted(pts.items())[-150:]
+    return _cached(go)
+
+
 for th, cc in IODA.items():
     u = f"https://ioda.inetintel.cc.gatech.edu/country/{cc}"
     add(f"ioda_bgp_{th}", f"Internet reachability (routed networks), {cc} (IODA)", "geospatial", th, "daily", False,
         "National blackouts show as a sharp fall in routed networks within minutes; Iran has cut the internet before operations.",
-        (lambda c=cc: S.fetch_ioda(c, "bgp")), direction="down", url=u, sub="Network")
+        _ioda(f"ioda_bgp_{th}", cc, "net_bgp"), direction="down", url=u, sub="Network")
     add(f"ioda_ping_{th}", f"Internet reachability (probed networks), {cc} (IODA)", "geospatial", th, "daily", False,
         "Active probing sees disconnections routing data misses, such as power-grid or access-network failure.",
-        (lambda c=cc: S.fetch_ioda(c, "ping-slash24")), direction="down", url=u, sub="Network")
+        _ioda(f"ioda_ping_{th}", cc, "net_ping"), direction="down", url=u, sub="Network")
 
 for th, cc in IODA.items():
     add(f"ooni_{th}", f"Web-test interference rate, {cc} (OONI)", "information", th, "daily", False,

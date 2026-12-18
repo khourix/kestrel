@@ -100,7 +100,13 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    theatre series stay as they are until the parallel run (phase 5).
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
-   zone. Each feed's budget is set before it is turned on.
+   zone. Each feed's budget is set before it is turned on. IODA came first, on 16 December: the
+   `country-rotate` job (`warwatch/countryrotate.py`) reads every country, one call each for up to 60 days,
+   within 600 calls and 50 minutes a run. A run first brings the record up to yesterday (about 250 calls), then
+   goes back with what is left, to 1 January 2024; a window where more than a tenth of the countries failed is
+   not written. Country pages show routing and probing as two daily readings, and the build's 30 IODA series
+   for 15 theatre countries read the same record instead of calling IODA, which had held up every build on
+   13 December.
 5. **Theatres as groups of countries.** A theatre becomes a list of countries, plus a box only where it
    watches a sea lane. Its series are its core countries' series, added up; a party or a neighbour counts
    through its own country's chance (decided on 16 December after the phase 3 gate). The country table already

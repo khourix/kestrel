@@ -33,6 +33,7 @@ from test_openfeeds import *  # noqa: E402,F401,F403  open sources from the Argo
 from test_lake import *  # noqa: E402,F401,F403  dated snapshots of feeds that keep no history (lake.py, docs/LAKE.md)
 from test_countries import *  # noqa: E402,F401,F403  the country table (countries.py, docs/COUNTRIES.md)
 from test_theatres import *  # noqa: E402,F401,F403  theatres as countries and lanes, and event scope (theatres.py, docs/THEATRES.md)
+from test_countryrotate import *  # noqa: E402,F401,F403  feeds read a country at a time (countryrotate.py, docs/PER_COUNTRY.md)
 
 # shaped like the responses read from a GitHub runner on 2026-10-06
 COMEXT = {"id": ["freq", "reporter", "partner", "product", "flow", "indicators", "time"],
