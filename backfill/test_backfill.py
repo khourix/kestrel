@@ -299,6 +299,57 @@ class NightLights(unittest.TestCase):
         self.assertEqual(got[("iran", "Isfahan")], (10.0, 1.0))
 
 
+    def _lights_run(self, refuse):
+        """cmd_nightlights over one day and four tiles, offline; `refuse(tile)` says which files LAADS refuses."""
+        import sources_nightlights as NL
+        pts = [("t", f"p{i}", 10.0 * i, 10.0 * i) for i in range(4)]
+        tiles = {NL.tile_of(lat, lon): n for _, n, lat, lon in pts}
+        calls = []
+
+        def fetch(url, token):
+            tile = url.split(".")[-4]
+            calls.append(tile)
+            if refuse(tile):
+                raise NL.Refused("401 from ladsweb.modaps.eosdis.nasa.gov")
+            return tile.encode()
+
+        saved = NL.places, NL._listing, NL.fetch, NL.read_tile, NL.OUT
+        NL.places = lambda: pts
+        NL._listing = lambda day, errors: ("5200", {t: f"VJ146A2.A2026341.{t}.002.x.h5" for t in tiles})
+        NL.fetch = fetch
+        NL.read_tile = lambda path, ps: {(t, n): (1.5, 0.9) for t, n, _, _ in ps}
+        NL.OUT = tempfile.mkdtemp()
+        try:
+            day = dt.date(2026, 12, 7)
+            exited = None
+            try:
+                NL.cmd_nightlights("a.b.c", day, day)
+            except SystemExit as e:
+                exited = str(e)
+            return tiles, calls, NL._read(os.path.join(NL.OUT, "2026.csv")), exited
+        finally:
+            NL.places, NL._listing, NL.fetch, NL.read_tile, NL.OUT = saved
+
+    def test_nightlights_skips_one_refused_file_and_keeps_the_rest(self):
+        first = None
+
+        def refuse(tile):
+            nonlocal first
+            first = first or tile
+            return tile == first
+        tiles, calls, rows, exited = self._lights_run(refuse)
+        self.assertIsNone(exited)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(sorted(r["tile"] for r in rows.values()), sorted(t for t in tiles if t != first))
+
+    def test_nightlights_stops_when_files_are_refused_in_a_row(self):
+        import sources_nightlights as NL
+        tiles, calls, rows, exited = self._lights_run(lambda tile: True)
+        self.assertEqual(len(calls), NL.REFUSED_IN_A_ROW)
+        self.assertIn("refused the token for 3 files in a row", exited)
+        self.assertEqual(rows, {})
+
+
 class TestMergeFlights(unittest.TestCase):
     def test_shard_days_replace_same_days_and_places_union(self):
         import importlib.util
@@ -323,10 +374,6 @@ class TestMergeFlights(unittest.TestCase):
         self.assertEqual(get("b/places.csv")[1:], [["LLBG", "Ben Gurion"], ["OTHH", "Hamad"]])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TradeParse(unittest.TestCase):
     def test_pickups_use_the_4_digit_line_and_suvs_sum_their_6_digit_lines(self):
         import trade
@@ -347,3 +394,7 @@ class EstatParse(unittest.TestCase):
                 {"@cat01": "870323919", "@cat02": "150", "@area": "50507", "@time": "2026000000", "$": "3"}]
         out = estat.rows_to_monthly(rows, {"870323915": "suv", "870323919": "suv"}, {"150": 1}, lambda t: int(str(t)[:4]))
         self.assertEqual(out, {("50507", "suv"): {"2026-01-01": 15.0}})
+
+
+if __name__ == "__main__":
+    unittest.main()
