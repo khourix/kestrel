@@ -431,14 +431,22 @@ HDX_SIGNALS = "https://data.humdata.org/api/3/action/package_show?id=hdx-signals
 
 
 def fetch_hdx_signals(get, now):
-    """OCHA's automated alerts when food security, conflict, displacement or food-price data turn sharply worse."""
+    """OCHA's automated alerts when food security, conflict, displacement or food-price data turn sharply worse.
+
+    The package holds two CSVs: the signals and a list of locations (hdx_signals_location_metadata.csv). Until 18 Dec 2026
+    this took the first CSV, which was the location list. The signals file is the CSV whose name and address say neither
+    location nor metadata, and its rows must carry a country code, or nothing is stored."""
     pkg = (get(HDX_SIGNALS, retries=2) or {}).get("result") or {}
     res = [r for r in pkg.get("resources") or [] if str(r.get("format", "")).lower() == "csv"]
-    if not res:
-        raise RuntimeError("HDX Signals has no CSV resource")
-    text = get(res[0]["url"], raw=True, retries=2, timeout=120)
-    rows = list(csv.DictReader(io.StringIO(text)))
-    return {"resource": res[0].get("name"), "last_modified": res[0].get("last_modified"), "rows": rows}, len(rows)
+    sig = [r for r in res if not re.search(r"location|metadata", f"{r.get('name', '')} {r.get('url', '')}", re.I)]
+    if not sig:
+        raise RuntimeError(f"HDX Signals has no signals CSV among {[r.get('name') for r in res]}")
+    text = get(sig[0]["url"], raw=True, retries=2, timeout=120)
+    rd = csv.DictReader(io.StringIO(text))
+    rows = list(rd)
+    if "iso3" not in (rd.fieldnames or []):
+        raise RuntimeError(f"HDX Signals file {sig[0].get('name')} has no iso3 column: {(rd.fieldnames or [])[:8]}")
+    return {"resource": sig[0].get("name"), "last_modified": sig[0].get("last_modified"), "rows": rows}, len(rows)
 
 
 VIEWS_API = "https://api.viewsforecasting.org/"

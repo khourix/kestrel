@@ -43,6 +43,7 @@ ROOT = os.path.dirname(HERE)
 BASES = os.path.join(HERE, "data", "bases.json")
 HIST = os.environ.get("WARWATCH_HISTORY", os.path.join(HERE, "history"))
 SCENES = os.path.join(HIST, "basewatch_scenes.csv")
+COMPARE = os.path.join(HIST, "basewatch_s1compare.csv")   # WARWATCH_S1_SOURCE=compare: both sources' reading of a scene
 OPTICAL = os.path.join(HIST, "basewatch_optical.csv")
 CACHE = os.path.join(HIST, "cache")
 
@@ -279,6 +280,9 @@ def search_chunks(collection, bbox, start, end, days=60):
 
 
 CDSE_DAYS = 10          # WARWATCH_S1_SOURCE=cdse: only scenes this new are read from CDSE (docs/COPERNICUS_COUNTRY_PLAN.md)
+COMPARE_MAX = 10        # WARWATCH_S1_SOURCE=compare: site windows read again from CDSE per run, to keep the free tier's units
+COMPARE_COLS = ["scene_id", "site", "date", "orbit", "part", "pc", "cdse", "lag_h", "pu_window"]
+_COMPARED = {"n": 0, "rows": []}
 
 
 def scene_items(bbox, start, end, log=print):
@@ -307,22 +311,111 @@ def read_vv(it, bbox, w, h):
     return I.read(I.href(it, "vv"), bbox, w, h, "nearest")
 
 
-def compare(rec, it, bbox, w, h, masks, dbv, log=print):
-    """WARWATCH_S1_SOURCE=compare: read the same scene from CDSE and log both sources' metric per part. Writes nothing."""
+def compare(rec, it, bbox, w, h, masks, dbv, log=print, search=None, read=None):
+    """WARWATCH_S1_SOURCE=compare: read the same scene from CDSE and keep both sources' metric per part, with CDSE's delay
+    (hours from the pass to its publication) and the processing units the read cost, in _COMPARED["rows"] (main writes them
+    to COMPARE). At most COMPARE_MAX windows a run. Nothing read from CDSE goes anywhere else."""
+    import numpy as np
     import imagery as I
+    if _COMPARED["n"] >= COMPARE_MAX:
+        return
+    search, read = search or S1.search, read or S1.read_vv
+    _COMPARED["n"] += 1
+    meta = {}
     try:
-        hit = [x for x in S1.search(bbox, I.day(it), I.day(it)) if x["id"] == it["id"]]
+        hit = [x for x in search(bbox, I.day(it), I.day(it)) if x["id"] == it["id"]]
         if not hit:
             log(rec["id"], it["id"][:40], "compare: not on CDSE")
             return
-        other = I.db(S1.read_vv(hit[0], bbox, w, h))
+        other = I.db(read(hit[0], bbox, w, h, meta=meta))
     except Exception as e:
         log(rec["id"], it["id"][:40], "compare failed:", repr(e)[:120])
         return
     key = f"{METRIC}@{T_DB:g}"
     for part, m in masks.items():
+        if (m & np.isfinite(dbv)).sum() < 0.5 * m.sum() or (m & np.isfinite(other)).sum() < 0.5 * m.sum():
+            continue   # as radar_rows: a part half outside either reading is not measured
         a, b = radar_metrics(dbv, m)[key], radar_metrics(other, m)[key]
-        log("compare", rec["id"], I.day(it), part, "pc", a, "cdse", b)
+        _COMPARED["rows"].append({"scene_id": it["id"], "site": rec["id"], "date": I.day(it), "orbit": I.orbit(it), "part": part,
+                                  "pc": a, "cdse": b, "lag_h": S1.lag_hours(hit[0]),
+                                  "pu_window": "" if meta.get("pu") is None else f"{meta['pu']:g}"})   # small: no rounding
+        log("compare", rec["id"], I.day(it), part, "pc", a, "cdse", b, "lag_h", S1.lag_hours(hit[0]), "pu", meta.get("pu"))
+
+
+# The rule that decides between Planetary Computer only (pc) and CDSE for the newest scenes (cdse), fixed on 18 Dec 2026
+# before any comparison was read (docs/CDSE_S1_PLAN.md).
+VERDICT_MIN_PARTS = 150      # compared site parts
+VERDICT_MIN_SITES = 25
+VERDICT_MIN_DAYS = 7         # from the first comparison to the last
+VERDICT_RHO = 0.9            # rank correlation of the two sources' counts, at least
+VERDICT_SPREAD = 0.15        # median of |cdse - pc| / max(pc, 1), at most
+VERDICT_BIAS = 0.10          # median of (cdse - pc) / max(pc, 1), within plus or minus this
+VERDICT_LAG_H = 6.0          # median hours from the pass to CDSE's publication, at most
+VERDICT_UNITS = 4000         # processing units a month CDSE reads would cost (median per window x windows a month), at most
+
+
+def _ranks(xs):
+    order = sorted(range(len(xs)), key=lambda i: xs[i])
+    r = [0.0] * len(xs)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and xs[order[j + 1]] == xs[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            r[order[k]] = (i + j) / 2.0 + 1.0
+        i = j + 1
+    return r
+
+
+def spearman(a, b):
+    """Rank correlation of two equal-length lists (ties take their mean rank); None when either is constant."""
+    ra, rb = _ranks(a), _ranks(b)
+    n = len(a)
+    ma, mb = sum(ra) / n, sum(rb) / n
+    sa = math.sqrt(sum((x - ma) ** 2 for x in ra))
+    sb = math.sqrt(sum((y - mb) ** 2 for y in rb))
+    if not sa or not sb:
+        return None
+    return sum((x - ma) * (y - mb) for x, y in zip(ra, rb)) / (sa * sb)
+
+
+def _median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    return None if not n else (xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2.0)
+
+
+def s1_verdict(rows, windows_a_month):
+    """The pc-or-cdse rule over the comparison rows -> (verdict, {measure: value}). verdict is "wait" until the sample is
+    large enough, then "pass" when every test passes, else "fail". windows_a_month: site windows read a month (cdse mode
+    reads about every new one from CDSE)."""
+    pairs = []
+    for r in rows:
+        try:
+            pairs.append((float(r["pc"]), float(r["cdse"])))
+        except (KeyError, ValueError):
+            continue
+    days = sorted(r["date"] for r in rows if r.get("date"))
+    m = {"parts": len(pairs), "sites": len({r["site"] for r in rows}),
+         "days": (dt.date.fromisoformat(days[-1]) - dt.date.fromisoformat(days[0])).days if days else 0}
+    if m["parts"] < VERDICT_MIN_PARTS or m["sites"] < VERDICT_MIN_SITES or m["days"] < VERDICT_MIN_DAYS:
+        return "wait", m
+    rel = [(b - a) / max(a, 1.0) for a, b in pairs]
+    lags = [float(r["lag_h"]) for r in rows if r.get("lag_h") not in (None, "")]
+    pus = [float(r["pu_window"]) for r in rows if r.get("pu_window") not in (None, "")]
+    m.update(rho=spearman([a for a, _ in pairs], [b for _, b in pairs]), spread=_median([abs(x) for x in rel]), bias=_median(rel),
+             lag_h=_median(lags), units_a_month=(_median(pus) * windows_a_month) if pus else None)
+    ok = (m["rho"] is not None and m["rho"] >= VERDICT_RHO and m["spread"] <= VERDICT_SPREAD and abs(m["bias"]) <= VERDICT_BIAS
+          and m["lag_h"] is not None and m["lag_h"] <= VERDICT_LAG_H
+          and m["units_a_month"] is not None and m["units_a_month"] <= VERDICT_UNITS)
+    return ("pass" if ok else "fail"), m
+
+
+def windows_a_month(scenes, today):
+    """Site scenes read in the 30 days to today: what cdse mode would read from CDSE in a month."""
+    cut = (today - dt.timedelta(days=30)).isoformat()
+    return len({(r["scene_id"], r["site"]) for r in scenes if r.get("date", "") >= cut})
 
 
 def radar_rows(rec, start, end, budget, done=frozenset(), log=print, parts=None):
@@ -720,7 +813,13 @@ def main(argv=None):
     ap.add_argument("--budget", type=int, default=120, help="radar scene reads per run")
     ap.add_argument("--no-optical", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--s1-verdict", action="store_true", help="print the pc-or-cdse rule's verdict on the comparisons so far")
     a = ap.parse_args(argv)
+    if a.s1_verdict:
+        today = dt.datetime.now(dt.timezone.utc).date()
+        verdict, m = s1_verdict(read_csv(COMPARE), windows_a_month(read_csv(SCENES), today))
+        print("s1 verdict:", verdict, json.dumps(m))
+        return
     sites = [s for s in load_bases() if not a.site or s["id"] in a.site.split(",")]
     today = dt.datetime.now(dt.timezone.utc).date()
     start = a.backfill_from or (today - dt.timedelta(days=a.days)).isoformat()
@@ -763,6 +862,9 @@ def main(argv=None):
             except Exception as e:
                 print(s["id"], "chips failed:", repr(e)[:160], flush=True)
     if not a.dry_run:
+        if _COMPARED["rows"]:
+            append_csv(COMPARE, COMPARE_COLS, _COMPARED["rows"])
+            print(f"compare: {len(_COMPARED['rows'])} parts in {_COMPARED['n']} windows read from both sources", flush=True)
         save_rows("base_chips", ["site", "kind", "date", "scene_id"], sorted(chip_rows.values()))
         save_rows("base_marks", MARK_COLS, sorted(mark_rows.values()))
         st = rebuild(load_bases(), today)

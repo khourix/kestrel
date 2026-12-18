@@ -32,9 +32,10 @@ jobs:
     env:
       ONLY: ${{ github.event.inputs.only || 'all' }}
       WARWATCH_CHIPS: ${{ github.workspace }}/chips
-      # Sentinel-1 from CDSE for the newest scenes (warwatch/cdse.py): off unless the repository variable WARWATCH_S1_SOURCE is
-      # "cdse" or "compare" and both CDSE secrets are set
-      WARWATCH_S1_SOURCE: ${{ vars.WARWATCH_S1_SOURCE || 'pc' }}
+      # Sentinel-1 source for the base watch (warwatch/cdse.py): "compare" from 18 Dec 2026, which reads a few scenes from CDSE
+      # as well and records both readings until the rule in docs/CDSE_S1_PLAN.md decides between "pc" and "cdse". The
+      # repository variable WARWATCH_S1_SOURCE overrides it; without both CDSE secrets it falls back to "pc"
+      WARWATCH_S1_SOURCE: ${{ vars.WARWATCH_S1_SOURCE || 'compare' }}
       CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
       CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
     steps:

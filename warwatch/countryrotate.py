@@ -12,7 +12,8 @@ days and returns all of IODA's signals for it; the daily means of two of them go
 A run takes the newest days the record lacks, from yesterday back to IODA_FIRST, a window of consecutive days at a time, and
 reads every country for that window, as long as a whole window still fits in IODA_BUDGET calls and IODA_MINUTES. So the
 first window of a day brings the record up to yesterday (about 250 calls), and what is left of the budget goes back, until
-the record reaches IODA_FIRST (about five days at two runs a day); then a run reads yesterday only. Should IODA refuse the call for every signal,
+the record reaches IODA_FIRST (a window takes about half an hour, so one window back a run: about eight days at
+two runs a day); then a run reads yesterday only. Should IODA refuse the call for every signal,
 the run asks for routing and probing one at a time (about 500 calls a window). A window where
 more than IODA_FAIL_SHARE of the countries failed is not written, so IODA being down never marks days read; a country
 that failed alone has no value for those days. A day's rows are written whole, then the day is marked read.
@@ -59,7 +60,7 @@ IODA_SIGNALS = {"bgp": "net_bgp", "ping-slash24": "net_ping"}   # IODA's datasou
 IODA_FIRST = "2024-01-01"    # how far back the record goes: two years, for the usual and for the phase 3 gate
 IODA_WINDOW = 60             # days a call covers; IODA refuses much longer ranges
 IODA_BUDGET = 600            # calls a run: a window for every country, even when each signal has to be asked on its own
-IODA_MINUTES = 50            # a run stops before a window that would start past this
+IODA_MINUTES = 65            # a run starts no window that would end past this, judged by the last window's time
 IODA_FAIL_SHARE = 0.1        # more countries than this failing in a window means IODA is down: the window is not written
 IODA_PAUSE = 0.3             # seconds between calls
 IODA_TIMEOUT = 90            # seconds a call may take
@@ -142,15 +143,18 @@ def ioda(rows, get=None, now=None, base=None, budget=IODA_BUDGET, minutes=IODA_M
     base = base or CS.root()
     yesterday = (now.date() - dt.timedelta(days=1)).isoformat()
     codes = sorted({r["iso2"] for r in rows if r.get("iso2")})
-    t0, calls, written, mode = time.monotonic(), 0, [], {}
+    t0, calls, written, mode, took = time.monotonic(), 0, [], {}, 0.0
     while True:
         days = todo_window(CS.backfilled(base, "ioda"), yesterday)
         if not days:
             break
         per = len(IODA_SIGNALS) if mode.get("each") else 1
-        if calls + per * len(codes) > budget or time.monotonic() - t0 > minutes * 60:
+        # A window takes about as long as the last one (half an hour on 18 Dec 2026), so one starts only when it should
+        # end within the minutes: the steps after IODA share the job's time limit, and a job cut off commits nothing.
+        if calls + per * len(codes) > budget or time.monotonic() - t0 + took > minutes * 60:
             print(f"ioda: stopped before {days[0]}..{days[-1]}, {calls} calls spent", flush=True)
             break
+        w0 = time.monotonic()
         vals, failed = {m: {} for m in IODA_SIGNALS.values()}, []
         for cc in codes:
             try:
@@ -173,6 +177,7 @@ def ioda(rows, get=None, now=None, base=None, budget=IODA_BUDGET, minutes=IODA_M
         for d in days:
             CS.append_backfill(base, "ioda", d, {m: by.get(d, {}) for m, by in vals.items()})
         written += days
+        took = time.monotonic() - w0
         print(f"ioda: {days[0]}..{days[-1]} written, {len(codes) - len(failed)} countries ({', '.join(failed) or 'none'} failed), "
               f"{calls} calls so far", flush=True)
     if yesterday in CS.backfilled(base, "ioda"):

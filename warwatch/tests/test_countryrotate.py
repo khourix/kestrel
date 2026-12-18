@@ -110,6 +110,26 @@ class CountryRotateTest(unittest.TestCase):
         self.assertEqual(written, [])
         self.assertEqual(CS.backfilled(base, "ioda"), {})
 
+    def test_ioda_starts_no_window_that_would_run_past_its_minutes(self):
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        now = dt.datetime(2026, 12, 16, 1, 30, tzinfo=dt.timezone.utc)
+        clock = [0.0]
+
+        def get(url):
+            clock[0] += 600                                     # each country's call takes ten minutes of the clock
+            return _ioda_answer([100.0] * 3, [50.0] * 3)
+        old = R.time.monotonic, R.IODA_WINDOW
+        R.time.monotonic, R.IODA_WINDOW = (lambda: clock[0]), 3
+        try:
+            # three countries: a window is 30 minutes. At 30 the next would end at 60, inside 65: it runs. At 60 the
+            # next would end at 90: it does not start, though 60 is under 65.
+            written, calls = R.ioda([{"iso2": c} for c in ("LB", "IR", "SY")], get=get, now=now, base=base, pause=0,
+                                    minutes=65, stamp=[])
+        finally:
+            R.time.monotonic, R.IODA_WINDOW = old
+        self.assertEqual(len(written), 6)
+        self.assertEqual(clock[0], 3600)
+
     def test_the_build_reads_ioda_from_the_record_and_keeps_its_older_cached_days(self):
         import catalog
         import store

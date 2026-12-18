@@ -102,7 +102,7 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on. IODA came first, on 16 December: the
    `country-rotate` job (`warwatch/countryrotate.py`) reads every country, one call each for up to 60 days,
-   within 600 calls and 50 minutes a run. A run first brings the record up to yesterday (about 250 calls), then
+   within 600 calls and 65 minutes a run. A run first brings the record up to yesterday (about 250 calls), then
    goes back with what is left, to 1 January 2024; a window where more than a tenth of the countries failed is
    not written. Country pages show routing and probing as two daily readings, and the build's 30 IODA series
    for 15 theatre countries read the same record instead of calling IODA, which had held up every build on
@@ -154,8 +154,6 @@ their first 8 weeks of country data (from 17 December); the gate runs again then
 
 ## Known gaps
 
-- The HDX Signals collector stores HDX's location list (`hdx_signals_location_metadata.csv`), not the
-  signals. Its fetch needs the signals file; fixed in the collector, not here.
 - ReliefWeb waits on the `RELIEFWEB_APPNAME` secret, and IPC on a key.
 - ACLED's licence keeps its rows out of this public repo; they stay in the private collector. Country pages show
   ACLED's monthly sums by country from HDX HAPI (the lake's `acled` file), as the theatre series already did.

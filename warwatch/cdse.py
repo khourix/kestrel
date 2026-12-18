@@ -9,7 +9,9 @@ Off unless WARWATCH_S1_SOURCE is "cdse" or "compare" and CDSE_CLIENT_ID and CDSE
 
     pc       (default) Planetary Computer only, as before
     cdse     scenes Planetary Computer does not have yet are read from CDSE; everything else stays on Planetary Computer
-    compare  as pc, and for each scene also read from CDSE, the two metrics logged side by side and nothing written from CDSE
+    compare  as pc, and for up to basewatch.COMPARE_MAX site windows a run also read the scene from CDSE; both sources'
+             metric go to history/basewatch_s1compare.csv with CDSE's delay and cost, and nothing else is taken from CDSE
+             (docs/CDSE_S1_PLAN.md says what decides between pc and cdse)
 
 A scene keeps one id whichever source read it (`scene_key`), so a scene read early from CDSE is not read again from
 Planetary Computer. Needs numpy and rasterio, like imagery.py; the dashboard build never imports it.
@@ -58,7 +60,8 @@ def scene_key(name):
     return "_".join(parts[:8]) + "_rtc"
 
 
-def _req(url, data=None, headers=None, form=False, timeout=120):
+def _req(url, data=None, headers=None, form=False, timeout=120, meta=None):
+    """The answer's body. With `meta` (a dict), the answer's headers go into meta["headers"], lower-cased."""
     hdr = dict(UA)
     hdr.update(headers or {})
     body = None
@@ -73,6 +76,8 @@ def _req(url, data=None, headers=None, form=False, timeout=120):
         time.sleep(wait)
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=hdr), timeout=timeout) as r:
+                if meta is not None:
+                    meta["headers"] = {k.lower(): v for k, v in r.headers.items()}
                 return r.read()
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or wait == 60:
@@ -112,10 +117,31 @@ def item_of(p):
     dirn = (_attr(p, "orbitDirection") or "?")[:1].upper()
     rel = _attr(p, "relativeOrbitNumber")
     t0, t1 = p["ContentDate"]["Start"], p["ContentDate"]["End"]
-    return {"id": scene_key(p["Name"]), "_src": "cdse", "_name": p["Name"], "_t0": t0, "_t1": t1,
+    return {"id": scene_key(p["Name"]), "_src": "cdse", "_name": p["Name"], "_t0": t0, "_t1": t1, "_published": p.get("PublicationDate"),
             "properties": {"datetime": t0, "sat:orbit_state": {"A": "ascending", "D": "descending"}.get(dirn, "?"),
                            "sat:relative_orbit": rel if rel is not None else "?"},
             "assets": {"vv": {"href": "cdse"}}}
+
+
+def units(headers):
+    """Processing units from a Sentinel Hub answer's headers (x-processingunits-spent), or None when it gives none."""
+    for k, v in headers.items():
+        if "processingunits" in k.lower():
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
+def lag_hours(item):
+    """Hours from the scene's start to CDSE's publication of it, or None when unknown."""
+    try:
+        t0 = dt.datetime.fromisoformat(item["_t0"].replace("Z", "+00:00"))
+        t1 = dt.datetime.fromisoformat(item["_published"].replace("Z", "+00:00"))
+    except (KeyError, AttributeError, TypeError, ValueError):
+        return None
+    return round((t1 - t0).total_seconds() / 3600.0, 2)
 
 
 def search(bbox, start, end):
@@ -145,12 +171,16 @@ def process_body(item, bbox, w, h):
             "evalscript": EVALSCRIPT}
 
 
-def read_vv(item, bbox, w, h):
+def read_vv(item, bbox, w, h, meta=None):
     """VV gamma0 (linear) on a w x h lon/lat grid over bbox, NaN outside the scene: the same array imagery.read returns for
-    Planetary Computer's RTC 'vv' asset."""
+    Planetary Computer's RTC 'vv' asset. With `meta`, meta["pu"] is the processing units Sentinel Hub says it spent."""
     import numpy as np
     from rasterio.io import MemoryFile
-    raw = _req(PROCESS, process_body(item, bbox, w, h), headers={"Authorization": "Bearer " + token(), "Accept": "image/tiff"}, timeout=180)
+    got = {}
+    raw = _req(PROCESS, process_body(item, bbox, w, h), headers={"Authorization": "Bearer " + token(), "Accept": "image/tiff"},
+               timeout=180, meta=got)
+    if meta is not None:
+        meta["pu"] = units(got.get("headers", {}))
     with MemoryFile(raw) as mf, mf.open() as src:
         vv = src.read(1).astype("float64")
         ok = src.read(2) > 0
