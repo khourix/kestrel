@@ -437,6 +437,24 @@ class LakeThirdWave(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "not a PDF"):
             L.fetch_jwc(lambda url, **k: self.JWC_HTML, NOW, fetch=lambda url: b"<html>login</html>")
 
+    MARAD_HTML = ('<table><tr><td><a href="/msci/2026-006-red-sea">2026-006-Red Sea, Bab el Mandeb Strait, Gulf of Aden, '
+                  'Arabian Sea, and Somali Basin-Houthi Attacks on Commercial Vessels</a></td><td>03/26/2026</td>'
+                  '<td>09/22/2026</td><td><a href="/files/2026-006.pdf">2026-006 PDF</a></td></tr>'
+                  '<tr><td><a href="https://www.maritime.dot.gov/msci/2026-004">MSCI Advisory 2026-004 - Persian Gulf, Strait of '
+                  'Hormuz, and Gulf of Oman-Iranian Attacks &amp; Seizures</a></td><td>3/13/2026</td><td></td></tr></table>')
+
+    def test_marad_keeps_each_advisory_s_number_title_dates_and_link_newest_first(self):
+        payload, n = L.fetch_marad(lambda url, **k: self.MARAD_HTML, NOW)
+        a, b = payload["advisories"]
+        self.assertEqual(n, 2)
+        self.assertEqual((a["num"], a["from"], a["until"], a["url"]),
+                         ("2026-006", "2026-03-26", "2026-09-22", "https://www.maritime.dot.gov/msci/2026-006-red-sea"))
+        self.assertTrue(a["title"].startswith("Red Sea, Bab el Mandeb") and a["title"].endswith("Commercial Vessels"))
+        self.assertEqual((b["num"], b["from"], b["until"]), ("2026-004", "2026-03-13", None))
+        self.assertTrue(b["title"].endswith("Attacks & Seizures"))
+        with self.assertRaisesRegex(RuntimeError, "lists no advisory"):
+            L.fetch_marad(lambda url, **k: "<p>Access denied</p>", NOW)
+
     def test_portwatch_asks_a_week_of_every_country_at_a_time_and_waits_out_the_quota(self):
         asked, wheres, quota = [], [], {"left": L.PORTWATCH_WAITS}
         e0 = int(dt.datetime(2026, 11, 20, tzinfo=dt.timezone.utc).timestamp() * 1000)

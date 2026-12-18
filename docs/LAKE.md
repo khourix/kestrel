@@ -34,6 +34,7 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `gpsjam` | The whole-world GPSJam file: aircraft with good and bad navigation per H3 cell | daily |
 | `ooni` | Yesterday's OONI measurements by country and test | daily |
 | `acled` | ACLED's conflict events through HDX HAPI, summed by country, month and kind (political violence, events targeting civilians, demonstrations) with their reported deaths, the last 14 months. Sums only: ACLED's rows are never copied | daily, stored when it changes |
+| `marad` | The US Maritime Administration's MSCI advisories in force: each advisory's number, title, dates and link | daily, stored when it changes |
 | `entsoe` | Yesterday's electricity load in the 40 European countries that report it to ENTSO-E: the day's mean and lowest MW, and the hours reported (needs `ENTSOE_TOKEN`) | daily |
 
 Feeds whose past can be fetched later in full (FIRMS, GDELT, GPSJam, OONI) are kept only as whole-world
@@ -89,6 +90,16 @@ dry-run:
   round on its own and never adds them together. The field names are those of IOM's `dtmapi` package; if
   the rows lack `numPresentIdpInd`, the collector prints the fields it got. The first dry-run read 54
   listed countries, 34 with rounds (5,101 rows), in 93 seconds, with the fields as expected.
+
+Added on 18 December 2026: `marad`, the US Maritime Administration's page of MSCI advisories in force (threats
+to shipping by waters and country: Houthi attacks in the Red Sea, Iranian attacks and seizures in the Gulf, piracy,
+GPS interference). Each advisory is a link reading "<number>-<waters or countries>-<subject>", followed by the dates it
+took effect and expires; the collector keeps those four and the link, newest number first, and refuses a page that lists
+none (a changed layout or a block page), so nothing empty is stored. The page could not be read from the session that
+wrote the collector, so the parser follows the titles as the advisories are quoted (for example
+"2026-006-Red Sea, Bab el Mandeb Strait, Gulf of Aden, Arabian Sea, and Somali Basin-Houthi Attacks on Commercial
+Vessels"); the first run's log shows whether it found them. Country pages list the advisories that name the country or
+its waters (COUNTRIES.md); theatres will read them by lane (PER_COUNTRY.md, phase 5).
 
 Checked and left out on 14 December 2026: POLECAT's weekly release on Harvard Dataverse stopped in August
 2024, so it is history only. EASA's conflict-zone bulletins sit behind a bot check on easa.europa.eu, and

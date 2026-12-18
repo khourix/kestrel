@@ -316,8 +316,12 @@ def main():
             import countries as K
             import lake
             rows = K.load()
+            rings = countrydata.shapes(topo, rows)
             print("country signals:", countrysignals.update(lake._manifests(), os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"),
-                                                            rows, countrydata.shapes(topo, rows)), "lake files read")
+                                                            rows, rings), "lake files read")
+            print("country signals: UKMTO,", countrysignals.ukmto_record(countrysignals.ukmto_incidents(),
+                                                                          countrysignals.shore_locator(rows, rings),
+                                                                          dt.datetime.now(dt.timezone.utc).date()), "days")
             signals = countrysignals.load() + (countrysignals.monthly(),)
         except Exception as e:
             print("country signals skipped:", str(e)[:200])

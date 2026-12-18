@@ -98,7 +98,7 @@ ITEMS = {
 # kind.key -> {key: type} for an object (not a list) that must carry these keys when it is there
 FIELDS = {
     "country.outlook": {"views": (dict, type(None)), "ucdp": (dict, type(None)), "cf": (dict, type(None)), "jwc": (dict, type(None)),
-                        "cw": (dict, type(None)), "dtm": (dict, type(None)), "acled": (dict, type(None))},
+                        "marad": (dict, type(None)), "cw": (dict, type(None)), "dtm": (dict, type(None)), "acled": (dict, type(None))},
     "brief.replay": {"heatFrom": str, "tripwires": dict},
     "brief.health": {"statuses": dict, "sources": list, "everyMinutes": int, "lateAfterMinutes": int},
     "record.health": {"errors": list, "statuses": dict},

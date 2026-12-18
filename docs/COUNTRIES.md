@@ -137,7 +137,10 @@ demonstrations, each beside its median over the twelve months before. ACLED's ki
 together, and its newest months are revised as reports come in. A country HAPI does not carry has no ACLED line.
 The Joint War Committee's listing (`data/jwc_listed.csv`, from its circular, LAKE.md) says whether marine
 insurers must be told of a voyage to the country, or to listed waters off or in it, and may charge for war
-risk. Crisis Group's monthly CrisisWatch says whether the country is on its lists of conflict risk alerts,
+risk. The US Maritime Administration's advisories in force (the lake's `marad` file) are listed where an advisory names
+the country or waters off it: the part of its title before the subject is matched against the sea lanes of
+`data/theatres.json` and a few more waters (`countrydata.MARAD_WATERS`, each with its shores), then against country names.
+Until the lake has read MARAD's page once, the line is not shown. Crisis Group's monthly CrisisWatch says whether the country is on its lists of conflict risk alerts,
 deteriorated and improved situations or resolution opportunities, in the newest issue and the one before.
 An issue is filed under the month its alerts look ahead to, so its deteriorated and improved situations
 are the month before. The lists come from Crisis Group's RSS feed, which the build already reads
@@ -195,6 +198,24 @@ countries often sit at the cap, and a country's name can catch other news (Georg
 on a rotation: Radar for the countries read longest ago (about 150 a run, so every country about once a day), and Google
 News one search per country and day, yesterday first, then the days of the past week not yet read. A day not read has no
 value, not a zero.
+
+**Wikipedia views in English** and **in its own languages** count views by people, not bots, of the country's own article
+(for Ukraine, the article "Ukraine"): on English Wikipedia, and on the Wikipedias of its main languages other than English
+(`countryrotate.WIKI_LANGS`, at most two; for Ukraine, Ukrainian and Russian), added up. A country whose main language is
+English has only the first line. The articles are found through Wikidata's links between languages, starting from the
+English title (`countryrotate.WIKI_TITLES` where the country table's name is not that title), and looked up again each
+week, so a moved article is followed. The same job reads them: each country from the day after its last row, back to
+1 July 2015 on its first read, about 450 calls a run. A country is written only when all its articles answered, since a sum
+with one missing would read as a fall. Views follow the title, so the views an article had under an older title before it
+was moved are not counted.
+
+**Incidents at sea off the coast** counts the incidents UKMTO, the Royal Navy's maritime trade office, reported within 200
+nautical miles (370 km) of the country's coast as the map draws it, each on the day it happened and on the nearest country
+(`countrydata.nearest_shore`). A position the map puts deeper than 75 km inland is a mistyped one and counts nowhere; an
+incident listed twice under two numbers, same day and place, counts once. Each build rewrites the record from the list it
+keeps (`history/cache/ukmto_inc.csv`), every day from the first incident marked read, so a day the feed was down is
+filled when it answers again. UKMTO covers the Red Sea, the Gulf, the Arabian Sea and the western Indian Ocean, and its
+list starts on 3 February 2026; a country never off one of its incidents has no line.
 
 **How well WarWatch sees here** grades each family from counts, not judgement: travel advice (all
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more

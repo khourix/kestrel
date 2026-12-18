@@ -469,6 +469,46 @@ class CountryPages(unittest.TestCase):
         old = D.jwc_listing(ROWS, {"ref": "JWLA-034", "url": "https://example.org/old.pdf"})
         self.assertEqual(old["IR"]["url"], D.JWC_URL)   # an older circular's link is not used for this one
 
+    def test_us_maritime_advisories_name_the_countries_on_the_waters_they_list(self):
+        snap = {"advisories": [
+            {"num": "2026-006", "title": "Red Sea, Bab el Mandeb Strait, Gulf of Aden, Arabian Sea, and Somali Basin-Houthi Attacks "
+             "on Commercial Vessels", "from": "2026-03-26", "until": "2026-09-22", "url": "https://example.org/6"},
+            {"num": "2026-001", "title": "Gulf of Guinea-Piracy and Armed Robbery", "from": None, "until": None, "url": "u"},
+            {"num": "2025-010", "title": "Venezuela-Military Activity off Guyana", "from": None, "until": None, "url": "u"}]}
+        got = D.marad_listing(ROWS, snap)
+        self.assertEqual([a["num"] for a in got["YE"]["advisories"]], ["2026-006"])
+        self.assertEqual(got["SO"]["advisories"][0]["from"], "2026-03-26")          # the Somali Basin
+        self.assertEqual(got["NG"]["advisories"][0]["num"], "2026-001")
+        self.assertEqual(got["GN"]["advisories"], [])          # the Gulf of Guinea is not Guinea
+        self.assertEqual(got["VE"]["advisories"][0]["num"], "2025-010")
+        self.assertEqual(got["GY"]["advisories"], [])          # named in the subject, after the last dash, not in the waters
+        self.assertEqual(got["FR"], {"advisories": [], "url": D.MARAD_URL})
+        self.assertIsNone(D.marad_listing(ROWS, None))
+        self.assertIsNone(self.pages["irn"]["outlook"]["marad"])      # no snapshot read: no line on the page
+
+    def test_a_point_at_sea_goes_to_the_nearest_coast_within_reach_and_a_point_deep_inland_to_none(self):
+        rings = D.shapes(_square_topo(), ROWS)
+        self.assertEqual(D.nearest_shore(55.0, 24.0, ROWS, rings, 370), "IR")      # about 110 km off the south coast
+        self.assertIsNone(D.nearest_shore(55.0, 20.0, ROWS, rings, 370))          # 550 km out: open water
+        self.assertEqual(D.nearest_shore(63.5, 30.0, ROWS, rings, 370), "IR")      # on land, near the edge
+        self.assertIsNone(D.nearest_shore(54.0, 32.0, ROWS, rings, 370))          # deep inside: a mistyped position
+
+    def test_ukmto_incidents_count_on_the_country_they_are_off_and_every_day_since_the_first_is_read(self):
+        with tempfile.TemporaryDirectory() as base:
+            inc = CS.ukmto_incidents([["UKMTO 1", "2026-12-10", "12.5", "43.4"], ["UKMTO 9", "2026-12-12", "12.5", "43.4"],
+                                      ["UKMTO 10", "2026-12-12", "12.5", "43.4"], ["UKMTO 2", "2026-12-12", "26.5", "56.4"],
+                                      ["UKMTO 3", "2026-12-12", "3.0", "60.0"], ["UKMTO 4", "2026-12-15", "26.5", "56.4"],
+                                      ["bad", "", "x", "y"]])
+            self.assertEqual(len(inc), 5)                                   # the same day and place listed twice counts once
+            shore = lambda lon, lat: {43: "YE", 56: "OM"}.get(int(lon))
+            now = dt.datetime(2026, 12, 15, 9, tzinfo=dt.timezone.utc)
+            self.assertEqual(CS.ukmto_record(inc, shore, now.date(), base), 5)   # 10 to 14 December; the 15th is today
+            self.assertEqual(CS.ukmto_record(inc, shore, now.date(), base), 5)   # rewritten, not appended
+            vals, read = CS.load(base, now)
+            self.assertEqual(vals["sea_incidents"], {"YE": {"2026-12-10": 1.0, "2026-12-12": 1.0}, "OM": {"2026-12-12": 1.0}})
+            self.assertEqual(read["ukmto"], ["2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"])
+            self.assertEqual([v for _, v in CS.series(vals, read, "sea_incidents", "YE")], [1.0, 0.0, 1.0, 0.0, 0.0])
+
     def test_crisiswatch_names_the_newest_issue_s_lists_and_the_one_before(self):
         d = tempfile.mkdtemp()
         p = os.path.join(d, "crisiswatch.csv")

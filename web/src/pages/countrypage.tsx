@@ -51,6 +51,7 @@ const SOURCE: Record<string, string> = {
   ucdp_candidate: 'UCDP',
   conflictforecast: 'conflictforecast.org',
   jwc: 'Joint War Committee',
+  marad: 'US Maritime Administration',
   dtm: 'IOM DTM',
   acled: 'ACLED',
   ioda: 'IODA',
@@ -192,12 +193,13 @@ function Bars({ months, first }: { months: number[]; first: string }) {
 
 /* the outside forecast and the counts it can be read against: VIEWS's expected deaths, conflictforecast.org's chances of
    an outbreak, Crisis Group's monthly lists, UCDP's recorded deaths, ACLED's events, IOM's displacement counts, and the
-   marine insurers' war-risk listing, each in its own figures and credited */
+   marine insurers' war-risk listing and the US government's maritime advisories, each in its own figures and credited */
 function OutlookRows({ o, name }: { o: Outlook; name: string }) {
   const v = o.views,
     u = o.ucdp,
     f = o.cf,
     j = o.jwc,
+    m = o.marad,
     w = o.cw,
     d = o.dtm,
     a = o.acled
@@ -377,6 +379,37 @@ function OutlookRows({ o, name }: { o: Outlook; name: string }) {
           </p>
         )}
       </li>
+      {m && (
+        <li className={row}>
+          <span className="text-xs font-medium text-fg">US maritime advisories</span>
+          {m.advisories.length ? (
+            <div className="min-w-0">
+              <p className="text-sm leading-snug text-fg">
+                {m.advisories.length === 1
+                  ? `An advisory in force names ${name} or the waters off it.`
+                  : `${m.advisories.length} advisories in force name ${name} or the waters off it.`}
+              </p>
+              {m.advisories.map(a => (
+                <p key={a.num} className="mt-0.5 text-2xs leading-snug text-fg2">
+                  <a href={a.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg2">
+                    {a.num}
+                  </a>
+                  {`: ${a.title}`}
+                  {a.from ? `. From ${dayName(a.from)}` : ''}
+                  {a.until ? ` to ${dayName(a.until)}` : ''}.
+                </p>
+              ))}
+              <p className="mt-1 text-2xs text-fg3">
+                <a href={m.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+                  US Maritime Administration, MSCI advisories
+                </a>
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm leading-snug text-fg3">No US maritime advisory in force names {name} or its waters</p>
+          )}
+        </li>
+      )}
     </ul>
   )
 }
@@ -673,7 +706,10 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
       </Part>
 
       {c.outlook && (
-        <Part title="Outside forecast" aside="seven outside sources, in their own figures">
+        <Part
+          title="Outside forecast"
+          aside={`${c.outlook.marad ? 'eight' : 'seven'} outside sources, in their own figures`}
+        >
           <OutlookRows o={c.outlook} name={c.name} />
           <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate', 'acled', 'dtm']} />
         </Part>

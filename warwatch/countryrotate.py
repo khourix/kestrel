@@ -31,11 +31,18 @@ Google News (RSS search, no key), on a rotation: one search a country and a day 
 words of force or crisis, yesterday first, then the days of the last week not yet read, GNEWS_BUDGET searches a run;
 history/country/backfill/gnews/. A search returns at most 100 headlines.
 
+Wikipedia page views (Wikimedia, no key): each country's own article on English Wikipedia (wiki_en) and in the country's
+main languages other than English, added up (wiki_local), views by people only, from the day after the country's last row
+to yesterday (from WIKI_FIRST on its first read), the countries whose rows are oldest first, WIKI_BUDGET calls and
+WIKI_MINUTES a run; history/country/backfill/wiki/. The articles are found through Wikidata's links from the English
+title and kept in root()/rotation/wiki_titles.csv, looked up again after WIKI_RESOLVE_DAYS.
+
 A rotation reads a country at a time, so its lines are readings: a day not read has no value, never a zero.
 
-    python3 warwatch/countryrotate.py ioda|radar|gnews [--budget N] [--minutes M]
+    python3 warwatch/countryrotate.py ioda|radar|gnews|wiki [--budget N] [--minutes M]
 """
 import argparse
+import csv
 import datetime as dt
 import os
 import sys
@@ -330,6 +337,202 @@ def gnews(rows, day_count=None, now=None, base=None, budget=GNEWS_BUDGET, pause=
     return calls, fails
 
 
+# ---- Wikipedia page views per country (Wikimedia, no key) -----------------------------------------------------------------
+WIKI_API = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/{proj}/all-access/user/{title}/daily/{a}/{b}"
+WIKIDATA_API = "https://www.wikidata.org/w/api.php?"
+WIKI_FIRST = "2015-07-01"    # the pageviews API's first day
+WIKI_BUDGET = 600            # article calls a run: every country's articles (about 450) once, so the first run reads them all
+WIKI_MINUTES = 25            # a run starts no country past this
+WIKI_PAUSE = 0.5             # seconds between calls; the API answers 429 to bursts
+WIKI_RESOLVE_DAYS = 7        # the titles are looked up again after this many days, so a moved article is followed
+# The English Wikipedia article for each country, where the country table's name is not its title (or leads elsewhere)
+WIKI_TITLES = {
+    "AX": "Åland", "BL": "Saint Barthélemy", "BQ": "Caribbean Netherlands", "BS": "The Bahamas",
+    "CC": "Cocos (Keeling) Islands", "CV": "Cape Verde", "CW": "Curaçao", "CZ": "Czech Republic",
+    "FM": "Federated States of Micronesia", "GE": "Georgia (country)", "GM": "The Gambia", "IE": "Republic of Ireland",
+    "MF": "Collectivity of Saint Martin", "MO": "Macau", "NL": "Netherlands", "PN": "Pitcairn Islands",
+    "PS": "State of Palestine", "RE": "Réunion", "SH": "Saint Helena, Ascension and Tristan da Cunha",
+    "ST": "São Tomé and Príncipe", "TF": "French Southern and Antarctic Lands", "TL": "East Timor",
+    "VA": "Vatican City", "VI": "United States Virgin Islands",
+}
+# The country's own main languages on Wikipedia (at most two), beside English; none where English is the main one
+WIKI_LANGS = {
+    "AD": ("ca",), "AE": ("ar",), "AF": ("fa", "ps"), "AL": ("sq",), "AM": ("hy",), "AO": ("pt",), "AR": ("es",), "AT": ("de",),
+    "AW": ("nl",), "AX": ("sv",), "AZ": ("az",), "BA": ("bs", "sr"), "BD": ("bn",), "BE": ("nl", "fr"), "BF": ("fr",),
+    "BG": ("bg",), "BH": ("ar",), "BI": ("fr",), "BJ": ("fr",), "BL": ("fr",), "BN": ("ms",), "BO": ("es",), "BQ": ("nl",),
+    "BR": ("pt",), "BY": ("be", "ru"), "CA": ("fr",), "CD": ("fr",), "CF": ("fr",), "CG": ("fr",), "CH": ("de", "fr"),
+    "CI": ("fr",), "CL": ("es",), "CM": ("fr",), "CN": ("zh",), "CO": ("es",), "CR": ("es",), "CU": ("es",), "CV": ("pt",),
+    "CW": ("nl",), "CY": ("el", "tr"), "CZ": ("cs",), "DE": ("de",), "DJ": ("fr", "ar"), "DK": ("da",), "DO": ("es",),
+    "DZ": ("ar", "fr"), "EC": ("es",), "EE": ("et",), "EG": ("ar",), "EH": ("ar",), "ER": ("ar",), "ES": ("es",),
+    "ET": ("am",), "FI": ("fi",), "FO": ("fo",), "FR": ("fr",), "GA": ("fr",), "GE": ("ka",), "GF": ("fr",), "GL": ("da",),
+    "GN": ("fr",), "GP": ("fr",), "GQ": ("es",), "GR": ("el",), "GT": ("es",), "GW": ("pt",), "HK": ("zh",), "HN": ("es",),
+    "HR": ("hr",), "HT": ("ht", "fr"), "HU": ("hu",), "ID": ("id",), "IL": ("he", "ar"), "IN": ("hi",), "IQ": ("ar", "ckb"),
+    "IR": ("fa",), "IS": ("is",), "IT": ("it",), "JO": ("ar",), "JP": ("ja",), "KE": ("sw",), "KG": ("ky", "ru"),
+    "KH": ("km",), "KM": ("fr", "ar"), "KP": ("ko",), "KR": ("ko",), "KW": ("ar",), "KZ": ("kk", "ru"), "LA": ("lo",),
+    "LB": ("ar",), "LI": ("de",), "LK": ("si", "ta"), "LT": ("lt",), "LU": ("lb", "fr"), "LV": ("lv",), "LY": ("ar",),
+    "MA": ("ar", "fr"), "MC": ("fr",), "MD": ("ro", "ru"), "ME": ("sr",), "MF": ("fr",), "MG": ("mg", "fr"), "MK": ("mk",),
+    "ML": ("fr",), "MM": ("my",), "MN": ("mn",), "MO": ("zh",), "MQ": ("fr",), "MR": ("ar", "fr"), "MT": ("mt",),
+    "MU": ("fr",), "MV": ("dv",), "MX": ("es",), "MY": ("ms",), "MZ": ("pt",), "NC": ("fr",), "NE": ("fr",), "NI": ("es",),
+    "NL": ("nl",), "NO": ("no",), "NP": ("ne",), "OM": ("ar",), "PA": ("es",), "PE": ("es",), "PF": ("fr",), "PH": ("tl",),
+    "PK": ("ur",), "PL": ("pl",), "PM": ("fr",), "PR": ("es",), "PS": ("ar",), "PT": ("pt",), "PY": ("es",), "QA": ("ar",),
+    "RE": ("fr",), "RO": ("ro",), "RS": ("sr",), "RU": ("ru",), "RW": ("fr",), "SA": ("ar",), "SC": ("fr",), "SD": ("ar",),
+    "SE": ("sv",), "SG": ("zh", "ms"), "SI": ("sl",), "SJ": ("no",), "SK": ("sk",), "SM": ("it",), "SN": ("fr",),
+    "SO": ("so",), "SR": ("nl",), "ST": ("pt",), "SV": ("es",), "SX": ("nl",), "SY": ("ar",), "TD": ("fr", "ar"),
+    "TF": ("fr",), "TG": ("fr",), "TH": ("th",), "TJ": ("tg", "ru"), "TL": ("pt",), "TM": ("tk", "ru"), "TN": ("ar", "fr"),
+    "TR": ("tr",), "TW": ("zh",), "TZ": ("sw",), "UA": ("uk", "ru"), "UY": ("es",), "UZ": ("uz", "ru"), "VA": ("it",),
+    "VE": ("es",), "VN": ("vi",), "WF": ("fr",), "XK": ("sq", "sr"), "YE": ("ar",), "YT": ("fr",), "ZA": ("af",),
+}
+
+
+def wiki_title(row):
+    return WIKI_TITLES.get(row["iso2"], row["name"])
+
+
+def wiki_resolve(rows, get, pause=WIKI_PAUSE):
+    """Each country's English article and its articles in the country's own languages, through Wikidata's links between
+    them, 50 titles a call; a title that is a redirect is asked on its own, so Wikidata follows it. A title Wikidata does not
+    know is left out, and logged. -> {iso2: [(project, title), ...]}, the English article first."""
+    want = {wiki_title(r): r["iso2"] for r in rows if r.get("iso2") and r.get("name")}
+    links, names = {}, sorted(want)
+
+    def ask(titles):
+        q = urllib.parse.urlencode({"action": "wbgetentities", "sites": "enwiki", "titles": "|".join(titles),
+                                    "props": "sitelinks", "format": "json"})
+        got = get(WIKIDATA_API + q)
+        time.sleep(pause)
+        return [e.get("sitelinks") or {} for e in (got.get("entities") or {}).values() if "missing" not in e]
+
+    for i in range(0, len(names), 50):
+        for sl in ask(names[i:i + 50]):
+            t = (sl.get("enwiki") or {}).get("title")
+            if t in want:
+                links[want[t]] = sl
+    for t in names:
+        if want[t] not in links:
+            got = ask([t])
+            if got:
+                links[want[t]] = got[0]
+            else:
+                print(f"wiki: no article found for {want[t]} ({t})", flush=True)
+    out = {}
+    for iso, sl in links.items():
+        arts = [("en.wikipedia", sl["enwiki"]["title"])] if "enwiki" in sl else []
+        for lang in WIKI_LANGS.get(iso, ()):
+            t = (sl.get(lang + "wiki") or {}).get("title")
+            if t:
+                arts.append((lang + ".wikipedia", t))
+        if arts:
+            out[iso] = arts
+    return out
+
+
+def wiki_titles(rows, get, base, today, resolve=None):
+    """The articles to read, from root()/rotation/wiki_titles.csv (iso2,project,title,day looked up), looked up again when a
+    country is missing or the list is WIKI_RESOLVE_DAYS old. Should the lookup fail, the list kept is used. -> {iso2: [...]}"""
+    p = os.path.join(base, "rotation", "wiki_titles.csv")
+    kept, when = {}, ""
+    if os.path.exists(p):
+        with open(p, newline="", encoding="utf-8") as f:
+            for r in csv.reader(f):
+                if len(r) == 4:
+                    kept.setdefault(r[0], []).append((r[1], r[2]))
+                    when = min(when or r[3], r[3])
+    codes = {r["iso2"] for r in rows if r.get("iso2") and r.get("name")}
+    stale = not when or when < (today - dt.timedelta(days=WIKI_RESOLVE_DAYS)).isoformat()
+    if kept and not stale and codes <= set(kept) | wiki_unknown(base):
+        return kept
+    try:
+        got = (resolve or wiki_resolve)(rows, get)
+    except Exception as e:
+        print(f"wiki: the article lookup failed ({str(e)[:120]}); the list kept is used", flush=True)
+        return kept
+    if len(got) < 0.9 * len(kept):     # a lookup that lost many countries is a broken answer, not a change
+        print(f"wiki: the lookup found {len(got)} countries, the list kept has {len(kept)}; the list kept is used", flush=True)
+        return kept
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        for iso in sorted(got):
+            for proj, t in got[iso]:
+                w.writerow([iso, proj, t, today.isoformat()])
+    with open(os.path.join(base, "rotation", "wiki_unknown.csv"), "w") as f:
+        f.write("".join(c + "\n" for c in sorted(codes - set(got))))
+    return got
+
+
+def wiki_unknown(base):
+    """Countries the last lookup found no article for, so they do not make every run look the list up again."""
+    p = os.path.join(base, "rotation", "wiki_unknown.csv")
+    if not os.path.exists(p):
+        return set()
+    with open(p) as f:
+        return set(f.read().split())
+
+
+def wiki_parse(payload):
+    """The pageviews API's answer -> {day: views}."""
+    out = {}
+    for it in (payload or {}).get("items") or []:
+        t = str(it.get("timestamp", ""))
+        if len(t) >= 8:
+            d = f"{t[:4]}-{t[4:6]}-{t[6:8]}"
+            out[d] = out.get(d, 0) + int(it.get("views") or 0)
+    return out
+
+
+def wiki(rows, get=None, now=None, base=None, budget=WIKI_BUDGET, minutes=WIKI_MINUTES, pause=WIKI_PAUSE, titles=None):
+    """Read each country's articles from the day after its last row to yesterday (from WIKI_FIRST for a country not read
+    yet), the countries whose rows are oldest first, until the budget or the time runs out. A country is written only when
+    every one of its articles answered, since a sum with an article missing would read as a fall. -> (countries read, calls)."""
+    import sources as S
+    get = get or (lambda url: S.get(url, retries=3, wait=20, timeout=IODA_TIMEOUT))
+    now = now or dt.datetime.now(dt.timezone.utc)
+    base = base or CS.root()
+    yesterday = (now.date() - dt.timedelta(days=1)).isoformat()
+    arts = titles if titles is not None else wiki_titles(rows, get, base, now.date())
+    newest = newest_rows(base, "wiki")
+    order = sorted(arts, key=lambda c: (newest.get(c, ""), c))
+    t0, calls, read, fails, out = time.monotonic(), 0, [], 0, {}
+    for cc in order:
+        if newest.get(cc, "") >= yesterday:
+            continue
+        if calls + len(arts[cc]) > budget or time.monotonic() - t0 > minutes * 60:
+            break
+        first = max(WIKI_FIRST, (dt.date.fromisoformat(newest[cc]) + dt.timedelta(days=1)).isoformat() if cc in newest else "")
+        a, b = first.replace("-", "") + "00", yesterday.replace("-", "") + "00"
+        got, ok = [], True
+        for proj, t in arts[cc]:
+            calls += 1
+            try:
+                got.append(wiki_parse(get(WIKI_API.format(proj=proj, title=urllib.parse.quote(t.replace(" ", "_"), safe=""),
+                                                          a=a, b=b))))
+            except Exception as e:
+                if "404" in str(e):      # no views in the range yet (the API posts a day some hours after it ends)
+                    got.append({})
+                else:
+                    ok = False
+                    print(f"wiki: {cc} {proj} {t} failed: {str(e)[:120]}", flush=True)
+            time.sleep(pause)
+        if not ok:
+            fails += 1
+            if fails >= 5 and not read:
+                print("wiki: the first five countries all failed; Wikimedia looks down", flush=True)
+                break
+            continue
+        read.append(cc)
+        en, local = got[0], got[1:]
+        for d, v in en.items():
+            if first <= d <= yesterday:
+                out.setdefault(d, {}).setdefault("wiki_en", {})[cc] = float(v)
+        if local:
+            for d in set.intersection(*(set(x) for x in local)):
+                if first <= d <= yesterday:
+                    out.setdefault(d, {}).setdefault("wiki_local", {})[cc] = float(sum(x[d] for x in local))
+    append_rows(base, "wiki", out)
+    print(f"wiki: {len(read)} countries read in {calls} calls", flush=True)
+    return read, calls
+
+
 def record(metric, iso2, days=150, base=None, today=None):
     """One country's values of an IODA metric from the record, for the build's ioda_* series: [(day, value)], the last
     `days` days, oldest first, only days that have a value."""
@@ -351,7 +554,7 @@ def record(metric, iso2, days=150, base=None, today=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("feed", choices=["ioda", "radar", "gnews"])
+    ap.add_argument("feed", choices=["ioda", "radar", "gnews", "wiki"])
     ap.add_argument("--budget", type=int)
     ap.add_argument("--minutes", type=int, default=IODA_MINUTES)
     a = ap.parse_args()
@@ -365,8 +568,10 @@ def main():
             print("radar: CLOUDFLARE_API_TOKEN is not set; skipped", flush=True)
             return
         radar(K.load(), token, budget=a.budget or RADAR_BUDGET)
-    else:
+    elif a.feed == "gnews":
         gnews(K.load(), budget=a.budget or GNEWS_BUDGET)
+    else:
+        wiki(K.load(), budget=a.budget or WIKI_BUDGET)
 
 
 if __name__ == "__main__":
