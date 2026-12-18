@@ -137,10 +137,7 @@ demonstrations, each beside its median over the twelve months before. ACLED's ki
 together, and its newest months are revised as reports come in. A country HAPI does not carry has no ACLED line.
 The Joint War Committee's listing (`data/jwc_listed.csv`, from its circular, LAKE.md) says whether marine
 insurers must be told of a voyage to the country, or to listed waters off or in it, and may charge for war
-risk. The US Maritime Administration's advisories in force (the lake's `marad` file) are listed where an advisory names
-the country or waters off it: the part of its title before the subject is matched against the sea lanes of
-`data/theatres.json` and a few more waters (`countrydata.MARAD_WATERS`, each with its shores), then against country names.
-Until the lake has read MARAD's page once, the line is not shown. Crisis Group's monthly CrisisWatch says whether the country is on its lists of conflict risk alerts,
+risk. Crisis Group's monthly CrisisWatch says whether the country is on its lists of conflict risk alerts,
 deteriorated and improved situations or resolution opportunities, in the newest issue and the one before.
 An issue is filed under the month its alerts look ahead to, so its deteriorated and improved situations
 are the month before. The lists come from Crisis Group's RSS feed, which the build already reads
@@ -216,6 +213,22 @@ incident listed twice under two numbers, same day and place, counts once. Each b
 keeps (`history/cache/ukmto_inc.csv`), every day from the first incident marked read, so a day the feed was down is
 filled when it answers again. UKMTO covers the Red Sea, the Gulf, the Arabian Sea and the western Indian Ocean, and its
 list starts on 3 February 2026; a country never off one of its incidents has no line.
+
+**Night lights in the capital** is the mean light at night in a 0.1-degree box (about 11 km) around the capital, from
+NASA's Black Marble (VJ146A2 from NOAA-20: the VIIRS day/night band, corrected for moonlight and viewing angle), in
+nW/cm²/sr. The `nightlights-daily` job reads it for the map's reference places and, from 18 December 2026, every capital
+in the country table (about 125 tiles a day in all), then rewrites the country record from the capitals' rows
+(`countrysignals.lights_record`). A night's light is given when at least a quarter of the box was clear; cloud, snow
+and the bright summer nights of the far north leave gaps. Black Marble posts a night a few days late, and each file is
+a 10-degree tile of several megabytes, so the record starts with the job's two-week look back, not years.
+
+**Nitrogen dioxide in the air** is the mean tropospheric NO2 column over the country, in µmol/m², from Sentinel-5P
+(TROPOMI) through the Copernicus Data Space Ecosystem's Sentinel Hub, with the client the imagery job already uses. One
+request a day returns the world from 60 S to 75 N on a 0.25-degree grid, each cell the day's most recent pixel of good
+quality (75 or more), about 2 of the free tier's 10,000 processing units a month. Each cell goes to the country its centre
+lies in, by the same rule as every other signal (`countryno2.cells`), and a country's day is given when a fifth of its
+cells could be seen. Countries too small to hold a cell centre (Bahrain and most small island states; 196 countries have one) have no line. The
+`country-rotate` job reads yesterday first, then goes back to 1 January 2024, 12 requests a run.
 
 **How well WarWatch sees here** grades each family from counts, not judgement: travel advice (all
 four governments good, two or three fair, fewer poor), GDELT news events on the latest day (500 or more

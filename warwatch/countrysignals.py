@@ -13,6 +13,7 @@ with no row for a country reads as 0 for a count: the file was read and held not
 DAYS days.
 
     python3 warwatch/countrysignals.py update     # read the lake files not read yet (run.py does this on each build)
+    python3 warwatch/countrysignals.py lights     # the capitals' night lights into the record (nightlights-daily.yml)
 """
 import calendar
 import csv
@@ -114,6 +115,16 @@ METRICS = {
                       "country's coast: attacks, boardings, approaches and suspicious activity, each on the day it happened "
                       "and on the nearest country. UKMTO covers the Indian Ocean, the Red Sea and the Gulf",
                       "UKMTO", "https://www.ukmto.org/recent-incidents"),
+    "lights": (("lights",), "Night lights in the capital", "nW/cm²/sr", "level",
+               "Mean light at night in an 11 km box around the capital, from NASA's Black Marble (the VIIRS day/night band, "
+               "corrected for moonlight and viewing angle), given when at least a quarter of the box was clear that night. A "
+               "blackout or a city emptying shows as a fall; cloud, snow and the summer nights of the far north leave gaps. "
+               "A few days behind", "NASA Black Marble", "https://blackmarble.gsfc.nasa.gov/"),
+    "no2": (("no2",), "Nitrogen dioxide in the air", "µmol/m²", "level",
+            "The mean tropospheric NO2 column over the country that day, measured by Sentinel-5P where the sky was clear "
+            "enough (given when a fifth of the country could be seen). NO2 comes from burning fuel in power plants, "
+            "refineries, factories and traffic, so strikes on them, a city emptying or a blackout show as a fall; weather "
+            "and the seasons move it too", "Copernicus Sentinel-5P", "https://dataspace.copernicus.eu/"),
     "airspace_warn": (("notam",), "Airspace warnings", "notices", "count",
                       "Notices to airmen (NOTAMs) for the country's airports and flight regions that close or restrict "
                       "airspace or warn of firing, missiles, drones or GPS jamming, issued in the last 30 days and still in "
@@ -125,7 +136,7 @@ STORE = {"ucdp_candidate": "ucdp"}   # stored under another name: the backfill r
 TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
 SEEN_ONLY = {"port_calls", "power_mean", "airspace_warn", "net_bgp", "net_ping", "web_traffic", "net_flows",
-             "news_headlines", "wiki_en", "wiki_local", "sea_incidents"}   # shown only for a country with a row in the record: no port, no ENTSO-E report, no NOTAM in the
+             "news_headlines", "wiki_en", "wiki_local", "sea_incidents", "lights", "no2"}   # shown only for a country with a row in the record: no port, no ENTSO-E report, no NOTAM in the
 #                                  FAA's feed, no reading from a rotation, or no UKMTO incident off the coast means no line,
 #                                  not zeros or an empty one
 
@@ -358,7 +369,9 @@ FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr"
           "adsb": ("air_mil", "air_lift", "air_tanker", "air_isr", "air_fighter"),   # written by the adsb-daily job only
           "ioda": ("net_bgp", "net_ping"),   # these three are written by the country-rotate job only (countryrotate.py)
           "radar": ("web_traffic", "net_flows"), "gnews": ("news_headlines",), "wiki": ("wiki_en", "wiki_local"),
-          "ukmto": ("sea_incidents",)}   # ukmto is rewritten whole by each build from UKMTO's incident list (ukmto_record)
+          "ukmto": ("sea_incidents",),   # ukmto is rewritten whole by each build from UKMTO's incident list (ukmto_record)
+          "lights": ("lights", "lights_clear"),   # rewritten whole by nightlights-daily.yml from its capitals' rows (lights_record)
+          "no2": ("no2", "no2_cover")}   # written by the country-rotate job only (countryno2.py)
 STORED = [m for f in FIELDS.values() for m in f]
 
 
@@ -597,6 +610,47 @@ def ukmto_record(incidents, shore, today, base=None):
     return n
 
 
+LIGHTS_DIR = os.path.join(os.path.dirname(HERE), "backfill", "data", "nightlights")
+LIGHTS_CLEAR = 0.25  # the share of the capital's box that must be clear for a night's light to be given
+
+
+def lights_record(src=None, base=None):
+    """Rewrite root()/backfill/lights/ whole from the night lights collector's capital rows (backfill/data/nightlights/
+    <year>.csv, theatre "capital", place the ISO2 code): each night's radiance where at least LIGHTS_CLEAR of the box was
+    clear, and the clear share. A day with any capital read is marked read; a capital not read that day has no value, since
+    a light is a reading, not a count. -> days written."""
+    src, base = src or LIGHTS_DIR, base or root()
+    days = {}
+    for fn in sorted(os.listdir(src)) if os.path.isdir(src) else []:
+        if not fn.endswith(".csv"):
+            continue
+        with open(os.path.join(src, fn), newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r.get("theatre") != "capital" or not r.get("good"):
+                    continue
+                by = days.setdefault(r["day"], {"lights": {}, "lights_clear": {}})
+                clear = float(r["good"])
+                by["lights_clear"][r["place"]] = clear
+                if r.get("rad") not in (None, "") and clear >= LIGHTS_CLEAR:
+                    by["lights"][r["place"]] = float(r["rad"])
+    if not days:
+        return 0
+    folder = os.path.join(base, "backfill", "lights")
+    os.makedirs(folder, exist_ok=True)
+    years = {}
+    for d in sorted(days):
+        years.setdefault(d[:4], []).append(d)
+    for y, ds in years.items():
+        with open(os.path.join(folder, y + ".tmp"), "w", newline="") as f:
+            w = csv.writer(f)
+            for d in ds:
+                for row in wide("lights", days[d]):
+                    w.writerow([d] + row)
+                w.writerow([d, "*"])
+        os.replace(os.path.join(folder, y + ".tmp"), os.path.join(folder, y + ".csv"))
+    return len(days)
+
+
 def ukmto_incidents(rows=None):
     """[(day, lat, lon)] from the build's UKMTO list, history/cache/ukmto_inc.csv (incident, date, lat, lon)."""
     out = set()   # an incident the feed lists twice under two numbers (same day and place) counts once
@@ -784,7 +838,9 @@ def demo():
                          ("net_bgp", 3000 * k - 10 * (i % 4)), ("net_ping", 1200 * k - 5 * (i % 3)),
                          ("web_traffic", 1.0 - 0.02 * (i % 5)), ("net_flows", 1.0 + 0.01 * (i % 4)),
                          ("news_headlines", 10 * k + (i % 6)), ("wiki_en", 20000 * k + 300 * (i % 5)),
-                         ("wiki_local", 6000 * k + 100 * (i % 3)), ("sea_incidents", float(i % 9 == 0) * k)):
+                         ("wiki_local", 6000 * k + 100 * (i % 3)), ("sea_incidents", float(i % 9 == 0) * k),
+                         ("lights", 30 * k - (i % 4)), ("lights_clear", 0.9), ("no2", 40 * k + 3 * (i % 5)),
+                         ("no2_cover", 0.6)):
                 vals[m].setdefault(iso, {})[d] = v
     return vals, {s: days for s in FIELDS}
 
@@ -801,7 +857,9 @@ def demo_long():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["update"]:
+    if sys.argv[1:] == ["lights"]:
+        print("country signals: night lights,", lights_record(), "days")
+    elif sys.argv[1:] == ["update"]:
         import countries as K
         import countrydata as D
         import geo

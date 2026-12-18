@@ -1,13 +1,15 @@
 """Night lights per place, daily: NASA Black Marble VJ146A2, NOAA-20 (VNP46A2 from Suomi NPP until 2 Nov 2026) (VIIRS day/night band, moonlight- and angle-corrected).
 
-For every reference point on the map (config.CITIES) this keeps the mean radiance of the good pixels in a 0.1-degree box
+For every reference point on the map (config.CITIES), and from 18 December 2026 every country's capital (theatre "capital",
+place its ISO2 code; about 90 more tiles a day), this keeps the mean radiance of the good pixels in a 0.1-degree box
 around it (about 11 km across), in nW/cm2/sr, and the share of the box's pixels that were good that night. Only pixels
 whose Mandatory_Quality_Flag is 0 or 1 (high quality) count; the gap-filled layer is not used, because it would fill a
 blackout night with an older lit night. A cloudy night shows as a low good share, not as a dark place.
 
 Why: the People group asks whether daily life is being disrupted. Lights out together with an internet outage reads as a
-power cut, a physical event; lights on during an outage reads as a network cut, often censorship. This collector only
-starts the history; nothing reads it yet.
+power cut, a physical event; lights on during an outage reads as a network cut, often censorship. The capitals' rows feed
+the country record (countrysignals.lights_record, run by the same workflow): "Night lights in the capital" on every
+country page.
 
 Needs an Earthdata token (EARTHDATA_TOKEN, https://urs.earthdata.nasa.gov) and h5py + numpy, which the rest of the
 back-fill does not use: the workflow installs them. Files come from NASA LAADS, one 10x10-degree tile per file.
@@ -39,13 +41,22 @@ PX = 240                            # pixels per degree (15 arc-seconds); a tile
 COLS = ["day", "theatre", "place", "lat", "lon", "rad", "good", "tile"]
 
 
+CAPITAL = "capital"   # the theatre column of a country's capital; its place column is the country's ISO2 code
+
+
+def capitals():
+    """[("capital", iso2, lat, lon)]: every country's capital from the country table, for the country record (from 18 Dec 2026)."""
+    import countries as CT
+    return [(CAPITAL, r["iso2"], float(r["cap_lat"]), float(r["cap_lon"])) for r in CT.load() if r.get("cap_lat")]
+
+
 def places():
-    """[(theatre, name, lat, lon)] from the map's reference points, each place once per theatre."""
+    """[(theatre, name, lat, lon)] from the map's reference points, each place once per theatre, then every capital."""
     out = []
     for t, pts in C.CITIES.items():
         for name, lat, lon in pts:
             out.append((t, name, lat, lon))
-    return out
+    return out + capitals()
 
 
 def tile_of(lat, lon):

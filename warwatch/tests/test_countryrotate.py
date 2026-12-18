@@ -267,5 +267,104 @@ class WikiTest(unittest.TestCase):
             self.assertEqual(len(R.wiki_titles(self.ROWS, None, base, today + dt.timedelta(days=9), broken)), 3)
 
 
+import struct  # noqa: E402
+import zlib  # noqa: E402
+import countryno2 as N  # noqa: E402
+
+
+def _png16(rows, filt=0):
+    """A 16-bit grey PNG of the rows, every line with one filter (0 none, 1 sub, 2 up), as Sentinel Hub might write it."""
+    w, raw, prev = len(rows[0]), bytearray(), bytes(2 * len(rows[0]))
+    for r in rows:
+        line = struct.pack(f">{w}H", *r)
+        enc = {0: line, 1: bytes((line[x] - (line[x - 2] if x >= 2 else 0)) & 255 for x in range(len(line))),
+               2: bytes((line[x] - prev[x]) & 255 for x in range(len(line)))}[filt]
+        raw += bytes([filt]) + enc
+        prev = line
+    chunk = lambda k, b: struct.pack(">I", len(b)) + k + b + struct.pack(">I", zlib.crc32(k + b) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, len(rows), 16, 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(raw))) + chunk(b"IEND", b""))
+
+
+def _square_rows_rings():
+    """Two square countries on a coarse grid: A from 0 to 10 E and 0 to 10 N, B from 20 to 24 E and 0 to 4 N."""
+    rows = [{"iso2": "AA", "lat_min": "0", "lat_max": "10", "lon_min": "0", "lon_max": "10"},
+            {"iso2": "BB", "lat_min": "0", "lat_max": "4", "lon_min": "20", "lon_max": "24"}]
+    sq = lambda x, y, w: [[(x, y), (x + w, y), (x + w, y + w), (x, y + w)]]
+    return rows, {"AA": sq(0, 0, 10), "BB": sq(20, 0, 4)}
+
+
+class No2Test(unittest.TestCase):
+    def test_the_png_reader_undoes_each_filter(self):
+        rows = [[0, 1, 65535, 300], [7, 7, 7, 7], [65535, 0, 2, 9]]
+        for f in (0, 1, 2):
+            self.assertEqual(N.png_gray16(_png16(rows, f)), (4, 3, [tuple(r) for r in rows]))
+        with self.assertRaisesRegex(ValueError, "not a PNG"):
+            N.png_gray16(b'{"error": {"status": 400, "reason": "Bad Request"}}')
+
+    def test_cells_go_to_the_country_whose_outline_holds_their_centre(self):
+        rows, rings = _square_rows_rings()
+        got = N.cells(rows, rings, grid=2.0, north=12.0, south=-2.0)
+        self.assertEqual(len(got["AA"]), 25)                    # five by five 2-degree cells inside 0 to 10
+        self.assertEqual(len(got["BB"]), 4)
+        self.assertIn((1, 90), got["AA"])                       # row 1 is 9 N, column 90 is 1 E
+
+    def test_a_country_s_day_is_the_mean_of_its_cells_with_data_when_enough_could_be_seen(self):
+        grid = [[0, 0, 0], [int((40 + N.OFFSET) * N.SCALE), int((20 + N.OFFSET) * N.SCALE), 0]]
+        no2, cover = N.means(grid, {"AA": [(1, 0), (1, 1), (1, 2)], "BB": [(0, 0), (0, 1)],
+                                    "CC": [(0, 2), (0, 1), (0, 0), (1, 0), (1, 2), (1, 1)]}, min_cover=0.4)
+        self.assertEqual(no2, {"AA": 30.0})                      # CC: a third seen is too little
+        self.assertEqual(cover, {"AA": 0.667, "BB": 0.0, "CC": 0.333})
+        no2, _ = N.means(grid, {"CC": [(0, 2), (0, 1), (0, 0), (1, 0), (1, 2), (1, 1)]}, min_cover=0.3)
+        self.assertEqual(no2, {"CC": 30.0})
+
+    def test_a_run_reads_yesterday_then_goes_back_and_marks_an_old_empty_day_missing(self):
+        rows, rings = _square_rows_rings()
+        full = [[int((25 + N.OFFSET) * N.SCALE)] * N.WIDTH for _ in range(N.HEIGHT)]
+        empty = [[0] * N.WIDTH for _ in range(N.HEIGHT)]
+        answers = {"2026-12-17": empty, "2026-12-16": full, "2026-12-15": None, "2026-12-14": empty}
+        asked = []
+
+        def fetch(day):
+            asked.append(day)
+            if answers[day] is None:
+                raise RuntimeError("HTTP Error 500")
+            return _png16(answers[day], 2)
+        with tempfile.TemporaryDirectory() as base:
+            now = dt.datetime(2026, 12, 18, 6, tzinfo=dt.timezone.utc)
+            written, n = N.run(rows, rings, fetch, now=now, base=base, budget=4, pause=0)
+            self.assertEqual((asked, written, n), (["2026-12-17", "2026-12-16", "2026-12-15", "2026-12-14"], ["2026-12-16"], 4))
+            done = CS.backfilled(base, "no2")
+            self.assertEqual(done, {"2026-12-16": "*", "2026-12-14": "-"})   # the 17th is too recent to give up on
+            vals, read = CS.load(base, now)
+            self.assertEqual(vals["no2"], {"AA": {"2026-12-16": 25.0}, "BB": {"2026-12-16": 25.0}})
+            self.assertEqual(N.todo(done, "2026-12-17", first="2026-12-13"), ["2026-12-17", "2026-12-15", "2026-12-13"])
+
+    def test_the_request_asks_for_one_day_of_the_world_as_a_16_bit_picture(self):
+        b = N.body("2026-12-17")
+        self.assertEqual(b["input"]["data"][0]["type"], "sentinel-5p-l2")
+        self.assertEqual(b["input"]["data"][0]["dataFilter"]["timeRange"], {"from": "2026-12-17T00:00:00Z", "to": "2026-12-17T23:59:59Z"})
+        self.assertEqual((b["output"]["width"], b["output"]["height"]), (1440, 540))
+        self.assertIn('sampleType: "UINT16"', b["evalscript"])
+
+
+class LightsTest(unittest.TestCase):
+    def test_the_capitals_night_lights_go_to_the_record_when_enough_of_the_box_was_clear(self):
+        with tempfile.TemporaryDirectory() as src, tempfile.TemporaryDirectory() as base:
+            with open(os.path.join(src, "2026.csv"), "w") as f:
+                f.write("day,theatre,place,lat,lon,rad,good,tile\n"
+                        "2026-12-10,yemen,Sanaa,15.37,44.19,8.7,1.0,h22v07\n"
+                        "2026-12-10,capital,YE,15.35,44.2,8.5,0.9,h22v07\n"
+                        "2026-12-10,capital,UA,50.45,30.52,12.0,0.1,h21v04\n"
+                        "2026-12-11,capital,UA,50.45,30.52,,0.0,h21v04\n"
+                        "2026-12-11,capital,YE,15.35,44.2,2.1,0.6,h22v07\n")
+            self.assertEqual(CS.lights_record(src, base), 2)
+            self.assertEqual(CS.lights_record(src, base), 2)                # rewritten, not appended
+            vals, read = CS.load(base, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc))
+            self.assertEqual(vals["lights"], {"YE": {"2026-12-10": 8.5, "2026-12-11": 2.1}})   # Kyiv was under cloud
+            self.assertEqual(vals["lights_clear"]["UA"], {"2026-12-10": 0.1, "2026-12-11": 0.0})
+            self.assertEqual(read["lights"], ["2026-12-10", "2026-12-11"])
+
+
 if __name__ == "__main__":
     unittest.main()

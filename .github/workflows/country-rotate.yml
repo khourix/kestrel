@@ -5,7 +5,9 @@ name: country-rotate
 # rows go to warwatch/history/country/backfill/ioda/, which country pages and the build's ioda_* series read. Then Cloudflare
 # Radar (300 calls, about 150 countries a run) and Google News (125 searches a run, a country and a day each) on a rotation,
 # for country pages (backfill/radar/, backfill/gnews/). Then Wikipedia page views, each country's articles from the day after
-# its last row (from July 2015 on its first read), 600 calls and 25 minutes a run (backfill/wiki/). GitHub runs
+# its last row (from July 2015 on its first read), 600 calls and 25 minutes a run (backfill/wiki/). Then nitrogen dioxide
+# from Sentinel-5P through Copernicus (warwatch/countryno2.py): one request a day of the world, yesterday first, then back to
+# 1 January 2024, 12 requests a run (backfill/no2/). GitHub runs
 # this repo's crons late or not at all, so the warwatch chain also starts this job when 12 hours have passed (warwatch.yml).
 on:
   schedule:
@@ -36,10 +38,17 @@ jobs:
       - name: Wikipedia page views, the countries read longest ago
         if: always()
         run: python3 warwatch/countryrotate.py wiki
+      - name: Nitrogen dioxide from Sentinel-5P, yesterday then back
+        if: always()
+        env:
+          CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
+          CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
+        run: python3 warwatch/countryno2.py
       - uses: ./.github/actions/commit-backfill
         if: always()
         with:
           paths: >-
             warwatch/history/country/backfill/ioda warwatch/history/country/backfill/radar
-            warwatch/history/country/backfill/gnews warwatch/history/country/backfill/wiki warwatch/history/country/rotation
+            warwatch/history/country/backfill/gnews warwatch/history/country/backfill/wiki warwatch/history/country/backfill/no2
+            warwatch/history/country/rotation
             warwatch/history/cache/ioda_*.ok
