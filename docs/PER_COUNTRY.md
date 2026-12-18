@@ -134,8 +134,11 @@ and UCDP deaths (10 of 15) do not reach the three quarters the test asks. Both d
 box that cuts across countries (Ukraine's and the Baltic's jamming, the South China Sea, Kashmir in South Asia), and
 UCDP also where the theatre series holds events dated at their start over many months (Yemen, November 2020 and
 January 2021). Phase 5's parallel run shows whether those theatres keep their box beside the country sum.
-Military aircraft and airspace warnings wait for their first 8 weeks of country data; the gate runs again
-then.
+On 18 December, with the military aircraft record back to June 2025, the gate ran again: military aircraft
+track in 9 of 14 theatres and do not pass. Where they miss, the theatre's box takes in busy airspace next door:
+the country sum is under 1% of the box series for Ukraine and Iran, where few military aircraft fly over the
+country itself with transponders on, and a third or less for Lebanon and Syria. Airspace warnings wait for
+their first 8 weeks of country data (from 17 December); the gate runs again then.
 
 ## Known gaps
 
