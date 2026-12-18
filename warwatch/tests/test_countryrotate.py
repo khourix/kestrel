@@ -124,6 +124,64 @@ class CountryRotateTest(unittest.TestCase):
         finally:
             store.cache_load, R.record = old
 
+    def test_radar_days_become_ratios_to_the_answer_s_median_day_so_two_answers_compare(self):
+        def answer(vals, norm="MIN0_MAX"):
+            ts = [f"2026-12-{d:02d}T00:00:00Z" for d in range(10, 10 + len(vals))]
+            return {"success": True, "result": {"serie_0": {"timestamps": ts, "values": [str(v) for v in vals]},
+                                                "meta": {"normalization": norm}}}
+        a = R.radar_parse(answer([1.0, 0.5, 0.5, 0.25]), "2026-12-10", "2026-12-13")
+        b = R.radar_parse(answer([0.8, 0.4, 0.4, 0.2]), "2026-12-10", "2026-12-13")   # the same traffic, scaled to another max
+        self.assertEqual(a, b)
+        self.assertEqual(a["2026-12-13"], 0.5)                                          # half the median day
+        self.assertEqual(R.radar_parse(answer([12.5], "PERCENTAGE"), "2026-12-10", "2026-12-10"), {"2026-12-10": 12.5})
+
+    def test_radar_reads_the_countries_read_longest_ago_within_its_budget_and_writes_only_new_days(self):
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        now = dt.datetime(2026, 12, 16, 13, 30, tzinfo=dt.timezone.utc)
+        rows = [{"iso2": c} for c in ("FR", "LB", "TV")]
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            if "location=TV" in url:
+                return {"success": False, "errors": [{"message": "no data for this location"}]}
+            ts = [(dt.date(2026, 11, 18) + dt.timedelta(days=i)).isoformat() + "T00:00:00Z" for i in range(28)]
+            return {"success": True, "result": {"serie_0": {"timestamps": ts, "values": ["1.0"] * 27 + ["0.25"]},
+                                                "meta": {"normalization": "MIN0_MAX"}}}
+        CS.append_backfill(base, "radar", "2026-12-14", {"web_traffic": {"FR": 1.0}, "net_flows": {"FR": 1.0}})
+        read, calls = R.radar(rows, "t", get=get, now=now, base=base, budget=4, pause=0)
+        self.assertEqual((read, calls), (["LB"], 4))     # LB and TV have no rows, so they come first; TV had nothing
+        self.assertTrue(all("dateStart=2026-11-18T00%3A00%3A00Z" in u for u in asked))
+        vals, read_days = CS.load(base, now)
+        self.assertEqual(vals["web_traffic"]["LB"]["2026-12-15"], 0.25)
+        self.assertEqual(len(vals["web_traffic"]["LB"]), 28)
+        self.assertEqual(R.tried_load(base, "radar"), {"LB": "2026-12-15", "TV": "2026-12-15"})
+        asked.clear()
+        read, calls = R.radar(rows, "t", get=get, now=now, base=base, budget=10, pause=0)
+        self.assertEqual(read, ["FR"])                                # TV was asked today: it waits its turn
+        vals, _ = CS.load(base, now)
+        self.assertEqual(sorted(vals["web_traffic"]["FR"]), ["2026-12-14", "2026-12-15"])   # only the day after its last row
+        self.assertEqual(vals["web_traffic"]["FR"]["2026-12-14"], 1.0)
+
+    def test_google_news_searches_yesterday_first_and_a_day_not_searched_has_no_value(self):
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        now = dt.datetime(2026, 12, 16, 13, 30, tzinfo=dt.timezone.utc)
+        rows = [{"iso2": "LB", "name": "Lebanon"}, {"iso2": "ML", "name": "Mali"}]
+        asked = []
+
+        def count(query, day):
+            asked.append((query.split('"')[1], day.isoformat()))
+            return 40 if "Lebanon" in query else 3
+        calls, fails = R.gnews(rows, day_count=count, now=now, base=base, budget=3, pause=0)
+        self.assertEqual(asked, [("Lebanon", "2026-12-15"), ("Mali", "2026-12-15"), ("Lebanon", "2026-12-14")])
+        self.assertIn("airstrike", R.gnews_query(rows[0]))
+        vals, read = CS.load(base, now)
+        self.assertEqual(vals["news_headlines"]["LB"], {"2026-12-14": 40.0, "2026-12-15": 40.0})
+        self.assertEqual(CS.series(vals, read, "news_headlines", "ML"), [("2026-12-15", 3.0)])   # the 14th was not searched
+        asked.clear()
+        R.gnews(rows, day_count=count, now=now, base=base, budget=1, pause=0)
+        self.assertEqual(asked, [("Mali", "2026-12-14")])            # what is left of the week, newest first
+
 
 if __name__ == "__main__":
     unittest.main()

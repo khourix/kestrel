@@ -2,7 +2,9 @@ name: country-rotate
 # Feeds that answer one country at a time, read here inside a fixed budget of calls instead of in the build
 # (warwatch/countryrotate.py, docs/PER_COUNTRY.md phase 4). IODA: one call per country covers up to 60 days, so a run brings
 # every country up to yesterday (about 250 calls), then goes back with what is left of 600 calls, to 1 January 2024. The
-# rows go to warwatch/history/country/backfill/ioda/, which country pages and the build's ioda_* series read. GitHub runs
+# rows go to warwatch/history/country/backfill/ioda/, which country pages and the build's ioda_* series read. Then Cloudflare
+# Radar (300 calls, about 150 countries a run) and Google News (125 searches a run, a country and a day each) on a rotation,
+# for country pages (backfill/radar/, backfill/gnews/). GitHub runs
 # this repo's crons late or not at all, so the warwatch chain also starts this job when 12 hours have passed (warwatch.yml).
 on:
   schedule:
@@ -17,12 +19,22 @@ concurrency:
 jobs:
   rotate:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
       - name: IODA for every country
         run: python3 warwatch/countryrotate.py ioda
+      - name: Cloudflare Radar, the countries read longest ago
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 warwatch/countryrotate.py radar
+      - name: Google News, the countries and days not read yet
+        if: always()
+        run: python3 warwatch/countryrotate.py gnews
       - uses: ./.github/actions/commit-backfill
         if: always()
         with:
-          paths: warwatch/history/country/backfill/ioda warwatch/history/cache/ioda_*.ok
+          paths: >-
+            warwatch/history/country/backfill/ioda warwatch/history/country/backfill/radar
+            warwatch/history/country/backfill/gnews warwatch/history/country/rotation warwatch/history/cache/ioda_*.ok
