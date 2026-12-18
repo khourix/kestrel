@@ -20,7 +20,7 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `travel_uk` | UK FCDO travel advice, every country: alert status and latest change note | daily |
 | `travel_ca` | Canada's travel advice, every country | daily |
 | `travel_de` | Germany's Federal Foreign Office travel warnings, every country | daily |
-| `hdx_signals` | OCHA's HDX Signals: alerts when food, conflict, displacement or price data turn sharply worse | daily |
+| `hdx_signals` | OCHA's HDX Signals: alerts when food, conflict, displacement or price data turn sharply worse (the signals file; until 18 Dec 2026 the lake stored the package's location list by mistake) | daily |
 | `views` | VIEWS conflict fatality forecasts by country and month, the current run | daily, stored when it changes |
 | `ucdp_candidate` | The newest monthly UCDP candidate release, as first published | daily, stored when it changes |
 | `reliefweb` | ReliefWeb's newest disasters and reports (waits for an approved app name) | daily |
