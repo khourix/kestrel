@@ -35,6 +35,7 @@ from test_countries import *  # noqa: E402,F401,F403  the country table (countri
 from test_theatres import *  # noqa: E402,F401,F403  theatres as countries and lanes, and event scope (theatres.py, docs/THEATRES.md)
 from test_countryrotate import *  # noqa: E402,F401,F403  feeds read a country at a time (countryrotate.py, docs/PER_COUNTRY.md)
 from test_sitecandidates import *  # noqa: E402,F401,F403  candidate sites for the watch list (sitecandidates.py, docs/SITES.md)
+from test_countrymodel import *  # noqa: E402,F401,F403  country chances in shadow (escalation.py, countrymodel.py, docs/COUNTRY_MODEL_PLAN.md)
 
 # shaped like the responses read from a GitHub runner on 2026-10-06
 COMEXT = {"id": ["freq", "reporter", "partner", "product", "flow", "indicators", "time"],

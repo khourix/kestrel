@@ -1,0 +1,888 @@
+{
+ "fitted": "2026-12-18",
+ "rule": "false alarms / hits below 1 at the best of 1, 1.5, 2, 2.5, 3, on escalation weeks; a continent with fewer than 20 weeks with a reading takes the world's result",
+ "tests": {
+  "news_conflict": {
+   "AF": {
+    "pass": false,
+    "nsr": 1.166,
+    "events": 461
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.836,
+    "events": 240
+   },
+   "EU": {
+    "pass": true,
+    "nsr": 0.402,
+    "events": 21
+   },
+   "NA": {
+    "pass": true,
+    "nsr": 0.701,
+    "events": 47
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 7
+   },
+   "SA": {
+    "pass": true,
+    "nsr": 0.796,
+    "events": 44
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.949,
+    "events": 820
+   }
+  },
+  "news_preforce": {
+   "AF": {
+    "pass": true,
+    "nsr": 0.688,
+    "events": 461
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.766,
+    "events": 240
+   },
+   "EU": {
+    "pass": true,
+    "nsr": 0.379,
+    "events": 21
+   },
+   "NA": {
+    "pass": true,
+    "nsr": 0.513,
+    "events": 47
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 7
+   },
+   "SA": {
+    "pass": true,
+    "nsr": 0.657,
+    "events": 44
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.628,
+    "events": 820
+   }
+  },
+  "tr_conflict": {
+   "AF": {
+    "pass": false,
+    "nsr": 1.218,
+    "events": 417
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.64,
+    "events": 209
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 17
+   },
+   "NA": {
+    "pass": true,
+    "nsr": 0.774,
+    "events": 43
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 7
+   },
+   "SA": {
+    "pass": true,
+    "nsr": 0.582,
+    "events": 44
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.795,
+    "events": 737
+   }
+  },
+  "tr_preforce": {
+   "AF": {
+    "pass": true,
+    "nsr": 0.517,
+    "events": 417
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.646,
+    "events": 209
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 17
+   },
+   "NA": {
+    "pass": true,
+    "nsr": 0.597,
+    "events": 43
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 7
+   },
+   "SA": {
+    "pass": true,
+    "nsr": 0.606,
+    "events": 44
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.574,
+    "events": 737
+   }
+  },
+  "fires": {
+   "AF": {
+    "pass": true,
+    "nsr": 0.66,
+    "events": 298
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.866,
+    "events": 150
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 12
+   },
+   "NA": {
+    "pass": true,
+    "nsr": 0.35,
+    "events": 34
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 7
+   },
+   "SA": {
+    "pass": true,
+    "nsr": 0.7,
+    "events": 35
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.468,
+    "events": 536
+   }
+  },
+  "air_mil": {
+   "AF": {
+    "pass": false,
+    "nsr": 1.16,
+    "events": 53
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.902,
+    "events": 30
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 2
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 9
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 8
+   },
+   "world": {
+    "pass": false,
+    "nsr": 1.003,
+    "events": 102
+   }
+  },
+  "air_badgps": {
+   "AF": {
+    "pass": false,
+    "nsr": 4.731,
+    "events": 104
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.499,
+    "events": 80
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 11
+   },
+   "NA": {
+    "pass": false,
+    "nsr": null,
+    "events": 24
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 4
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 17
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.587,
+    "events": 240
+   }
+  },
+  "net_blocked": {
+   "AF": {
+    "pass": true,
+    "nsr": 0.658,
+    "events": 118
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.948,
+    "events": 126
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 12
+   },
+   "NA": {
+    "pass": true,
+    "nsr": 0.698,
+    "events": 26
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": true,
+    "nsr": 0.686,
+    "events": 36
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.633,
+    "events": 318
+   }
+  },
+  "airspace_warn": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  },
+  "news_headlines": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  },
+  "sea_incidents": {
+   "AF": {
+    "pass": true,
+    "nsr": 0.0,
+    "events": 20
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 9
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 1
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 3
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 1
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.025,
+    "events": 34
+   }
+  },
+  "wiki_en": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  },
+  "wiki_local": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  },
+  "air_aircraft": {
+   "AF": {
+    "pass": true,
+    "nsr": 0.718,
+    "events": 152
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.764,
+    "events": 92
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 11
+   },
+   "NA": {
+    "pass": true,
+    "nsr": 0.349,
+    "events": 25
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 5
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 17
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.518,
+    "events": 302
+   }
+  },
+  "net_bgp": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  },
+  "net_ping": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  },
+  "web_traffic": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  },
+  "net_flows": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  },
+  "port_calls": {
+   "AF": {
+    "pass": true,
+    "nsr": 0.619,
+    "events": 267
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": true,
+    "nsr": 0.791,
+    "events": 138
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 12
+   },
+   "NA": {
+    "pass": true,
+    "nsr": 0.251,
+    "events": 31
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 7
+   },
+   "SA": {
+    "pass": false,
+    "nsr": 2.714,
+    "events": 31
+   },
+   "world": {
+    "pass": true,
+    "nsr": 0.702,
+    "events": 486
+   }
+  },
+  "lights": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  },
+  "power_mean": {
+   "AF": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AN": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "AS": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "EU": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "NA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "OC": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "SA": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   },
+   "world": {
+    "pass": null,
+    "nsr": null,
+    "events": 0
+   }
+  }
+ }
+}
