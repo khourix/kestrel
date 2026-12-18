@@ -293,6 +293,18 @@ class LakeSecondWave(unittest.TestCase):
         p, n = L.fetch_hdx_signals(hdx, NOW)
         self.assertEqual((n, p["rows"][0]["iso3"], p["resource"]), (2, "SDN", "signals"))
 
+        def hdx2(url, **k):   # the location list comes first in the package, as on 18 Dec 2026
+            if "package_show" in url:
+                return {"result": {"resources": [
+                    {"format": "CSV", "url": "https://x/hdx_signals_location_metadata.csv", "name": "hdx_signals_location_metadata.csv"},
+                    {"format": "CSV", "url": "https://x/hdx_signals.csv", "name": "hdx_signals.csv"}]}}
+            seen.append(url)
+            return "iso3,indicator_id,date,alert_level\nSDN,ipc,2026-12-01,High concern\n"
+        p, n = L.fetch_hdx_signals(hdx2, NOW)
+        self.assertEqual((n, p["resource"], seen[-1]), (1, "hdx_signals.csv", "https://x/hdx_signals.csv"))
+        with self.assertRaises(RuntimeError):     # a file without country codes is not stored
+            L.fetch_hdx_signals(lambda url, **k: hdx2(url) if "package_show" in url else "location,lat\nSudan,15\n", NOW)
+
     def test_views_finds_the_newest_run_and_follows_pages(self):
         err = ('{"detail":[{"loc":["path","run"],"msg":"value is not a valid enumeration member; permitted: '
                "'d_2021_02_01', 'fatalities001_2022_06_t01', 'fatalities002_2026_10_t01', 'fatalities002_2026_11_t01'\"}]}")

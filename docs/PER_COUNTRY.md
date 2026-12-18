@@ -152,8 +152,6 @@ their first 8 weeks of country data (from 17 December); the gate runs again then
 
 ## Known gaps
 
-- The HDX Signals collector stores HDX's location list (`hdx_signals_location_metadata.csv`), not the
-  signals. Its fetch needs the signals file; fixed in the collector, not here.
 - ReliefWeb waits on the `RELIEFWEB_APPNAME` secret, and IPC on a key.
 - ACLED's licence keeps its rows out of this public repo; they stay in the private collector. Country pages show
   ACLED's monthly sums by country from HDX HAPI (the lake's `acled` file), as the theatre series already did.
