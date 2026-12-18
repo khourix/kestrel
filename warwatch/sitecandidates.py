@@ -72,6 +72,7 @@ PREFIX ps: <http://www.wikidata.org/prop/statement/>
 PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX schema: <http://schema.org/>
 """
 # Not closed: no date it was dissolved, closed or retired. The state of use (P5817) and, for bases, an end date on the
 # class statement come back as columns and are judged in from_wikidata: filtering them inside the query made it run past
@@ -82,11 +83,12 @@ OPEN = """  FILTER NOT EXISTS { ?item wdt:P576 ?gone }
   OPTIONAL { ?item rdfs:label ?label FILTER(LANG(?label) = "en") }
   OPTIONAL { ?item wdt:P17 ?country . ?country wdt:P298 ?iso3 }
   OPTIONAL { ?item wdt:P5817 ?use . ?use rdfs:label ?useLabel FILTER(LANG(?useLabel) = "en") }
+  OPTIONAL { ?item schema:description ?desc FILTER(LANG(?desc) = "en") }
 """
 # Bases: items whose class is airbase (Q695850), naval air station (Q6981985) or military base (Q245016), or a subclass of
 # one whose English name says air base, naval base, missile base and the like (not forts, barracks or ranges), by a
 # statement with no end date (Clark Air Base is an air base until 1991) that is not deprecated.
-MILITARY_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?opIso3 ?clsLabel ?useLabel ?until ?rank WHERE {
+MILITARY_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?opIso3 ?clsLabel ?useLabel ?desc ?until ?rank WHERE {
   VALUES ?root { wd:Q695850 wd:Q6981985 wd:Q245016 }
   ?cls wdt:P279* ?root .
   ?cls rdfs:label ?clsLabel FILTER(LANG(?clsLabel) = "en")
@@ -98,10 +100,10 @@ MILITARY_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?opIso3 ?clsLabel ?use
   OPTIONAL { ?st wikibase:rank ?rank }
 """ + OPEN + """  OPTIONAL { ?item wdt:P137 ?op . ?op wdt:P17 ?opc . ?opc wdt:P298 ?opIso3 }
 }"""
-NUCLEAR_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?useLabel WHERE {
+NUCLEAR_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?useLabel ?desc WHERE {
   ?item wdt:P31/wdt:P279* wd:Q134447 ; wdt:P625 ?coord .
 """ + OPEN + "}"
-DAMS_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?useLabel WHERE {
+DAMS_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?useLabel ?desc WHERE {
   ?item wdt:P31/wdt:P279* wd:Q12323 ; wdt:P625 ?coord ; p:P2048/psv:P2048 ?hv .
   ?hv wikibase:quantityAmount ?h ; wikibase:quantityUnit wd:Q11573 .
   FILTER(?h >= """ + str(DAM_M) + """)
@@ -175,14 +177,17 @@ def military_kind(text):
 
 
 CLOSED_USE = re.compile(r"clos|abandon|disused|demolish|decommission|destroy|ruin|former|inactive|mothball|planned|proposed|cancel", re.I)
+# Many closed bases carry none of Wikidata's closing marks, only a description that starts "former ..." (Loring Air Force
+# Base). Only the first word counts: "air base of Ukraine's air force, a former Soviet base" is open.
+CLOSED_DESC = re.compile(r"\s*(former|closed|abandoned|decommissioned|disused|defunct|demolished|historic|historical|cancelled|proposed|planned)\b", re.I)
 
 
 def from_wikidata(rows, category, kind):
     """Query rows (one per item, class statement, country, operator and state of use) -> one site per item. `kind` is a
-    string or a function of the class label. An item whose state of use says closed, disused, planned and the like is
-    left out; a row whose class statement has an end date (Clark Air Base was an air base until 1991) or is deprecated
+    string or a function of the class label. An item whose state of use says closed, disused, planned and the like, or
+    whose English description starts with such a word, is left out; a row whose class statement has an end date (Clark Air Base was an air base until 1991) or is deprecated
     does not count, so an item comes in only through a class it still has."""
-    closed = {r["item"] for r in rows if CLOSED_USE.search(r.get("useLabel") or "")}
+    closed = {r["item"] for r in rows if CLOSED_USE.search(r.get("useLabel") or "") or CLOSED_DESC.match(r.get("desc") or "")}
     by = {}
     for r in rows:
         if r.get("item") in closed or r.get("until") or (r.get("rank") or "").endswith("DeprecatedRank"):
