@@ -68,24 +68,34 @@ PREFIX = """PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX p: <http://www.wikidata.org/prop/>
 PREFIX psv: <http://www.wikidata.org/prop/statement/value/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 """
+# Not closed: no date it was dissolved, closed or retired, and no state of use (P5817) that says it is closed, disused,
+# decommissioned, only planned and the like. Loring Air Force Base, closed in 1994, carries none of the three dates.
 OPEN = """  FILTER NOT EXISTS { ?item wdt:P576 ?gone }
   FILTER NOT EXISTS { ?item wdt:P3999 ?closed }
   FILTER NOT EXISTS { ?item wdt:P730 ?retired }
+  FILTER NOT EXISTS { ?item wdt:P5817 ?use . ?use rdfs:label ?useLabel
+    FILTER(LANG(?useLabel) = "en" && REGEX(?useLabel, "clos|abandon|disused|demolish|decommission|destroy|ruin|former|inactive|mothball|planned|proposed|cancel", "i")) }
   OPTIONAL { ?item rdfs:label ?label FILTER(LANG(?label) = "en") }
   OPTIONAL { ?item wdt:P17 ?country . ?country wdt:P298 ?iso3 }
 """
 # Bases: items whose class is airbase (Q695850), naval air station (Q6981985) or military base (Q245016), or a subclass of
-# one whose English name says air base, naval base, missile base and the like (not forts, barracks or ranges).
+# one whose English name says air base, naval base, missile base and the like (not forts, barracks or ranges), by a
+# statement with no end date (Clark Air Base is an air base until 1991) that is not deprecated.
 MILITARY_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?opIso3 ?clsLabel WHERE {
   VALUES ?root { wd:Q695850 wd:Q6981985 wd:Q245016 }
   ?cls wdt:P279* ?root .
   ?cls rdfs:label ?clsLabel FILTER(LANG(?clsLabel) = "en")
   FILTER(REGEX(?clsLabel, "air ?base|air station|airfield|naval base|navy base|naval station|military base|missile", "i"))
   FILTER(!REGEX(?clsLabel, "former|historic|abandoned|disused|closed", "i"))
-  ?item wdt:P31 ?cls ; wdt:P625 ?coord .
+  ?item p:P31 ?st ; wdt:P625 ?coord .
+  ?st ps:P31 ?cls .
+  FILTER NOT EXISTS { ?st pq:P582 ?until }
+  FILTER NOT EXISTS { ?st wikibase:rank wikibase:DeprecatedRank }
 """ + OPEN + """  OPTIONAL { ?item wdt:P137 ?op . ?op wdt:P17 ?opc . ?opc wdt:P298 ?opIso3 }
 }"""
 NUCLEAR_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 WHERE {
@@ -186,6 +196,10 @@ def from_wikidata(rows, category, kind):
             s["operators"].add(r["opIso3"])
         if callable(kind) and s["kind"] == "base":   # an item in several classes takes the most telling one
             s["kind"] = kind(r.get("clsLabel"))
+    if callable(kind):   # still a plain base: its name may say more ("Naval Base San Diego")
+        for s in by.values():
+            if s["kind"] == "base":
+                s["kind"] = kind(s["name"])
     return list(by.values())
 
 
