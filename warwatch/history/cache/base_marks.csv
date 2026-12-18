@@ -62,7 +62,7 @@ ching_chuan_kang,apron,2026-12-15,2026-12-09,7,1,1
 ching_chuan_kang,ground,2026-12-15,2026-12-09,183,55,54
 chkalovsk,apron,2026-12-17,2026-12-05,16,2,3
 chkalovsk,ground,2026-12-17,2026-12-05,100,69,21
-cn_613_brigade_shangrao,ground,2026-12-06,2026-11-24,353,151,165
+cn_613_brigade_shangrao,ground,2026-12-18,2026-12-06,325,187,211
 cn_614_brigade_yongan,ground,2026-12-11,2026-11-29,253,111,71
 cn_615_brigade_meizhou,ground,2026-12-16,2026-12-04,315,163,107
 cn_616_brigade_ganzhou,ground,2026-12-16,2026-12-04,396,232,123
@@ -95,8 +95,8 @@ hualien,ground,2026-12-15,2026-12-09,86,15,48
 hualien,harbour,2026-12-15,2026-12-09,19,12,13
 huian,apron,2026-12-06,2026-11-24,2,0,0
 huian,ground,2026-12-06,2026-11-24,48,8,26
-incirlik,apron,2026-12-09,2026-12-03,6,0,0
-incirlik,ground,2026-12-09,2026-12-03,266,49,89
+incirlik,apron,2026-12-15,2026-12-09,10,4,0
+incirlik,ground,2026-12-15,2026-12-09,365,177,73
 iran_hajiabad_missile,ground,2026-12-12,2026-11-30,462,158,310
 iran_isfahan_west_missile,ground,2026-12-18,2026-12-06,292,89,68
 iran_kermanshah_missile,ground,2026-12-15,2026-12-09,430,188,216
