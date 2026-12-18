@@ -9,13 +9,17 @@ compares the two ways side by side.
 
 `warwatch/data/theatres.json` lists the 17 theatres. Each one lists its countries by role, using ISO3 codes:
 
-| Role | Meaning | Weight when countries are summed |
-|---|---|---:|
-| `core` | The fighting would happen there. | 1 |
-| `party` | A state that would fight, mostly from its own ground. | 1 |
-| `spillover` | A neighbour that takes fire, refugees or closures. | 0.5 |
+| Role | Meaning | Weight in sums (`sum_weights`) | Weight in chances (`chance_weights`) |
+|---|---|---:|---:|
+| `core` | The fighting would happen there. | 1 | 1, its chance of being hit |
+| `party` | A state that would fight, mostly from its own ground. | 0 | 1, its chance of acting |
+| `spillover` | A neighbour that takes fire, refugees or closures. | 0 | 0.5, its chance of being hit |
 
-The weights are written in the file and are not used yet. A theatre can also list sea `lanes`. Each lane has
+A theatre's series add up its core members only. Parties and neighbours count through their own country's
+chance when the members' chances are combined, and they still decide which events a theatre counts (below).
+Until 16 December 2026 the sums used core and party 1, spillover 0.5. The phase 3 gate (PER_COUNTRY.md)
+showed a party's whole country swamping the sums, the United States in Iran's or China in the South China
+Sea's, and Anthony chose core members only. Nothing live reads the weights yet. A theatre can also list sea `lanes`. Each lane has
 its shores, and lanes with a PortWatch chokepoint carry the same box as `config.CHOKE_BOX`. The 17 theatres
 hold 48 countries; a country can belong to more than one theatre, for example Iran is core of `iran` and a
 party to `gulf`, `iraq` and `israel`.

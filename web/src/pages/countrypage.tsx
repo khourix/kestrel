@@ -52,11 +52,13 @@ const SOURCE: Record<string, string> = {
   conflictforecast: 'conflictforecast.org',
   jwc: 'Joint War Committee',
   dtm: 'IOM DTM',
+  acled: 'ACLED',
   ioda: 'IODA',
   usgs: 'USGS',
   gdelt: 'GDELT',
 }
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
+const counted = (n: number, one: string) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : one + 's'}`
 const WORDS = ['no', 'one', 'two', 'three', 'four']
 const say = (n: number) => WORDS[n] ?? String(n)
 
@@ -188,16 +190,17 @@ function Bars({ months, first }: { months: number[]; first: string }) {
   )
 }
 
-/* the outside forecast and the count it can be read against: VIEWS's expected deaths, conflictforecast.org's chances of an
-   outbreak, Crisis Group's monthly lists, UCDP's recorded deaths, IOM's displacement counts, and the marine insurers'
-   war-risk listing, each in its own figures and credited */
+/* the outside forecast and the counts it can be read against: VIEWS's expected deaths, conflictforecast.org's chances of
+   an outbreak, Crisis Group's monthly lists, UCDP's recorded deaths, ACLED's events, IOM's displacement counts, and the
+   marine insurers' war-risk listing, each in its own figures and credited */
 function OutlookRows({ o, name }: { o: Outlook; name: string }) {
   const v = o.views,
     u = o.ucdp,
     f = o.cf,
     j = o.jwc,
     w = o.cw,
-    d = o.dtm
+    d = o.dtm,
+    a = o.acled
   const row = 'grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-1 bg-s1 px-4 py-3 max-[640px]:grid-cols-1'
   return (
     <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
@@ -288,6 +291,34 @@ function OutlookRows({ o, name }: { o: Outlook; name: string }) {
           </div>
         ) : (
           <p className="text-sm leading-snug text-fg3">No UCDP count this run</p>
+        )}
+      </li>
+      <li className={row}>
+        <span className="text-xs font-medium text-fg">ACLED count</span>
+        {a ? (
+          <div className="min-w-0">
+            <p className="text-sm leading-snug text-fg">
+              {counted(a.violence, 'political violence event')}
+              {a.violence ? ` with ${counted(a.deaths, 'reported death')}` : ''}, {counted(a.civilians, 'event')}{' '}
+              targeting civilians and {counted(a.demonstrations, 'demonstration')} recorded in {monthName(a.month)}.
+            </p>
+            {a.usual && (
+              <p className="mt-0.5 text-2xs leading-snug text-fg2">
+                A usual month in the year before: {a.usual.violence.toLocaleString('en-GB')} political violence events,{' '}
+                {a.usual.civilians.toLocaleString('en-GB')} targeting civilians,{' '}
+                {a.usual.demonstrations.toLocaleString('en-GB')} demonstrations. The kinds can overlap; the newest
+                months are revised as reports come in.
+              </p>
+            )}
+            <p className="mt-1 text-2xs text-fg3">
+              <a href={a.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+                ACLED
+              </a>
+              {' · through HDX HAPI'}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm leading-snug text-fg3">No ACLED count for {name}</p>
         )}
       </li>
       <li className={row}>
@@ -642,9 +673,9 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
       </Part>
 
       {c.outlook && (
-        <Part title="Outside forecast" aside="six outside sources, in their own figures">
+        <Part title="Outside forecast" aside="seven outside sources, in their own figures">
           <OutlookRows o={c.outlook} name={c.name} />
-          <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate', 'dtm']} />
+          <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate', 'acled', 'dtm']} />
         </Part>
       )}
 
