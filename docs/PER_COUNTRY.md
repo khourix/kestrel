@@ -122,7 +122,9 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    runners (LAKE.md). Then two satellite readings: night lights in every capital, from the Black Marble tiles the
    `nightlights-daily` job already reads for the map's reference places (about 90 tiles a day more), and nitrogen
    dioxide over every country from Sentinel-5P, one request a day of the world through Copernicus (`countryno2.py`, on
-   the `country-rotate` job, back to 1 January 2024).
+   the `country-rotate` job, back to 1 January 2024). The site list grows alongside: a monthly `sites` job builds candidate sites in every country from
+   open lists (Wikidata's military bases, nuclear plants and high dams, WRI's large power plants, NGA's large and medium
+   harbours, and the fire site list's refineries and ports), each with its country, all in tier 3 (SITES.md).
 5. **Theatres as groups of countries.** A theatre becomes a list of countries, plus a box only where it
    watches a sea lane. Its series are its core countries' series, added up; a party or a neighbour counts
    through its own country's chance (decided on 16 December after the phase 3 gate). The country table already

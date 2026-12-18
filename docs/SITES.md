@@ -61,10 +61,48 @@ passes, and until the base rule passes its retest on the larger list.
 
 Where new sites come from:
 
-- **Military:** OpenStreetMap (ODbL), plus hand additions with a named public source.
+- **Military:** Wikidata (CC0) for the world, OpenStreetMap (ODbL) in the fire boxes, plus hand additions with a
+  named public source.
 - **Energy:** Global Energy Monitor's trackers and WRI's Global Power Plant Database (both CC BY 4.0).
 - **Ports:** NGA's World Port Index (public domain).
 - **Nuclear plants, dams and bridges:** Wikidata (CC0) and OpenStreetMap.
 
-Each new site gets a `tier`, a source id and the date it was added. Tiers and these fields come with the
-candidate builder in phase 4 of PER_COUNTRY.md.
+Each new site gets a `tier`, a source id and the date it was added.
+
+## The candidate list
+
+`warwatch/data/site_candidates.csv` holds the candidates, built by `warwatch/sitecandidates.py` on the monthly
+`sites` job (the day after `fireref`, which refreshes the fire site list). Every candidate is in tier 3. Nothing
+reads the list yet: the tier-3 checks come next, and tiers 1 and 2 grow from it in phase 5 under the rules above.
+
+| Source | What it gives | Licence |
+|---|---|---|
+| Wikidata | Air bases, naval bases, missile bases and other military bases that are not closed; nuclear power plants that are not closed or retired; dams 100 m high or more | CC0 |
+| WRI Global Power Plant Database | Power plants of 1,000 MW or more, and every nuclear plant | CC BY 4.0 |
+| NGA World Port Index | Large and medium harbours | Public domain |
+| The fire site list (`fire_sites.csv`) | Named refineries, oil and gas works and ports from OpenStreetMap and Global Energy Monitor, in the seven fire boxes only | ODbL, CC BY 4.0 |
+
+Military sites come from Wikidata, not OpenStreetMap as first planned. A whole-world OpenStreetMap read means every
+Geofabrik extract, and the fire site list's seven boxes alone ran past the runner's 300-minute limit in three months
+out of three. Wikidata lists the bases that have an article somewhere, which is close to the list a watcher wants.
+OpenStreetMap's military sites stay in the fire site list for those boxes.
+
+Columns: `id` (the source's own id: `wd:Q…`, `wri:…`, `wpi:…`, `osm:…`), `name`, `lat`, `lon`, `iso3`, `operator`,
+`category`, `kind` (`air`, `naval`, `missile`, `base`, `nuclear`, `dam`, `power`, `oilgas`, `port`), `tier`, `src`
+and `added` (the day the site first came into the list, kept from one build to the next).
+
+How a site's fields are set:
+
+- **Country:** from the map, as for the signals. A point the map puts at sea takes the nearest country within 25 km
+  (a harbour, or a coast the map draws coarsely). Crimea follows the rule above: `UKR`, operated by `RUS`. Where the
+  map gives nothing, the source's own country (Wikidata's, WRI's); otherwise the field is empty, as it is for
+  some fields far offshore.
+- **Operator:** the site's country, or for a Wikidata base the countries of the operators Wikidata names.
+- **One site, one row:** two candidates of one category within 1.5 km are one site, kept from the source listed
+  first in the table. A military candidate within 3 km of a site in `bases.json` is that site, which is tier 1
+  already.
+- **A source that fails** (or answers nothing) keeps its rows from the last list, so a dead service costs a month's
+  refresh, not the list.
+
+Wikidata is asked through QLever's Wikidata endpoint, which answers GitHub's runners, with Wikidata's own query
+service as the fallback.
