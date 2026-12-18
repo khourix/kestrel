@@ -77,18 +77,23 @@ PREFIX schema: <http://schema.org/>
 # Not closed: no date it was dissolved, closed or retired. The state of use (P5817) and, for bases, an end date on the
 # class statement come back as columns and are judged in from_wikidata: filtering them inside the query made it run past
 # the job's time on 18 Dec 2026. Loring Air Force Base, closed in 1994, has none of the three dates, only a state of use.
+# A name in English, else in Wikidata's all-languages label ("mul"), else in one of these, the first found: about 300
+# bases (83 in Taiwan, 35 in South Korea) had no English label on 18 Dec 2026. One variable per language keeps one row.
+NAME_LANGS = ("mul", "zh", "ko", "ja", "fr", "pl", "cs", "nb", "pt", "es", "de", "ru", "uk", "tr", "ar", "fa", "he")
+NAMES = "".join(f'  OPTIONAL {{ ?item rdfs:label ?name_{x} FILTER(LANG(?name_{x}) = "{x}") }}\n' for x in NAME_LANGS)
+NAME_VARS = " ".join(f"?name_{x}" for x in NAME_LANGS)
 OPEN = """  FILTER NOT EXISTS { ?item wdt:P576 ?gone }
   FILTER NOT EXISTS { ?item wdt:P3999 ?closed }
   FILTER NOT EXISTS { ?item wdt:P730 ?retired }
   OPTIONAL { ?item rdfs:label ?label FILTER(LANG(?label) = "en") }
-  OPTIONAL { ?item wdt:P17 ?country . ?country wdt:P298 ?iso3 }
+""" + NAMES + """  OPTIONAL { ?item wdt:P17 ?country . ?country wdt:P298 ?iso3 }
   OPTIONAL { ?item wdt:P5817 ?use . ?use rdfs:label ?useLabel FILTER(LANG(?useLabel) = "en") }
   OPTIONAL { ?item schema:description ?desc FILTER(LANG(?desc) = "en") }
 """
 # Bases: items whose class is airbase (Q695850), naval air station (Q6981985) or military base (Q245016), or a subclass of
 # one whose English name says air base, naval base, missile base and the like (not forts, barracks or ranges), by a
 # statement with no end date (Clark Air Base is an air base until 1991) that is not deprecated.
-MILITARY_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?opIso3 ?clsLabel ?useLabel ?desc ?until ?rank WHERE {
+MILITARY_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?opIso3 ?clsLabel ?useLabel ?desc ?until ?rank """ + NAME_VARS + """ WHERE {
   VALUES ?root { wd:Q695850 wd:Q6981985 wd:Q245016 }
   ?cls wdt:P279* ?root .
   ?cls rdfs:label ?clsLabel FILTER(LANG(?clsLabel) = "en")
@@ -100,10 +105,10 @@ MILITARY_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?opIso3 ?clsLabel ?use
   OPTIONAL { ?st wikibase:rank ?rank }
 """ + OPEN + """  OPTIONAL { ?item wdt:P137 ?op . ?op wdt:P17 ?opc . ?opc wdt:P298 ?opIso3 }
 }"""
-NUCLEAR_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?useLabel ?desc WHERE {
+NUCLEAR_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?useLabel ?desc """ + NAME_VARS + """ WHERE {
   ?item wdt:P31/wdt:P279* wd:Q134447 ; wdt:P625 ?coord .
 """ + OPEN + "}"
-DAMS_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?useLabel ?desc WHERE {
+DAMS_Q = PREFIX + """SELECT ?item ?label ?coord ?iso3 ?useLabel ?desc """ + NAME_VARS + """ WHERE {
   ?item wdt:P31/wdt:P279* wd:Q12323 ; wdt:P625 ?coord ; p:P2048/psv:P2048 ?hv .
   ?hv wikibase:quantityAmount ?h ; wikibase:quantityUnit wd:Q11573 .
   FILTER(?h >= """ + str(DAM_M) + """)
@@ -200,7 +205,8 @@ def from_wikidata(rows, category, kind):
             at = point(r.get("coord"))
             if at is None:
                 continue
-            s = by[qid] = {"id": "wd:" + qid, "name": (r.get("label") or "")[:80], "lat": at[0], "lon": at[1],
+            name = r.get("label") or next((r[f"name_{x}"] for x in NAME_LANGS if r.get(f"name_{x}")), "")
+            s = by[qid] = {"id": "wd:" + qid, "name": name[:80], "lat": at[0], "lon": at[1],
                            "category": category, "kind": kind(r.get("clsLabel")) if callable(kind) else kind,
                            "src": "wikidata", "countries": set(), "operators": set()}
         if r.get("iso3"):

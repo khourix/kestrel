@@ -77,7 +77,7 @@ reads the list yet: the tier-3 checks come next, and tiers 1 and 2 grow from it 
 
 | Source | What it gives | Licence |
 |---|---|---|
-| Wikidata | Air bases, naval bases, missile bases and other military bases that are not closed; nuclear power plants that are not closed or retired; dams 100 m high or more | CC0 |
+| Wikidata | Air bases, naval bases, missile bases and other military bases; nuclear power plants; dams 100 m high or more. All three leave out what Wikidata shows as closed (below) | CC0 |
 | WRI Global Power Plant Database | Power plants of 1,000 MW or more, and every nuclear plant | CC BY 4.0 |
 | NGA World Port Index | Large and medium harbours | Public domain |
 | The fire site list (`fire_sites.csv`) | Named refineries, oil and gas works and ports from OpenStreetMap and Global Energy Monitor, in the seven fire boxes only | ODbL, CC BY 4.0 |
@@ -98,6 +98,12 @@ How a site's fields are set:
   map gives nothing, the source's own country (Wikidata's, WRI's); otherwise the field is empty, as it is for
   some fields far offshore.
 - **Operator:** the site's country, or for a Wikidata base the countries of the operators Wikidata names.
+- **Closed sites:** Wikidata marks a closed site in several ways, and many closed bases carry none of them. An item
+  is left out when it has a date it was dissolved, closed or retired; a state of use that says closed, disused,
+  decommissioned, destroyed, planned or the like; or an English description that starts with such a word ("former
+  United States Air Force base in Maine" is Loring). A base also needs a class statement with no end date: Clark Air
+  Base was a US air base until 1991. On 18 December this left out about 500 bases and 80 nuclear plants.
+- **Name:** English, else Wikidata's all-languages label, else the first of 16 other languages that has one.
 - **One site, one row:** two candidates of one category within 1.5 km are one site, kept from the source listed
   first in the table. A military candidate within 3 km of a site in `bases.json` is that site, which is tier 1
   already.

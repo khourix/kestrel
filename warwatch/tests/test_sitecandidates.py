@@ -41,9 +41,11 @@ class SiteCandidatesTest(unittest.TestCase):
              "desc": "former United States Air Force base in Maine"},
             {"item": WD + "Q12", "label": "Kulbakino", "coord": "Point(32.0 47.0)", "clsLabel": "airbase",
              "desc": "air base of the Ukrainian Air Force, a former Soviet base"},
+            {"item": WD + "Q13", "coord": "Point(121.2 24.9)", "clsLabel": "airbase", "name_zh": "清泉崗空軍基地", "name_ja": "清泉崗"},
         ]
         got = {s["id"]: s for s in SC.from_wikidata(rows, "military", SC.military_kind)}
-        self.assertEqual(sorted(got), ["wd:Q1", "wd:Q12", "wd:Q2", "wd:Q5", "wd:Q6", "wd:Q9"])   # another globe, 0,0, closed, ended
+        self.assertEqual(sorted(got), ["wd:Q1", "wd:Q12", "wd:Q13", "wd:Q2", "wd:Q5", "wd:Q6", "wd:Q9"])   # another globe, 0,0, closed, ended
+        self.assertEqual(got["wd:Q13"]["name"], "清泉崗空軍基地")                     # no English name: the first language found
         self.assertEqual(got["wd:Q9"]["kind"], "base")                       # its naval base statement ended in 1992
         self.assertEqual((got["wd:Q5"]["lat"], got["wd:Q5"]["lon"], got["wd:Q5"]["kind"]), (20.25, 10.5, "missile"))
         q1 = got["wd:Q1"]
