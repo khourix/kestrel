@@ -514,6 +514,28 @@ class CountryPages(unittest.TestCase):
         self.assertIn("dtm", self.pages["cod"]["outlook"])
         self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **self.pages["cod"])), [])
 
+    def test_acled_shows_the_newest_complete_month_against_the_year_before_and_never_adds_kinds(self):
+        months = [f"{2025 + (m > 12)}-{(m - 1) % 12 + 1:02d}" for m in range(11, 25)]     # 2025-11 to 2026-12
+        rows = [[mo, "UKR", "political_violence", 100, 50] for mo in months[:-2]]          # twelve months of 100 before November
+        rows += [["2026-11", "UKR", "political_violence", 400, 90], ["2026-11", "UKR", "civilian_targeting", 30, 12],
+                 ["2026-11", "UKR", "demonstration", 7, 1], ["2026-12", "UKR", "political_violence", 999, 999],   # partial month
+                 ["2026-10", "FRA", "demonstration", 80, 0], ["2026-11", "XXX", "demonstration", 5, 0], ["2026-11", "UKR", "other", 3, 0]]
+        payload = {"asked": "2026-12-12", "months": months, "fields": ["month", "iso3", "event_type", "events", "fatalities"], "rows": rows}
+        got = D.acled_outlook(payload, ROWS)
+        self.assertEqual(got["UA"], {"month": "2026-11", "violence": 400, "deaths": 90, "civilians": 30, "demonstrations": 7,
+                                     "usual": {"violence": 100, "deaths": 50, "civilians": 0, "demonstrations": 0}, "url": D.ACLED_URL})
+        self.assertEqual((got["FR"]["violence"], got["FR"]["demonstrations"], got["FR"]["usual"]["demonstrations"]), (0, 0, 0))
+        self.assertEqual(set(got), {"UA", "FR"})                        # an unknown code is left out; a country with no row has none
+        self.assertEqual(D.acled_outlook(dict(payload, asked="2025-11-02"), ROWS), {})   # no complete month in the file
+        self.assertEqual(D.acled_outlook(None, ROWS), {})
+        short = dict(payload, months=months[-4:])
+        self.assertIsNone(D.acled_outlook(short, ROWS)["UA"]["usual"])  # too few months before it for a usual month
+        self.assertIsNone(self.pages["cod"]["outlook"]["acled"])         # no acled file read: no count, not a zero
+        _, demo = D.build(ROWS, D.demo_snapshots(), INFO, NOW)
+        a = demo["cod"]["outlook"]["acled"]
+        self.assertEqual((a["month"], a["violence"], a["deaths"]), ("2026-11", 300 + 23, 500))
+        self.assertEqual(contract.validate(contract._head("country", "x", sources=INFO, **demo["cod"])), [])
+
     def test_one_word_for_how_well_it_sees(self):
         """The map's "Sees poorly" layer and the country list read one word per country (countrydata.overall)."""
         row = {i["id"]: i for i in self.index}

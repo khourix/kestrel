@@ -545,6 +545,46 @@ class LakeFourthWave(unittest.TestCase):
         with self.assertRaises(L.NoKey):
             L.fetch_dtm(get, NOW, key="")
 
+    def test_acled_asks_a_month_of_every_country_at_a_time_and_keeps_only_sums(self):
+        asked = []
+
+        def get(url, **k):
+            if "encode_app_identifier" in url:
+                return {"encoded_app_identifier": "abc"}
+            q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
+            asked.append((q["start_date"], q["end_date"], int(q["offset"])))
+            mo = q["start_date"][:7]
+            rows = [{"location_code": c, "admin1_code": c + "01", "admin2_code": c + "0101", "admin_level": 2, "event_type": t,
+                     "events": n, "fatalities": f, "reference_period_start": q["start_date"] + "T00:00:00"}
+                    for c, t, n, f in (("UKR", "political_violence", 10, 4), ("UKR", "political_violence", 5, 1),
+                                       ("UKR", "demonstration", 2, 0), ("FRA", "demonstration", 30, 0), ("", "demonstration", 9, 0))]
+            if mo != "2026-12":
+                rows = rows[:1]
+            page = rows[int(q["offset"]):int(q["offset"]) + int(q["limit"])]
+            return {"data": page}
+        orig = L.ACLED_PAGE
+        L.ACLED_PAGE = 3
+        try:
+            payload, n = L.fetch_acled(get, NOW, months=3, pause=0)
+        finally:
+            L.ACLED_PAGE = orig
+        self.assertEqual(asked[:2], [("2026-12-01", "2026-12-31", 0), ("2026-12-01", "2026-12-31", 3)])   # a page at a time
+        self.assertEqual([a for a in asked if a[2] == 0], [("2026-12-01", "2026-12-31", 0), ("2026-11-01", "2026-11-30", 0),
+                                                           ("2026-10-01", "2026-10-31", 0)])
+        self.assertEqual((payload["asked"], payload["months"]), ("2026-12-11", ["2026-10", "2026-11", "2026-12"]))
+        self.assertEqual(payload["rows"], [["2026-10", "UKR", "political_violence", 10, 4], ["2026-11", "UKR", "political_violence", 10, 4],
+                                           ["2026-12", "FRA", "demonstration", 30, 0], ["2026-12", "UKR", "demonstration", 2, 0],
+                                           ["2026-12", "UKR", "political_violence", 15, 5]])
+        self.assertEqual(n, 5)
+        self.assertNotIn("0101", json.dumps(payload))     # no admin area, no row of ACLED's: sums by country only
+
+        def stray(url, **k):
+            if "encode_app_identifier" in url:
+                return {"encoded_app_identifier": "abc"}
+            return {"data": [{"location_code": "UKR", "event_type": "demonstration", "events": 1, "reference_period_start": "1997-01-01"}]}
+        with self.assertRaisesRegex(RuntimeError, "date filter was not applied"):
+            L.fetch_acled(stray, NOW, months=1, pause=0)
+
 
 class JwcListed(unittest.TestCase):
     """data/jwc_listed.csv: the listed areas typed from the current circular."""

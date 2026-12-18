@@ -33,11 +33,14 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `dtm` | IOM's Displacement Tracking Matrix: internally displaced people in every country it lists, each survey round of the last three years (needs `DTM_API_KEY`) | daily, stored when it changes |
 | `gpsjam` | The whole-world GPSJam file: aircraft with good and bad navigation per H3 cell | daily |
 | `ooni` | Yesterday's OONI measurements by country and test | daily |
+| `acled` | ACLED's conflict events through HDX HAPI, summed by country, month and kind (political violence, events targeting civilians, demonstrations) with their reported deaths, the last 14 months. Sums only: ACLED's rows are never copied | daily, stored when it changes |
 | `entsoe` | Yesterday's electricity load in the 40 European countries that report it to ENTSO-E: the day's mean and lowest MW, and the hours reported (needs `ENTSOE_TOKEN`) | daily |
 
 Feeds whose past can be fetched later in full (FIRMS, GDELT, GPSJam, OONI) are kept only as whole-world
 aggregates, so the global screen has the same history everywhere. Their raw rows stay with the source.
-ACLED rows are never copied: its licence forbids republishing them, and this lake is public.
+ACLED rows are never copied: its licence forbids republishing them, and this lake is public. The `acled` file
+holds only sums by country, month and kind, the same kind of figure the theatre series have shown from HDX HAPI
+since they began.
 
 Added on 14 December 2026, for the move to countries (PER_COUNTRY.md, phase 3):
 

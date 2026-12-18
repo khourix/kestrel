@@ -604,6 +604,15 @@ export type Outlook = {
     }[]
     url: string
   } | null
+  acled?: {
+    month: string
+    violence: number
+    deaths: number
+    civilians: number
+    demonstrations: number
+    usual: { violence: number; deaths: number; civilians: number; demonstrations: number } | null
+    url: string
+  } | null
 }
 export type CrisisWatchEntry = { entry: string; lists: ('alert' | 'deteriorated' | 'improved' | 'resolution')[] }
 export type CountryIndex = { generated: string; countries: CountryRow[]; sources: Record<string, LakeSource> }

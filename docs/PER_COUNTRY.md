@@ -93,8 +93,11 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    country of its ICAO location, or of its flight region when the location has no ICAO code
    (`warwatch/icao.py`, the nationality letters of ICAO Doc 7910), and the daily signal "Airspace warnings"
    counts the ones the theatre series counts: issued in the last 30 days and restricting or warning. The FAA's
-   archive is not public, so that record starts on the first pull after the change. The theatre series stay
-   as they are until the parallel run (phase 5).
+   archive is not public, so that record starts on the first pull after the change. The conflict and unrest
+   family came next: ACLED's events through HDX HAPI, which the theatre series read a country at a time, are
+   read a month of every country at a time into the lake (`acled`, sums by country, month and kind only), and
+   each country page shows the newest complete month beside the year before it, next to UCDP's count. The
+   theatre series stay as they are until the parallel run (phase 5).
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on.
@@ -111,7 +114,8 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
 - The HDX Signals collector stores HDX's location list (`hdx_signals_location_metadata.csv`), not the
   signals. Its fetch needs the signals file; fixed in the collector, not here.
 - ReliefWeb waits on the `RELIEFWEB_APPNAME` secret, and IPC on a key.
-- ACLED's licence keeps its rows out of this public repo; it stays in the private collector.
+- ACLED's licence keeps its rows out of this public repo; they stay in the private collector. Country pages show
+  ACLED's monthly sums by country from HDX HAPI (the lake's `acled` file), as the theatre series already did.
 - `llmcast.py` still asks one question per theatre. It moves to countries with phase 5. (`data/bases.json` now
   gives each site its country: SITES.md.)
 - The map behind the per-country lookups (Natural Earth, `assets/countries-50m.json`) draws Crimea inside Russia, so

@@ -45,6 +45,8 @@ Sources (every one free and public):
   jwc        The Joint War Committee's current listed areas: the circular's reference, link and hash.
   portwatch  IMF PortWatch's daily port calls by country, the last five weeks (it posts a week at a time).
   dtm        IOM's Displacement Tracking Matrix: internally displaced people by country, three years of rounds (needs DTM_API_KEY).
+  acled      ACLED's conflict events through HDX HAPI, summed by country, month and kind, the last 14 months (sums only: ACLED's
+             rows are never copied).
   gpsjam     The whole-world GPSJam file two days back: aircraft with good and bad navigation per H3 cell.
   ooni       Yesterday's OONI measurements by country and test.
   entsoe     Yesterday's electricity load in every European country that reports it to ENTSO-E (needs ENTSOE_TOKEN).
@@ -84,7 +86,7 @@ DOWN_AFTER = 3                       # consecutive failed tries before `check` f
 
 LIMIT_S = 300                            # one source's fetch, all its requests together
 LIMIT = {"firms_n20": 420, "firms_n21": 420, "gdelt_tr": 600, "conflictforecast": 600, "portwatch": 900,
-         "dtm": 600, "entsoe": 900}
+         "dtm": 600, "entsoe": 900, "acled": 600}
 
 
 TooLong, bounded = S.TooLong, S.bounded   # a source that hangs is cut off (sources.py)
@@ -846,6 +848,59 @@ def fetch_dtm(get, now, key=None, pause=0.3):
     return {"since": since, "countries": out, "faults": faults}, sum(len(v) for v in out.values())
 
 
+HAPI = "https://hapi.humdata.org/api/v2/"
+ACLED_MONTHS = 14        # the month under way and the 13 before: the newest complete month and a year before it
+ACLED_PAGE = 10000       # HAPI's largest page
+ACLED_PAGES = 40         # pages a month may take before the answer is taken for a broken date filter
+
+
+def fetch_acled(get, now, months=ACLED_MONTHS, pause=0.2):
+    """ACLED's conflict events through HDX HAPI, summed by country, month and kind (political violence, events targeting
+    civilians, demonstrations) with their reported deaths, for every country HAPI carries, a month at a time. Only these
+    sums are stored: ACLED's rows (each event or admin area) are never copied, since its licence forbids republishing them
+    and this lake is public. HAPI's counts reach the month under way, which is partial; the pages read the month before."""
+    ident = get(HAPI + "encode_app_identifier?" + urllib.parse.urlencode(
+        {"application": "warwatch", "email": "warwatch@users.noreply.github.com"}), retries=2)["encoded_app_identifier"]
+    first = now.date().replace(day=1)
+    asked, sums, levels = [], {}, {}
+    t0 = time.monotonic()
+    for k in range(months):
+        y, m = divmod(first.year * 12 + first.month - 1 - k, 12)
+        start = dt.date(y, m + 1, 1)
+        end = (start + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+        mo = start.isoformat()[:7]
+        asked.append(mo)
+        off = 0
+        for _ in range(ACLED_PAGES):
+            p = get(HAPI + "coordination-context/conflict-events?" + urllib.parse.urlencode(
+                {"app_identifier": ident, "start_date": start.isoformat(), "end_date": end.isoformat(), "output_format": "json",
+                 "limit": ACLED_PAGE, "offset": off}), retries=2, timeout=120)
+            rows = (p or {}).get("data") or []
+            for r in rows:
+                if str(r.get("reference_period_start"))[:7] != mo:
+                    raise RuntimeError(f"HAPI answered {str(r.get('reference_period_start'))[:7]} when asked for {mo}: "
+                                       "its date filter was not applied")
+                code, kind = r.get("location_code"), r.get("event_type")
+                if not code or not kind:
+                    continue
+                lv = str(r.get("admin_level"))
+                levels[lv] = levels.get(lv, 0) + 1
+                c = sums.setdefault((mo, code, kind), [0.0, 0.0])
+                c[0] += float(r.get("events") or 0)
+                c[1] += float(r.get("fatalities") or 0)
+            if len(rows) < ACLED_PAGE:
+                break
+            off += ACLED_PAGE
+            time.sleep(pause)
+        else:
+            raise RuntimeError(f"HAPI: more than {ACLED_PAGES} pages for {mo}")
+    out = [[mo, code, kind, round(v[0]), round(v[1])] for (mo, code, kind), v in sorted(sums.items())]
+    print(f"acled: {len({r[1] for r in out})} countries, {len(asked)} months, rows by admin level {levels}, "
+          f"in {time.monotonic() - t0:.0f} s", flush=True)
+    return {"asked": now.date().isoformat(), "months": sorted(asked), "fields": ["month", "iso3", "event_type", "events", "fatalities"],
+            "rows": out}, len(out)
+
+
 RELIEFWEB = "https://api.reliefweb.int/v2/{}?appname={}&preset=latest&profile=list&limit={}"
 
 
@@ -877,6 +932,7 @@ SOURCES = {
     "jwc": ("slow", fetch_jwc, 1),
     "portwatch": ("slow", fetch_portwatch, 1000),
     "dtm": ("slow", fetch_dtm, 100),
+    "acled": ("slow", fetch_acled, 500),
     "firms_n20": ("daily", _firms("VIIRS_NOAA20_NRT"), 5000),
     "firms_n21": ("daily", _firms("VIIRS_NOAA21_NRT"), 5000),
     "gdelt": ("daily", fetch_gdelt, 20000),
