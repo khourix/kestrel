@@ -30,9 +30,17 @@ class SiteCandidatesTest(unittest.TestCase):
             {"item": WD + "Q4", "label": "No place", "coord": "Point(0 0)"},
             {"item": "<" + WD + "Q5>", "label": "Upper case", "coord": "POINT(10.5 20.25)", "clsLabel": "Missile base"},
             {"item": WD + "Q6", "label": "On Earth", "coord": "<http://www.wikidata.org/entity/Q2> Point(3 4)"},
+            {"item": WD + "Q7", "label": "Loring", "coord": "Point(-67.9 46.9)", "clsLabel": "airbase", "useLabel": "in use"},
+            {"item": WD + "Q7", "label": "Loring", "coord": "Point(-67.9 46.9)", "clsLabel": "airbase", "useLabel": "closed"},
+            {"item": WD + "Q8", "label": "Clark", "coord": "Point(120.5 15.2)", "clsLabel": "airbase", "until": "1991-11-26T00:00:00Z"},
+            {"item": WD + "Q9", "label": "Subic", "coord": "Point(120.3 14.8)", "clsLabel": "naval base", "until": "1992-11-24T00:00:00Z"},
+            {"item": WD + "Q9", "label": "Subic", "coord": "Point(120.3 14.8)", "clsLabel": "military base"},
+            {"item": WD + "Q10", "label": "Old", "coord": "Point(5 5)", "clsLabel": "airbase",
+             "rank": "http://wikiba.se/ontology#DeprecatedRank"},
         ]
         got = {s["id"]: s for s in SC.from_wikidata(rows, "military", SC.military_kind)}
-        self.assertEqual(sorted(got), ["wd:Q1", "wd:Q2", "wd:Q5", "wd:Q6"])   # another globe and 0,0 are left out
+        self.assertEqual(sorted(got), ["wd:Q1", "wd:Q2", "wd:Q5", "wd:Q6", "wd:Q9"])   # another globe, 0,0, closed and ended
+        self.assertEqual(got["wd:Q9"]["kind"], "base")                       # its naval base statement ended in 1992
         self.assertEqual((got["wd:Q5"]["lat"], got["wd:Q5"]["lon"], got["wd:Q5"]["kind"]), (20.25, 10.5, "missile"))
         q1 = got["wd:Q1"]
         self.assertEqual((q1["lat"], q1["lon"]), (24.2481, 54.5481))         # WKT gives longitude first
