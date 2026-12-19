@@ -134,13 +134,18 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    the `country-rotate` job, back to 1 January 2024). The site list grows alongside: a monthly `sites` job builds candidate sites in every country from
    open lists (Wikidata's military bases, nuclear plants and high dams, WRI's large power plants, NGA's large and medium
    harbours, and the fire site list's refineries and ports), each with its country, all in tier 3 (SITES.md).
-   On 19 December the build still read two feeds per place, both left for the parallel run (phase 5): ACLED's 29 theatre
-   series through HDX HAPI, a country at a time, and UCDP's 17 by theatre box in the news job's slow fetch. The lake's
-   ACLED sums by country match the build's series for most theatres and months, with small revisions in the newest
-   months, but not for Venezuela, whose series holds only about half of Colombia's events in each of the last 13
-   months, nor, by 1 to 13% a month, for Sudan. Which count is right has to be settled before those series move. Global Fishing
-   Watch's waters boxes and chokepoints stay boxes and become lanes, since the per-country test failed. Markets and
-   currencies are read by ticker, not by place.
+   On 19 December the build still read two feeds per place: ACLED's 29 theatre series through HDX HAPI, a country at a
+   time, and UCDP's 17 by theatre box in the news job's slow fetch. The lake's ACLED sums by country matched the build's
+   series for most theatres and months, but Venezuela's held only about half of Colombia's events in each of the last 13
+   months, and Sudan's was 1 to 13% short. The build's call stops at 200,000 rows, and HAPI gives a row for every admin
+   area, kind and month, events or not: Colombia's 1,122 municipalities since 2018 come to about 364,000 rows, and Sudan's
+   189 localities since 1997 to about 204,000. The call also took more than the 8 minutes the build gives a host. So
+   ACLED moved ahead of phase 5 (Anthony's decision, 19 December): the `country-rotate` job keeps ACLED's sums by
+   country and month in the record (`countryacled.py`: the lake's newest months, then the older ones read from HAPI a
+   month of every country at a time, back to January 1997, about three runs), and once the record runs whole from 1997
+   the build's ACLED series are their countries' sums. UCDP's theatre series wait for phase 5. Global Fishing Watch's
+   waters boxes and chokepoints stay boxes and become lanes, since the per-country test failed. Markets and currencies
+   are read by ticker, not by place.
 5. **Theatres as groups of countries.** A theatre becomes a list of countries, plus a box only where it
    watches a sea lane. Its series are its core countries' series, added up; a party or a neighbour counts
    through its own country's chance (decided on 16 December after the phase 3 gate). The country table already
