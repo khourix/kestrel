@@ -134,6 +134,19 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    and its lanes, and `data/event_scope.csv` gives every event where force was used, who used it and which
    lanes it touched. Nothing live reads them until the parallel run. Phase 5a gives every country a 30-day chance in
    shadow first; its labels, evidence, test and gate were written down before the first run (COUNTRY_MODEL_PLAN.md).
+   - **The first run, on 18 December, passed both parts of the gate** (COUNTRY_MODEL.md).
+     - Hit, on the 48 countries the codebook watched: Brier skill +0.004, AUC 0.72 (0.68 to 0.75), shuffle p 0.02.
+     - Escalation weeks, on every country: Brier skill +0.027, AUC 0.95, shuffle p 0.02.
+   - **Most of the ranking comes from which country it is, not from when.** Chances shifted in time still score an AUC of
+     0.67 on hit and 0.94 on escalation weeks. The margin over that is what passed, and it is small.
+   - **Acts failed.** Its Brier skill is below zero, and it does not beat the shifted control.
+   - **What the build does with it.** It now appends every country's chance to `forward/country/log.csv` once a day
+     (`countrymodel.py`, `active` 0). For the 48 watched countries, the hit chance is pulled toward the country's own base rate. For
+     the others, no codebook rate exists, so the chance is logged as the model gives it. That number comes from the escalation
+     weeks and has never been tested on codebook events.
+   - **`escalation_weeks.csv` is a snapshot of the fit's labels.** The build works its escalation weeks out afresh from the
+     record each day.
+   - **Refits.** `validate_country.py fit` is run by hand for now. It is not yet in the refit workflow.
 
 ## The phase 3 gate
 

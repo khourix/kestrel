@@ -325,6 +325,11 @@ def main():
             signals = countrysignals.load() + (countrysignals.monthly(),)
         except Exception as e:
             print("country signals skipped:", str(e)[:200])
+        try:   # phase 5a: every country's 30-day chance to its own forward record, in shadow (countrymodel.py); never shown
+            import countrymodel
+            print("country model shadow record: appended", countrymodel.shadow(), "rows")
+        except Exception as e:
+            print("country model skipped:", str(e)[:200])
     try:
         print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
                                                   signals=signals), "files")
