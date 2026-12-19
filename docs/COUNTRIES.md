@@ -188,13 +188,16 @@ cover has no line.
 
 **Web traffic** and **Network traffic** come from Cloudflare Radar: the web requests, and all traffic, from the country
 that reached Cloudflare. Radar scales each answer to its own largest day, so each day is shown as its ratio to the median
-day of the 28 days to the latest: 1 is usual, half or less an outage, a shutdown or people leaving. **Headlines with words
+day of the 28 days to the latest: 1 is usual, half or less an outage, a shutdown or people leaving. **Web attacks** are the
+web requests Cloudflare blocked as attacks (layer 7), for the country as Radar files them by location, as the same ratio;
+a surge can come with cyber operations. **Headlines with words
 of force** counts Google News headlines that day naming the country with words such as attack, airstrike, clashes,
 troops, mobilization, coup or state of emergency, in its English edition; a search returns at most 100, so the largest
 countries often sit at the cap, and a country's name can catch other news (Georgia, Jordan, Chad). The same job reads both
-on a rotation: Radar for the countries read longest ago (about 150 a run, so every country about once a day), and Google
-News one search per country and day, yesterday first, then the days of the past week not yet read. A day not read has no
-value, not a zero.
+on a rotation: Radar for the 15 countries the build's network series read and then the countries read longest ago (about
+300 calls a run for traffic and 150 for attacks bring every country up to yesterday about once a day), then back to
+1 January 2024 with what is left of 600 and 300 calls; and Google News one search per country and day, yesterday first, then
+the days of the past week not yet read. A day not read has no value, not a zero.
 
 **Wikipedia views in English** and **in its own languages** count views by people, not bots, of the country's own article
 (for Ukraine, the article "Ukraine"): on English Wikipedia, and on the Wikipedias of its main languages other than English

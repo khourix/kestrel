@@ -97,6 +97,10 @@ METRICS = {
                   "All traffic from the country to Cloudflare's network (NetFlows), as the same ratio to its usual: it "
                   "falls with power cuts and cable damage as well as shutdowns", "Cloudflare Radar",
                   "https://radar.cloudflare.com/"),
+    "web_attacks": (("radar_attacks",), "Web attacks", "times usual", "level",
+                    "Web requests that Cloudflare blocked as attacks (layer 7), for the country as Radar files them by "
+                    "location, as the same ratio to its usual: a surge can come with cyber operations before or with the "
+                    "use of force", "Cloudflare Radar", "https://radar.cloudflare.com/"),
     "news_headlines": (("gnews",), "Headlines with words of force", "headlines", "level",
                        "Google News headlines that day naming the country with words of force or crisis (attack, airstrike, "
                        "shelling, clashes, troops, missile, drone, mobilization, evacuation, martial law, coup, state of "
@@ -135,7 +139,7 @@ SOURCES = ("gdelt", "gdelt_tr", "firms_n20", "firms_n21", "gpsjam", "ooni", "ucd
 STORE = {"ucdp_candidate": "ucdp"}   # stored under another name: the backfill reads UCDP's yearly release into the same record
 TRANSLATED = {"news_events": "tr_events", "news_conflict": "tr_conflict", "news_preforce": "tr_preforce"}   # gdelt_tr's own names
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}   # stored per satellite; the page shows their mean
-SEEN_ONLY = {"port_calls", "power_mean", "airspace_warn", "net_bgp", "net_ping", "web_traffic", "net_flows",
+SEEN_ONLY = {"port_calls", "power_mean", "airspace_warn", "net_bgp", "net_ping", "web_traffic", "net_flows", "web_attacks",
              "news_headlines", "wiki_en", "wiki_local", "sea_incidents", "lights", "no2"}   # shown only for a country with a row in the record: no port, no ENTSO-E report, no NOTAM in the
 #                                  FAA's feed, no reading from a rotation, or no UKMTO incident off the coast means no line,
 #                                  not zeros or an empty one
@@ -368,7 +372,8 @@ FIELDS = {"gdelt": ("news_events", "news_conflict", "news_preforce"), "gdelt_tr"
           "entsoe": ("power_mean", "power_min"),
           "adsb": ("air_mil", "air_lift", "air_tanker", "air_isr", "air_fighter"),   # written by the adsb-daily job only
           "ioda": ("net_bgp", "net_ping"),   # these three are written by the country-rotate job only (countryrotate.py)
-          "radar": ("web_traffic", "net_flows"), "gnews": ("news_headlines",), "wiki": ("wiki_en", "wiki_local"),
+          "radar": ("web_traffic", "net_flows"), "radar_attacks": ("web_attacks",), "gnews": ("news_headlines",),
+          "wiki": ("wiki_en", "wiki_local"),
           "ukmto": ("sea_incidents",),   # ukmto is rewritten whole by each build from UKMTO's incident list (ukmto_record)
           "lights": ("lights", "lights_clear"),   # rewritten whole by nightlights-daily.yml from its capitals' rows (lights_record)
           "no2": ("no2", "no2_cover")}   # written by the country-rotate job only (countryno2.py)

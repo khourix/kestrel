@@ -3,8 +3,10 @@ name: country-rotate
 # (warwatch/countryrotate.py, docs/PER_COUNTRY.md phase 4). IODA: one call per country covers up to 60 days, so a run brings
 # every country up to yesterday (about 250 calls), then goes back with what is left of 600 calls, to 1 January 2024. The
 # rows go to warwatch/history/country/backfill/ioda/, which country pages and the build's ioda_* series read. Then Cloudflare
-# Radar (300 calls, about 150 countries a run) and Google News (125 searches a run, a country and a day each) on a rotation,
-# for country pages (backfill/radar/, backfill/gnews/). Then Wikipedia page views, each country's articles from the day after
+# Radar on a rotation: traffic (600 calls a run, two a country) and web attacks (300 calls, one a country), the build's 15
+# countries first, each country brought up to yesterday, then back to 1 January 2024 with what is left (backfill/radar/,
+# backfill/radar_attacks/), which country pages and the build's cfr_* series read. Then Google News (125 searches a run, a
+# country and a day each) on a rotation, for country pages (backfill/gnews/). Then Wikipedia page views, each country's articles from the day after
 # its last row (from July 2015 on its first read), 600 calls and 25 minutes a run (backfill/wiki/). Then nitrogen dioxide
 # from Sentinel-5P through Copernicus (warwatch/countryno2.py): one request a day of the world, yesterday first, then back to
 # 1 January 2024, 12 requests a run (backfill/no2/). GitHub runs
@@ -49,6 +51,7 @@ jobs:
         with:
           paths: >-
             warwatch/history/country/backfill/ioda warwatch/history/country/backfill/radar
+            warwatch/history/country/backfill/radar_attacks
             warwatch/history/country/backfill/gnews warwatch/history/country/backfill/wiki warwatch/history/country/backfill/no2
             warwatch/history/country/rotation
-            warwatch/history/cache/ioda_*.ok
+            warwatch/history/cache/ioda_*.ok warwatch/history/cache/cfr_*.ok

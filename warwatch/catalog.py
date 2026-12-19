@@ -361,14 +361,28 @@ for th, cc in IODA.items():
         "Governments tighten censorship and throttle sites before and during operations; OONI volunteers measure it daily.",
         (lambda c=cc: S.fetch_ooni(c)), url=f"https://explorer.ooni.org/country/{cc}", sub="Censorship")
 
+def _radar(cc, metric):
+    """Cloudflare Radar from the country record that the country-rotate job fills (countryrotate.radar), not from Radar
+    itself: until 19 December 2026 the build asked Radar for 15 countries itself, five 28-day answers a series, each scaled to
+    its own largest value, so the stitched series jumped where two answers met. The record keeps each day as its ratio to
+    the median day of its answer (1 is usual), and the rotation reads these countries first and back to 2024."""
+    def go():
+        import countryrotate
+        pts = countryrotate.record(metric, cc, days=150)
+        if not pts:
+            raise C.Pending("first refresh pending (the country-rotate job fills it)")
+        return pts
+    return _cached(go)
+
+
 for th, cc in IODA.items():
-    for slug, path, lab, dirn, dom, why in (
-            ("http", "http/timeseries", "Web traffic", "down", "geospatial", "Traffic into a country falls when the internet is cut, throttled or the population leaves; Cloudflare sees it across its network."),
-            ("flows", "netflows/timeseries", "Network flows", "down", "geospatial", "Backbone traffic volume drops with outages and power loss, often before official confirmation."),
-            ("l7", "attacks/layer7/timeseries", "Attack share of web traffic", "up", "information", "Surges in hostile web traffic against a country accompany cyber operations that precede or accompany force.")):
+    for slug, lab, dirn, dom, why in (
+            ("http", "Web traffic", "down", "geospatial", "Traffic into a country falls when the internet is cut, throttled or the population leaves; Cloudflare sees it across its network."),
+            ("flows", "Network flows", "down", "geospatial", "Backbone traffic volume drops with outages and power loss, often before official confirmation."),
+            ("l7", "Web attacks", "up", "information", "Surges in hostile web traffic accompany cyber operations that precede or accompany force.")):
         add(f"cfr_{slug}_{th}", f"{lab}, {cc} (Cloudflare Radar)", dom, th, "daily", False, why,
-            (lambda p=path, c=cc: S.fetch_radar(p, c, _key("CLOUDFLARE_API_TOKEN"))), direction=dirn,
-            needs=["CLOUDFLARE_API_TOKEN"], url=f"https://radar.cloudflare.com/{cc.lower()}", sub="Network")
+            _radar(cc, {"http": "web_traffic", "flows": "net_flows", "l7": "web_attacks"}[slug]), direction=dirn,
+            url=f"https://radar.cloudflare.com/{cc.lower()}", sub="Network")
 
 add("gas_ua", "Ukraine gas in storage (GIE AGSI+)", "logistics", "ukraine", "daily", False,
     "Storage draw-down ahead of winter, or strikes on gas infrastructure, show before shortages; published daily.",

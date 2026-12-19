@@ -665,31 +665,6 @@ def fetch_ooni(cc, days=150):
     return parse_ooni(get("https://api.ooni.io/api/v1/aggregation?" + q))[:-1]    # today is partial
 
 
-# ---- Cloudflare Radar (free API token, CLOUDFLARE_API_TOKEN) -----------------------------------------
-def parse_radar(p):
-    """-> [(day, value)] from a Radar timeseries answer."""
-    s = p["result"]["serie_0"]
-    out = {}
-    for t, v in zip(s["timestamps"], s.get("values") or s.get("total") or []):
-        if v is None:
-            continue
-        out.setdefault(t[:10], []).append(float(v))
-    return sorted((d, sum(v) / len(v)) for d, v in out.items())
-
-
-def fetch_radar(path, cc, token, chunks=5):
-    """Radar refuses daily buckets over long ranges, so ask for 28-day windows and stitch them."""
-    out = {}
-    end = dt.date.today()
-    for _ in range(chunks):
-        start = end - dt.timedelta(days=28)
-        q = urllib.parse.urlencode({"location": cc, "dateStart": start.isoformat() + "T00:00:00Z", "dateEnd": end.isoformat() + "T00:00:00Z",
-                                    "aggInterval": "1d", "format": "json"})
-        out.update(dict(parse_radar(get(f"https://api.cloudflare.com/client/v4/radar/{path}?{q}", headers={"Authorization": "Bearer " + token}))))
-        end = start
-    return sorted(out.items())[:-1]
-
-
 # ---- Energy-Charts (Fraunhofer ISE; keyless; replaces ENTSO-E) ---------------------------------------
 def fetch_energycharts_price(bzn, days=200):
     start = (dt.date.today() - dt.timedelta(days=days)).isoformat()
