@@ -395,6 +395,20 @@ def _radar(cc, metric):
     return _cached(go)
 
 
+def _radar(cc, metric):
+    """Cloudflare Radar from the country record that the country-rotate job fills (countryrotate.radar), not from Radar
+    itself: until 19 December 2026 the build asked Radar for 15 countries itself, five 28-day answers a series, each scaled to
+    its own largest value, so the stitched series jumped where two answers met. The record keeps each day as its ratio to
+    the median day of its answer (1 is usual), and the rotation reads these countries first and back to 2024."""
+    def go():
+        import countryrotate
+        pts = countryrotate.record(metric, cc, days=150)
+        if not pts:
+            raise C.Pending("first refresh pending (the country-rotate job fills it)")
+        return pts
+    return _cached(go)
+
+
 for th, cc in IODA.items():
     for slug, lab, dirn, dom, why in (
             ("http", "Web traffic", "down", "geospatial", "Traffic into a country falls when the internet is cut, throttled or the population leaves; Cloudflare sees it across its network."),
