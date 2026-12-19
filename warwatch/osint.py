@@ -830,22 +830,32 @@ def firms_series(theatre):
 MAP_SOURCES = ("VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT")   # the map reads all three VIIRS satellites; the daily series stays S-NPP to match its archive
 
 
-def fetch_fires(key, boxes, top=300, days=7, today=None, sources=MAP_SOURCES):
+def fetch_fires(key, boxes, top=300, days=7, today=None, sources=MAP_SOURCES, budget_s=None, left_out=None, clock=time.monotonic):
     """Last `days` days of detections across the theatre boxes for the map layer, classed by firecls (anomaly, unexplained,
     industrial, seasonal...). FIRMS serves at most 5 days per call, so 7 days take two calls per box and satellite.
-    Per box: every anomaly (up to `top`), then unexplained ones by score, then the strongest explained ones."""
+    Per box: every anomaly (up to `top`), then unexplained ones by score, then the strongest explained ones.
+
+    budget_s: no new call starts once that many seconds have gone, and each call's timeout is cut to what is left. The 42
+    calls had no limit, and on the days FIRMS answered slowly (17 and 18 December 2026) this layer alone pushed the build
+    past its 55-minute limit, so no page was published. The boxes it did not finish go into left_out."""
     import firecls
     today = today or dt.datetime.now(dt.timezone.utc).date()
+    t0 = clock()
     pts, seen = [], set()
     for th, box in boxes.items():
-        got = []
+        got, short = [], False
         for src in sources:
             left, end = days, today
             while left > 0:
                 n = min(5, left)
                 start = end - dt.timedelta(days=n - 1)
+                rest = None if budget_s is None else budget_s - (clock() - t0)
+                if rest is not None and rest < 5:
+                    short = True
+                    break
                 try:
-                    t = S.get(firms_url(key, box, n, start.isoformat(), src), raw=True, retries=2, wait=4)
+                    t = S.get(firms_url(key, box, n, start.isoformat(), src), raw=True, retries=2 if rest is None or rest > 150 else 1,
+                              wait=4, timeout=None if rest is None else max(5, min(S.TIMEOUT, rest)))
                     for p in parse_firms(t.decode("utf-8", "replace") if isinstance(t, bytes) else t):
                         k = (round(p["lat"], 3), round(p["lon"], 3), p["date"], p.get("ts", ""))
                         if k in seen:
@@ -858,6 +868,8 @@ def fetch_fires(key, boxes, top=300, days=7, today=None, sources=MAP_SOURCES):
                     pass
                 left -= n
                 end = start - dt.timedelta(days=1)
+        if short and left_out is not None:
+            left_out.append(th)
         firecls.classify(got, th, today)
         an = sorted((p for p in got if p["c"] in firecls.ANOMALY), key=lambda p: (-p["a"], -p["frp"]))
         un = sorted((p for p in got if p["c"] == "unex"), key=lambda p: (-p["a"], -p["frp"]))

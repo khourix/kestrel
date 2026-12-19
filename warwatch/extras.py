@@ -778,12 +778,41 @@ def hazard_layer(errors, today=None):
         return out
 
 
+FIRES_BUDGET_S = 6 * 60     # the FIRMS map layer: 42 calls, a few minutes on a normal day (osint.fetch_fires)
+LAYER_LIMIT_S = 8 * 60      # any other map layer; past it the layer is left empty and the build goes on to deploy
+
+
+def fires_layer(key, errors, budget, boxes=None):
+    """The FIRMS map layer, inside FIRES_BUDGET_S, and the fire caches it feeds. A box the budget cut short keeps its old
+    daily counts (firecls.save_daily recounts every box it is given, so a half-read box would count low)."""
+    if not key:
+        return []
+    import firecls
+    import osint
+    short = []
+    try:      # a hard stop past the soft budget, in case one slow answer outlasts it
+        pts = S.bounded(lambda: osint.fetch_fires(key, boxes or C.FIRMS_BOX, budget_s=FIRES_BUDGET_S, left_out=short), FIRES_BUDGET_S + 90)
+    except S.TooLong:
+        errors.append(f"fires: FIRMS took over {FIRES_BUDGET_S // 60 + 1} minutes; layer left empty this run")
+        budget.append((f"fires layer {FIRES_BUDGET_S // 60} min", "firms.modaps.eosdis.nasa.gov", FIRES_BUDGET_S + 90, "all"))
+        return []
+    if short:
+        errors.append(f"fires: FIRMS slow, {', '.join(short)} not finished in {FIRES_BUDGET_S // 60} minutes")
+        budget.append((f"fires layer {FIRES_BUDGET_S // 60} min", "firms.modaps.eosdis.nasa.gov", FIRES_BUDGET_S, " ".join(short)))
+    try:   # caches for the imagery review and the unusual-fires series; never break the map
+        firecls.save_anoms(pts)
+        firecls.save_daily([p for p in pts if p.get("box") not in short])
+    except Exception as e:
+        errors.append(f"fire caches: {str(e)[:80]}")
+    return pts
+
+
 def collect():
     """All map and panel layers; any failure leaves that layer empty."""
     import os
     import osint
     ex = {"mil": [], "sqk": [], "ships": [], "inc": [], "fires": [], "bases": [], "nga": [], "markets": [], "levels": {}, "czib": [], "pizza": None,
-          "air": [], "div": [], "dark": [], "loiter": [], "errors": []}
+          "air": [], "div": [], "dark": [], "loiter": [], "errors": [], "budget": []}   # budget: run.py's ledger, not shown
     def nga():
         return hazard_layer(ex["errors"])
     def czib():
@@ -824,17 +853,7 @@ def collect():
                 ex["errors"].append(f"aisstream: {str(e)[:80]}")
         return out
     def fires():
-        key = os.environ.get("FIRMS_MAP_KEY")
-        if not key:
-            return []
-        import firecls
-        pts = osint.fetch_fires(key, C.FIRMS_BOX)
-        try:   # caches for the imagery review and the unusual-fires series; never break the map
-            firecls.save_anoms(pts)
-            firecls.save_daily(pts)
-        except Exception as e:
-            ex["errors"].append(f"fire caches: {str(e)[:80]}")
-        return pts
+        return fires_layer(os.environ.get("FIRMS_MAP_KEY"), ex["errors"], ex["budget"])
     for key, fn in (("mil", lambda: mil_positions(S.fetch_adsb())),
                     ("sqk", osint.fetch_squawks),
                     ("ships", ships),
@@ -846,10 +865,15 @@ def collect():
                     ("markets", fetch_markets),
                     ("pizza", pizza_now),
                     ("levels", lambda: country_levels(S.fetch_state()))):
-        try:
-            ex[key] = fn()
+        t = time.monotonic()
+        try:      # fires keeps its own, shorter limit; a second alarm here would cancel it
+            ex[key] = fn() if key == "fires" else S.bounded(fn, LAYER_LIMIT_S)
+        except S.TooLong as e:
+            ex["errors"].append(f"{key}: {str(e)[:80]}")
+            ex["budget"].append((f"layer {LAYER_LIMIT_S // 60} min", key, LAYER_LIMIT_S, ""))
         except Exception as e:
             ex["errors"].append(f"{key}: {str(e)[:80]}")
+        print(f"layer {key:8} {time.monotonic() - t:5.0f}s", flush=True)
     try:      # theatre airports and diversions from the archive tables (flights.py), one day behind
         import flights
         import store
