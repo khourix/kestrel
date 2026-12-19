@@ -116,7 +116,10 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    jumped where two answers met. The rotation now reads web attacks as well (`radar_attacks`, one call a country), reads
    the build's 15 countries first, and goes back to 1 January 2024 with what is left of its budget, 600 calls a run for
    traffic and 300 for attacks, each stopping after 15 minutes (about 15 minutes more a run than the 8 it took). The build's Google News theatre series are unchanged: the
-   news job still searches once a day per theatre. On
+   news job still searches once a day per theatre. The same day the build's 15 OONI series and 17 port-call series
+   stopped calling OONI's API and PortWatch once per country: they read the record the build fills from the lake's
+   whole-world files, the same data (on 19 December their days matched the build's own copies, the OONI shares within
+   0.004, the port calls exactly). On
    18 December the same job added Wikipedia page views: each country's own article on English Wikipedia and in its
    main other languages, found through Wikidata, read from the day after its last row and back to July 2015 on the
    first read (about 450 calls a run, all within one run). The same day UKMTO's incidents at sea, which the build

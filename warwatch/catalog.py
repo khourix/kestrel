@@ -8,6 +8,7 @@ warning), why, needs (env var names), fetch (callable returning [(label, value)]
 A theatre is scored from its own series only; global series are scored under
 'global' so every theatre shows indicators that belong to it.
 """
+import datetime as dt
 import os
 
 import config as C
@@ -356,10 +357,43 @@ for th, cc in IODA.items():
         "Active probing sees disconnections routing data misses, such as power-grid or access-network failure.",
         _ioda(f"ioda_ping_{th}", cc, "net_ping"), direction="down", url=u, sub="Network")
 
+def _from_record(isos, metric, days, per=1.0, read_by=None, behind=7):
+    """A series summed over countries from the country record that the build fills from the lake's whole-world files
+    (countrysignals.update), not from a call per country (OONI and PortWatch until 19 December 2026). Only the days every
+    country has; per: a unit factor. When the source has not been read for `behind` days (read_by: a count of the same
+    source, whose days read show it), the fetch fails, as the source being down did, so the last good copy is shown stale; a
+    share that is missing on days with too few tests is not that."""
+    def go():
+        import countryrotate
+        seen = countryrotate.record(read_by or metric, isos[0], days=behind)
+        if not seen:
+            raise RuntimeError(f"the country record has not read {read_by or metric} for {behind} days")
+        got = [dict(countryrotate.record(metric, i, days=days)) for i in isos]
+        pts = sorted((d, sum(g[d] for g in got) * per) for d in set.intersection(*(set(g) for g in got)))
+        if not pts:
+            raise RuntimeError(f"no {metric} in the country record for {', '.join(isos)}")
+        return pts
+    return go
+
+
 for th, cc in IODA.items():
     add(f"ooni_{th}", f"Web-test interference rate, {cc} (OONI)", "information", th, "daily", False,
         "Governments tighten censorship and throttle sites before and during operations; OONI volunteers measure it daily.",
-        (lambda c=cc: S.fetch_ooni(c)), url=f"https://explorer.ooni.org/country/{cc}", sub="Censorship")
+        _from_record((cc,), "net_blocked", 150, per=0.01, read_by="net_tests"), url=f"https://explorer.ooni.org/country/{cc}", sub="Censorship")
+
+def _radar(cc, metric):
+    """Cloudflare Radar from the country record that the country-rotate job fills (countryrotate.radar), not from Radar
+    itself: until 19 December 2026 the build asked Radar for 15 countries itself, five 28-day answers a series, each scaled to
+    its own largest value, so the stitched series jumped where two answers met. The record keeps each day as its ratio to
+    the median day of its answer (1 is usual), and the rotation reads these countries first and back to 2024."""
+    def go():
+        import countryrotate
+        pts = countryrotate.record(metric, cc, days=150)
+        if not pts:
+            raise C.Pending("first refresh pending (the country-rotate job fills it)")
+        return pts
+    return _cached(go)
+
 
 def _radar(cc, metric):
     """Cloudflare Radar from the country record that the country-rotate job fills (countryrotate.radar), not from Radar
@@ -450,10 +484,12 @@ PORTS = {   # theatre: (ISO3, port-name fragments, label). Since late October 20
     "sudan": ("SDN", (), "all Sudanese ports"),
     "scs": ("PHL", ("Manila",), "all Philippine ports"),
 }
+_ISO2 = {r["iso3"]: r["iso2"] for r in __import__("countries").load() if r.get("iso3") and r.get("iso2")}
 for th, (iso, names, nm) in PORTS.items():
     add(f"ports_{th}", f"Daily vessel calls, {nm} (IMF PortWatch)", "logistics", th, "daily", False,
         "Merchant ships stop calling at ports ahead of a blockade, war-risk repricing or evacuation; satellite-derived, posted weekly, so it leads supply-chain and trade statistics by months.",
-        (lambda i=iso, n=names: S.fetch_portwatch_ports(i, n)), direction="down", url="https://portwatch.imf.org/", sub="Ports")
+        _from_record(tuple(_ISO2[i] for i in ((iso,) if isinstance(iso, str) else iso)), "port_calls", 300, behind=21),
+        direction="down", url="https://portwatch.imf.org/", sub="Ports")
 
 for th, slugs in C.FCDO.items():
     add(f"fcdo_{th}", f"UK travel-advice updates: {TH[th]}", "behavioral", th, "daily", False,
