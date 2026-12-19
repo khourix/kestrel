@@ -262,6 +262,31 @@ class CountryRotateTest(unittest.TestCase):
         finally:
             CS.root = saved
 
+    def test_the_build_reads_ooni_and_port_calls_from_the_record_a_count_reading_a_read_day_with_no_row_as_zero(self):
+        import catalog
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        today = dt.date.today()
+        day = lambda k: (today - dt.timedelta(days=k)).isoformat()
+        CS.append_backfill(base, "portwatch", day(3), {"port_calls": {"AE": 5.0, "SA": 2.0, "QA": 1.0}})
+        CS.append_backfill(base, "portwatch", day(2), {"port_calls": {"AE": 4.0}})         # SA and QA: no calls that day
+        CS.append_backfill(base, "ooni", day(2), {"net_tests": {"IR": 900.0}, "net_blocked": {"IR": 12.5}})
+        CS.append_backfill(base, "ooni", day(1), {"net_tests": {"IR": 30.0}})              # too few web tests for a share
+        self.assertEqual(R.record("port_calls", "SA", days=10, base=base, today=today), [(day(3), 2.0), (day(2), 0.0)])
+        self.assertEqual(R.record("net_blocked", "IR", days=10, base=base, today=today), [(day(2), 12.5)])
+        series = {x["id"]: x for x in catalog.SERIES}
+        saved = CS.root
+        CS.root = lambda: base
+        try:
+            self.assertEqual(series["ports_gulf"]["fetch"](), [(day(3), 8.0), (day(2), 4.0)])
+            self.assertEqual(series["ooni_iran"]["fetch"](), [(day(2), 0.125)])           # a share, as OONI's own API gave
+            with self.assertRaises(RuntimeError):
+                series["ooni_ukraine"]["fetch"]()                # nothing read for UA: the fetch fails, the last copy shows
+            CS.root = lambda: os.path.join(tempfile.mkdtemp(), "country")
+            with self.assertRaises(RuntimeError):
+                series["ports_iran"]["fetch"]()                  # the record has not read PortWatch: as if it were down
+        finally:
+            CS.root = saved
+
     def test_google_news_searches_yesterday_first_and_a_day_not_searched_has_no_value(self):
         base = os.path.join(tempfile.mkdtemp(), "country")
         now = dt.datetime(2026, 12, 16, 13, 30, tzinfo=dt.timezone.utc)

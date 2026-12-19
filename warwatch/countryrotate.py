@@ -623,22 +623,28 @@ def wiki(rows, get=None, now=None, base=None, budget=WIKI_BUDGET, minutes=WIKI_M
 
 
 def record(metric, iso2, days=150, base=None, today=None):
-    """One country's values of a rotation's metric from the record, for the build's series that read it (ioda_*, cfr_*):
-    [(day, value)], the last `days` days, oldest first, only days that have a value."""
+    """One country's values of a metric from the record, for the build's series that read it (ioda_*, cfr_*, ooni_*,
+    ports_*): [(day, value)], the last `days` days before today, oldest first. A level or share has only the days with a
+    value; a count reads a day read with no row for the country as 0, as the country pages do (CS.METRICS)."""
     base = base or CS.root()
     today = today or dt.date.today()
-    cut = (today - dt.timedelta(days=days)).isoformat()
+    cut, end = (today - dt.timedelta(days=days)).isoformat(), today.isoformat()
     source = next(s for s, f in CS.FIELDS.items() if metric in f)
     i = CS.FIELDS[source].index(metric)
+    count = CS.METRICS.get(metric, (None, None, None, "level"))[3] == "count"
+    live = CS._live_days(base).get(source, set()) if count else set()
     out = {}
     for y in CS.years(base, source):
         if y < cut[:4]:
             continue
-        _, rows = CS.read_year(base, source, y, set())
+        read, rows = CS.read_year(base, source, y, live)
         for d, by in rows.items():
             v = by.get(iso2)
-            if d >= cut and v and v[i] != "":
+            if cut <= d < end and v and v[i] != "":
                 out[d] = float(v[i])
+        for d in read if count else ():
+            if cut <= d < end:
+                out.setdefault(d, 0.0)
     return sorted(out.items())
 
 
