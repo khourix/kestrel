@@ -931,6 +931,46 @@ class TestOsint(unittest.TestCase):
         out = osint.mark_routine(flare + new)
         self.assertEqual([p["routine"] for p in out], [True, True, True, False, False])
 
+    def test_the_fires_map_layer_stops_at_its_budget_and_keeps_the_boxes_it_did_not_finish_out_of_the_daily_counts(self):
+        """On 17 and 18 December 2026 FIRMS answered slowly and the map layer's 42 calls, which had no limit, pushed three builds
+        past their 55 minutes: no page was published. No call starts past budget_s, each call's timeout is cut to what is left,
+        and a box cut short is reported and keeps its old daily counts."""
+        import osint
+        import firecls
+        clock, calls = [0.0], []
+
+        def get(url, raw=False, retries=3, wait=6, timeout=None, **k):
+            calls.append((retries, timeout))
+            clock[0] += 100
+            return ""
+        old = osint.S.get
+        osint.S.get = get
+        try:
+            short = []
+            self.assertEqual(osint.fetch_fires("k", {"a": (0, 1, 0, 1), "b": (2, 3, 2, 3)}, budget_s=250, left_out=short,
+                                               clock=lambda: clock[0]), [])
+            self.assertEqual((calls, short), ([(2, 60), (1, 60), (1, 50)], ["a", "b"]))
+            calls[:], clock[0] = [], 0.0
+            osint.fetch_fires("k", {"a": (0, 1, 0, 1), "b": (2, 3, 2, 3)}, clock=lambda: clock[0])
+            self.assertEqual(calls, [(2, None)] * 12)        # no budget: every call, as before
+        finally:
+            osint.S.get = old
+        saved = (osint.fetch_fires, firecls.save_anoms, firecls.save_daily)
+        daily, errors, budget = [], [], []
+
+        def fetch(key, boxes, budget_s=None, left_out=None):
+            left_out.append("iran")
+            return [{"box": "iraq", "n": 1}, {"box": "iran", "n": 2}]
+        osint.fetch_fires, firecls.save_anoms, firecls.save_daily = fetch, lambda pts: None, daily.extend
+        try:
+            pts = extras.fires_layer("k", errors, budget)
+            self.assertEqual(extras.fires_layer(None, errors, budget), [])
+        finally:
+            osint.fetch_fires, firecls.save_anoms, firecls.save_daily = saved
+        self.assertEqual((len(pts), daily), (2, [{"box": "iraq", "n": 1}]))
+        self.assertEqual(errors, ["fires: FIRMS slow, iran not finished in 6 minutes"])
+        self.assertEqual(budget, [("fires layer 6 min", "firms.modaps.eosdis.nasa.gov", 360, "iran")])
+
     def test_digitraffic_military(self):
         import osint
         loc = {"features": [{"mmsi": 230111000, "geometry": {"coordinates": [25.0, 59.9]}, "properties": {"sog": 10}},
@@ -1205,6 +1245,38 @@ class TestModel(unittest.TestCase):
         self.assertEqual([out[k]["status"] for k in ("s1", "s2", "f1", "big", "loc")], ["ok"] * 5)
         self.assertEqual((out["s3"]["status"], out["s3"]["stale"], out["s3"]["points"]), ("ok", "2026-10-01", [("2026-10-01", 2.0)]))
         self.assertEqual((out["f2"]["status"], out["f2"]["error"]), ("error", "not fetched: the first pass took over 16 minutes"))
+
+    def test_the_budgets_a_build_runs_out_of_go_to_the_ledger(self):
+        """The phase 4 gate counts days inside every budget (tools/phase4-gate.py), so the build writes each budget it ran out of
+        to history/budget.csv: the host and the series it left unfetched, and the first pass."""
+        import csv
+        import time
+        import store
+        clock = [0.0]
+        mono, budget, first = time.monotonic, run.HOST_BUDGET_S, run.FIRST_BUDGET_S
+
+        def slow(n):
+            def f():
+                clock[0] += n
+                return [("2026-11-01", 1.0)]
+            return f
+        root, store.ROOT = store.ROOT, tempfile.mkdtemp()
+        os.makedirs(os.path.join(store.ROOT, "cache"))
+        time.monotonic = lambda: clock[0]
+        run.HOST_BUDGET_S, run.FIRST_BUDGET_S = 100, 1000
+        try:
+            self._collect([self._mk("s1", slow(60), "https://slow.example/a"), self._mk("s2", slow(60), "https://slow.example/b"),
+                           self._mk("s3", slow(60), "https://slow.example/c"), self._mk("big", slow(900), "https://big.example/"),
+                           self._mk("f2", slow(1), "https://fast.example/"), self._mk("loc", slow(1), local=True)])
+            with open(os.path.join(store.ROOT, run.BUDGET_LOG), newline="") as f:
+                rows = list(csv.reader(f))
+        finally:
+            time.monotonic, run.HOST_BUDGET_S, run.FIRST_BUDGET_S, store.ROOT = mono, budget, first, root
+        self.assertEqual(rows[0], run.BUDGET_COLS)
+        self.assertEqual([r[1:] for r in rows[1:]], [["build", "host 1 min", "big.example", "900", ""],
+                                                     ["build", "host 1 min", "slow.example", "120", "s3"],
+                                                     ["build", "first pass 16 min", "", "1021", "f2"]])
+        self.assertEqual(run.budget_rows("build", {}, {"fast.example": 5}, [], [], 30), [])
 
     def _collect(self, series):
         saved = list(catalog.SERIES)
@@ -3119,6 +3191,46 @@ class IodaBreaker(unittest.TestCase):
         finally:
             S._fetch_ioda = old
             S.IODA_DOWN["fails"] = 0
+
+
+
+class Phase4GateTest(unittest.TestCase):
+    """tools/phase4-gate.py: the test for phase 4 (docs/PER_COUNTRY.md), written down before its first run."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("phase4gate", os.path.join(os.path.dirname(__file__), "..", "..", "tools", "phase4-gate.py"))
+        cls.G = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.G)
+
+    def test_series_that_call_once_per_place_are_found_through_the_functions_they_close_over(self):
+        saved = list(catalog.SERIES)
+        mk = TestModel._mk
+        try:
+            catalog.SERIES.append(mk("probe_ioda", (lambda cc: lambda: S.fetch_ioda(cc))("IR")))
+            calling, fallback, news, whole = self.G.per_place()
+        finally:
+            catalog.SERIES[:] = saved
+        ids = {i: h for i, h in calling}
+        self.assertEqual(ids.pop("probe_ioda"), ["fetch_ioda"])
+        self.assertFalse(whole)                       # no ACLED record in the test's history folder: its series still call HAPI
+        self.assertTrue(ids and all(i.startswith("acled_") and h == ["fetch_hapi_events"] for i, h in ids.items()), ids)
+        self.assertEqual(fallback, [])
+        self.assertTrue(all(i.startswith("news_") for i, _ in news))
+        self.assertFalse(any(i.startswith("ucdp_") for i in ids))     # one world download cut by box is not a call per place
+
+    def test_a_run_counts_against_its_time_limit_only_when_a_job_was_stopped_there(self):
+        jobs = {1: [{"started_at": "2026-12-18T21:11:00Z", "completed_at": "2026-12-18T22:06:00Z", "conclusion": "cancelled"}],
+                2: [{"started_at": "2026-12-18T10:00:00Z", "completed_at": "2026-12-18T10:50:00Z", "conclusion": "success"},
+                    {"started_at": "2026-12-18T10:50:00Z", "completed_at": "2026-12-18T10:56:00Z", "conclusion": "success"}]}
+        old = self.G.api
+        self.G.api = lambda path: {"jobs": jobs[int(path.split("/runs/")[1].split("/")[0])]}
+        try:
+            self.assertEqual(self.G.at_limit(1, 55), 55)
+            self.assertIsNone(self.G.at_limit(2, 55))     # a 56-minute run: a 50-minute build and its deploy
+        finally:
+            self.G.api = old
 
 
 if __name__ == "__main__":

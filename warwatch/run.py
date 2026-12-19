@@ -55,6 +55,8 @@ FETCH_BUDGET = 30 * 60  # seconds; once collecting has taken this long, failed s
 SERIES_LIMIT_S = 180    # one series' fetch, all its requests together; past it the series fails like any other (S.bounded)
 HOST_BUDGET_S = 8 * 60  # seconds one host may take this run, slow answers and failures alike; its later series use their last copy
 FIRST_BUDGET_S = 40 * 60  # seconds for the first pass; past it, series that call out use their last copy, so the page still deploys
+BUDGET_LOG = "budget.csv"   # history/budget.csv: each budget a run ran out of, read by tools/phase4-gate.py
+BUDGET_COLS = ["at", "job", "budget", "what", "seconds", "series"]
 # Old data only counts toward a score while it is young: a frozen 30-day count from a feed that had been down for two weeks
 # (NGA, October to November 2026) was scored as if it were today's. Age is the hours since the series was last fetched from
 # its source (store.ok_stamp, written by this build or by the job that fills its cache), up to these limits:
@@ -90,6 +92,39 @@ def _host(url):
     return url.split("/")[2] if url.count("/") >= 2 else url
 
 
+def log_budgets(rows, now, root=None):
+    """Append the budgets this run ran out of to history/budget.csv: (job, budget, what, seconds, series ids)."""
+    if not rows:
+        return
+    p = os.path.join(root or store.ROOT, BUDGET_LOG)
+    new = not os.path.exists(p)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "a", newline="") as f:
+        w = csv.writer(f, lineterminator="\n")
+        if new:
+            w.writerow(BUDGET_COLS)
+        for r in rows:
+            w.writerow([now.strftime("%Y-%m-%dT%H:%M:%SZ")] + list(r))
+
+
+def budget_rows(job, over_why, spent, slow, retry_skipped, elapsed):
+    """The budgets a run ran out of, one row each: a host past HOST_BUDGET_S (with the series it left unfetched), the first
+    pass past FIRST_BUDGET_S, a series past SERIES_LIMIT_S, and retries left because FETCH_BUDGET was spent."""
+    rows = []
+    for h, secs in sorted(spent.items()):
+        if secs > HOST_BUDGET_S and job == "build":
+            ids = sorted(i for i, (why, host) in over_why.items() if host == h and "this run" in why)
+            rows.append((job, f"host {HOST_BUDGET_S // 60} min", h, round(secs), " ".join(ids)))
+    first = sorted(i for i, (why, _) in over_why.items() if "first pass" in why)
+    if first:
+        rows.append((job, f"first pass {FIRST_BUDGET_S // 60} min", "", round(elapsed), " ".join(first)))
+    for sid, host in slow:      # (id, host) of the series that ran past SERIES_LIMIT_S in the first pass
+        rows.append((job, f"series {SERIES_LIMIT_S} s", host or sid, SERIES_LIMIT_S, sid))
+    if retry_skipped:
+        rows.append((job, f"fetch {FETCH_BUDGET // 60} min", "", round(elapsed), " ".join(sorted(retry_skipped))))
+    return rows
+
+
 def collect(only=None):
     """Fetch every series. A failed fetch is retried once at the end of the
     run (rate limits clear), then falls back to the last good copy, shown as
@@ -115,6 +150,8 @@ def collect(only=None):
     down = {}       # source -> [hours down, series ids], for the ones down longer than LONG_DOWN_H
     spent = {}      # host -> seconds its series have taken this run
     over = set()    # ids not fetched because their host's budget or the first pass's was spent; never retried
+    over_why = {}   # id -> (why, host), for history/budget.csv
+    retry_skipped = []
 
     def timed(s, rec):
         h, t = _host(s["url"]) if gated(s) else None, time.monotonic()
@@ -169,6 +206,7 @@ def collect(only=None):
             rec.update(status="error", error=budget_gone(s))
             failed.append((s, rec))
             over.add(s["id"])
+            over_why[s["id"]] = (rec["error"], _host(s["url"]))
         else:
             try:
                 timed(s, rec)
@@ -187,6 +225,7 @@ def collect(only=None):
         out.append(rec)
         print(f"{rec['status']:13} {s['id']:28} n={len(rec['points'])} {rec['error'][:80]}", flush=True)
     retry = [(s, rec) for s, rec in failed if s["id"] not in over and not (gated(s) and fails.get(s["url"], 0) >= DOWN_AFTER)]
+    slow = [(s["id"], _host(s.get("url") or "")) for s, rec in failed if "took longer than" in (rec.get("error") or "")]
     print(f"collect: {len(failed)} failed, {len(retry)} to retry, {time.monotonic() - t0:.0f}s spent", flush=True)
     if retry and not os.environ.get("WARWATCH_NO_RETRY"):
         extras.forget_failures()
@@ -194,6 +233,7 @@ def collect(only=None):
         for s, rec in retry:
             if time.monotonic() - t0 > FETCH_BUDGET:
                 print(f"retry skipped (fetch budget spent) {s['id']}", flush=True)
+                retry_skipped.append(s["id"])
                 continue
             if not live and gated(s) and spent.get(_host(s["url"]), 0) > HOST_BUDGET_S:
                 print(f"retry skipped ({_host(s['url'])} budget spent) {s['id']}", flush=True)
@@ -206,6 +246,10 @@ def collect(only=None):
             except Exception as e:
                 rec["error"] = str(e)[:200]
                 time.sleep(20)
+    try:     # never let the ledger break a build
+        log_budgets(budget_rows("live" if live else "build", over_why, spent, slow, retry_skipped, time.monotonic() - t0), now)
+    except Exception as e:
+        print("budget log:", str(e)[:120], flush=True)
     for s, rec in failed:
         if rec["status"] != "error":
             continue
@@ -282,8 +326,13 @@ def main():
             return
     res = evaluate(series)
     ex = demo.extras(a.demo) if a.demo else extras.collect()
+    over = ex.pop("budget", [])
     if not a.demo:
         ex.setdefault("errors", []).extend(collect.long_down)
+        try:     # map layers that ran out of their budgets, in the same ledger as the series
+            log_budgets([("build",) + tuple(r) for r in over], dt.datetime.now(dt.timezone.utc))
+        except Exception as e:
+            print("budget log:", str(e)[:120], flush=True)
     model_ran = False if a.demo else run_model(res, ex)
     try:   # the timing tells never set a level; like the model they must never break the build
         res["tells"] = tells.evaluate(res["series"])

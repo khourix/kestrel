@@ -74,6 +74,7 @@ jobs:
           key: fonts-${{ hashFiles('web/scripts/fetch-fonts.mjs') }}
       - name: Fetch, score, render
         env:
+          PYTHONUNBUFFERED: "1"   # a build cut off at its time limit still shows how far it got (17-18 Dec 2026 showed nothing after collect)
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
           SAM_API_KEY: ${{ secrets.SAM_API_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}

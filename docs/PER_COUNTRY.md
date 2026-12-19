@@ -209,6 +209,21 @@ the country sum is under 1% of the box series for Ukraine and Iran, where few mi
 country itself with transponders on, and a third or less for Lebanon and Syria. Airspace warnings wait for
 their first 8 weeks of country data (from 17 December); the gate runs again then.
 
+## The phase 4 gate
+
+`tools/phase4-gate.py` writes `docs/PHASE4_GATE.md`; its test, in the tool's docstring, was written down on 19
+December before the first run. Two parts: no series the build fetches itself calls a source once per country or theatre
+(found through the fetch function and the functions it closes over), and seven whole days inside every budget. For the
+second, the build writes each budget it ran out of to `history/budget.csv` (a host past its 8 minutes with the series it
+left unfetched, the first pass past 40 minutes, a series past 180 seconds, retries left once the 30-minute fetch budget
+is spent, a map layer past its own limit), and the tool adds the runs GitHub stopped at their job's time limit and the
+lake sources that ran past theirs. The first reading, on 19 December: part 1 fails only on ACLED's 29 series, which
+switch to the country record once it runs whole from 1997; part 2 waits for the ledger's first seven days. The runs list
+showed the build stopped at its 55 minutes twice a day on 16 to 18 December, each time on a day FIRMS answered slowly:
+the build's FIRMS series ran into their 8-minute host budget, and the map's fire layer then made 42 more calls to FIRMS
+with no limit at all. The fire layer now stops starting calls after 6 minutes (a box it did not finish keeps its old
+daily counts) and every other map layer stops at 8, so a slow source leaves a layer empty instead of the page unpublished.
+
 ## Known gaps
 
 - ReliefWeb waits on the `RELIEFWEB_APPNAME` secret, and IPC on a key.
