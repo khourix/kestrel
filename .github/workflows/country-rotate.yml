@@ -9,7 +9,9 @@ name: country-rotate
 # country and a day each) on a rotation, for country pages (backfill/gnews/). Then Wikipedia page views, each country's articles from the day after
 # its last row (from July 2015 on its first read), 600 calls and 25 minutes a run (backfill/wiki/). Then nitrogen dioxide
 # from Sentinel-5P through Copernicus (warwatch/countryno2.py): one request a day of the world, yesterday first, then back to
-# 1 January 2024, 12 requests a run (backfill/no2/). GitHub runs
+# 1 January 2024, 12 requests a run (backfill/no2/). Then ACLED's monthly sums by country (warwatch/countryacled.py): the
+# months of the lake's newest acled file that changed, then the older months from HDX HAPI, a month of every country at a time,
+# back to January 1997, 10 minutes a run (acled/). GitHub runs
 # this repo's crons late or not at all, so the warwatch chain also starts this job when 12 hours have passed (warwatch.yml).
 on:
   schedule:
@@ -46,6 +48,9 @@ jobs:
           CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
           CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
         run: python3 warwatch/countryno2.py
+      - name: ACLED's monthly sums by country, the lake's newest months then back to 1997
+        if: always()
+        run: python3 warwatch/countryacled.py
       - uses: ./.github/actions/commit-backfill
         if: always()
         with:
@@ -53,5 +58,5 @@ jobs:
             warwatch/history/country/backfill/ioda warwatch/history/country/backfill/radar
             warwatch/history/country/backfill/radar_attacks
             warwatch/history/country/backfill/gnews warwatch/history/country/backfill/wiki warwatch/history/country/backfill/no2
-            warwatch/history/country/rotation
+            warwatch/history/country/rotation warwatch/history/country/acled
             warwatch/history/cache/ioda_*.ok warwatch/history/cache/cfr_*.ok

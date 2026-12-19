@@ -492,3 +492,108 @@ class LightsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CountryAcledTest(unittest.TestCase):
+    """countryacled.py: ACLED's monthly sums by country in the record, from the lake's newest months, then back through HAPI."""
+
+    def _hapi(self, asked, fail_at=None):
+        def get(url, **k):
+            if "encode_app_identifier" in url:
+                return {"encoded_app_identifier": "abc"}
+            import urllib.parse
+            q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
+            mo = q["start_date"][:7]
+            if mo == fail_at:
+                raise OSError("timed out")
+            asked.append(mo)
+            start = q["start_date"] + "T00:00:00"
+            rows = [{"location_code": "COL", "admin_level": 2, "event_type": "political_violence", "events": 3, "fatalities": 1,
+                     "reference_period_start": start},
+                    {"location_code": "COL", "admin_level": 2, "event_type": "political_violence", "events": 0, "fatalities": 0,
+                     "reference_period_start": start},
+                    {"location_code": "VEN", "admin_level": 2, "event_type": "demonstration", "events": 0, "fatalities": 0,
+                     "reference_period_start": start}]
+            return {"data": rows[int(q["offset"]):]}
+        return get
+
+    def test_the_lake_months_are_copied_once_and_older_months_read_back_a_month_of_every_country_at_a_time(self):
+        import countryacled as A
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        payload = {"months": ["2026-11", "2026-12"], "fields": ["month", "iso3", "event_type", "events", "fatalities"],
+                   "rows": [["2026-11", "COL", "political_violence", 386, 40], ["2026-11", "VEN", "demonstration", 0, 0],
+                            ["2026-12", "COL", "political_violence", 120, 9]]}
+        asked, t = [], [0]
+
+        def clock():                    # each month read takes four minutes
+            return t[0]
+        get = self._hapi(asked)
+
+        def timed(url, **k):
+            if "offset=0" in url:
+                t[0] += 240
+            return get(url, **k)
+        copied, n = A.run(payload, get=timed, base=base, minutes=10, first="2026-07", pause=0, clock=clock, log=lambda *a: None)
+        self.assertEqual((copied, n), (2, 3))           # the third month starts at minute 8; the fourth would start at 12
+        self.assertEqual(asked, ["2026-10", "2026-09", "2026-08"])
+        rec = A.read(base)
+        self.assertEqual(sorted(rec), ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"])
+        # a row of zeros is kept: the country was covered that month
+        self.assertEqual(rec["2026-11"], {("COL", "political_violence"): (386, 40), ("VEN", "demonstration"): (0, 0)})
+        self.assertEqual(rec["2026-09"], {("COL", "political_violence"): (3, 1), ("VEN", "demonstration"): (0, 0)})
+        # the next run: the same lake file copies nothing, and the run goes on back from the record's oldest month
+        asked.clear()
+        self.assertEqual(A.run(payload, get=get, base=base, first="2026-07", pause=0, log=lambda *a: None), (0, 1))
+        self.assertEqual(asked, ["2026-07"])
+        self.assertEqual(A.run(payload, get=get, base=base, first="2026-07", pause=0, log=lambda *a: None), (0, 0))
+        # ACLED revises a month: the lake's new sums are a new block, and the last block wins
+        payload["rows"][0][3] = 390
+        self.assertEqual(A.run(payload, get=get, base=base, first="2026-07", pause=0, log=lambda *a: None), (1, 0))
+        self.assertEqual(A.read(base)["2026-11"][("COL", "political_violence")], (390, 40))
+        with open(os.path.join(A.folder(base), "2026.csv")) as f:
+            self.assertEqual(f.read().count("2026-11,*"), 1)         # the year's file is written anew: one block a month
+
+    def test_a_month_hapi_fails_on_is_left_for_the_next_run_and_an_empty_lake_month_replaces_nothing(self):
+        import countryacled as A
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        payload = {"months": ["2026-11", "2026-12"], "fields": ["month", "iso3", "event_type", "events", "fatalities"],
+                   "rows": [["2026-11", "COL", "political_violence", 386, 40]]}
+        asked = []
+        self.assertEqual(A.run(payload, get=self._hapi(asked, fail_at="2026-09"), base=base, first="2026-08", pause=0,
+                               log=lambda *a: None), (1, 1))
+        self.assertEqual(sorted(A.read(base)), ["2026-10", "2026-11"])     # 2026-12 had no row: not marked read
+        # a half-written block (the job stopped mid-month) is not a month read
+        with open(os.path.join(A.folder(base), "2026.csv"), "a") as f:
+            f.write("2026-09,COL,political_violence,3,1\n")
+        self.assertNotIn("2026-09", A.read(base))
+        asked.clear()
+        A.run(payload, get=self._hapi(asked), base=base, first="2026-08", pause=0, log=lambda *a: None)
+        self.assertEqual(asked, ["2026-09", "2026-08"])
+        self.assertEqual(A.read(base)["2026-09"][("COL", "political_violence")], (3, 1))
+        self.assertEqual(A.months_before("2026-02", "2025-11"), ["2026-01", "2025-12", "2025-11"])
+
+    def test_the_builds_acled_series_sum_their_countries_once_the_record_is_whole_and_ask_hapi_until_then(self):
+        import catalog as C
+        import countryacled as A
+        import sources as S
+        rec = {"2026-10": {("COL", "political_violence"): (350, 30), ("COL", "civilian_targeting"): (49, 5),
+                           ("VEN", "political_violence"): (40, 2), ("VEN", "demonstration"): (300, 0)},
+               "2026-11": {("COL", "political_violence"): (300, 30), ("VEN", "political_violence"): (0, 0)},
+               "2026-09": {("ECU", "political_violence"): (9, 0)}}           # before Venezuela and Colombia were covered
+        s = next(x for x in C.SERIES if x["id"] == "acled_viol_venezuela")
+        old = (A.read, A.FIRST, S.fetch_hapi_events)
+        A.read, A.FIRST = (lambda base=None: rec), "2026-09"
+        S.fetch_hapi_events = lambda locs, kinds: [("hapi", tuple(locs))]
+        try:
+            C._ACLED_REC.clear()
+            self.assertEqual(s["fetch"](), [("2026-10", 439.0), ("2026-11", 300.0)])    # no 2026-09: neither was covered
+            C._ACLED_REC.clear()
+            A.FIRST = "2026-08"                                            # the record does not reach its first month yet
+            self.assertEqual(s["fetch"](), [("hapi", ("VEN", "COL"))])
+            C._ACLED_REC.clear()
+            A.FIRST = "2026-09"
+            del rec["2026-10"]                                             # a gap: not whole either
+            self.assertEqual(s["fetch"](), [("hapi", ("VEN", "COL"))])
+        finally:
+            A.read, A.FIRST, S.fetch_hapi_events = old
+            C._ACLED_REC.clear()
