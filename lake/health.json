@@ -65,16 +65,16 @@
   "stored": "firms_n21-20261218T121721Z.json.gz"
  },
  "gdacs": {
-  "error": "",
-  "fails": 0,
+  "error": "<urlopen error timed out> @ https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARC",
+  "fails": 1,
   "group": "fast",
   "gz_bytes": 42509,
   "json_bytes": 581597,
   "last_ok": "2026-12-18T22:07:15Z",
   "last_stored": "2026-12-18T22:07:15Z",
-  "last_try": "2026-12-18T22:07:15Z",
+  "last_try": "2026-12-19T00:50:20Z",
   "rows": 491,
-  "state": "ok",
+  "state": "down",
   "stored": "gdacs-20261218T220715Z.json.gz"
  },
  "gdelt": {
@@ -133,14 +133,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 82238,
-  "json_bytes": 762300,
-  "last_ok": "2026-12-18T22:07:31Z",
-  "last_stored": "2026-12-18T22:07:31Z",
-  "last_try": "2026-12-18T22:07:31Z",
-  "rows": 3209,
+  "gz_bytes": 79864,
+  "json_bytes": 740978,
+  "last_ok": "2026-12-19T00:52:40Z",
+  "last_stored": "2026-12-19T00:52:40Z",
+  "last_try": "2026-12-19T00:52:40Z",
+  "rows": 3125,
   "state": "ok",
-  "stored": "ioda-20261218T220731Z.json.gz"
+  "stored": "ioda-20261219T005240Z.json.gz"
  },
  "jwc": {
   "error": "",
@@ -187,9 +187,9 @@
   "group": "fast",
   "gz_bytes": 1115,
   "json_bytes": 3631,
-  "last_ok": "2026-12-18T22:07:34Z",
+  "last_ok": "2026-12-19T00:52:42Z",
   "last_stored": "2026-12-17T09:44:21Z",
-  "last_try": "2026-12-18T22:07:34Z",
+  "last_try": "2026-12-19T00:52:42Z",
   "rows": 7,
   "state": "ok",
   "stored": "unchanged"
@@ -269,14 +269,14 @@
   "error": "",
   "fails": 0,
   "group": "fast",
-  "gz_bytes": 2142,
-  "json_bytes": 12582,
-  "last_ok": "2026-12-18T22:07:30Z",
-  "last_stored": "2026-12-18T22:07:30Z",
-  "last_try": "2026-12-18T22:07:30Z",
-  "rows": 16,
+  "gz_bytes": 2619,
+  "json_bytes": 16127,
+  "last_ok": "2026-12-19T00:52:38Z",
+  "last_stored": "2026-12-19T00:52:38Z",
+  "last_try": "2026-12-19T00:52:38Z",
+  "rows": 21,
   "state": "ok",
-  "stored": "usgs-20261218T220730Z.json.gz"
+  "stored": "usgs-20261219T005238Z.json.gz"
  },
  "views": {
   "error": "",
