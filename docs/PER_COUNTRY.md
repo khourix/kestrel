@@ -151,6 +151,8 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    - **`escalation_weeks.csv` is a snapshot of the fit's labels.** The build works its escalation weeks out afresh from the
      record each day.
    - **Refits.** `validate_country.py fit` is run by hand for now. It is not yet in the refit workflow.
+   Phase 5b builds theatre chances from their countries, and opens the eight new theatres as provisional. Its theatres,
+   labels, evidence, test and choice between routes were written down before any run (THEATRE_ROUTES_PLAN.md).
 
 ## The phase 3 gate
 
