@@ -177,11 +177,90 @@ class CountryRotateTest(unittest.TestCase):
         self.assertEqual(len(vals["web_traffic"]["LB"]), 28)
         self.assertEqual(R.tried_load(base, "radar"), {"LB": "2026-12-15", "TV": "2026-12-15"})
         asked.clear()
-        read, calls = R.radar(rows, "t", get=get, now=now, base=base, budget=10, pause=0)
+        read, calls = R.radar(rows, "t", get=get, now=now, base=base, budget=2, pause=0)
         self.assertEqual(read, ["FR"])                                # TV was asked today: it waits its turn
         vals, _ = CS.load(base, now)
         self.assertEqual(sorted(vals["web_traffic"]["FR"]), ["2026-12-14", "2026-12-15"])   # only the day after its last row
         self.assertEqual(vals["web_traffic"]["FR"]["2026-12-14"], 1.0)
+
+    def test_radar_goes_back_with_what_is_left_build_countries_first_and_stops_where_radar_has_nothing(self):
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        now = dt.datetime(2026, 12, 16, 13, 30, tzinfo=dt.timezone.utc)
+        rows = [{"iso2": c} for c in ("FR", "LB")]
+        asked = []
+
+        def get(url):
+            q = dict(x.split("=", 1) for x in url.split("?", 1)[1].split("&"))
+            d0 = dt.date.fromisoformat(q["dateStart"][:10])
+            d1 = dt.date.fromisoformat(q["dateEnd"][:10])                        # exclusive
+            asked.append((q["location"], url.split("/radar/")[1].split("?")[0], d0.isoformat()))
+            if d0 < dt.date(2026, 10, 1):                                          # Radar has nothing this early
+                return {"success": True, "result": {"serie_0": {"timestamps": [], "values": []}, "meta": {"normalization": "MIN0_MAX"}}}
+            n = (d1 - d0).days
+            ts = [(d0 + dt.timedelta(days=i)).isoformat() + "T00:00:00Z" for i in range(n)]
+            return {"success": True, "result": {"serie_0": {"timestamps": ts, "values": ["0.5"] * n},
+                                                "meta": {"normalization": "PERCENTAGE"}}}
+        stamped = []
+        R.store.ok_stamp, saved = (lambda sid, t: stamped.append(sid)), R.store.ok_stamp
+        try:
+            ids = {"cfr_http_lebanon": ("LB", "web_traffic"), "cfr_http_france": ("FR", "web_traffic")}
+            read, calls = R.radar(rows, "t", get=get, now=now, base=base, budget=6, pause=0, first="2026-09-01", build={"LB"},
+                                  stamp=ids)
+            self.assertEqual((read, calls), (["LB", "FR"], 6))
+            self.assertEqual([a[0] for a in asked], ["LB", "LB", "FR", "FR", "LB", "LB"])   # forward, then LB goes back first
+            self.assertEqual(asked[4][2], "2026-10-21")                    # the 28 days before LB's oldest row, 18 November
+            self.assertEqual(sorted(stamped), ["cfr_http_france", "cfr_http_lebanon"])  # both reach yesterday
+            vals, _ = CS.load(base, now)
+            lb = vals["web_traffic"]["LB"]
+            self.assertEqual((min(lb), max(lb), len(lb)), ("2026-10-21", "2026-12-15", 56))
+            self.assertEqual(set(lb.values()), {1.0})          # a percentage is also kept as times usual in the record
+            self.assertEqual(R.tried_load(base, "radar_back"), {"LB": "2026-10-21"})
+            asked.clear()
+            R.radar(rows, "t", get=get, now=now, base=base, budget=8, pause=0, first="2026-09-01", build={"LB"}, stamp={})
+            # nothing forward today; FR (back to 18 Nov) is behind LB (21 Oct), but LB is the build's: LB first, then FR,
+            # one window each a run
+            self.assertEqual([(a[0], a[2]) for a in asked[::2]], [("LB", "2026-09-23"), ("FR", "2026-10-21")])
+            self.assertEqual(R.tried_load(base, "radar_back"), {"FR": "2026-10-21", "LB": "2026-09-01"})   # LB: nothing there, done
+            asked.clear()
+            R.radar(rows, "t", get=get, now=now, base=base, budget=8, pause=0, first="2026-09-01", build={"LB"}, stamp={})
+            self.assertEqual([(a[0], a[2]) for a in asked[::2]], [("FR", "2026-09-23")])
+            asked.clear()
+            R.radar(rows, "t", get=get, now=now, base=base, budget=8, pause=0, first="2026-09-01", build={"LB"}, stamp={})
+            self.assertEqual(asked, [])                         # both have gone as far back as they can
+        finally:
+            R.store.ok_stamp = saved
+
+    def test_web_attacks_are_a_source_of_their_own_and_the_build_reads_radar_from_the_record(self):
+        base = os.path.join(tempfile.mkdtemp(), "country")
+        now = dt.datetime(2026, 12, 16, 13, 30, tzinfo=dt.timezone.utc)
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            ts = [(dt.date(2026, 11, 18) + dt.timedelta(days=i)).isoformat() + "T00:00:00Z" for i in range(28)]
+            return {"success": True, "result": {"serie_0": {"timestamps": ts, "values": ["0.2"] * 27 + ["0.8"]},
+                                                "meta": {"normalization": "MIN0_MAX"}}}
+        CS.append_backfill(base, "radar", "2026-12-14", {"web_traffic": {"IR": 0.9}, "net_flows": {"IR": 0.8}})
+        read, calls = R.radar([{"iso2": "IR"}], "t", get=get, now=now, base=base, budget=1, pause=0, source="radar_attacks",
+                              build={"IR"}, stamp={})
+        self.assertEqual((read, calls), (["IR"], 1))
+        self.assertIn("/radar/attacks/layer7/timeseries?location=IR", asked[0])
+        self.assertEqual(R.record("web_attacks", "IR", days=30, base=base, today=now.date())[-1], ("2026-12-15", 4.0))
+        self.assertEqual(R.record("web_traffic", "IR", days=30, base=base, today=now.date()), [("2026-12-14", 0.9)])   # untouched
+        self.assertEqual(set(R.radar_ids("radar_attacks")), {f"cfr_l7_{th}" for th in __import__("catalog").IODA})
+        self.assertEqual(len(R.radar_ids("radar")), 30)
+        import catalog
+        s = next(x for x in catalog.SERIES if x["id"] == "cfr_l7_iran")
+        self.assertEqual(s["needs"], [])                                 # the build no longer asks Radar
+        saved = CS.root
+        CS.root = lambda: base
+        try:
+            self.assertEqual(s["fetch"]()[-1], ("2026-12-15", 4.0))
+            self.assertTrue(getattr(s["fetch"], "cached", False))
+            with self.assertRaises(catalog.C.Pending):
+                next(x for x in catalog.SERIES if x["id"] == "cfr_http_ukraine")["fetch"]()   # no rows yet for UA
+        finally:
+            CS.root = saved
 
     def test_google_news_searches_yesterday_first_and_a_day_not_searched_has_no_value(self):
         base = os.path.join(tempfile.mkdtemp(), "country")

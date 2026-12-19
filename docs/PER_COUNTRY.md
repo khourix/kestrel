@@ -110,9 +110,13 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    network traffic for the countries read longest ago, 300 calls a run (about 150 countries), each day stored as
    its ratio to the median day of its 28-day answer because Radar scales every answer to its own largest value;
    and Google News, 125 searches a run, one per country and day, for headlines naming the country with words of
-   force or crisis. Both are readings: a day not read has no value. The build's theatre series from Radar and
-   Google News are unchanged for now. Radar's stitch five 28-day answers that each carry their own scale, so
-   their level jumps where two answers meet; a later change should read them from the country record. On
+   force or crisis. Both are readings: a day not read has no value. On 19 December the build's 45 Radar series
+   (web traffic, network flows and web attacks for the same 15 countries) moved to the record too: the build had asked
+   Radar for them itself, five 28-day answers a series every build, each answer on its own scale, so the stitched series
+   jumped where two answers met. The rotation now reads web attacks as well (`radar_attacks`, one call a country), reads
+   the build's 15 countries first, and goes back to 1 January 2024 with what is left of its budget, 600 calls a run for
+   traffic and 300 for attacks, each stopping after 15 minutes (about 15 minutes more a run than the 8 it took). The build's Google News theatre series are unchanged: the
+   news job still searches once a day per theatre. On
    18 December the same job added Wikipedia page views: each country's own article on English Wikipedia and in its
    main other languages, found through Wikidata, read from the day after its last row and back to July 2015 on the
    first read (about 450 calls a run, all within one run). The same day UKMTO's incidents at sea, which the build
