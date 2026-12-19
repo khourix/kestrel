@@ -1,5 +1,5 @@
 {
- "fitted": "2026-12-18",
+ "fitted": "2026-12-19",
  "rule": "false alarms / hits below 1 at the best of 1, 1.5, 2, 2.5, 3, on escalation weeks; a continent with fewer than 20 weeks with a reading takes the world's result",
  "tests": {
   "news_conflict": {

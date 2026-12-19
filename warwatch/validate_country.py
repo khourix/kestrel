@@ -54,6 +54,7 @@ MIN_ROWS = 5000                     # training rows with a reading before a fami
 TEST_CUTS = (1.0, 1.5, 2.0, 2.5, 3.0)
 TEST_MIN_EVENTS = 20
 KNOWN_LAG = 60                      # days before UCDP's deaths are known
+CODEBOOK_FROM = dt.date(2018, 1, 1)  # the codebook's first month (docs/EVENTS.md): hit and acts are unknown before it, not zero
 KEEP = 450                          # newest points a score may see, as in validate.py
 CHECK_CELLS = 2000
 
@@ -279,8 +280,9 @@ def members():
     return sorted({c for v in th.values() for r in ("core", "party", "spillover") for c in v.get(r, [])})
 
 
-def label(mondays, starts, through):
-    """y (an event starts 1..30 days ahead), excl (0..30 days after a start), unk (window not inside the labels), eid."""
+def label(mondays, starts, through, since=None):
+    """y (an event starts 1..30 days ahead), excl (0..30 days after a start), unk (window not inside the labels, which run from
+    `since` to `through`), eid."""
     m = np.array([d.toordinal() for d in mondays])
     y = np.zeros(len(m), int)
     excl = np.zeros(len(m), bool)
@@ -292,6 +294,8 @@ def label(mondays, starts, through):
         y[hit] = 1
         excl[(ahead <= 0) & (ahead >= -POST)] = True
     unk = m > through.toordinal() - HORIZON
+    if since is not None:
+        unk |= m + 1 < since.toordinal()
     return y, excl, unk, eid
 
 
@@ -348,11 +352,12 @@ def table(refresh=False, check_cells=CHECK_CELLS):
         for f in FAMS:
             sgn = 1 if FAMILIES[f][2] == "up" else -1
             ev[f] = np.clip(Z[f][i] * sgn, 0, 5)      # NaN stays NaN: no reading
-        tasks = [("esc", by3.get(c3, []), esc_through)]
+        tasks = [("esc", by3.get(c3, []), esc_through, None)]
         if c3 in mem:
-            tasks += [("hit", [d for d, w, a in events if c3 in w], cb_through), ("acts", [d for d, w, a in events if c3 in a], cb_through)]
-        for task, starts, thr in tasks:
-            y, excl, unk, eid = label(mondays, starts, thr)
+            tasks += [("hit", [d for d, w, a in events if c3 in w], cb_through, CODEBOOK_FROM),
+                      ("acts", [d for d, w, a in events if c3 in a], cb_through, CODEBOOK_FROM)]
+        for task, starts, thr, since in tasks:
+            y, excl, unk, eid = label(mondays, starts, thr, since)
             T.append({"country": i, "task": task, "y": y, "excl": excl, "unk": unk, "eid": eid, "H": H, "E": ev})
     return {"rows": rows, "iso3": iso3, "iso2": iso2, "cont": cont, "mondays": mondays, "T": T, "esc_rows": esc_rows,
             "esc_through": esc_through, "cb_through": cb_through, "record_through": last, "check": (done, worst), "events": events,
@@ -663,7 +668,7 @@ def final(tb, S, conts, n_ctry, res):
                 "hist": [round(float(x), 5) for x in th[k + nc + n_ctry:k + nc + n_ctry + len(HIST)]],
                 "w": {FAMS[j]: round(float(th[k + nc + n_ctry + len(HIST) + i]), 5) for i, j in enumerate(fams_on)}}
     gp = {t: res[t]["gp"][max(res[t]["gp"])] for t in ("hit", "esc", "acts")}
-    model = {"version": "0.1.0", "fitted": dt.date.today().isoformat(), "record_through": tb["record_through"].isoformat(),
+    model = {"version": "0.1.1", "fitted": dt.date.today().isoformat(), "record_through": tb["record_through"].isoformat(),
              "codebook_through": tb["cb_through"].isoformat(), "ucdp_through": tb["esc_through"].isoformat(), "horizon": HORIZON,
              "lambda_w": res["lam"], "bands": list(BANDS), "levels": list(LEVELS), "known_lag": KNOWN_LAG,
              "families": {f: {"sources": list(FAMILIES[f][0]), "kind": FAMILIES[f][1], "direction": FAMILIES[f][2], "lag": FAMILIES[f][3]} for f in FAMS},
@@ -680,6 +685,17 @@ def final(tb, S, conts, n_ctry, res):
                    f"a continent with fewer than {TEST_MIN_EVENTS} weeks with a reading takes the world's result", "tests": tests}, f, indent=1)
     print("wrote", WEIGHTS, "and", TESTS)
     return model
+
+
+FIRST_RUN = [
+    "## The first run, 18 December 2026", "",
+    "The first run read the hit and acts labels as zero from 2014 to 2017, before the codebook began in January 2018. Those rows are "
+    "unknown, not zero (the plan reads codebook labels as unknown wherever the codebook did not watch), so every run since leaves them out. The test years, "
+    "2019 to 2026, were labelled correctly in both runs; the training rows of every fold were not. The first run's numbers (model 0.1.0), kept as the plan asks:", "",
+    "| Part | Brier skill | AUC (95% interval) | Shifted p | Pass |", "|---|---|---|---|---|",
+    "| Hit, 48 countries | +0.0035 | 0.716 (0.677 to 0.752) | 0.023 | yes |",
+    "| Escalation weeks, every country | +0.0268 | 0.950 (0.941 to 0.958) | 0.020 | yes |",
+    "| Acts (not gated) | -0.0017 | 0.796 (0.753 to 0.837) | 0.240 | no |", ""]
 
 
 def write_report(tb, S, conts, res):
@@ -706,6 +722,7 @@ def write_report(tb, S, conts, res):
          "| Gate | Result | Pass |", "|---|---|---|", gl(a), "",
          f"Ridge strength on the family weights, chosen by out-of-sample Brier on hit: {res['lam']}. "
          + ", ".join(f"{k}: {v:.5f}" for k, v in res["sel"].items()) + ". This one choice used the test years, so read the gates as a little optimistic.", ""]
+    L += FIRST_RUN
     # bands and reliability for hit
     pub, ok = res["hit"]["pub"], res["hit"]["ok"]
     pu, yy = pub[ok], S["y"][ok]
