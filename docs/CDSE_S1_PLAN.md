@@ -17,6 +17,11 @@ pass to CDSE's publication (`lag_h`), and the processing units the read cost (`p
 The cap keeps compare mode to at most 40 reads a day. CDSE's free tier is 10,000 processing units a month, shared
 with the NO2 job (about 24 a run, two runs a day).
 
+From 19 December, a window in which Planetary Computer measured no part is not read again from CDSE, since it can
+give no row, so it costs neither units nor a place under the cap. The run's `compare:` line counts each reason a
+window or part gave no row, and the log names each part that lies half outside the CDSE reading, with how much of it
+CDSE covered. The rule below is unchanged.
+
 ## The rule
 
 `python3 warwatch/basewatch.py --s1-verdict` reads the file and gives one of three answers.

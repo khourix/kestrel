@@ -878,7 +878,7 @@ class TestCdse(unittest.TestCase):
             meta["pu"] = 0.0412
             return cd_lin
         saved, cap = dict(B._COMPARED), B.COMPARE_MAX
-        B._COMPARED.update(n=0, rows=[])
+        B._COMPARED.update(n=0, rows=[], why={})
         B.COMPARE_MAX = 1
         try:
             for _ in range(2):                                    # the second window is over the cap: not read
@@ -893,6 +893,48 @@ class TestCdse(unittest.TestCase):
         r = rows[0]
         self.assertEqual((r["site"], r["part"], r["orbit"], r["pc"], r["cdse"], r["lag_h"], r["pu_window"]),
                          ("al_udeid", "apron", "A101", 1.0, 2.0, 2.5, "0.0412"))
+
+    @unittest.skipUnless(_have("numpy", "scipy"), "needs numpy and scipy (imagery workflow only)")
+    def test_compare_says_why_a_window_or_part_gave_no_row_and_spends_no_read_on_a_window_with_nothing_measured(self):
+        import numpy as np
+        import basewatch as B
+        masks = {"apron": np.zeros((40, 40), bool), "ground": np.zeros((40, 40), bool)}
+        masks["apron"][:, :20] = True
+        masks["ground"][:, 20:] = True
+        pc_db = np.full((40, 40), -20.0)
+        outside = np.full((40, 40), np.nan)                       # the window lies off Planetary Computer's scene
+        cd_lin = np.full((40, 40), 0.01)
+        cd_lin[:, 25:] = np.nan                                   # CDSE covers the apron and a quarter of the ground
+        it = {"id": "S1C_x_rtc", "_src": "pc", "properties": {"datetime": "2026-12-18T02:00:00Z", "sat:orbit_state": "ascending",
+                                                              "sat:relative_orbit": 101}}
+        hit = dict(it, _src="cdse", _t0="2026-12-18T02:00:00Z", _published="2026-12-18T04:30:00Z")
+        reads, logged = [], []
+
+        def read(item, bbox, w, h, meta=None):
+            reads.append(item["id"])
+            return cd_lin
+        saved, cap = {k: (list(v) if k == "rows" else dict(v) if k == "why" else v) for k, v in B._COMPARED.items()}, B.COMPARE_MAX
+        B._COMPARED.update(n=0, rows=[], why={})
+        B.COMPARE_MAX = 2
+        try:
+            self.assertIsNone(B.compare_summary())
+            kw = dict(log=lambda *a: logged.append(" ".join(map(str, a))), search=lambda *a: [hit], read=read)
+            B.compare({"id": "huian"}, it, (0, 0, 1, 1), 40, 40, masks, outside, **kw)
+            self.assertEqual((reads, B._COMPARED["n"]), ([], 0))          # nothing to compare: no CDSE read, no slot spent
+            B.compare({"id": "huian"}, it, (0, 0, 1, 1), 40, 40, masks, pc_db, **kw)
+            B.compare({"id": "longtian"}, it, (0, 0, 1, 1), 40, 40, masks, pc_db, log=kw["log"], search=lambda *a: [], read=read)
+            B.compare({"id": "kogalniceanu"}, it, (0, 0, 1, 1), 40, 40, masks, pc_db, **kw)
+            rows, line = list(B._COMPARED["rows"]), B.compare_summary()
+        finally:
+            B._COMPARED.clear()
+            B._COMPARED.update(saved)
+            B.COMPARE_MAX = cap
+        self.assertEqual([(r["site"], r["part"]) for r in rows], [("huian", "apron")])
+        self.assertEqual(reads, ["S1C_x_rtc"])
+        self.assertIn("compare huian 2026-12-18 ground skipped: the CDSE reading covers 25% of it", logged)
+        self.assertEqual(line, "compare: 1 parts in 2 windows read from both sources; 1 parts half outside the CDSE reading; "
+                               "1 windows not on CDSE; 1 windows over the cap; "
+                               "1 windows with no part Planetary Computer measured, not read from CDSE")
 
     def test_s1_verdict_waits_for_its_sample_then_passes_or_fails_on_the_written_rule(self):
         import basewatch as B
