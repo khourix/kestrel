@@ -936,6 +936,41 @@ class TestCdse(unittest.TestCase):
                                "1 windows not on CDSE; 1 windows over the cap; "
                                "1 windows with no part Planetary Computer measured, not read from CDSE")
 
+    @unittest.skipUnless(_have("numpy", "scipy"), "needs numpy and scipy (imagery workflow only)")
+    def test_a_scene_that_measures_no_part_is_kept_once_and_no_longer_takes_the_sites_budget(self):
+        import numpy as np
+        import basewatch as B
+
+        def item(i, day):
+            return {"id": f"S1A_{i}", "assets": {"vv": {}}, "properties": {"datetime": f"{day}T02:00:00Z", "sat:orbit_state": "descending",
+                                                                           "sat:relative_orbit": 61}}
+        clipped, good, broken = item("clipped", "2026-11-20"), item("good", "2026-11-22"), item("broken", "2026-11-24")
+        vv = np.full((40, 40), 0.01)
+        vv[5:8, 5:8] = 1.0
+        edge = np.full((40, 40), np.nan)
+        edge[:, :10] = 0.01                                      # the frame clips the site: a quarter of the apron
+
+        def read(it, bbox, w, h):
+            if it is broken:
+                raise OSError("timed out")
+            return edge if it is clipped else vv
+        rec = {"id": "al_dhafra"}
+        with mock.patch.object(B, "windows", lambda rec, parts=None: [((54.5, 24.2, 54.6, 24.3), ["apron"])]), \
+                mock.patch.object(B, "part_masks", lambda rec, bbox, w, h: {"apron": np.ones((h, w), bool)}), \
+                mock.patch.object(B, "scene_items", lambda bbox, start, end, log=print: [clipped, good, broken]), \
+                mock.patch.object(B, "read_vv", read), \
+                mock.patch("imagery.grid", lambda bbox, res: (40, 40)):
+            un, logged = [], []
+            rows = B.radar_rows(rec, "2026-11-19", "2026-12-19", 3, log=lambda *a: logged.append(a), unmeasured=un)
+            self.assertEqual({r["scene_id"] for r in rows}, {"S1A_good"})
+            # the clipped scene is kept; the one whose read failed is not, so the next run reads it again
+            self.assertEqual(un, [{"scene_id": "S1A_clipped", "site": "al_dhafra", "date": "2026-11-20", "orbit": "D61"}])
+            self.assertIn(("al_dhafra", "2026-11-20", "D61", "covers no part by half: not read again"), logged)
+            # the next run, with a budget of one scene a site: the kept scene is passed over and the next one read
+            done = {(u["scene_id"], u["site"]) for u in un}
+            again = B.radar_rows(rec, "2026-11-19", "2026-12-19", 1, done=done, log=lambda *a: None, unmeasured=[])
+            self.assertEqual({r["scene_id"] for r in again}, {"S1A_good"})
+
     def test_s1_verdict_waits_for_its_sample_then_passes_or_fails_on_the_written_rule(self):
         import basewatch as B
         rows = [{"scene_id": f"s{i}", "site": f"site{i % 30}", "date": f"2026-12-{1 + i % 10:02d}", "part": "apron",

@@ -213,6 +213,10 @@ remember done scenes in a CSV and process a budget per run.
 - `area_m2` = valid pixels × 100 inside the polygons. `bright_m2` = pixels with VV dB ≥ `T` (frozen in B0) × 100.
   `blobs` = connected components of 3 to 150 bright pixels.
 - Skip the scene for that site if `area_m2` < 50% of the polygon area (the scene clips it).
+  A scene read without error that clips every part is kept in `warwatch/history/basewatch_unmeasured.csv`
+  (`scene_id,site,date,orbit`) and not read again (added 2026-12-19: before, such a scene took a site's whole
+  share of the budget on every run until it left the 30-day window, so a site with such scenes ran up to a month
+  behind).
 - Append to `warwatch/history/basewatch_scenes.csv` (append-only, union merge):
   `scene_id,site,date,orbit,part,area_m2,bright_m2,blobs`. `orbit` = `A` or `D` + relative orbit number (e.g.
   `A087`); `part` = `apron` or `harbour`.
