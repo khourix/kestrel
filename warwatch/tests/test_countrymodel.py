@@ -194,6 +194,17 @@ class VectorisedScoreTest(unittest.TestCase):
         for i in (0, 40, 80, 119):
             self.assertEqual([round(x, 9) for x in H[i]], [round(x, 9) for x in CM.history(weeks, by_day, mondays[i], V.KNOWN_LAG)])
 
+    def test_codebook_labels_are_unknown_before_the_codebook_began_not_zero(self):
+        """The first run read 2014 to 2017 as calm for the watched countries. A window that starts before January 2018 is unknown;
+        escalation weeks, which UCDP covers, pass no start and keep every row."""
+        import validate_country as V
+        mondays = [dt.date(2017, 12, 4) + dt.timedelta(weeks=w) for w in range(12)]
+        y, excl, unk, eid = V.label(mondays, [dt.date(2018, 1, 20)], dt.date(2018, 12, 31), V.CODEBOOK_FROM)
+        first_known = mondays.index(dt.date(2018, 1, 1))
+        self.assertTrue(all(unk[:first_known]) and not any(unk[first_known:]))
+        self.assertEqual(list(y[first_known:first_known + 3]), [1, 1, 1])
+        self.assertFalse(any(V.label(mondays, [], dt.date(2018, 12, 31))[2]))
+
 
 if __name__ == "__main__":
     unittest.main()

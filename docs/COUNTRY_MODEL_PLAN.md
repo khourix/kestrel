@@ -136,3 +136,15 @@ as candidates for the weekly review that the spec proposes. Adding one to `event
 VIEWS and UCDP's outlook, the second pull on the intercepts in the spec, have no archive in the repository for the test years,
 so they cannot be tested. They wait until the lake's own copies have a year of history. Markets wait for 5b. So do theatre
 chances, the coverage grade's use of the signal tests, and any change to a page.
+
+## 19 December 2026: a labelling error in the first run
+
+The first run read the hit and acts labels as zero for 2014 to 2017. The codebook begins in January 2018 (`docs/EVENTS.md`), so
+it did not watch those years, and the rule above already says codebook labels are unknown, not zero, where the codebook did not
+watch. This is a fix to the code so that it follows that rule, not a new rule: `validate_country.py` now marks hit and acts rows
+unknown before 1 January 2018. Escalation-week labels are unchanged, because UCDP covers those years.
+
+The test years, 2019 to 2026, were labelled correctly in the first run. The training rows of every fold were not, so every fitted
+model and every gate changed. The corrected run fails the gate: hit's AUC no longer beats chances shifted in time (p 0.22,
+needed below 0.05). As the gate section says, country chances stay in shadow and phase 5b's route A waits. The first run's
+numbers stay in the report, and the model's version moves from 0.1.0 to 0.1.1 so the forward record can tell the two apart.
