@@ -282,7 +282,7 @@ def search_chunks(collection, bbox, start, end, days=60):
 CDSE_DAYS = 10          # WARWATCH_S1_SOURCE=cdse: only scenes this new are read from CDSE (docs/COPERNICUS_COUNTRY_PLAN.md)
 COMPARE_MAX = 10        # WARWATCH_S1_SOURCE=compare: site windows read again from CDSE per run, to keep the free tier's units
 COMPARE_COLS = ["scene_id", "site", "date", "orbit", "part", "pc", "cdse", "lag_h", "pu_window"]
-_COMPARED = {"n": 0, "rows": []}
+_COMPARED = {"n": 0, "rows": [], "why": {}}
 
 
 def scene_items(bbox, start, end, log=print):
@@ -311,13 +311,25 @@ def read_vv(it, bbox, w, h):
     return I.read(I.href(it, "vv"), bbox, w, h, "nearest")
 
 
+def _skipped(why):
+    n = _COMPARED.setdefault("why", {})
+    n[why] = n.get(why, 0) + 1
+
+
 def compare(rec, it, bbox, w, h, masks, dbv, log=print, search=None, read=None):
     """WARWATCH_S1_SOURCE=compare: read the same scene from CDSE and keep both sources' metric per part, with CDSE's delay
     (hours from the pass to its publication) and the processing units the read cost, in _COMPARED["rows"] (main writes them
-    to COMPARE). At most COMPARE_MAX windows a run. Nothing read from CDSE goes anywhere else."""
+    to COMPARE). At most COMPARE_MAX windows a run, and only windows with a part Planetary Computer measured, since no other
+    window can give a row. Every window or part that gives no row is counted by its reason in _COMPARED["why"], and a part
+    half outside the CDSE reading is logged with how much of it CDSE covered. Nothing read from CDSE goes anywhere else."""
     import numpy as np
     import imagery as I
+    measured = {p: m for p, m in masks.items() if (m & np.isfinite(dbv)).sum() >= 0.5 * m.sum()}   # as radar_rows
+    if not measured:
+        _skipped("windows with no part Planetary Computer measured, not read from CDSE")
+        return
     if _COMPARED["n"] >= COMPARE_MAX:
+        _skipped("windows over the cap")
         return
     search, read = search or S1.search, read or S1.read_vv
     _COMPARED["n"] += 1
@@ -325,21 +337,36 @@ def compare(rec, it, bbox, w, h, masks, dbv, log=print, search=None, read=None):
     try:
         hit = [x for x in search(bbox, I.day(it), I.day(it)) if x["id"] == it["id"]]
         if not hit:
+            _skipped("windows not on CDSE")
             log(rec["id"], it["id"][:40], "compare: not on CDSE")
             return
         other = I.db(read(hit[0], bbox, w, h, meta=meta))
     except Exception as e:
+        _skipped("windows whose CDSE read failed")
         log(rec["id"], it["id"][:40], "compare failed:", repr(e)[:120])
         return
     key = f"{METRIC}@{T_DB:g}"
-    for part, m in masks.items():
-        if (m & np.isfinite(dbv)).sum() < 0.5 * m.sum() or (m & np.isfinite(other)).sum() < 0.5 * m.sum():
-            continue   # as radar_rows: a part half outside either reading is not measured
+    for part, m in measured.items():
+        seen = int((m & np.isfinite(other)).sum())
+        if seen < 0.5 * m.sum():
+            _skipped("parts half outside the CDSE reading")
+            log("compare", rec["id"], I.day(it), part, f"skipped: the CDSE reading covers {seen / max(int(m.sum()), 1):.0%} of it")
+            continue
         a, b = radar_metrics(dbv, m)[key], radar_metrics(other, m)[key]
         _COMPARED["rows"].append({"scene_id": it["id"], "site": rec["id"], "date": I.day(it), "orbit": I.orbit(it), "part": part,
                                   "pc": a, "cdse": b, "lag_h": S1.lag_hours(hit[0]),
                                   "pu_window": "" if meta.get("pu") is None else f"{meta['pu']:g}"})   # small: no rounding
         log("compare", rec["id"], I.day(it), part, "pc", a, "cdse", b, "lag_h", S1.lag_hours(hit[0]), "pu", meta.get("pu"))
+
+
+def compare_summary():
+    """The run's compare line: parts kept, windows read from CDSE, and each reason a window or part gave no row. None when
+    compare mode did nothing this run."""
+    why = _COMPARED.get("why") or {}
+    if not _COMPARED["n"] and not why:
+        return None
+    return (f"compare: {len(_COMPARED['rows'])} parts in {_COMPARED['n']} windows read from both sources"
+            + "".join(f"; {n} {k}" for k, n in sorted(why.items())))
 
 
 # The rule that decides between Planetary Computer only (pc) and CDSE for the newest scenes (cdse), fixed on 18 Dec 2026
@@ -864,7 +891,8 @@ def main(argv=None):
     if not a.dry_run:
         if _COMPARED["rows"]:
             append_csv(COMPARE, COMPARE_COLS, _COMPARED["rows"])
-            print(f"compare: {len(_COMPARED['rows'])} parts in {_COMPARED['n']} windows read from both sources", flush=True)
+        if compare_summary():
+            print(compare_summary(), flush=True)
         save_rows("base_chips", ["site", "kind", "date", "scene_id"], sorted(chip_rows.values()))
         save_rows("base_marks", MARK_COLS, sorted(mark_rows.values()))
         st = rebuild(load_bases(), today)
