@@ -93,14 +93,15 @@ def day_index(d):
     return (dt.date.fromisoformat(d) if isinstance(d, str) else d).toordinal() - DAY0.toordinal()
 
 
-def load_record(rows, base=None):
+def load_record(rows, base=None, extra=()):
     """-> (end day, {family: array [country, day] with NaN where there is no point}, {iso2: [UCDP deaths by day]}).
-    Counts read a read day with no row as 0; fires are the mean of the satellites read that day."""
+    Counts read a read day with no row as 0; fires are the mean of the satellites read that day. extra: (metric, source, kind)
+    for metrics outside the families that a caller also needs as arrays (the theatre sums' denominators)."""
     base = base or CS.root()
     live = CS._live_days(base)
     ix = {r["iso2"]: i for i, r in enumerate(rows)}
     raw, read = {}, {}
-    need = {s for f in FAMILIES.values() for s in f[0]} | {"ucdp"}
+    need = {s for f in FAMILIES.values() for s in f[0]} | {"ucdp"} | {src for _, src, _ in extra}
     last = DAY0
     for src in sorted(need):
         fields = CS.FIELDS[src]
@@ -141,6 +142,8 @@ def load_record(rows, base=None):
             out[f] = np.where(cnt > 0, np.nansum(stack, 0) / np.maximum(cnt, 1), np.nan)
         else:
             out[f] = grid(srcs[0], f, kind)
+    for metric, src, kind in extra:
+        out[metric] = grid(src, metric, kind)
     deaths = grid("ucdp", "deaths", "count")
     return last, out, deaths, read
 
@@ -275,9 +278,11 @@ def codebook():
 
 
 def members():
-    with open(os.path.join(DATA, "theatres.json")) as f:
-        th = json.load(f)["theatres"]
-    return sorted({c for v in th.values() for r in ("core", "party", "spillover") for c in v.get(r, [])})
+    """The countries of the theatres the codebook has watched since 2018: a provisional theatre's members have no codebook labels
+    for the years before it opened, so they are not among them."""
+    import theatres as T
+    d = T.load()
+    return sorted({c for t in T.watched(d) for c in T.members(t, d=d)})
 
 
 def label(mondays, starts, through, since=None):

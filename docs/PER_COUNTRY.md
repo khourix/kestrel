@@ -153,6 +153,22 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    - **Refits.** `validate_country.py fit` is run by hand for now. It is not yet in the refit workflow.
    Phase 5b builds theatre chances from their countries, and opens the eight new theatres as provisional. Its theatres,
    labels, evidence, test and choice between routes were written down before any run (THEATRE_ROUTES_PLAN.md).
+   - **The first run, on 19 December, found neither route better than the other, and neither beats a theatre's own base
+     rate** (THEATRE_ROUTES.md). On the 17 theatres over 2021 to 2026:
+     - Route B (today's theatre model on its members' summed signals): Brier skill -0.004, AUC 0.61 (0.54 to 0.67), shifted p 0.63.
+     - Route A (members' escalation-week chances, calibrated per theatre): Brier skill -0.003, AUC 0.61 (0.54 to 0.67), shifted p 0.78.
+     - Their Brier scores differ by less than their interval, so the rule takes an even blend in log-odds. The blend fails the
+       same two gates.
+     - Today's model, on its own series and filing labels, scores Brier skill +0.005, AUC 0.63, shifted p 0.18 (MODEL.md), so it
+       fails the shifted control too. Against those filing labels the blend scores +0.003 and AUC 0.60. Each theatre's AUC is
+       close to today's (Yemen 0.71 against 0.72, Korea 0.26 against 0.24): building theatres from countries keeps what today's
+       model sees, and adds little to it.
+   - **The eight provisional theatres sit near the pooled base rate of 10%**, on the line between Watch and Elevated, because
+     they have no labelled history. Their levels mean little until the codebook has watched them for a while.
+   - **What the build does with it.** It appends every theatre's chance, with both routes beside the blend, to
+     `forward/theatre/log.csv` once a day (`theatremodel.py`, `active` 0), next to `forward/log.csv`, for four weeks. Then
+     Anthony signs off the comparison, the eight theatres and their members (the phase 5b gate). Refits are by hand
+     (`validate_theatres.py fit`).
 
 ## The phase 3 gate
 

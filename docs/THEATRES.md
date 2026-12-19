@@ -7,7 +7,8 @@ compares the two ways side by side.
 
 ## The files
 
-`warwatch/data/theatres.json` lists the 17 theatres. Each one lists its countries by role, using ISO3 codes:
+`warwatch/data/theatres.json` lists the 17 theatres, and since 19 December 2026 eight provisional ones (below). Each one lists
+its countries by role, using ISO3 codes:
 
 | Role | Meaning | Weight in sums (`sum_weights`) | Weight in chances (`chance_weights`) |
 |---|---|---:|---:|
@@ -103,3 +104,9 @@ three files agree.
 Add it to `theatres.json` with at least one core member, and to `config.THEATRES`. A test checks that the
 two lists hold the same theatres. Every country the live feeds read for a theatre (`config.ADVISE` and
 `config.EVENTS_IN`) must be one of its members.
+
+A new theatre can open as provisional first, as the spec's eight candidates did in phase 5b
+(THEATRE_ROUTES_PLAN.md): it carries `"status": "provisional"`, its `"opened"` date and a `"name"`, and it stays out of
+`config.THEATRES` until phase 5c switches the site to the file. The codebook has watched it only since it opened, so its labels
+are unknown before that day, and its members do not join the 48 countries that the country model reads codebook labels for.
+It becomes a full theatre, without a status, when Anthony confirms its members.
