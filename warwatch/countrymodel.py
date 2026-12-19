@@ -214,11 +214,14 @@ def forward_verify(path=None):
     return True, None, rows
 
 
-def shadow(today=None, path=None, base=None):
-    """The build's daily call: country chances for today to the forward record. Returns rows appended."""
+def shadow(today=None, path=None, base=None, keep=None):
+    """The build's daily call: country chances for today to the forward record. Returns rows appended. keep: a dict that receives
+    the chances, so theatremodel.py can use them without computing them again."""
     m = _json(WEIGHTS)
     if not m:
         return 0
     today = today or dt.datetime.now(dt.timezone.utc).date()
     per = chances(today=today, m=m, base=base)
+    if keep is not None:
+        keep.update(per)
     return forward_append(per, m["version"], today.isoformat(), path=path)

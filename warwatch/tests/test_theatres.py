@@ -32,7 +32,9 @@ class TheatreMembers(unittest.TestCase):
         self.assertEqual(T.problems(self.d), [])
 
     def test_the_theatre_file_holds_the_same_theatres_as_config(self):
-        self.assertEqual(sorted(self.d["theatres"]), sorted(t for t in C.THEATRES if t != "global"))
+        """config's theatres are the watched ones; a provisional theatre lives only in the file until phase 5c switches the site to it."""
+        self.assertEqual(sorted(T.watched(self.d)), sorted(t for t in C.THEATRES if t != "global"))
+        self.assertFalse([t for t in self.d["theatres"] if t not in T.watched(self.d) and self.d["theatres"][t].get("status") != "provisional"])
 
     def test_every_country_the_live_feeds_read_for_a_theatre_is_a_member_of_it(self):
         to3 = {r["iso2"]: iso3 for iso3, r in T.countries().items()}

@@ -1,5 +1,5 @@
 {
- "about": "Each theatre's members: core (where the fighting would happen), party (would fight mostly from home), spillover (takes fire, refugees or closures), and its sea lanes. ISO3 codes; lanes are defined below. sum_weights add up members' signals into the theatre's series; chance_weights combine members' own chances. docs/THEATRES.md has the rules.",
+ "about": "Each theatre's members: core (where the fighting would happen), party (would fight mostly from home), spillover (takes fire, refugees or closures), and its sea lanes. ISO3 codes; lanes are defined below. sum_weights add up members' signals into the theatre's series; chance_weights combine members' own chances. docs/THEATRES.md has the rules. A theatre with \"status\": \"provisional\" opened on its \"opened\" date and waits for Anthony to confirm its members; the codebook has watched it only since then.",
  "sum_weights": {
   "core": 1.0,
   "party": 0.0,
@@ -442,6 +442,105 @@
     "caribbean",
     "panama"
    ]
+  },
+  "horn": {
+   "name": "Horn of Africa",
+   "core": [
+    "ETH"
+   ],
+   "party": [
+    "ERI",
+    "SOM"
+   ],
+   "spillover": [],
+   "lanes": [],
+   "status": "provisional",
+   "opened": "2026-12-19"
+  },
+  "lake_chad": {
+   "name": "Lake Chad",
+   "core": [
+    "NGA",
+    "TCD",
+    "CMR"
+   ],
+   "party": [],
+   "spillover": [
+    "NER"
+   ],
+   "lanes": [],
+   "status": "provisional",
+   "opened": "2026-12-19"
+  },
+  "sahel": {
+   "name": "Central Sahel",
+   "core": [
+    "MLI",
+    "BFA",
+    "NER"
+   ],
+   "party": [],
+   "spillover": [],
+   "lanes": [],
+   "status": "provisional",
+   "opened": "2026-12-19"
+  },
+  "car": {
+   "name": "Central African Republic",
+   "core": [
+    "CAF"
+   ],
+   "party": [],
+   "spillover": [],
+   "lanes": [],
+   "status": "provisional",
+   "opened": "2026-12-19"
+  },
+  "mozambique": {
+   "name": "Mozambique",
+   "core": [
+    "MOZ"
+   ],
+   "party": [],
+   "spillover": [],
+   "lanes": [],
+   "status": "provisional",
+   "opened": "2026-12-19"
+  },
+  "myanmar": {
+   "name": "Myanmar",
+   "core": [
+    "MMR"
+   ],
+   "party": [],
+   "spillover": [],
+   "lanes": [],
+   "status": "provisional",
+   "opened": "2026-12-19"
+  },
+  "afpak": {
+   "name": "Afghanistan and Pakistan",
+   "core": [
+    "AFG",
+    "PAK"
+   ],
+   "party": [],
+   "spillover": [],
+   "lanes": [],
+   "status": "provisional",
+   "opened": "2026-12-19"
+  },
+  "thai_cambodia": {
+   "name": "Thailand and Cambodia",
+   "core": [
+    "THA",
+    "KHM"
+   ],
+   "party": [],
+   "spillover": [],
+   "lanes": [],
+   "status": "provisional",
+   "opened": "2026-12-19"
   }
  }
 }

@@ -3,16 +3,18 @@
 data/theatres.json lists each theatre's members by role: core (where the fighting would happen), party (would fight mostly
 from home), spillover (takes fire, refugees or closures), plus its sea lanes. data/event_scope.csv gives every event in
 events.csv the countries where force was used, the countries that used it, and the lanes it touched. docs/THEATRES.md has
-the rules. Nothing in the live model reads this yet: phase 5 of docs/PER_COUNTRY.md switches the model to it, after the
-parallel run.
+the rules. A theatre with "status": "provisional" opened on its "opened" date and waits for Anthony to confirm its members.
+The page does not read this file yet; phase 5b (docs/THEATRE_ROUTES_PLAN.md) builds theatre chances from it in shadow.
 """
 import csv
+import datetime as dt
 import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
 ROLES = ("core", "party", "spillover")
+CODEBOOK_FROM = dt.date(2018, 1, 1)   # the codebook's first month (docs/EVENTS.md)
 KINDS = ("inside", "cross_border", "sea_air", "wave")
 
 
@@ -51,6 +53,19 @@ def problems(d=None, known=None):
 def members(theatre, roles=ROLES, d=None):
     m = (d or load())["theatres"][theatre]
     return [c for r in roles for c in m[r]]
+
+
+def watched(d=None):
+    """The theatres the codebook has watched since it began: every theatre without a status. A provisional theatre is watched
+    only from the day it opened (watched_from)."""
+    return [t for t, m in (d or load())["theatres"].items() if not m.get("status")]
+
+
+def watched_from(theatre, d=None):
+    """The first day the codebook watched the theatre: January 2018 for the theatres it began with, the opening day for a
+    provisional one. Its labels are unknown before this day, not zero."""
+    m = (d or load())["theatres"][theatre]
+    return dt.date.fromisoformat(m["opened"]) if m.get("status") else CODEBOOK_FROM
 
 
 def theatres_of(iso3, d=None):

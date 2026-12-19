@@ -325,11 +325,17 @@ def main():
             signals = countrysignals.load() + (countrysignals.monthly(),)
         except Exception as e:
             print("country signals skipped:", str(e)[:200])
+        per = {}
         try:   # phase 5a: every country's 30-day chance to its own forward record, in shadow (countrymodel.py); never shown
             import countrymodel
-            print("country model shadow record: appended", countrymodel.shadow(), "rows")
+            print("country model shadow record: appended", countrymodel.shadow(keep=per), "rows")
         except Exception as e:
             print("country model skipped:", str(e)[:200])
+        try:   # phase 5b: every theatre's chance built from its countries, beside today's numbers, in shadow (theatremodel.py)
+            import theatremodel
+            print("theatre routes shadow record: appended", theatremodel.shadow(per=per or None), "rows")
+        except Exception as e:
+            print("theatre routes skipped:", str(e)[:200])
     try:
         print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
                                                   signals=signals), "files")
