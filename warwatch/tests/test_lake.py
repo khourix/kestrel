@@ -162,6 +162,50 @@ class LakeFetchers(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "20 of 20"):
             L.fetch_travel_uk(mostly_down, NOW, sleep=lambda s: None)
 
+    def test_the_build_counts_uk_advice_updates_from_the_lake_as_it_did_from_each_page(self):
+        import catalog
+        import sources as S
+        today = dt.date.today()
+        hist = {"israel": [f"{today - dt.timedelta(days=2)}T09:00:00Z", f"{today - dt.timedelta(days=2)}T15:30:00Z",
+                           f"{today - dt.timedelta(days=40)}T08:00:00Z"],
+                "lebanon": [f"{today - dt.timedelta(days=2)}T11:00:00Z"], "jordan": [], "egypt": [f"{today - dt.timedelta(days=1)}T10:00:00Z"]}
+        kids = [{"base_path": f"/foreign-travel-advice/{c}"} for c in hist]
+
+        def get(url, **k):
+            if url == L.FCDO:
+                return {"links": {"children": kids}}
+            c = url.rsplit("/", 1)[-1]
+            return {"title": c, "details": {"alert_status": [], "change_history": [{"public_timestamp": t, "note": "x"}
+                                                                                   for t in hist[c]]}}
+        payload, _ = L.fetch_travel_uk(get, NOW, sleep=lambda s: None)
+        self.assertEqual(payload["countries"][0]["changes"], hist["israel"])
+        saved_get, saved = S.get, dict(catalog._LAKE_UK)
+        S.get = get
+        catalog._LAKE_UK.clear()
+        try:
+            catalog.lake_uk(load=lambda: payload)
+            fcdo = next(x for x in catalog.SERIES if x["id"] == "fcdo_israel")
+            self.assertEqual(fcdo["fetch"](), S.fetch_fcdo(["israel", "lebanon", "jordan", "egypt"]))   # the same counts
+            self.assertEqual(dict(fcdo["fetch"]())[(today - dt.timedelta(days=2)).isoformat()], 3.0)
+            gulf = next(x for x in catalog.SERIES if x["id"] == "fcdo_gulf")
+            with self.assertRaisesRegex(RuntimeError, "saudi-arabia"):
+                gulf["fetch"]()                                  # a country the file has no history for: the fetch fails
+            catalog._LAKE_UK.clear()
+            catalog.lake_uk(load=lambda: {"countries": [{k: v for k, v in c.items() if k != "changes"} for c in payload["countries"]]})
+            with self.assertRaises(RuntimeError):
+                fcdo["fetch"]()                                  # a file stored before the change times were kept
+            catalog._LAKE_UK.clear()
+            tried = []
+            with self.assertRaises(RuntimeError):
+                catalog.lake_uk(load=lambda: tried.append(1) or {}["no file"])
+            with self.assertRaises(RuntimeError):
+                fcdo["fetch"]()                                  # the read failed this run: no second download
+            self.assertEqual(tried, [1])
+        finally:
+            S.get = saved_get
+            catalog._LAKE_UK.clear()
+            catalog._LAKE_UK.update(saved)
+
     def test_travel_us_ca_de(self):
         p, rows = L.fetch_travel_us(lambda url, **k: [{"Title": "Ukraine - Level 4: Do Not Travel"}] * 3, NOW)
         self.assertEqual(rows, 3)

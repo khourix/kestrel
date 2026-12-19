@@ -17,7 +17,7 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `radar` | Cloudflare Radar outage annotations and traffic anomalies, last 7 days | every 3 hours |
 | `who_don` | WHO Disease Outbreak News, the newest 50 notices with their last edit | daily |
 | `travel_us` | US State Department travel advisories, every country | daily |
-| `travel_uk` | UK FCDO travel advice, every country: alert status and latest change note | daily |
+| `travel_uk` | UK FCDO travel advice, every country: alert status, latest change note, and the time of every change (from 19 December 2026; the build's `fcdo_*` series count them by day) | daily |
 | `travel_ca` | Canada's travel advice, every country | daily |
 | `travel_de` | Germany's Federal Foreign Office travel warnings, every country | daily |
 | `hdx_signals` | OCHA's HDX Signals: alerts when food, conflict, displacement or price data turn sharply worse (the signals file; until 18 Dec 2026 the lake stored the package's location list by mistake) | daily |

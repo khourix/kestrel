@@ -30,7 +30,7 @@ Sources (every one free and public):
   radar      Cloudflare Radar outage annotations and traffic anomalies in the last 7 days (needs CLOUDFLARE_API_TOKEN).
   who_don    WHO Disease Outbreak News, the newest 50, with each notice's last edit.
   travel_us  US State Department travel advisories, every country.
-  travel_uk  UK FCDO travel advice, every country: alert status and the latest change note.
+  travel_uk  UK FCDO travel advice, every country: alert status, the latest change note and the time of every change.
   travel_ca  Canada's travel advice, every country.
   travel_de  Germany's Federal Foreign Office travel warnings, every country.
   hdx_signals  OCHA's HDX Signals: automated alerts when food, conflict, displacement or price data turn sharply worse.
@@ -234,7 +234,8 @@ FCDO = "https://www.gov.uk/api/content/foreign-travel-advice"
 
 
 def fetch_travel_uk(get, now, sleep=time.sleep):
-    """The index lists every country without its alert status, so each country page is read (about 230, once a day)."""
+    """The index lists every country without its alert status, so each country page is read (about 230, once a day). Each
+    page's change history goes in as the times of its changes, which the build's fcdo_* series count by day."""
     kids = ((get(FCDO, retries=2) or {}).get("links") or {}).get("children") or []
     out, failed = [], []
     for k in kids:
@@ -250,7 +251,9 @@ def fetch_travel_uk(get, now, sleep=time.sleep):
         out.append({"base_path": bp, "title": p.get("title"), "country": (k.get("details") or {}).get("country") or d.get("country"),
                     "alert_status": d.get("alert_status") or [], "change_description": d.get("change_description"),
                     "reviewed_at": d.get("reviewed_at"), "public_updated_at": p.get("public_updated_at"),
-                    "updated_at": p.get("updated_at")})
+                    "updated_at": p.get("updated_at"),
+                    # every published change's time, so the build counts updates a day from this file (catalog._fcdo)
+                    "changes": [h.get("public_timestamp") for h in d.get("change_history") or [] if h.get("public_timestamp")]})
         sleep(0.1)
     if kids and len(failed) * 10 > len(kids):
         raise RuntimeError(f"{len(failed)} of {len(kids)} FCDO country pages failed")

@@ -491,10 +491,63 @@ for th, (iso, names, nm) in PORTS.items():
         _from_record(tuple(_ISO2[i] for i in ((iso,) if isinstance(iso, str) else iso)), "port_calls", 300, behind=21),
         direction="down", url="https://portwatch.imf.org/", sub="Ports")
 
+_LAKE_UK = {}
+UK_STALE_H = 48      # the lake reads every country's page once a day; a file older than this means its job has stopped
+
+
+def lake_uk(now=None, load=None):
+    """{slug: [times of the page's published changes]} from the lake's newest travel_uk file, read once a run. Until
+    19 December 2026 the build read 41 gov.uk pages itself every build; the lake already read all of them once a day."""
+    if "error" in _LAKE_UK:     # tried this run and failed: the other series fail at once, not after another download
+        raise RuntimeError(_LAKE_UK["error"])
+    if "pages" not in _LAKE_UK:
+        try:
+            payload = _lake_uk_payload(now) if load is None else load()
+        except Exception as e:
+            _LAKE_UK["error"] = f"the lake's travel_uk file could not be read: {e!r}"[:200]
+            raise RuntimeError(_LAKE_UK["error"]) from e
+        pages = {}
+        for c in payload.get("countries", []):
+            if "changes" in c:   # files stored before 19 December 2026 have no change times
+                pages[(c.get("base_path") or "").rsplit("/", 1)[-1]] = c["changes"]
+        _LAKE_UK["pages"] = pages
+    return _LAKE_UK["pages"]
+
+
+def _lake_uk_payload(now=None):
+    """The lake's newest travel_uk file, refused when it is older than UK_STALE_H (its job has stopped)."""
+    import countrydata as D
+    import lake
+    row = D.latest(lake._manifests()).get("travel_uk")
+    if not row:
+        raise RuntimeError("the lake has no travel_uk file")
+    now = now or dt.datetime.now(dt.timezone.utc)
+    stored = dt.datetime.strptime(row["stored_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+    if (now - stored).total_seconds() > UK_STALE_H * 3600:
+        raise RuntimeError(f"the lake's travel_uk file is from {row['stored_at']}")
+    return D.fetch(row, os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"))
+
+
+def _fcdo(slugs):
+    """UK advice updates a day over the theatre's countries, counted from each page's change history in the lake's file
+    (the same history the page itself carries, so the same counts), the last 900 days."""
+    def go():
+        pages = lake_uk()
+        missing = [s for s in slugs if s not in pages]
+        if missing:
+            raise RuntimeError(f"no change history in the lake's travel_uk file for {', '.join(missing)}")
+        tot = {}
+        for s in slugs:
+            for d, v in S.fcdo_daily({"details": {"change_history": [{"public_timestamp": t} for t in pages[s]]}}):
+                tot[d] = tot.get(d, 0.0) + v
+        return sorted(tot.items())
+    return go
+
+
 for th, slugs in C.FCDO.items():
     add(f"fcdo_{th}", f"UK travel-advice updates: {TH[th]}", "behavioral", th, "daily", False,
         "A cluster of advisory rewrites precedes evacuations and airline suspensions.",
-        (lambda s=slugs: S.fetch_fcdo(s)), url="https://www.gov.uk/foreign-travel-advice", sub="Advisories")
+        _fcdo(slugs), url="https://www.gov.uk/foreign-travel-advice", sub="Advisories")
 
 
 def _state(theatre):
