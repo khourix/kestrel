@@ -41,6 +41,9 @@ aggregates, so the global screen has the same history everywhere. Their raw rows
 ACLED rows are never copied: its licence forbids republishing them, and this lake is public. The `acled` file
 holds only sums by country, month and kind, the same kind of figure the theatre series have shown from HDX HAPI
 since they began.
+The country record keeps the same sums in the repository (`warwatch/history/country/acled/`, from 19 December
+2026): the `country-rotate` job copies the months of the newest `acled` file that changed, and reads the months
+before them from HAPI the same way, a month of every country at a time, back to January 1997 (`countryacled.py`).
 
 Added on 14 December 2026, for the move to countries (PER_COUNTRY.md, phase 3):
 

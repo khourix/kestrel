@@ -865,47 +865,62 @@ ACLED_PAGE = 10000       # HAPI's largest page
 ACLED_PAGES = 40         # pages a month may take before the answer is taken for a broken date filter
 
 
+def acled_ident(get):
+    """HAPI's app identifier (no account: made from a name and an address)."""
+    return get(HAPI + "encode_app_identifier?" + urllib.parse.urlencode(
+        {"application": "warwatch", "email": "warwatch@users.noreply.github.com"}), retries=2)["encoded_app_identifier"]
+
+
+def acled_month(get, ident, mo, levels=None, pause=0.2):
+    """One month ("YYYY-MM") of every country HAPI carries, a page at a time -> {(iso3, kind): [events, fatalities]}.
+    `levels` counts the rows by admin level. Raises when HAPI ignores the date filter or a month takes over ACLED_PAGES
+    pages, so a broken answer is never stored."""
+    start = dt.date(int(mo[:4]), int(mo[5:7]), 1)
+    end = (start + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
+    sums = {}
+    off = 0
+    for _ in range(ACLED_PAGES):
+        p = get(HAPI + "coordination-context/conflict-events?" + urllib.parse.urlencode(
+            {"app_identifier": ident, "start_date": start.isoformat(), "end_date": end.isoformat(), "output_format": "json",
+             "limit": ACLED_PAGE, "offset": off}), retries=2, timeout=120)
+        rows = (p or {}).get("data") or []
+        for r in rows:
+            if str(r.get("reference_period_start"))[:7] != mo:
+                raise RuntimeError(f"HAPI answered {str(r.get('reference_period_start'))[:7]} when asked for {mo}: "
+                                   "its date filter was not applied")
+            code, kind = r.get("location_code"), r.get("event_type")
+            if not code or not kind:
+                continue
+            if levels is not None:
+                lv = str(r.get("admin_level"))
+                levels[lv] = levels.get(lv, 0) + 1
+            c = sums.setdefault((code, kind), [0.0, 0.0])
+            c[0] += float(r.get("events") or 0)
+            c[1] += float(r.get("fatalities") or 0)
+        if len(rows) < ACLED_PAGE:
+            return sums
+        off += ACLED_PAGE
+        time.sleep(pause)
+    raise RuntimeError(f"HAPI: more than {ACLED_PAGES} pages for {mo}")
+
+
 def fetch_acled(get, now, months=ACLED_MONTHS, pause=0.2):
     """ACLED's conflict events through HDX HAPI, summed by country, month and kind (political violence, events targeting
     civilians, demonstrations) with their reported deaths, for every country HAPI carries, a month at a time. Only these
     sums are stored: ACLED's rows (each event or admin area) are never copied, since its licence forbids republishing them
-    and this lake is public. HAPI's counts reach the month under way, which is partial; the pages read the month before."""
-    ident = get(HAPI + "encode_app_identifier?" + urllib.parse.urlencode(
-        {"application": "warwatch", "email": "warwatch@users.noreply.github.com"}), retries=2)["encoded_app_identifier"]
+    and this lake is public. HAPI's counts reach the month under way, which is partial; the pages read the month before.
+    The country record keeps these sums and reads the older months the same way (countryacled.py)."""
+    ident = acled_ident(get)
     first = now.date().replace(day=1)
-    asked, sums, levels = [], {}, {}
+    asked, out, levels = [], [], {}
     t0 = time.monotonic()
     for k in range(months):
         y, m = divmod(first.year * 12 + first.month - 1 - k, 12)
-        start = dt.date(y, m + 1, 1)
-        end = (start + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)
-        mo = start.isoformat()[:7]
+        mo = f"{y}-{m + 1:02d}"
         asked.append(mo)
-        off = 0
-        for _ in range(ACLED_PAGES):
-            p = get(HAPI + "coordination-context/conflict-events?" + urllib.parse.urlencode(
-                {"app_identifier": ident, "start_date": start.isoformat(), "end_date": end.isoformat(), "output_format": "json",
-                 "limit": ACLED_PAGE, "offset": off}), retries=2, timeout=120)
-            rows = (p or {}).get("data") or []
-            for r in rows:
-                if str(r.get("reference_period_start"))[:7] != mo:
-                    raise RuntimeError(f"HAPI answered {str(r.get('reference_period_start'))[:7]} when asked for {mo}: "
-                                       "its date filter was not applied")
-                code, kind = r.get("location_code"), r.get("event_type")
-                if not code or not kind:
-                    continue
-                lv = str(r.get("admin_level"))
-                levels[lv] = levels.get(lv, 0) + 1
-                c = sums.setdefault((mo, code, kind), [0.0, 0.0])
-                c[0] += float(r.get("events") or 0)
-                c[1] += float(r.get("fatalities") or 0)
-            if len(rows) < ACLED_PAGE:
-                break
-            off += ACLED_PAGE
-            time.sleep(pause)
-        else:
-            raise RuntimeError(f"HAPI: more than {ACLED_PAGES} pages for {mo}")
-    out = [[mo, code, kind, round(v[0]), round(v[1])] for (mo, code, kind), v in sorted(sums.items())]
+        for (code, kind), v in acled_month(get, ident, mo, levels, pause).items():
+            out.append([mo, code, kind, round(v[0]), round(v[1])])
+    out.sort()
     print(f"acled: {len({r[1] for r in out})} countries, {len(asked)} months, rows by admin level {levels}, "
           f"in {time.monotonic() - t0:.0f} s", flush=True)
     return {"asked": now.date().isoformat(), "months": sorted(asked), "fields": ["month", "iso3", "event_type", "events", "fatalities"],

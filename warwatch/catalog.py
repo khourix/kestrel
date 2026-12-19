@@ -980,14 +980,33 @@ for th in extras.KEYS:
 HAPI_LOC = {"ukraine": ("UKR",), "europe_east": ("POL", "LTU", "LVA", "EST"), "iran": ("IRN",), "yemen": ("YEM",), "israel": ("ISR", "PSE", "LBN"),
             "iraq": ("IRQ",), "gulf": ("SAU", "ARE", "QAT", "BHR", "KWT", "OMN"), "lebanon": ("LBN",), "syria": ("SYR",),
             "scs": ("PHL",), "southasia": ("IND", "PAK"), "libya": ("LBY",), "sudan": ("SDN", "SSD"), "drc": ("COD",), "venezuela": ("VEN", "COL")}
+_ACLED_REC = {}     # the record's ACLED sums, read once a run
+
+
+def _acled(locs, kinds):
+    """ACLED events a month over the theatre's countries. Once the country record's ACLED sums (countryacled.py: HAPI read a
+    month of every country at a time) run without a gap from January 1997: the sum of its countries' sums. Until then HAPI a
+    country at a time, as before 19 December 2026. That call stops at 200,000 rows, and HAPI gives a row for every admin area,
+    kind and month, so it cut Venezuela's series to about half of Colombia's events and Sudan's by 1 to 13% a month; and it
+    took more than the 8 minutes the build gives a host (PER_COUNTRY.md)."""
+    def go():
+        import countryacled as A
+        if "rec" not in _ACLED_REC:
+            _ACLED_REC["rec"] = A.read()
+        if A.complete(_ACLED_REC["rec"]):
+            return A.theatre(_ACLED_REC["rec"], locs, kinds)
+        return S.fetch_hapi_events(locs, kinds)
+    return go
+
+
 for th, locs in HAPI_LOC.items():
     add(f"acled_demo_{th}", f"Demonstrations per month, {TH[th]} region (ACLED via HDX HAPI)", "behavioral", th, "monthly", True,
         "Protest waves and unrest precede and accompany regime stress, mobilisation and war decisions. ACLED data through the open HDX HAPI feed, about two months behind.",
-        (lambda l=locs: S.fetch_hapi_events(l, ("demonstration",))), drop=0, url="https://hapi.humdata.org/", sub="Unrest")
+        _acled(locs, ("demonstration",)), drop=0, url="https://hapi.humdata.org/", sub="Unrest")
     if th != "europe_east":
         add(f"acled_viol_{th}", f"Political violence and civilian-targeting events per month, {TH[th]} region (ACLED via HDX HAPI)", "geospatial", th, "monthly", True,
             "Counts of armed clashes, strikes and attacks on civilians coded by ACLED. Reactive, so it confirms escalation. Open HDX HAPI feed, about two months behind.",
-            (lambda l=locs: S.fetch_hapi_events(l, ("political_violence", "civilian_targeting"))), drop=0, url="https://hapi.humdata.org/", sub="Conflict events")
+            _acled(locs, ("political_violence", "civilian_targeting")), drop=0, url="https://hapi.humdata.org/", sub="Conflict events")
 
 # The full download takes about ten minutes, so news.yml fetches it every 6 hours and the build only reads the cache
 # (no 'every' cadence below: the build re-reading the cache would re-stamp it and the slow job would never refetch).
