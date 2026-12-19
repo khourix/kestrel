@@ -4,6 +4,8 @@
 Runs in imagery.yml (numpy, scipy, rasterio, Pillow); the dashboard build only reads the caches it writes:
 
     history/basewatch_scenes.csv      one row per Sentinel-1 scene and site part: scene, site, date, orbit, part, area, metric values
+    history/basewatch_unmeasured.csv  scenes read for a site that covered none of its parts by half: scene, site, date, orbit
+                                      (kept so later runs do not read them again)
     history/basewatch_optical.csv     one row per Sentinel-2 scene checked and site: scene, site, date, clear share, objects, change, burn
                                       (under 90% clear: the clear share only; change and burn blank without a clear scene in 30 days)
     history/cache/base_<id>.csv       per site and day: z of the radar metric against the same orbit's recent scenes
@@ -43,6 +45,7 @@ ROOT = os.path.dirname(HERE)
 BASES = os.path.join(HERE, "data", "bases.json")
 HIST = os.environ.get("WARWATCH_HISTORY", os.path.join(HERE, "history"))
 SCENES = os.path.join(HIST, "basewatch_scenes.csv")
+UNMEASURED = os.path.join(HIST, "basewatch_unmeasured.csv")   # scenes read that measured no part: not read again
 COMPARE = os.path.join(HIST, "basewatch_s1compare.csv")   # WARWATCH_S1_SOURCE=compare: both sources' reading of a scene
 OPTICAL = os.path.join(HIST, "basewatch_optical.csv")
 CACHE = os.path.join(HIST, "cache")
@@ -63,6 +66,7 @@ OPT_DIFF = 0.06         # reflectance difference that counts an apron pixel as a
 WATER_NIR = 0.05        # near-infrared reflectance below this is water: left out of the change and burn measures
 REF_DAYS = 30           # optical change and burns compare with clear scenes of the last 30 days only
 VIS = [0, 1]            # blue and red in the optical stack (B02, B04, B08, B11): the bands the change measure reads
+UNMEASURED_COLS = ["scene_id", "site", "date", "orbit"]
 SCENE_COLS = ["scene_id", "site", "date", "orbit", "part", "area_m2"] + [f"bright_m2@{t:g}" for t in THRESHOLDS] + [f"blobs@{t:g}" for t in THRESHOLDS]
 OPT_COLS = ["scene_id", "site", "date", "clear", "objects", "chg_ha", "burn_ha"]
 MARK_COLS = ["site", "part", "date", "before", "objects", "new", "gone"]     # history/cache/base_marks.csv: the marked radar image's counts
@@ -445,9 +449,11 @@ def windows_a_month(scenes, today):
     return len({(r["scene_id"], r["site"]) for r in scenes if r.get("date", "") >= cut})
 
 
-def radar_rows(rec, start, end, budget, done=frozenset(), log=print, parts=None):
+def radar_rows(rec, start, end, budget, done=frozenset(), log=print, parts=None, unmeasured=None):
     """Rows for new Sentinel-1 RTC scenes over a site (oldest first, at most `budget` scenes); each part is measured in its
-    own window when the parts lie far apart."""
+    own window when the parts lie far apart. A scene read without error that covers no part by half (its frame clips the
+    site) gives no row; with an `unmeasured` list it is added there, so the caller can keep it and not read it again.
+    Without that, such a scene took the site's whole budget on every run until it left the window."""
     import imagery as I
     import numpy as np
     wins = []
@@ -466,12 +472,13 @@ def radar_rows(rec, start, end, budget, done=frozenset(), log=print, parts=None)
         if (it["id"], rec["id"]) in done or not I.has(it, "vv"):
             continue
         budget -= 1
-        n0 = len(rows)
+        n0, failed = len(rows), False
         for bbox, w, h, masks in wins:
             try:
                 dbv = I.db(read_vv(it, bbox, w, h))
             except Exception as e:
                 log(rec["id"], it["id"][:40], "read failed:", repr(e)[:120])
+                failed = True                       # read again next run
                 continue
             if it.get("_src") == "pc" and S1.source() == "compare":
                 compare(rec, it, bbox, w, h, masks, dbv, log)
@@ -484,6 +491,10 @@ def radar_rows(rec, start, end, budget, done=frozenset(), log=print, parts=None)
                 rows.append(r)
         if len(rows) > n0:
             log(rec["id"], I.day(it), I.orbit(it), {f"{r['part']}": r[f"{METRIC}@{T_DB:g}"] for r in rows[n0:]})
+        elif not failed:
+            log(rec["id"], I.day(it), I.orbit(it), "covers no part by half: not read again")
+            if unmeasured is not None:
+                unmeasured.append({"scene_id": it["id"], "site": rec["id"], "date": I.day(it), "orbit": I.orbit(it)})
     return rows
 
 
@@ -844,20 +855,24 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.s1_verdict:
         today = dt.datetime.now(dt.timezone.utc).date()
-        verdict, m = s1_verdict(read_csv(COMPARE), windows_a_month(read_csv(SCENES), today))
+        verdict, m = s1_verdict(read_csv(COMPARE), windows_a_month(read_csv(SCENES) + read_csv(UNMEASURED), today))
         print("s1 verdict:", verdict, json.dumps(m))
         return
     sites = [s for s in load_bases() if not a.site or s["id"] in a.site.split(",")]
     today = dt.datetime.now(dt.timezone.utc).date()
     start = a.backfill_from or (today - dt.timedelta(days=a.days)).isoformat()
-    done_r = {(r["scene_id"], r["site"]) for r in read_csv(SCENES)}
+    done_r = {(r["scene_id"], r["site"]) for r in read_csv(SCENES) + read_csv(UNMEASURED)}
     done_o = {(r["scene_id"], r["site"]) for r in read_csv(OPTICAL)}
     per = max(1, a.budget // max(1, len(sites)))
     chip_rows = {(r[0], r[1]): r for r in _chip_rows()}
     mark_rows = {(r["site"], r["part"]): [r[k] for k in MARK_COLS] for r in read_csv(os.path.join(CACHE, "base_marks.csv"))}
+    n_unmeasured = 0
     for s in sites:
+        un = []
         try:
-            rr = radar_rows(s, start, a.until or today.isoformat(), per, done_r, parts=a.parts.split(",") if a.parts else None)
+            # a run limited to some parts keeps no unmeasured scenes: the other parts may still be measurable
+            rr = radar_rows(s, start, a.until or today.isoformat(), per, done_r, parts=a.parts.split(",") if a.parts else None,
+                            unmeasured=None if a.parts else un)
         except Exception as e:
             print(s["id"], "radar search failed:", repr(e)[:160], flush=True)
             rr = []
@@ -873,6 +888,9 @@ def main(argv=None):
         if a.dry_run:
             continue
         append_csv(SCENES, SCENE_COLS, rr)
+        if un:
+            append_csv(UNMEASURED, UNMEASURED_COLS, un)
+            n_unmeasured += len(un)
         append_csv(OPTICAL, OPT_COLS, [o for o in oo if (o["scene_id"], s["id"]) not in done_o])
         have = {r[1] for r in chip_rows.values() if r[0] == s["id"]}
         # chips only where something is new, or where the marked radar image does not exist yet
@@ -893,6 +911,8 @@ def main(argv=None):
             append_csv(COMPARE, COMPARE_COLS, _COMPARED["rows"])
         if compare_summary():
             print(compare_summary(), flush=True)
+        if n_unmeasured:
+            print(f"radar: {n_unmeasured} scenes covered no part of their site by half; kept in {os.path.basename(UNMEASURED)}", flush=True)
         save_rows("base_chips", ["site", "kind", "date", "scene_id"], sorted(chip_rows.values()))
         save_rows("base_marks", MARK_COLS, sorted(mark_rows.values()))
         st = rebuild(load_bases(), today)
