@@ -1,18 +1,18 @@
 site,state,dates,last_radar,last_optical,z,part,note,parts
 al_udeid,normal,2026-12-18,2026-12-18,2026-12-14,0.58,apron,,apron:normal:0.58:2026-12-18:54:51:40:57;ground:normal:-0.44:2026-12-18:552:565:553:580
-al_dhafra,nodata,,2026-11-20,2026-12-18,1.72,apron,New construction or earthworks seen on 2026-12-16 and 2026-12-18 (142 ha of the base changed).,apron:nodata:1.72::46:35:28:40;ground:nodata:0.39::429:418:196:438
-prince_sultan,nodata,,2026-11-19,2026-12-12,0.11,apron,,apron:nodata:0.11::40:40:35:44
+al_dhafra,nodata,,2026-11-23,2026-12-18,0.45,apron,New construction or earthworks seen on 2026-12-16 and 2026-12-18 (142 ha of the base changed).,apron:nodata:0.45::33:32:30:37;ground:nodata:-0.59::459:474:449:496
+prince_sultan,nodata,,2026-12-01,2026-12-12,-0.54,apron,,apron:nodata:-0.54::38:40:35:44
 ali_al_salem,normal,2026-12-16,2026-12-16,2026-12-15,0.67,apron,,apron:normal:0.67:2026-12-16:21:20:18:21;ground:normal:-1.43:2026-12-16:246:265:252:276
 muwaffaq_salti,normal,2026-12-17,2026-12-17,2026-12-12,0.67,apron,,apron:normal:0.67:2026-12-17:6:5:3:7;ground:normal:0.96:2026-12-17:184:177:168:191
 nsa_bahrain,normal,2026-12-18,2026-12-18,,-0.90,harbour,,harbour:normal:-0.90:2026-12-18:7:9:7:11;ground:normal:0.00:2026-12-18:1:1:1:1
 diego_garcia,optical,,,2026-12-03,,apron,,
 akrotiri,normal,2026-12-14,2026-12-14,2026-12-08,-0.34,apron,,apron:normal:-0.34:2026-12-14:13:14:10:16;ground:in:11.05:2026-12-13/2026-12-14:302:195:183:229
-incirlik,nodata,,2026-11-20,2026-12-18,0.34,apron,,apron:nodata:0.34::8:7:5:12;ground:nodata:-2.07::217:267:218:285
+incirlik,nodata,,2026-11-21,2026-12-18,4.05,apron,,apron:nodata:4.05::9:3:2:7;ground:nodata:2.55::296:263:257:309
 lemonnier,normal,2026-12-16,2026-12-16,2026-12-17,-0.67,apron,,apron:normal:-0.67:2026-12-16:2:3:2:4;harbour:normal:-2.00:2026-12-16:1:3:2:3;ground:normal:-0.67:2026-12-16:27:29:25:33
 souda,changed,2026-12-16,2026-12-16,2026-12-17,-3.23,apron,,apron:changed:-3.23:2026-12-16:26:31:29:34;harbour:normal:0.00:2026-12-16:0:0:0:1;ground:changed:3.90:2026-12-16:90:65:57:77
-nevatim,nodata,,2026-11-28,2026-12-15,-0.67,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (53 ha of the base changed).,apron:nodata:-0.67::11:13:10:14;ground:nodata:-0.28::178:181:171:188
+nevatim,nodata,,2026-12-02,2026-12-15,-1.35,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (53 ha of the base changed).,apron:nodata:-1.35::15:19:16:21;ground:nodata:21.01::530:259:247:281
 ramon,normal,2026-12-16,2026-12-16,2026-12-15,0.00,apron,,apron:normal:0.00:2026-12-16:1:1:0:1
-hatzerim,nodata,,2026-11-16,2026-12-15,-0.67,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (54 ha of the base changed).,apron:nodata:-0.67::2:3:2:4;ground:nodata:-0.74::215:244:202:258
+hatzerim,nodata,,2026-11-20,2026-12-15,-1.50,apron,New construction or earthworks seen on 2026-12-12 and 2026-12-15 (54 ha of the base changed).,apron:nodata:-1.50::0:2:1:4;ground:nodata:-0.37::242:247:237:263
 bandar_abbas,normal,2026-12-18,2026-12-18,2026-12-13,-0.67,apron,,apron:normal:-0.67:2026-12-18:0:1:0:2;harbour:normal:-0.34:2026-12-18:31:32:30:35;ground:normal:-0.34:2026-12-18:32:33:30:38
 isfahan_8tab,normal,2026-12-18,2026-12-18,2026-12-12,0.00,apron,New construction or earthworks seen on 2026-12-11 and 2026-12-12 (8 ha of the base changed).,apron:normal:0.00:2026-12-18:2:2:1:4;ground:normal:0.67:2026-12-18:89:86:72:96
 hamadan_3tab,normal,2026-12-16,2026-12-16,2026-12-10,-0.22,apron,,apron:normal:-0.22:2026-12-16:3:4:2:5;ground:normal:-1.21:2026-12-16:88:97:87:118
@@ -20,13 +20,13 @@ tabriz_2tab,normal,2026-12-14,2026-12-14,2026-12-13,0.00,apron,,apron:normal:0.0
 dezful_4tab,normal,2026-12-16,2026-12-16,2026-12-15,0.00,apron,,apron:normal:0.00:2026-12-16:0:0:0:1;ground:normal:-0.51:2026-12-16:34:37:31:46
 bushehr_6tab,normal,2026-12-18,2026-12-18,2026-12-11,1.35,apron,,apron:normal:1.35:2026-12-18:5:3:2:5;ground:changed:2.56:2026-12-18:163:145:135:173
 semnan_space,normal,2026-12-18,2026-12-18,2026-12-11,0.00,ground,,ground:normal:0.00:2026-12-18:0:0:0:0
-jask,nodata,,2026-11-18,,0.00,harbour,,apron:nodata:1.00::1:0:0:0;harbour:nodata:0.00::0:0:0:0;ground:nodata:-0.37::53:54:52:60
-ain_al_asad,nodata,,2026-11-24,2026-12-11,0.00,apron,,apron:nodata:0.00::10:10:9:11;ground:nodata:-2.01::432:496:437:534
+jask,nodata,,2026-11-21,,0.00,harbour,,apron:nodata:0.00::1:1:0:1;harbour:nodata:0.00::0:0:0:0;ground:nodata:-3.50::19:48:43:68
+ain_al_asad,nodata,,2026-11-25,2026-12-11,0.00,apron,,apron:nodata:0.00::3:3:3:4;ground:nodata:-2.62::395:457:404:477
 hmeimim,normal,2026-12-16,2026-12-16,2026-12-05,0.00,apron,,apron:normal:0.00:2026-12-16:4:4:3:7;ground:normal:-0.61:2026-12-16:64:66:62:71
 hodeidah,normal,2026-12-10,2026-12-10,2026-12-17,1.00,harbour,,harbour:normal:1.00:2026-12-10:1:0:0:1;ground:normal:0.00:2026-12-10:21:21:17:26
 engels,normal,2026-12-19,2026-12-19,2026-12-12,-1.01,apron,Burn scars seen on 2026-12-12 (1.1 ha).,apron:normal:-1.01:2026-12-19:9:12:9:16;ground:normal:-1.45:2026-12-19:29:44:35:93
-olenya,nodata,,2026-11-25,2026-10-23,0.00,apron,,apron:nodata:0.00::0:0:0:1;ground:nodata:-1.59::17:31:20:52
-shaykovka,nodata,,2026-11-22,2026-10-28,-1.35,apron,Burn scars seen on 2026-10-28 (114.8 ha).,apron:nodata:-1.35::0:2:1:3;ground:nodata:0.67::18:14:10:26
+olenya,nodata,,2026-11-26,2026-10-23,-2.02,apron,,apron:nodata:-2.02::6:9:7:10;ground:nodata:-1.35::45:73:51:131
+shaykovka,nodata,,2026-11-23,2026-10-28,0.00,apron,Burn scars seen on 2026-10-28 (114.8 ha).,apron:nodata:0.00::1:1:0:3;ground:nodata:1.62::20:14:11:26
 mozdok,normal,2026-12-19,2026-12-19,2026-12-09,-1.35,apron,,apron:normal:-1.35:2026-12-19:0:2:0:3;ground:normal:-0.37:2026-12-19:65:68:60:110
 novorossiysk,normal,2026-12-17,2026-12-17,,0.22,harbour,,harbour:normal:0.22:2026-12-17:26:26:20:31;ground:normal:0.00:2026-12-17:0:0:0:1
 longtian,normal,2026-12-18,2026-12-18,2026-12-03,0.00,apron,,apron:normal:0.00:2026-12-18:1:1:0:1;ground:normal:2.16:2026-12-18:40:26:18:45
@@ -59,23 +59,23 @@ osan,normal,2026-12-11,2026-12-17,2026-11-27,0.67,apron,,apron:normal:0.67:2026-
 kunsan,normal,2026-12-17,2026-12-17,2026-12-12,0.34,apron,,apron:normal:0.34:2026-12-17:7:6:4:14;ground:normal:0.12:2026-12-17:207:205:192:235
 jinhae,normal,2026-12-18,2026-12-18,2026-12-04,0.20,harbour,,harbour:normal:0.20:2026-12-18:93:93:82:99;ground:normal:0.11:2026-12-18:417:412:339:510
 rzeszow,normal,2026-12-19,2026-12-19,2026-12-14,0.22,apron,,apron:normal:0.22:2026-12-19:6:6:4:9;ground:normal:0.00:2026-12-19:27:27:24:34
-powidz,nodata,,2026-11-20,2026-11-29,0.90,apron,,apron:nodata:0.90::10:8:5:11;ground:nodata:0.93::88:79:68:99
+powidz,nodata,,2026-11-22,2026-11-29,0.00,apron,,apron:nodata:0.00::12:12:11:18;ground:nodata:1.20::135:112:86:221
 kogalniceanu,normal,2026-12-18,2026-12-18,2026-11-12,0.45,apron,,apron:normal:0.45:2026-12-18:12:11:9:14;ground:normal:0.94:2026-12-18:77:70:61:78
 siauliai,normal,2026-12-19,2026-12-19,2026-12-09,1.35,apron,,apron:normal:1.35:2026-12-19:8:6:4:9;harbour:normal:0.00:2026-12-19:0:0:0:0;ground:changed:3.47:2026-12-19:49:31:27:46
 amari,normal,2026-12-19,2026-12-19,2026-12-09,0.67,apron,,apron:normal:0.67:2026-12-19:6:5:3:6;ground:normal:0.46:2026-12-19:88:82:72:150
 belbek,normal,2026-12-19,2026-12-19,2026-12-18,0.34,apron,,apron:normal:0.34:2026-12-19:12:11:9:16;ground:normal:-0.04:2026-12-19:46:50:37:66
 saky,normal,2026-12-19,2026-12-19,2026-12-18,-0.34,apron,,apron:normal:-0.34:2026-12-19:10:11:9:15;ground:normal:0.63:2026-12-19:36:29:21:54
-sevastopol,nodata,,2026-11-19,2026-12-18,0.48,harbour,,harbour:nodata:0.48::43:41:37:45;ground:nodata:-1.00::2:3:2:4
+sevastopol,nodata,,2026-11-20,2026-12-18,0.96,harbour,,harbour:nodata:0.96::63:58:53:63;ground:nodata:0.00::3:3:2:4
 baltiysk,normal,2026-12-17,2026-12-17,2026-12-09,1.69,harbour,,harbour:normal:1.69:2026-12-17:26:21:19:26;ground:normal:1.00:2026-12-17:2:1:1:2
 chkalovsk,normal,2026-12-17,2026-12-17,2026-12-09,0.13,apron,,apron:normal:0.13:2026-12-17:16:16:12:19;ground:normal:1.16:2026-12-17:100:70:49:144
-soltsy,nodata,,2026-11-22,2026-11-26,0.00,apron,,apron:nodata:0.00::0:0:0:1;ground:nodata:-0.39::21:25:17:56
+soltsy,nodata,,2026-11-26,2026-11-26,0.00,apron,,apron:nodata:0.00::0:0:0:0;ground:nodata:-1.27::15:24:19:44
 severomorsk,normal,2026-12-16,2026-12-16,,-1.57,harbour,,harbour:normal:-1.57:2026-12-16:14:18:14:22;ground:normal:-0.45:2026-12-16:6:7:5:10
 morozovsk,normal,2026-12-17,2026-12-17,2026-12-02,-2.02,apron,,apron:normal:-2.02:2026-12-17:7:10:8:12;ground:normal:-1.69:2026-12-17:26:31:28:36
 millerovo,normal,2026-12-16,2026-12-16,2026-12-02,0.00,apron,,apron:normal:0.00:2026-12-16:8:8:7:11;ground:normal:-0.22:2026-12-16:35:36:30:77
 yeysk,normal,2026-12-17,2026-12-17,2026-12-08,-0.22,apron,,apron:normal:-0.22:2026-12-17:12:13:11:15;ground:normal:-0.27:2026-12-17:47:48:44:67
 lipetsk,changed,2026-12-15,2026-12-15,2026-12-06,-3.50,apron,,apron:changed:-3.50:2026-12-15:2:6:4:8;ground:normal:-0.67:2026-12-15:15:18:15:29
 baltimor,normal,2026-12-16,2026-12-16,2026-12-06,-1.00,apron,,apron:normal:-1.00:2026-12-16:10:11:11:12;ground:normal:0.00:2026-12-16:20:20:18:28
-khalino,normal,2026-12-17,2026-12-19,2026-12-06,0.00,apron,,apron:normal:0.00:2026-12-17:15:15:14:18;ground:normal:-0.92:2026-12-19:25:35:26:45
+khalino,changed,2026-12-19,2026-12-19,2026-12-06,-4.72,apron,,apron:changed:-4.72:2026-12-19:2:16:14:20;ground:normal:-0.92:2026-12-19:25:35:26:45
 savasleyka,normal,2026-12-17,2026-12-17,2026-12-05,1.00,apron,,apron:normal:1.00:2026-12-17:3:2:1:6;ground:in:31.32:2026-12-11/2026-12-17:187:25:21:198
 belaya,normal,2026-12-09,2026-12-09,2026-12-13,0.00,apron,,apron:normal:0.00:2026-12-09:0:0:0:1;ground:normal:-1.21:2026-12-09:48:57:48:66
 ukrainka,normal,2026-12-09,2026-12-09,2026-12-13,0.67,apron,,apron:normal:0.67:2026-12-09:8:6:4:11;ground:normal:-1.01:2026-12-09:46:70:49:109
@@ -83,13 +83,13 @@ machulishchy,normal,2026-12-18,2026-12-18,2026-11-10,0.00,apron,,apron:normal:0.
 starokostiantyniv,normal,2026-12-18,2026-12-18,2026-12-17,0.00,apron,Burn scars seen on 2026-12-17 (2.3 ha).,apron:normal:0.00:2026-12-18:0:0:0:1;ground:normal:1.26:2026-12-18:39:32:28:48
 myrhorod,normal,2026-12-19,2026-12-19,2026-12-11,0.67,apron,,apron:normal:0.67:2026-12-19:4:3:2:5;ground:normal:-0.51:2026-12-19:8:10:7:23
 vasylkiv,normal,2026-12-17,2026-12-17,2026-11-15,0.00,apron,,apron:normal:0.00:2026-12-17:0:0:0:0;ground:normal:-0.67:2026-12-17:18:29:17:53
-kulbakino,normal,2026-12-14,2026-12-14,2026-11-29,-0.67,apron,,apron:normal:-0.67:2026-12-14:10:11:9:14;ground:normal:1.10:2026-12-14:65:57:49:68
+kulbakino,normal,2026-12-18,2026-12-18,2026-11-29,1.01,apron,,apron:normal:1.01:2026-12-18:16:13:9:17;ground:normal:0.37:2026-12-18:61:58:45:77
 libertador,normal,2026-12-16,2026-12-16,2026-12-17,-1.57,apron,,apron:normal:-1.57:2026-12-16:20:24:20:28;ground:normal:0.07:2026-12-16:156:157:124:177
 la_carlota,normal,2026-12-16,2026-12-16,2026-12-16,-0.67,apron,,apron:normal:-0.67:2026-12-16:8:9:8:13;harbour:normal:-0.67:2026-12-16:0:1:0:3;ground:normal:0.34:2026-12-16:49:48:44:53
 puerto_cabello,normal,2026-12-16,2026-12-16,2026-12-17,0.54,harbour,,harbour:normal:0.54:2026-12-16:33:31:27:36;ground:normal:0.24:2026-12-16:74:73:58:86
 roosevelt_roads,normal,2026-12-12,2026-12-12,2026-12-12,-0.67,apron,,apron:normal:-0.67:2026-12-12:6:7:5:10;harbour:normal:0.00:2026-12-12:0:0:0:0;ground:normal:1.01:2026-12-12:38:29:21:47
 nur_khan,changed,2026-12-16,2026-12-16,2026-12-15,3.37,apron,,apron:changed:3.37:2026-12-16:23:18:16:21;ground:normal:0.61:2026-12-16:58:54:38:68
-sargodha,nodata,,2026-11-22,2026-12-07,-0.67,apron,,apron:nodata:-0.67::4:5:3:8;ground:nodata:-1.42::60:71:60:88
+sargodha,nodata,,2026-11-26,2026-12-07,-0.67,apron,,apron:nodata:-0.67::3:4:3:7;ground:nodata:1.52::92:83:76:111
 jacobabad,normal,2026-12-14,2026-12-14,2026-12-18,1.35,apron,,apron:normal:1.35:2026-12-14:3:1:0:2;ground:normal:-1.35:2026-12-14:44:50:44:67
 masroor,normal,2026-12-14,2026-12-14,2026-12-16,0.67,apron,,apron:normal:0.67:2026-12-14:5:4:3:7;ground:normal:-0.11:2026-12-14:138:139:130:159
 ambala,normal,2026-12-18,2026-12-18,2026-12-14,0.00,apron,,apron:normal:0.00:2026-12-18:8:8:6:11;ground:normal:-0.67:2026-12-18:64:68:60:73
@@ -103,19 +103,19 @@ misrata,normal,2026-12-18,2026-12-18,2026-12-16,-0.67,apron,,apron:normal:-0.67:
 wadi_seidna,normal,2026-12-16,2026-12-16,2026-12-17,1.35,apron,,apron:normal:1.35:2026-12-16:5:3:2:6;ground:normal:0.19:2026-12-16:64:63:55:74
 merowe,normal,2026-12-09,2026-12-09,2026-12-15,1.35,apron,,apron:normal:1.35:2026-12-09:3:1:0:3;ground:normal:-1.35:2026-12-09:13:15:12:18
 port_sudan,normal,2026-12-18,2026-12-18,2026-11-24,-0.67,apron,,apron:normal:-0.67:2026-12-18:2:3:1:4;harbour:normal:1.69:2026-12-18:214:189:175:221;ground:normal:1.12:2026-12-18:19:17:14:19
-nyala,nodata,,2026-11-25,2026-12-18,1.00,apron,,apron:nodata:1.00::1:0:0:0;ground:nodata:-1.35::7:9:7:11
+nyala,nodata,,2026-11-30,2026-12-18,0.00,apron,,apron:nodata:0.00::0:0:0:1;ground:nodata:-3.37::2:7:4:9
 tiyas,normal,2026-12-17,2026-12-17,2026-12-12,0.00,apron,New construction or earthworks seen on 2026-12-07 and 2026-12-12 (74 ha of the base changed).,apron:normal:0.00:2026-12-17:1:1:1:3;ground:normal:0.13:2026-12-17:21:21:19:29
 tartus,normal,2026-12-16,2026-12-16,2026-12-12,-0.67,harbour,,harbour:normal:-0.67:2026-12-16:13:14:11:17;ground:normal:0.00:2026-12-16:23:23:19:33
-erbil,nodata,,2026-11-19,2026-12-11,-0.45,apron,,apron:nodata:-0.45::14:16:11:20;ground:nodata:-1.69::260:303:265:323
+erbil,nodata,,2026-11-20,2026-12-11,-3.37,apron,,apron:nodata:-3.37::17:22:19:28;ground:nodata:-2.29::246:290:250:309
 tel_nof,normal,2026-12-16,2026-12-16,2026-12-12,0.39,apron,,apron:normal:0.39:2026-12-16:45:43:36:51;ground:in:6.18:2026-12-15/2026-12-16:204:149:143:212
 ramat_david,normal,2026-12-16,2026-12-16,2026-12-12,-1.00,apron,,apron:normal:-1.00:2026-12-16:0:1:0:2;ground:in:5.35:2026-12-15/2026-12-16:169:114:104:167
-palmachim,nodata,,2026-11-21,2026-12-12,0.00,apron,,apron:nodata:0.00::0:0:0:0;ground:nodata:-1.54::259:293:267:331
+palmachim,nodata,,2026-11-26,2026-12-12,0.00,apron,,apron:nodata:0.00::0:0:0:0;ground:nodata:1.37::218:204:191:228
 haifa_naval,normal,2026-12-16,2026-12-16,2026-12-12,-0.47,harbour,,harbour:normal:-0.47:2026-12-16:77:81:70:87;ground:normal:-1.01:2026-12-16:8:11:9:14
 sanaa_dulaimi,normal,2026-12-17,2026-12-17,2026-12-17,-0.13,apron,,apron:normal:-0.13:2026-12-17:27:28:24:31;ground:normal:1.01:2026-12-17:81:75:71:80
 shiraz_7tab,normal,2026-12-18,2026-12-18,2026-12-14,0.90,apron,,apron:normal:0.90:2026-12-18:11:9:8:13;ground:changed:11.61:2026-12-18:245:126:114:139
-mashhad_14tab,nodata,,2026-11-20,2026-12-13,0.22,apron,,apron:nodata:0.22::13:13:11:17;ground:nodata:3.80::72:61:55:66
-omidiyeh_5tab,nodata,,2026-11-21,2026-12-12,-1.00,apron,,apron:nodata:-1.00::1:2:2:2;ground:nodata:-0.54::251:258:251:279
-konarak,nodata,,2026-11-20,2026-12-17,-1.35,harbour,,harbour:nodata:-1.35::5:9:7:12;ground:nodata:1.35::26:24:20:26
+mashhad_14tab,nodata,,2026-11-21,2026-12-13,-0.34,apron,,apron:nodata:-0.34::15:16:10:18;ground:nodata:4.99::63:45:39:48
+omidiyeh_5tab,nodata,,2026-11-27,2026-12-12,-1.00,apron,,apron:nodata:-1.00::1:2:1:2;ground:nodata:-0.08::256:258:251:279
+konarak,nodata,,2026-11-22,2026-12-17,-0.67,harbour,,harbour:nodata:-0.67::10:13:9:19;ground:nodata:0.34::24:23:18:26
 duqm,normal,2026-12-12,2026-12-12,2026-12-15,0.67,harbour,,harbour:normal:0.67:2026-12-12:25:23:19:29;ground:normal:0.67:2026-12-12:20:19:16:21
 berbera,normal,2026-12-17,2026-12-17,2026-12-12,-0.50,apron,,apron:normal:-0.50:2026-12-17:6:7:5:8;harbour:normal:0.00:2026-12-17:5:5:4:6;ground:normal:0.00:2026-12-17:3:3:2:3
 assab,normal,2026-12-16,2026-12-16,2026-12-17,0.00,apron,,apron:normal:0.00:2026-12-16:1:1:1:1;harbour:normal:-1.00:2026-12-16:1:2:2:4;ground:normal:-0.67:2026-12-16:24:25:23:28
@@ -134,7 +134,7 @@ israel_sdot_micha,normal,2026-12-16,2026-12-16,2026-12-12,1.75,ground,,ground:no
 ru_luga_26_missile_brigade,normal,2026-12-16,2026-12-16,2026-11-26,-1.28,ground,,ground:normal:-1.28:2026-12-16:93:161:116:277
 by_asipovichy_465_missile_brigade,normal,2026-12-16,2026-12-16,2026-12-15,-0.19,ground,,ground:normal:-0.19:2026-12-16:154:157:146:178
 ru_yelnya_camp,normal,2026-12-18,2026-12-18,2026-10-28,-1.16,ground,Burn scars seen on 2026-10-28 (761.8 ha).,ground:normal:-1.16:2026-12-18:86:140:91:1956
-crimea_kurhanne_s400,nodata,,2026-11-21,2026-12-18,0.90,ground,,ground:nodata:0.90::143:128:105:159
+crimea_kurhanne_s400,nodata,,2026-11-25,2026-12-18,3.13,ground,,ground:nodata:3.13::163:131:123:151
 crimea_cape_zyuk_airdef,normal,2026-12-16,2026-12-16,2026-12-08,0.22,ground,Burn scars seen on 2026-11-06 (3.8 ha).,ground:normal:0.22:2026-12-16:21:21:19:25
 ru_gelendzhik_s400,normal,2026-12-17,2026-12-17,2026-12-18,-1.08,ground,Burn scars seen on 2026-12-18 (10.5 ha).,ground:normal:-1.08:2026-12-17:101:110:102:120
 kp_sino_ri,normal,2026-12-10,2026-12-10,2026-11-20,0.63,ground,,ground:normal:0.63:2026-12-10:51:37:17:214
@@ -151,6 +151,6 @@ cn_615_brigade_meizhou,normal,2026-12-16,2026-12-16,2026-11-21,1.40,ground,,grou
 cn_616_brigade_ganzhou,normal,2026-12-16,2026-12-16,2026-11-29,1.28,ground,,ground:normal:1.28:2026-12-16:396:320:267:591
 cn_617_brigade_jinhua,normal,2026-12-13,2026-12-13,2026-11-30,0.89,ground,,ground:normal:0.89:2026-12-13:381:321:264:444
 pk_akro_garrison,normal,2026-12-14,2026-12-14,2026-12-18,2.02,ground,,ground:normal:2.02:2026-12-14:57:51:49:59
-pk_gujranwala_garrison,nodata,,2026-11-21,2026-12-17,0.88,ground,,ground:nodata:0.88::76:50:30:88
-pk_sargodha_garrison,nodata,,2026-11-14,2026-12-07,-0.34,ground,,ground:nodata:-0.34::89:92:77:135
+pk_gujranwala_garrison,nodata,,2026-11-22,2026-12-17,-0.11,ground,,ground:nodata:-0.11::84:89:57:196
+pk_sargodha_garrison,nodata,,2026-11-22,2026-12-07,-1.35,ground,,ground:nodata:-1.35::58:92:65:106
 pk_khuzdar_garrison,normal,2026-12-19,2026-12-19,2026-12-16,0.20,ground,,ground:normal:0.20:2026-12-19:201:191:130:239
