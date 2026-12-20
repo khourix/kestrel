@@ -2148,11 +2148,11 @@
    "airlines": {
     "country": {
      "places": 188,
-     "episodes": 794,
+     "episodes": 769,
      "hits": 4,
-     "without": 151,
-     "days": 10913,
-     "events_watched": 38
+     "without": 189,
+     "days": 10648,
+     "events_watched": 48
     }
    },
    "tankers": {
@@ -2160,9 +2160,9 @@
      "places": 141,
      "episodes": 89,
      "hits": 0,
-     "without": 30,
+     "without": 38,
      "days": 508,
-     "events_watched": 34
+     "events_watched": 39
     }
    },
    "wave": {
@@ -2178,10 +2178,10 @@
    "bases": {
     "site": {
      "places": 113,
-     "episodes": 167,
+     "episodes": 164,
      "hits": 9,
-     "without": 158,
-     "days": 1069,
+     "without": 155,
+     "days": 1060,
      "events_watched": 113
     }
    }
@@ -2192,1129 +2192,1129 @@
      "episodes": 7,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "are": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "afg": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "alb": {
      "episodes": 4,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "arm": {
      "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ago": {
      "episodes": 6,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ata": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "arg": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "aut": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "aus": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "abw": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "aze": {
      "episodes": 7,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bih": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bgd": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bel": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bfa": {
      "episodes": 7,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bgr": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bhr": {
      "episodes": 27,
      "hits": 0,
      "without": 27,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ben": {
      "episodes": 7,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "brn": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bol": {
-     "episodes": 18,
+     "episodes": 17,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bra": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bhs": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "btn": {
      "episodes": 17,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "bwa": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "blr": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "blz": {
      "episodes": 7,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "can": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "cod": {
      "episodes": 3,
      "hits": 0,
      "without": 3,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "caf": {
-     "episodes": 3,
+     "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "cog": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "che": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "civ": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "chl": {
      "episodes": 4,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "cmr": {
      "episodes": 6,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "chn": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "col": {
      "episodes": 2,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 2,
+     "first": "2022-05-15"
     },
     "cri": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "cub": {
      "episodes": 5,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 5,
+     "first": "2022-05-15"
     },
     "cpv": {
      "episodes": 8,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "cuw": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "cyp": {
      "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "cze": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "deu": {
      "episodes": 0,
-     "hits": 0,
-     "without": 0,
-     "first": "2022-04-14"
-    },
-    "dji": {
-     "episodes": 4,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
+    },
+    "dji": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-05-15"
     },
     "dnk": {
      "episodes": 0,
-     "hits": 0,
-     "without": 0,
-     "first": "2022-04-14"
+     "hits": null,
+     "without": null,
+     "first": "2022-05-15"
     },
     "dma": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "dom": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "dza": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ecu": {
      "episodes": 15,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "est": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "egy": {
      "episodes": 3,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 3,
+     "first": "2022-05-15"
     },
     "esh": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "eri": {
-     "episodes": 4,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-05-15"
     },
     "esp": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "eth": {
      "episodes": 14,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "fin": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "fji": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "flk": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "fro": {
      "episodes": 12,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "fra": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "gab": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "gbr": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "geo": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "gha": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "grl": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "gmb": {
-     "episodes": 4,
+     "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "gin": {
-     "episodes": 8,
+     "episodes": 7,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "gnq": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "grc": {
      "episodes": 3,
-     "hits": 0,
-     "without": 3,
-     "first": "2022-04-14"
+     "hits": null,
+     "without": null,
+     "first": "2022-05-15"
     },
     "gtm": {
      "episodes": 7,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "gnb": {
-     "episodes": 3,
+     "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "guy": {
      "episodes": 8,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 8,
+     "first": "2022-05-15"
     },
     "hkg": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "hnd": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "hrv": {
      "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "hti": {
-     "episodes": 4,
+     "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "hun": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "idn": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "irl": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "isr": {
      "episodes": 3,
      "hits": 0,
      "without": 3,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ind": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "irq": {
      "episodes": 11,
      "hits": 0,
      "without": 11,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "irn": {
      "episodes": 8,
      "hits": 1,
      "without": 7,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "isl": {
      "episodes": 4,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ita": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "jey": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "jam": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "jor": {
      "episodes": 3,
      "hits": 0,
      "without": 3,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "jpn": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ken": {
-     "episodes": 10,
+     "episodes": 9,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "kgz": {
-     "episodes": 16,
+     "episodes": 15,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "khm": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "com": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "prk": {
      "episodes": 6,
      "hits": 0,
      "without": 6,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "kor": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "kwt": {
      "episodes": 4,
      "hits": 0,
      "without": 4,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "cym": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "kaz": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "lao": {
      "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "lbn": {
-     "episodes": 12,
+     "episodes": 11,
      "hits": 1,
-     "without": 11,
-     "first": "2022-04-14"
+     "without": 10,
+     "first": "2022-05-15"
     },
     "lka": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "lbr": {
      "episodes": 12,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "lso": {
      "episodes": 12,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ltu": {
      "episodes": 5,
      "hits": 0,
      "without": 5,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "lux": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "lva": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "lby": {
      "episodes": 27,
      "hits": 1,
      "without": 26,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mar": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mda": {
      "episodes": 2,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 2,
+     "first": "2022-05-15"
     },
     "mne": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mdg": {
      "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mkd": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mli": {
-     "episodes": 2,
+     "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mmr": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mng": {
-     "episodes": 22,
+     "episodes": 21,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mrt": {
      "episodes": 13,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mwi": {
-     "episodes": 8,
+     "episodes": 7,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mex": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "mys": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "moz": {
-     "episodes": 23,
+     "episodes": 22,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "nam": {
      "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ncl": {
      "episodes": 6,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ner": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "nga": {
      "episodes": 6,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "nic": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "nld": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "nor": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "npl": {
      "episodes": 11,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "nzl": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "omn": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "pan": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "per": {
      "episodes": 8,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "pyf": {
-     "episodes": 5,
+     "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "png": {
-     "episodes": 10,
+     "episodes": 9,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "phl": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "pak": {
      "episodes": 3,
      "hits": 0,
      "without": 3,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "pol": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "pri": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "pse": {
      "episodes": 3,
      "hits": 0,
      "without": 3,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "prt": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "pry": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "qat": {
      "episodes": 5,
      "hits": 0,
      "without": 5,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "rou": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-15"
     },
     "srb": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "rus": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "rwa": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-15"
     },
     "sau": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "slb": {
-     "episodes": 3,
+     "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "sdn": {
      "episodes": 8,
      "hits": 0,
      "without": 8,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "swe": {
      "episodes": 0,
-     "hits": 0,
-     "without": 0,
-     "first": "2022-04-14"
+     "hits": null,
+     "without": null,
+     "first": "2022-05-15"
     },
     "svn": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "svk": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "sle": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "sen": {
-     "episodes": 5,
+     "episodes": 4,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "som": {
-     "episodes": 15,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "episodes": 14,
+     "hits": 0,
+     "without": 14,
+     "first": "2022-05-15"
     },
     "sur": {
      "episodes": 6,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ssd": {
      "episodes": 3,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 3,
+     "first": "2022-05-15"
     },
     "slv": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "syr": {
      "episodes": 7,
      "hits": 0,
      "without": 7,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "swz": {
-     "episodes": 16,
+     "episodes": 15,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "tcd": {
      "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "atf": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "tgo": {
      "episodes": 12,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "tha": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "tjk": {
      "episodes": 15,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "tls": {
      "episodes": 13,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "tkm": {
      "episodes": 23,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "tun": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "tur": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-15"
     },
     "tto": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "twn": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "tza": {
-     "episodes": 7,
+     "episodes": 6,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ukr": {
-     "episodes": 3,
+     "episodes": 2,
      "hits": 1,
-     "without": 2,
-     "first": "2022-04-14"
+     "without": 1,
+     "first": "2022-05-15"
     },
     "uga": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "usa": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-15"
     },
     "ury": {
      "episodes": 3,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "uzb": {
      "episodes": 8,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "ven": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "vgb": {
      "episodes": 8,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "vnm": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2022-04-14"
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-15"
     },
     "vut": {
      "episodes": 4,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "wsm": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "xkx": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "yem": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "zaf": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "zmb": {
      "episodes": 17,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     },
     "zwe": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2022-04-14"
+     "first": "2022-05-15"
     }
    },
    "tankers": {
@@ -3322,847 +3322,847 @@
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "are": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "atg": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "alb": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "arm": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ago": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "arg": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "aut": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "aus": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "aze": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "bih": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "brb": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "bgd": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "bel": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "bgr": {
      "episodes": 6,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "bhr": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ben": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "brn": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "bol": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "bra": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "bhs": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "bwa": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "blr": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "blz": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "can": {
      "episodes": 2,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "che": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "chl": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "cmr": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "chn": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "col": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2024-06-19"
+     "hits": 0,
+     "without": 0,
+     "first": "2024-07-20"
     },
     "cri": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "cub": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2024-06-19"
+     "hits": 0,
+     "without": 0,
+     "first": "2024-07-20"
     },
     "cpv": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "cyp": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "cze": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "deu": {
      "episodes": 1,
-     "hits": 0,
-     "without": 1,
-     "first": "2024-06-19"
+     "hits": null,
+     "without": null,
+     "first": "2024-07-20"
     },
     "dnk": {
      "episodes": 0,
-     "hits": 0,
-     "without": 0,
-     "first": "2024-06-19"
+     "hits": null,
+     "without": null,
+     "first": "2024-07-20"
     },
     "dma": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "dom": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "dza": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "est": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "egy": {
      "episodes": 2,
-     "hits": null,
-     "without": null,
-     "first": "2024-06-19"
+     "hits": 0,
+     "without": 2,
+     "first": "2024-07-20"
     },
     "esh": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "esp": {
      "episodes": 7,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "fin": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "fro": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "fra": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "gbr": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "geo": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ggy": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "grl": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "gmb": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "gin": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "grc": {
      "episodes": 1,
-     "hits": 0,
-     "without": 1,
-     "first": "2024-06-19"
+     "hits": null,
+     "without": null,
+     "first": "2024-07-20"
     },
     "gtm": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "guy": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2024-06-19"
+     "hits": 0,
+     "without": 0,
+     "first": "2024-07-20"
     },
     "hkg": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "hrv": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "hun": {
      "episodes": 9,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "idn": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "irl": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "isr": {
      "episodes": 3,
      "hits": 0,
      "without": 3,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "imn": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ind": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "irq": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "irn": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "isl": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ita": {
      "episodes": 5,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "jey": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "jam": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "jor": {
      "episodes": 4,
      "hits": 0,
      "without": 4,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "jpn": {
      "episodes": 14,
      "hits": 0,
      "without": 14,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ken": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "khm": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "kna": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "kor": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "kwt": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "cym": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "kaz": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "lao": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "lbn": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "lie": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ltu": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "lux": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "lva": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "lby": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "mar": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "mco": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "mda": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2024-06-19"
+     "hits": 0,
+     "without": 0,
+     "first": "2024-07-20"
     },
     "mne": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "mkd": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "mmr": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "mrt": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "mlt": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "mex": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "mys": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ncl": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "nga": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "nld": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "nor": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "nzl": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "omn": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "per": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "pyf": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "phl": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "pak": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "pol": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "pri": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "pse": {
      "episodes": 3,
      "hits": 0,
      "without": 3,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "prt": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "pry": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "qat": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "rou": {
      "episodes": 9,
-     "hits": null,
-     "without": null,
-     "first": "2024-06-19"
+     "hits": 0,
+     "without": 9,
+     "first": "2024-07-20"
     },
     "srb": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "rus": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "sau": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "syc": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "sdn": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "swe": {
      "episodes": 1,
-     "hits": 0,
-     "without": 1,
-     "first": "2024-06-19"
+     "hits": null,
+     "without": null,
+     "first": "2024-07-20"
     },
     "sgp": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "svn": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "svk": {
      "episodes": 6,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "smr": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "sen": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "sxm": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "syr": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "tca": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "tha": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "tun": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "tur": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2024-06-19"
+     "hits": 0,
+     "without": 0,
+     "first": "2024-07-20"
     },
     "tto": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "tza": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ukr": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "usa": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2024-06-19"
+     "hits": 0,
+     "without": 0,
+     "first": "2024-07-20"
     },
     "ury": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "uzb": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "ven": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "vir": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "vnm": {
      "episodes": 0,
-     "hits": null,
-     "without": null,
-     "first": "2024-06-19"
+     "hits": 0,
+     "without": 0,
+     "first": "2024-07-20"
     },
     "xkx": {
      "episodes": 0,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     },
     "zaf": {
      "episodes": 1,
      "hits": null,
      "without": null,
-     "first": "2024-06-19"
+     "first": "2024-07-20"
     }
    },
    "wave": {
@@ -4170,7 +4170,7 @@
      "episodes": 34,
      "hits": 4,
      "without": 30,
-     "first": "2014-09-28"
+     "first": "2014-10-29"
     }
    },
    "bases": {
@@ -4178,679 +4178,679 @@
      "episodes": 5,
      "hits": 2,
      "without": 3,
-     "first": "2022-04-30"
+     "first": "2022-05-31"
     },
     "al_dhafra": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-09"
+     "first": "2022-06-12"
     },
     "prince_sultan": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-05"
+     "first": "2022-06-08"
     },
     "ali_al_salem": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-01"
+     "first": "2022-06-01"
     },
     "muwaffaq_salti": {
      "episodes": 2,
      "hits": 1,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "nsa_bahrain": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-04-30"
+     "first": "2022-05-31"
     },
     "akrotiri": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-01"
+     "first": "2022-06-01"
     },
     "incirlik": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "lemonnier": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-30"
+     "first": "2022-05-31"
     },
     "souda": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "nevatim": {
      "episodes": 2,
      "hits": 1,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "ramon": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "hatzerim": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "bandar_abbas": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-30"
+     "first": "2022-06-01"
     },
     "isfahan_8tab": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-30"
+     "first": "2022-05-31"
     },
     "hamadan_3tab": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-01"
+     "first": "2022-06-01"
     },
     "tabriz_2tab": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "dezful_4tab": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "bushehr_6tab": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "jask": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-31"
     },
     "ain_al_asad": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "hmeimim": {
      "episodes": 9,
      "hits": 0,
      "without": 9,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "hodeidah": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-03"
+     "first": "2022-06-06"
     },
     "engels": {
-     "episodes": 3,
+     "episodes": 1,
      "hits": 0,
-     "without": 3,
-     "first": "2022-04-29"
+     "without": 1,
+     "first": "2022-05-31"
     },
     "olenya": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "shaykovka": {
      "episodes": 7,
      "hits": 0,
      "without": 7,
-     "first": "2022-05-04"
+     "first": "2022-06-04"
     },
     "mozdok": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "novorossiysk": {
      "episodes": 9,
      "hits": 0,
      "without": 9,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "longtian": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-04"
+     "first": "2022-06-07"
     },
     "huian": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-04"
+     "first": "2022-06-07"
     },
     "zhangzhou": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-15"
+     "first": "2022-06-18"
     },
     "shuimen": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-17"
+     "first": "2022-06-20"
     },
     "ningbo_zhuangqiao": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-04"
+     "first": "2022-06-07"
     },
     "hsinchu": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-17"
+     "first": "2022-06-20"
     },
     "ching_chuan_kang": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-17"
+     "first": "2022-06-20"
     },
     "chiayi": {
      "episodes": 5,
      "hits": 0,
      "without": 5,
-     "first": "2022-05-17"
+     "first": "2022-06-20"
     },
     "hualien": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-17"
+     "first": "2022-06-20"
     },
     "chihhang": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-17"
+     "first": "2022-06-20"
     },
     "zuoying": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-17"
+     "first": "2022-06-20"
     },
     "kadena": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2025-10-09"
+     "first": "2025-11-09"
     },
     "andersen": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2025-10-19"
+     "first": "2025-12-16"
     },
     "yulin": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-28"
+     "first": "2022-07-01"
     },
     "zhanjiang": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-04-30"
+     "first": "2022-06-01"
     },
     "basa": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-14"
+     "first": "2022-06-17"
     },
     "bautista": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-05"
+     "first": "2022-06-08"
     },
     "cam_ranh": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-31"
     },
     "sunan": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2026-04-17"
+     "first": "2026-06-01"
     },
     "wonsan_kalma": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-07-03"
+     "first": "2022-10-17"
     },
     "sinpo": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-07-03"
+     "first": "2022-10-17"
     },
     "osan": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-09"
+     "first": "2022-06-12"
     },
     "kunsan": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-09"
+     "first": "2022-06-12"
     },
     "jinhae": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-04"
+     "first": "2022-06-19"
     },
     "rzeszow": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "powidz": {
      "episodes": 5,
      "hits": 1,
      "without": 4,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "kogalniceanu": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-31"
     },
     "siauliai": {
      "episodes": 5,
      "hits": 0,
      "without": 5,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "amari": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "belbek": {
      "episodes": 4,
      "hits": 0,
      "without": 4,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "saky": {
      "episodes": 12,
      "hits": 0,
      "without": 12,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "sevastopol": {
      "episodes": 5,
      "hits": 0,
      "without": 5,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "baltiysk": {
      "episodes": 5,
      "hits": 0,
      "without": 5,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "chkalovsk": {
      "episodes": 5,
      "hits": 1,
      "without": 4,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "soltsy": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "severomorsk": {
      "episodes": 4,
      "hits": 2,
      "without": 2,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "morozovsk": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-05-09"
+     "first": "2022-06-12"
     },
     "millerovo": {
      "episodes": 5,
      "hits": 0,
      "without": 5,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "yeysk": {
      "episodes": 4,
      "hits": 0,
      "without": 4,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "lipetsk": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "baltimor": {
      "episodes": 6,
      "hits": 0,
      "without": 6,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "khalino": {
      "episodes": 6,
      "hits": 0,
      "without": 6,
-     "first": "2022-04-30"
+     "first": "2022-05-31"
     },
     "savasleyka": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "belaya": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2026-01-01"
+     "first": "2026-02-02"
     },
     "ukrainka": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2025-12-11"
+     "first": "2026-01-12"
     },
     "machulishchy": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "starokostiantyniv": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "myrhorod": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "vasylkiv": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "kulbakino": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "libertador": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-14"
+     "first": "2022-08-28"
     },
     "la_carlota": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-14"
+     "first": "2022-06-17"
     },
     "puerto_cabello": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-14"
+     "first": "2022-06-17"
     },
     "roosevelt_roads": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-09"
+     "first": "2022-06-12"
     },
     "nur_khan": {
      "episodes": 4,
      "hits": 0,
      "without": 4,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "sargodha": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-30"
+     "first": "2022-05-31"
     },
     "jacobabad": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "masroor": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-30"
+     "first": "2022-05-31"
     },
     "ambala": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-05-01"
+     "first": "2022-06-02"
     },
     "adampur": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-09"
+     "first": "2022-06-09"
     },
     "pathankot": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-09"
+     "first": "2022-06-09"
     },
     "bhuj": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-04"
+     "first": "2022-06-07"
     },
     "al_khadim": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "al_jufra": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2025-09-14"
+     "first": "2025-10-15"
     },
     "al_watiya": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-30"
+     "first": "2022-05-31"
     },
     "misrata": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-31"
     },
     "wadi_seidna": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2025-09-25"
+     "first": "2025-10-29"
     },
     "merowe": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2025-09-06"
+     "first": "2025-10-10"
     },
     "port_sudan": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-04"
+     "first": "2022-06-19"
     },
     "nyala": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-06-27"
+     "first": "2022-07-31"
     },
     "tiyas": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "tartus": {
      "episodes": 6,
      "hits": 0,
      "without": 6,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "erbil": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "tel_nof": {
      "episodes": 10,
      "hits": 1,
      "without": 9,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "ramat_david": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "palmachim": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-31"
     },
     "haifa_naval": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "sanaa_dulaimi": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-01"
+     "first": "2022-06-01"
     },
     "shiraz_7tab": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-05-01"
+     "first": "2022-06-01"
     },
     "mashhad_14tab": {
-     "episodes": 2,
+     "episodes": 1,
      "hits": 0,
-     "without": 2,
-     "first": "2022-04-29"
+     "without": 1,
+     "first": "2022-05-30"
     },
     "omidiyeh_5tab": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-04-30"
+     "first": "2022-05-31"
     },
     "konarak": {
      "episodes": 3,
      "hits": 0,
      "without": 3,
-     "first": "2022-04-29"
+     "first": "2022-05-30"
     },
     "duqm": {
      "episodes": 1,
      "hits": 0,
      "without": 1,
-     "first": "2022-05-04"
+     "first": "2022-06-19"
     },
     "berbera": {
      "episodes": 2,
      "hits": 0,
      "without": 2,
-     "first": "2022-05-07"
+     "first": "2022-06-07"
     },
     "assab": {
      "episodes": 0,
      "hits": 0,
      "without": 0,
-     "first": "2022-05-02"
+     "first": "2022-06-02"
     }
    }
   },
@@ -5514,7 +5514,7 @@
       "hits": 0,
       "without": 14,
       "days": 138,
-      "first": "2022-04-14",
+      "first": "2022-05-15",
       "last": "2026-12-17"
      },
      "watched": 1
@@ -5526,7 +5526,7 @@
       "hits": 0,
       "without": 11,
       "days": 187,
-      "first": "2022-04-14",
+      "first": "2022-05-15",
       "last": "2026-12-17"
      },
      "watched": 3
@@ -5534,11 +5534,11 @@
     "sahel": {
      "box": null,
      "places": {
-      "episodes": 6,
+      "episodes": 5,
       "hits": 0,
-      "without": 6,
-      "days": 120,
-      "first": "2022-04-14",
+      "without": 5,
+      "days": 105,
+      "first": "2022-05-15",
       "last": "2026-12-17"
      },
      "watched": 3
@@ -5546,11 +5546,11 @@
     "car": {
      "box": null,
      "places": {
-      "episodes": 3,
+      "episodes": 1,
       "hits": 0,
-      "without": 3,
-      "days": 36,
-      "first": "2022-04-14",
+      "without": 1,
+      "days": 34,
+      "first": "2022-05-15",
       "last": "2026-12-17"
      },
      "watched": 1
@@ -5558,11 +5558,11 @@
     "mozambique": {
      "box": null,
      "places": {
-      "episodes": 23,
+      "episodes": 22,
       "hits": 0,
-      "without": 23,
-      "days": 181,
-      "first": "2022-04-14",
+      "without": 22,
+      "days": 180,
+      "first": "2022-05-15",
       "last": "2026-12-17"
      },
      "watched": 1
@@ -5574,7 +5574,7 @@
       "hits": 0,
       "without": 2,
       "days": 20,
-      "first": "2022-04-14",
+      "first": "2022-05-15",
       "last": "2026-12-17"
      },
      "watched": 1
@@ -5586,7 +5586,7 @@
       "hits": 0,
       "without": 3,
       "days": 91,
-      "first": "2022-04-14",
+      "first": "2022-05-15",
       "last": "2026-12-17"
      },
      "watched": 2
@@ -5598,7 +5598,7 @@
       "hits": 0,
       "without": 5,
       "days": 72,
-      "first": "2022-04-14",
+      "first": "2022-05-15",
       "last": "2026-12-17"
      },
      "watched": 2
@@ -5618,7 +5618,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 1
@@ -5636,7 +5636,7 @@
       "hits": 1,
       "without": 8,
       "days": 33,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 6
@@ -5654,7 +5654,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 1
@@ -5672,7 +5672,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 1
@@ -5690,7 +5690,7 @@
       "hits": 0,
       "without": 2,
       "days": 54,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 6
@@ -5708,7 +5708,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 1
@@ -5726,7 +5726,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 1
@@ -5755,7 +5755,7 @@
       "hits": 0,
       "without": 3,
       "days": 79,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 2
@@ -5784,7 +5784,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 2
@@ -5802,7 +5802,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 1
@@ -5820,7 +5820,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 2
@@ -5838,7 +5838,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 1
@@ -5856,7 +5856,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 1
@@ -5885,7 +5885,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-01"
      },
      "watched": 2
@@ -5897,7 +5897,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-18"
      },
      "watched": 2
@@ -5909,7 +5909,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-18"
      },
      "watched": 1
@@ -5921,7 +5921,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-18"
      },
      "watched": 1
@@ -5933,7 +5933,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2024-06-19",
+      "first": "2024-07-20",
       "last": "2026-12-18"
      },
      "watched": 2
@@ -5949,11 +5949,11 @@
       "last": "2026-12-02"
      },
      "places": {
-      "episodes": 36,
+      "episodes": 34,
       "hits": 1,
-      "without": 35,
-      "days": 351,
-      "first": "2022-04-29",
+      "without": 33,
+      "days": 343,
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 27
@@ -5971,7 +5971,7 @@
       "hits": 1,
       "without": 20,
       "days": 79,
-      "first": "2022-04-29",
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 10
@@ -5985,11 +5985,11 @@
       "last": "2026-12-02"
      },
      "places": {
-      "episodes": 28,
+      "episodes": 27,
       "hits": 5,
-      "without": 23,
-      "days": 161,
-      "first": "2022-04-29",
+      "without": 22,
+      "days": 160,
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 24
@@ -6007,7 +6007,7 @@
       "hits": 0,
       "without": 2,
       "days": 13,
-      "first": "2022-04-29",
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 5
@@ -6025,7 +6025,7 @@
       "hits": 1,
       "without": 11,
       "days": 85,
-      "first": "2022-04-29",
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 10
@@ -6043,7 +6043,7 @@
       "hits": 0,
       "without": 5,
       "days": 25,
-      "first": "2022-04-29",
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 5
@@ -6061,7 +6061,7 @@
       "hits": 0,
       "without": 14,
       "days": 86,
-      "first": "2022-04-29",
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 6
@@ -6079,7 +6079,7 @@
       "hits": 0,
       "without": 4,
       "days": 89,
-      "first": "2022-04-30",
+      "first": "2022-05-31",
       "last": "2026-12-02"
      },
      "watched": 8
@@ -6097,7 +6097,7 @@
       "hits": 0,
       "without": 15,
       "days": 72,
-      "first": "2022-04-29",
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 11
@@ -6115,7 +6115,7 @@
       "hits": 0,
       "without": 8,
       "days": 78,
-      "first": "2022-05-04",
+      "first": "2022-06-07",
       "last": "2026-12-02"
      },
      "watched": 14
@@ -6133,7 +6133,7 @@
       "hits": 0,
       "without": 3,
       "days": 20,
-      "first": "2022-04-29",
+      "first": "2022-05-31",
       "last": "2026-12-02"
      },
      "watched": 5
@@ -6151,7 +6151,7 @@
       "hits": 0,
       "without": 1,
       "days": 6,
-      "first": "2022-05-04",
+      "first": "2022-06-12",
       "last": "2026-12-02"
      },
      "watched": 7
@@ -6169,7 +6169,7 @@
       "hits": 0,
       "without": 6,
       "days": 61,
-      "first": "2022-04-29",
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 8
@@ -6187,7 +6187,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2022-04-29",
+      "first": "2022-05-30",
       "last": "2026-12-02"
      },
      "watched": 4
@@ -6205,7 +6205,7 @@
       "hits": 0,
       "without": 0,
       "days": 0,
-      "first": "2022-05-04",
+      "first": "2022-06-19",
       "last": "2026-12-02"
      },
      "watched": 4
@@ -6223,7 +6223,7 @@
       "hits": 0,
       "without": 2,
       "days": 27,
-      "first": "2022-05-09",
+      "first": "2022-06-12",
       "last": "2026-12-02"
      },
      "watched": 4
@@ -6711,7 +6711,7 @@
       "hits": 5,
       "without": 29,
       "days": 421,
-      "first": "2014-09-28",
+      "first": "2014-10-29",
       "last": "2026-12-03"
      },
      "watched": 1

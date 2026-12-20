@@ -71,6 +71,10 @@ class Advice(unittest.TestCase):
         self.assertEqual(PS.advice(pages, morning.replace(hour=15), st), 1)
         self.assertEqual([v for _, v in st.rows["fcdo.irq"]], [0.0, 1.0])
         self.assertEqual([v for _, v in st.rows["state.irq"]], [4.0])
+        # an update late on the 10th that no build saw that day counts on the 11th
+        st.rows["fcdo.irq"] = [("2026-12-10T06:00", 0.0)]
+        PS.advice(pages, morning + dt.timedelta(days=1), st)
+        self.assertEqual(st.rows["fcdo.irq"][-1][1], 1.0)
 
 
 class Rollup(unittest.TestCase):
@@ -86,6 +90,18 @@ class Rollup(unittest.TestCase):
         self.assertIsNone(up["bases"]["on"])       # no watched site
         calm = {r["id"]: r for r in tells.rollup("iran", rows, ["irn"], [], [])}
         self.assertIs(calm["tankers"]["on"], False)   # Russia is on, but it is not Iran's core member
+
+
+class Since(unittest.TestCase):
+    def test_since_walks_back_through_the_current_run(self):
+        tankers = next(t for t in tells.TELLS if t["id"] == "tankers")
+        ds = _days(200)
+        # a surge from day -20 to day -14, quiet 4 days, a surge again from day -9: one run, as an episode counts it
+        hot = set(ds[-20:-13]) | set(ds[-9:])
+        pts = [("air_tanker.qat", [(d, 6.0 if d in hot else 1.0) for d in ds])]
+        start = tells._run_start(tankers, pts, TODAY)
+        self.assertLessEqual(start, ds[-19])
+        self.assertGreaterEqual(start, ds[-20])
 
 
 class Record(unittest.TestCase):

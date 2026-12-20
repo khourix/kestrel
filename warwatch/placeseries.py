@@ -107,7 +107,11 @@ def advice(pages, now=None, store_mod=None):
             if a.get("gov") == "us" and a.get("level"):
                 sid, v = f"state.{cid}", float(a["level"])
             elif a.get("gov") == "uk":
-                sid, v = f"fcdo.{cid}", 1.0 if (a.get("date") or "")[:10] == day else 0.0
+                sid = f"fcdo.{cid}"
+                last_t, last_v = (store_mod.load(sid) or [("", 0.0)])[-1]
+                last, upd = last_t[:10], (a.get("date") or "")[:10]
+                # an update no build saw on its day (after that day's last row, or on a day no build ran) counts now
+                v = 1.0 if upd == day or (last and (upd > last or (upd == last and last_v == 0))) else 0.0
             else:
                 continue
             old = store_mod.load(sid)
