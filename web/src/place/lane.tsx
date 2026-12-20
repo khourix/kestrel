@@ -12,7 +12,7 @@ import { followKey } from '../app/follow'
 type Go = (r: Route, replace?: boolean) => void
 const TABS = [['now', 'Overview']] as const
 const chip =
-  'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-line2 px-2 text-2xs text-fg2 hover:text-fg max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:justify-center'
+  'inline-flex min-h-6 items-center gap-2 rounded-full border border-line2 px-2 text-2xs text-fg2 hover:text-fg max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:justify-center'
 
 export function LaneDossier({ id, go, phone = false }: { id: string; go: Go; phone?: boolean }) {
   const q = useLane(id)
