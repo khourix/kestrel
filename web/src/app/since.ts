@@ -101,7 +101,7 @@ export function diff(prev: Snap, b: Brief): Since {
   /* counts are rows, so a count matches the rows its chip shows */
   const seen = new Set(prev.feed),
     fresh = new Set<string>()
-  const counts: Since['counts'] = { tell: 0, base: 0, fire: 0, official: 0, level: 0, alert: 0, place: 0 }
+  const counts: Since['counts'] = { tell: 0, base: 0, fire: 0, official: 0, level: 0, alert: 0, place: 0, method: 0 }
   let key = 0
   for (const f of b.feed) {
     const k = feedKey(f)

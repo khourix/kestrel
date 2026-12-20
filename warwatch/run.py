@@ -310,6 +310,51 @@ def run_model(res, ex):
     return bool(res.get("model"))
 
 
+def country_ingest(topo):
+    """Brings the country record up to date from the lake's newest files and UKMTO's incidents (countrysignals.py)."""
+    import countrysignals
+    import countries as K
+    import lake
+    rows = K.load()
+    rings = countrydata.shapes(topo, rows)
+    print("country signals:", countrysignals.update(lake._manifests(), os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"),
+                                                    rows, rings), "lake files read")
+    print("country signals: UKMTO,", countrysignals.ukmto_record(countrysignals.ukmto_incidents(),
+                                                                  countrysignals.shore_locator(rows, rings),
+                                                                  dt.datetime.now(dt.timezone.utc).date()), "days")
+
+
+def from_members(series, demo, topo):
+    """K9: each of the 17 theatres reads its core members' summed signals (theatrefrommembers.py), before scoring, so the
+    composite and its level come from them. -> (member parts by theatre or None, whether the country record was brought up to
+    date). Never breaks the build: on a failure the theatres read their boxes, as before."""
+    import theatrefrommembers as TFM
+    if not TFM.on():
+        return None, False
+    ingested = False
+    try:
+        if demo:
+            import countryreading
+            record, today = countryreading.demo(), dt.date.fromisoformat(countryreading.DEMO_DAY)
+        else:
+            import countrysignals
+            import theatremodel
+            try:
+                country_ingest(topo)
+                ingested = True
+            except Exception as e:
+                print("country signals skipped before scoring:", str(e)[:200])
+            today = dt.datetime.now(dt.timezone.utc).date()
+            record = countrysignals.load(now=dt.datetime.combine(today, dt.time(12), dt.timezone.utc), days=theatremodel.READ_DAYS)
+        summed, parts = TFM.build(record, today)
+        n = TFM.apply(series, summed)
+        print(f"theatres from members: {sum(len(v) for v in summed.values())} summed series, {n} box series replaced")
+        return parts, ingested
+    except Exception as e:
+        print("theatres from members skipped:", str(e)[:200])
+        return None, ingested
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--demo", choices=["calm", "buildup"])
@@ -324,7 +369,19 @@ def main():
         series = collect(set(filter(None, a.only.split(","))))
         if a.fetch_only:
             return
+    topo = geo.load()
+    member_parts, ingested = from_members(series, bool(a.demo), topo)
     res = evaluate(series)
+    res["member_parts"] = member_parts
+    if member_parts:   # K9 scope note b: the level each theatre would read on its box alone, beside today's, in audit.json
+        try:
+            box = engine.evaluate([dict(s, scored=s.get("scored", True) or bool(s.get("replaced_by"))) for s in series if s.get("basis") != "summed"])
+            res["box_levels"] = {t: {"box": v.get("level"), "box_score": v.get("score"), "sums": res["theatres"][t].get("level"),
+                                     "sums_score": res["theatres"][t].get("score")} for t, v in box["theatres"].items() if t in member_parts}
+            moved = {t: (v["box"], v["sums"]) for t, v in res["box_levels"].items() if v["box"] != v["sums"]}
+            print("theatre levels, box against members' sums:", moved or "none moved")
+        except Exception as e:
+            print("box levels skipped:", str(e)[:200])
     ex = demo.extras(a.demo) if a.demo else extras.collect()
     over = ex.pop("budget", [])
     if not a.demo:
@@ -351,8 +408,15 @@ def main():
     static = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")   # tab icons and the link-preview image, served next to the page
     for fn in os.listdir(static) if os.path.isdir(static) else []:
         shutil.copyfile(os.path.join(static, fn), os.path.join(os.path.dirname(os.path.abspath(a.out)), fn))
-    topo = geo.load()
     data = dashboard.build_data(res, now, bool(a.demo), ex, topo)
+    if member_parts:   # K9: each core member's share of its theatre's reading (theatrefrommembers.shares, section 5.5)
+        try:
+            import theatrefrommembers as TFM
+            wts = engine.load_weights()["weights"]
+            data["member_shares"] = {t: TFM.shares(pp, [s for s in res["series"] if s["theatre"] == t and s.get("basis") == "summed"],
+                                                   wts.get(t)) for t, pp in member_parts.items()}
+        except Exception as e:
+            print("member shares skipped:", str(e)[:200])
     # the page itself is the app, written at every address by pages.py after the web build (audit S3: the old page is gone)
     with open(os.path.join(os.path.dirname(os.path.abspath(a.out)), "feed.xml"), "w", encoding="utf-8") as f:   # This week, for feed readers
         f.write(dashboard.feed_xml(data))
@@ -362,15 +426,8 @@ def main():
     if not a.demo:   # per-country daily signals from the lake's whole-world files (countrysignals.py); never break the build
         try:
             import countrysignals
-            import countries as K
-            import lake
-            rows = K.load()
-            rings = countrydata.shapes(topo, rows)
-            print("country signals:", countrysignals.update(lake._manifests(), os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"),
-                                                            rows, rings), "lake files read")
-            print("country signals: UKMTO,", countrysignals.ukmto_record(countrysignals.ukmto_incidents(),
-                                                                          countrysignals.shore_locator(rows, rings),
-                                                                          dt.datetime.now(dt.timezone.utc).date()), "days")
+            if not ingested:   # the record was not brought up to date before scoring (K9 off, or that step failed)
+                country_ingest(topo)
             import countryreading
             signals = countrysignals.load(days=countryreading.RECORD_DAYS) + (countrysignals.monthly(),)
         except Exception as e:
@@ -418,6 +475,9 @@ def main():
                                                     [b["id"] for b in bases if t in (b.get("theatres") or [])], names)
                                     for t, m in tm["theatres"].items()}
             print(f"tripwires by place: {sum(1 for v in prow.values() for r in v if r['on'])} on at {len(prow)} places")
+            import theatrefrommembers as TFM
+            if TFM.on():   # K9: the theatre's tripwires are the roll-up, everywhere the page reads them
+                print("tripwires rolled up:", tells.apply_rollup(data["theatres"], data["tells_places"]), "theatre rows")
             if not a.demo:
                 print("tripwires by place record: appended", tells.forward_place_append(prow), "rows")
         except Exception as e:
@@ -466,6 +526,7 @@ def main():
         json.dump(summ, f, indent=1)
     with open(os.path.join(os.path.dirname(os.path.abspath(a.out)), "audit.json"), "w") as f:
         json.dump({"generated": now, "weights_version": res["weights_version"], "model_ran": model_ran, "theatres": res["audit"],
+                   **({"theatre_basis": res["box_levels"]} if res.get("box_levels") else {}),
                    "series": {s["id"]: {k: (s["score"] or {}).get(k) for k in ("z", "z_raw", "value", "label", "miss", "filled", "base_med", "base_sd", "base_n", "method")}
                               for s in res["series"] if s["score"]}}, f, separators=(",", ":"))
     print("--- scores (direction-adjusted z) ---")

@@ -120,14 +120,18 @@ function routes() {
   const v1 = path.join(site, 'data/v1')
   const brief = JSON.parse(fs.readFileSync(path.join(v1, 'brief.json'), 'utf8'))
   let base = '',
-    signal = ''
+    signal = '',
+    summed = ''
   try {
     base = JSON.parse(fs.readFileSync(path.join(v1, 'map/live.json'), 'utf8')).bases[0].id
   } catch {
     /* no bases in this run */
   }
   try {
-    signal = JSON.parse(fs.readFileSync(path.join(v1, 'signals/index.json'), 'utf8')).signals[0].id
+    const sigs = JSON.parse(fs.readFileSync(path.join(v1, 'signals/index.json'), 'utf8')).signals
+    signal = sigs[0].id
+    /* a theatre series summed over its member countries (K9), when the run has one */
+    summed = (sigs.find(x => x.basis === 'summed') || {}).id || ''
   } catch {
     /* no signals */
   }
@@ -174,6 +178,7 @@ function routes() {
     ['search-places', ''],
     ['signals', 'signals/'],
     ...(signal ? [['signal', `signals/?s=${signal}`]] : []),
+    ...(summed ? [['signal-summed', `signals/?s=${summed}`]] : []),
     ['ground', 'ground/'],
     ['record', 'record/'],
     ['guide', guide],
@@ -507,6 +512,11 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         if (!ps.bands) failures.push(`${id}: the chart draws no SD bands`)
         if (!ps.join.includes("In Iraq's reading: passed its test in Asia"))
           failures.push(`${id}: the join note reads "${ps.join}"`)
+      }
+      if (name === 'signal-summed') {
+        const b = await page.evaluate(() => document.querySelector('[data-basis]')?.getAttribute('data-basis') || '')
+        if (b !== 'summed')
+          failures.push(`${id}: the summed series does not say it is summed over members (${b || 'no note'})`)
       }
       if (name === 'signals-place') {
         const sp = await page.evaluate(() => ({

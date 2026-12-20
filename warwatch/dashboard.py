@@ -70,6 +70,10 @@ def series_json(s):
          "dir": s["direction"], "why": s["why"], "url": s.get("url", ""), "st": s["status"], "er": s.get("error", ""),
          "stale": s.get("stale", ""), "kind": kind, "n": len(pts), "need": stats.min_points(kind, s.get("transform")),
          "needs": s.get("needs", []), "z": None, "w0": not s.get("scored", True)}
+    if s.get("basis"):     # K9: "summed" over the theatre's core members, or the theatre's own "box"
+        d["basis"] = s["basis"]
+        if s.get("replaced_by"):
+            d["rb"] = s["replaced_by"]
     if s.get("untested"):
         d["ut"] = True      # a new family outside the score until its test passes (catalog.NOT_TESTED)
     if s.get("transform") in ("step", "event"):     # actions and ratings: the page shows them as what happened, not as SD

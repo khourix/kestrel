@@ -1032,6 +1032,15 @@ equals its `lead`; the card step's time and count are in the PR; smoke covers a 
 members' summed signals, show member shares (5.5) and rolled-up tripwires (`TRIPWIRES_BY_PLACE_PLAN.md`), and show the
 eight provisional theatres as provisional (8.4). This PR follows THEATRE_ROUTES_PLAN.md, not this spec, for the model.
 
+As built (K9, 21 December 2026): `theatrefrommembers.py` adds one series per route B family, summed over the core members
+(`sum_<family>_<theatre>`, `basis` "summed"), and takes the box series it replaces out of the composite (`scored` False,
+`replacedBy`); box series with no member sum stay (`basis` "box"). The Signals page says which each is. Core members carry
+`share` (each member's push in the warning families, domain-weighted, none without a warning). Tripwires with a place reading
+are the roll-up (`tells.apply_rollup`), with `place` and `line`. `config.THEATRE_SUMS_SINCE` quiets theatre level and
+tripwire moves that day and the next (`contract.level_items`, `placechanges`), and the feed carries one routine "method" item.
+The 30-day trend draws a line at the switch (`membersSince`). The chance model stays inactive, and provisional theatres stay
+provisional with no level. PER_COUNTRY.md records that `composite_level` changes meaning that day.
+
 **K10. The rename.** Only after Anthony has settled the name's clearance (section 18, item 5). `brand.NAME` and `brand.ts` to "Kestrel"; the mark and wordmark (11.2); icons and manifest (11.3); the
 share cards (11.4); the Guide's "formerly" line (8.11); NAMING.md version 2 (section 3); README's first line ("Kestrel,
 formerly WarWatch"); `brand-literal` in `check-agent-text.py` (11.1); the smoke check for visible "WarWatch"; the live dot

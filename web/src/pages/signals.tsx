@@ -1281,6 +1281,11 @@ function SignalList({
                       {s.place ?? where(brief, s.theatre)} · {s.group ?? 'Sight only'}
                       {s.sub ? ` · ${s.sub}` : ''}
                       {s.untested ? ' · not tested' : ''}
+                      {s.basis === 'summed'
+                        ? ' · summed over core members'
+                        : s.replacedBy
+                          ? " · replaced by the members' sum"
+                          : ''}
                       {!scoring(s) ? ` · ${STATUS[s.status] || s.status}` : s.stale ? ' · last good copy' : ''}
                     </span>
                   </span>
@@ -1527,6 +1532,15 @@ function SignalDetail({
         {s.untested && (
           <p className="mt-2 text-2xs text-fg3">New, not yet tested on past events, so it is kept out of the score.</p>
         )}
+        {s.basis && (
+          <p className="mt-2 text-2xs text-fg3" data-basis={s.basis}>
+            {s.basis === 'summed'
+              ? "Summed over the theatre's core member countries, from each country's own record."
+              : s.replacedBy
+                ? "The theatre's own box. Its reading now comes from the members' sum, so this one is kept out of the score."
+                : "The theatre's own box: no member country files this signal yet."}
+          </p>
+        )}
         <Facts
           className="mt-3"
           items={[
@@ -1559,7 +1573,7 @@ function SignalDetail({
             [
               'Where',
               theatre ? (
-                <Lnk to={{ v: 'theatre', id: s.theatre }} go={go} className="lnk">
+                <Lnk to={{ v: 'theatre', id: s.theatre }} go={go} className="lnk tap inline-flex items-center">
                   {theatre.name}
                 </Lnk>
               ) : (

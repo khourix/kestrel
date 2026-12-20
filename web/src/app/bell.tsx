@@ -12,6 +12,7 @@ import {
   TrendingUp,
   TriangleAlert,
   MapPin,
+  Info,
 } from 'lucide-react'
 import { Glyph } from '../components/glyph'
 import {
@@ -57,6 +58,7 @@ const KIND: Record<Kind, [typeof Bell, string, string]> = {
   level: [TrendingUp, 'var(--z2)', 'Build-up'],
   alert: [TriangleAlert, 'var(--fg2)', 'Official alerts'],
   place: [MapPin, 'var(--fg2)', 'Places'],
+  method: [Info, 'var(--fg2)', 'Method'],
   air: [Plane, 'var(--crit)', 'Live'],
   sea: [Anchor, 'var(--happened)', 'Live'],
 }

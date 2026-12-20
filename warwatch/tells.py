@@ -318,6 +318,24 @@ def rollup(theatre, place_rows, members, lanes, sites, names=None):
     return out
 
 
+def apply_rollup(theatres, rolled):
+    """K9: each theatre's tripwire rows (dashboard theatre_json "tells") take on, date, place and line from the roll-up where the
+    roll-up reads that tripwire (on is not None). Rows the roll-up does not read stay the theatre's own. -> rows changed."""
+    n = 0
+    for t, rows in rolled.items():
+        th = theatres.get(t)
+        if not th:
+            continue
+        by = {r["id"]: r for r in rows}
+        for x in th.get("tells") or []:
+            r = by.get(x.get("id"))
+            if r is None or r.get("on") is None:
+                continue
+            x.update(on=bool(r["on"]), date=r.get("date"), place=r.get("place"), line=r.get("line"), rolled=True)
+            n += 1
+    return n
+
+
 def load_record(path=None):
     try:
         with open(path or RECORD) as f:
