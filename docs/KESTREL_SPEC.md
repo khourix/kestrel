@@ -475,8 +475,8 @@ record: it is not hash-chained, and like other history it is appended by the bui
 As built in K8 (`warwatch/placechanges.py`, exposed as `contract.snapshot` and `contract.changes`): the snapshot takes
 countries.json's rows too, for the advice column. An empty value is one that was not read. It is skipped, so a move is read
 from the last read value to the next. Now is `none` when read with no word. A country's Now moves on or before
-`config.COUNTRY_NOW_SINCE` are left out (K3b sets it). A place with fewer than 7 days kept carries `changesFrom` (the oldest
-day read), and its page says "Nothing changed here since" that day. Official
+`config.COUNTRY_NOW_SINCE` and the day after are left out (K3b sets it; the day after covers a merge near midnight). A place
+with fewer than 7 days kept carries `changesFrom` (the day after the oldest row, which closes the day before it was watched), and its page says "Nothing changed here since" that day. Official
 alerts are already in the feed (`countrydata.alert_feed`), so the snapshot leaves them out. World's What changed shows the
 changes as feed items of kind `place` (where: the place's name). A theatre adds only its Now there, since its level and
 tripwires are already feed items. Each country and lane file gets its own `changes` once the build has read a snapshot. The

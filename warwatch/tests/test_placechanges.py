@@ -102,6 +102,11 @@ class Changes(unittest.TestCase):
             got = {(c["place"]["id"], c["what"]) for c in P.changes(snap, PLACES, INDEX, "2026-12-20")}
         self.assertNotIn(("irq", "now"), got)
         self.assertIn(("iraq", "now"), got)   # a theatre's Now is set by hand, as before
+        day(snap, "2026-12-19", **{"country:irq": {"now": "war"}})   # the day after the switch: a merge near midnight
+        day(snap, "2026-12-20")   # back to tension, as today
+        with mock.patch.object(P.C, "COUNTRY_NOW_SINCE", "2026-12-18", create=True):
+            got = [c for c in P.changes(snap, PLACES, INDEX, "2026-12-21") if c["place"]["id"] == "irq" and c["what"] == "now"]
+        self.assertEqual([c["day"] for c in got], ["2026-12-20"])   # two days on, a move counts again
 
     def test_a_change_keeps_the_day_it_was_first_seen_on_build_after_build(self):
         """Review of K8c: the first build of a day writes the day that closed, then reads; a change seen at 16:00 on the 18th is
@@ -176,7 +181,7 @@ class Contract(unittest.TestCase):
                 json.dump({"id": "irq"}, f)
             contract.place_file_changes(root, data)
             with open(os.path.join(root, "country", "irq.json")) as f:
-                self.assertEqual(json.load(f)["changesFrom"], "2026-12-19")
+                self.assertEqual(json.load(f)["changesFrom"], "2026-12-20")   # the row of the 19th closes it: watched from the 20th
 
 
 class RecordPlaces(unittest.TestCase):

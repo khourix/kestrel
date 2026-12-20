@@ -1514,8 +1514,8 @@ def place_file_changes(root, data):
                 obj = json.load(f)
             obj["changes"] = own.get((kind, name[:-5]), [])
             since = (data.get("place_kept") or {}).get((kind, name[:-5]))
-            if since:      # fewer than 7 days kept for this place: the page says since when it has looked
-                obj["changesFrom"] = since
+            if since:      # fewer than 7 days kept: the oldest row closes that day, so the place has been watched from the next
+                obj["changesFrom"] = (dt.date.fromisoformat(since) + dt.timedelta(days=1)).isoformat()
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(obj, f, separators=(",", ":"), ensure_ascii=False)
             n += 1
