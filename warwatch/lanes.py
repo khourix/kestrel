@@ -120,7 +120,7 @@ def map_file(generated, shapes, tm):
     import contract
     feats = [{"type": "Feature", "id": lid, "properties": {"name": tm["lanes"][lid]["name"]}, "geometry": g}
              for lid, g in shapes.items() if lid in tm["lanes"]]
-    return contract._head("map", generated, type="FeatureCollection", features=feats)
+    return contract._head("lanes", generated, type="FeatureCollection", features=feats)
 
 
 def write(out_dir, data, series=None, now=None, demo=False, tripwire_rows=None):
