@@ -79,9 +79,29 @@ def score_country(row):
     out = []
     for d in days_needed():
         rs, _ = CR.rows(_REC, row["iso3"], row["continent"], _TESTS, row["iso2"], asof=d.isoformat())
-        rd = CR.from_rows(rs, row["iso3"], shown=False, calib=(0.0, 1.0), with_shape=True)
+        rd = CR.from_rows(rs, row["iso3"], shown=False, cal=(0.0, 1.0), with_shape=True)
         out.append((d.isoformat(), rd["score"], rd["level"], len(rd["domains"]), rd["zc"], rd.get("_shape")))
     return row["iso3"], out
+
+
+FIRST_HEAD = "## First run, 20 December 2026 (the original live rule)"
+
+
+def first_run(path):
+    """The first run's report, kept as it was under its own heading (COUNTRY_LINES_PLAN.md, 20 December 2026). Read from the
+    report being replaced: its own first-run section, or, the first time, the whole report with its headings one level down."""
+    try:
+        with open(path) as f:
+            old = f.read()
+    except OSError:
+        return ""
+    if FIRST_HEAD in old:
+        return old[old.index(FIRST_HEAD):].rstrip("\n")
+    if "original live rule" in old or not old.startswith("# Country readings: the checks"):
+        return ""
+    body = old.split("\n", 1)[1].lstrip("\n")
+    body = "\n".join("#" + ln if ln.startswith("## ") else ln for ln in body.split("\n"))
+    return FIRST_HEAD + "\n\n" + body.rstrip("\n")
 
 
 def thaw(shape):
@@ -323,15 +343,22 @@ def main(argv=None):
                 o = out.setdefault(iso, ([], []))
                 (o[0] if v == "pos" else o[1]).append(cs[(iso, dd)][1])
             return {k: (np.array(p), np.array(c)) for k, (p, c) in out.items()}
-        fb = dict(cal=cal, loss=loss, got=got, n_fit=len(fit_keys), n=n2, sw=sw2, sc=sc2, worst=worst2, per=pc2,
+        agree_cal = []
+        for t, iso in ONE_COUNTRY.items():
+            ks = [(iso, d.isoformat()) for d in wednesdays(FROM, TO)
+                  if tl.get((t, d.isoformat())) and (iso, d.isoformat()) in by and by[(iso, d.isoformat())][3] is not None]
+            lv3 = levels_under(ks, by, cal)
+            agree_cal.append((t, iso, sum(tl[(t, k[1])] == lv3[k][0] for k in ks), len(ks)))
+        fb = dict(agree=agree_cal, cal=cal, loss=loss, got=got, n_fit=len(fit_keys), n=n2, sw=sw2, sc=sc2, worst=worst2, per=pc2,
                   passed=q1 and q2 and q3, tests=(q1, q2, q3), plain_w=plain_w, a=auc_ci(pairs_cal(0)), a_shift=auc_ci(pairs_cal(SHIFT)))
 
     today = dt.date.today().isoformat()
     L = [f"# Country readings: the checks",
          "",
          f"Written by `tools/country-lines-check.py` on {today}, on committed data, under the rules of `COUNTRY_LINES_PLAN.md`",
-         "(written on 19 December 2026, before any country reading was computed). Nothing in this report is edited by hand; rerun",
-         "the tool to rewrite it.",
+         "(written on 19 December 2026, before any country reading was computed) with its section of 20 December 2026: a family",
+         "whose window holds one value all through (for a count, all zeros) is not live. Nothing in this report is edited by hand;",
+         "rerun the tool to rewrite it. The first run, under the original live rule, is kept unchanged at the end.",
          "",
          f"Days: every Wednesday from {FROM} to {TO}, every country in `countries.csv` ({len(rows)}), each scored as the build would",
          "have scored it that day (each family from its points up to the day minus its usual delay). Equal weights, the engine's",
@@ -378,6 +405,9 @@ def main(argv=None):
     L += ["",
           "This is evidence for step 3 of the rollout (KESTREL_SPEC.md, section 16). It gives the reading no colour.",
           "",
+          "A caveat for that step: `signal_tests.json`, which decides the join rule, was fitted on years that overlap these days,",
+          "so this AUC is if anything optimistic.",
+          "",
           "## Check 3: agreement with today's theatres (reported)",
           "",
           "The seven theatres that are one country, on the Wednesdays on which both the country reading and the theatre's live",
@@ -420,6 +450,9 @@ def main(argv=None):
               "| | AUC | 95% interval | Positive country-days | Calm country-days |", "|---|---|---|---|---|",
               f"| Reading, calibrated | {ac[0]:.3f} | {ac[1]:.3f} to {ac[2]:.3f} | {ac[3]:,} | {ac[4]:,} |",
               f"| Shifted control (365 days) | {sh[0]:.3f} | {sh[1]:.3f} to {sh[2]:.3f} | {sh[3]:,} | {sh[4]:,} |", ""]
+        L += ["Check 3 with the calibration (the level K2b would show):", "", "| Theatre | Country | Same level | Days |", "|---|---|---|---|"]
+        L += [f"| {t} | {iso} | {pct(same / tot) if tot else 'n/a'} | {tot} |" for t, iso, same, tot in fb["agree"]]
+        L.append("")
         if fb["passed"]:
             L += [f"**The fallback passes check 1.** By the plan, the build uses the pooled calibration: `reading_calib` in",
                   "`country_weights.json` holds it. The reading's level still shows only when `reading_active` is 1 (K2b, Anthony's sign-off)."]
@@ -427,6 +460,9 @@ def main(argv=None):
             L += ["**The fallback fails check 1 too.** By the plan, the level stays in shadow, and a dated section in",
                   "`COUNTRY_LINES_PLAN.md` says what comes next. No other threshold is tried."]
     L.append("")
+    first = first_run(a.out)
+    if first:
+        L += [first, ""]
     with open(a.out, "w") as f:
         f.write("\n".join(L))
     if fb:

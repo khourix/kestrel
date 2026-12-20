@@ -76,9 +76,9 @@ class Reading(unittest.TestCase):
     def test_a_known_climb_gives_a_known_level_and_a_steady_record_reads_normal(self):
         tests = {"news_conflict": {"world": {"pass": True}}, "fires": {"world": {"pass": True}}}
         plain = (0.0, 1.0)   # the engine's own lines; the committed pooled calibration is tested on its own below
-        calm = CR.read(_record(), "IRQ", "AS", tests, iso2="IQ", today="2026-12-11", shown=False, calib=plain)
+        calm = CR.read(_record(), "IRQ", "AS", tests, iso2="IQ", today="2026-12-11", shown=False, cal=plain)
         self.assertEqual(calm["level"], "Normal")
-        hot = CR.read(_record(climb=("news_conflict", "fires")), "IRQ", "AS", tests, iso2="IQ", today="2026-12-11", shown=False, calib=plain)
+        hot = CR.read(_record(climb=("news_conflict", "fires")), "IRQ", "AS", tests, iso2="IQ", today="2026-12-11", shown=False, cal=plain)
         self.assertEqual(hot["level"], "Critical")
         self.assertGreaterEqual(hot["score"], 90)   # 90 sits on the Critical line
         self.assertEqual({p["id"] for p in hot["domains"]}, {"information", "geospatial"})
@@ -102,16 +102,36 @@ class Reading(unittest.TestCase):
             os.unlink(f.name)
         self.assertFalse(CR._weights_active())   # the committed file: switched off until the gate PR
 
+    def test_a_window_of_zeros_is_not_live(self):
+        # Tuvalu-like: the news is watched, fires never seen there (zero every day) -> one live domain, no reading
+        tests = {"news_conflict": {"world": {"pass": True}}, "fires": {"world": {"pass": True}}}
+        rec = _record()
+        for s in ("fires_n20", "fires_n21"):
+            rec[0][s]["IQ"] = {d: 0.0 for d in rec[0][s]["IQ"]}
+        rd = CR.read(rec, "IRQ", "AS", tests, iso2="IQ", today="2026-12-11", shown=False)
+        self.assertIsNone(rd["score"])
+        self.assertEqual(rd["why"], "Not enough to read: only the news is watched here.")
+        rs, _ = CR.rows(rec, "IRQ", "AS", tests, iso2="IQ", today="2026-12-11")
+        self.assertIsNone(next(r for r in rs if r["family"] == "fires")["score"])
+        self.assertTrue(CR.flat([("2026-12-10", 0.0), ("2026-12-11", 0.0)]))
+        self.assertFalse(CR.flat([("2026-12-10", 0.0), ("2026-12-11", 1.0)]))
+
+    def test_directed_reads_a_direction_as_the_engine_does(self):
+        row = {"score": {"z": -2.0}, "direction": "up"}
+        self.assertEqual(CR.directed(row), -2.0)
+        self.assertEqual(CR.directed({**row, "direction": "down"}), 2.0)
+        self.assertEqual(CR.directed({**row, "direction": "both"}), 2.0)
+
     def test_a_pooled_calibration_moves_the_lines_and_is_read_from_the_file(self):
         tests = {"news_conflict": {"world": {"pass": True}}, "fires": {"world": {"pass": True}}}
         rs, _ = CR.rows(_record(), "IRQ", "AS", tests, iso2="IQ", today="2026-12-11")
-        plain = CR.from_rows(rs, "IRQ", shown=False, calib=(0.0, 1.0), with_shape=True)
-        lower = CR.from_rows(rs, "IRQ", shown=False, calib=(-0.5, 1.0))
+        plain = CR.from_rows(rs, "IRQ", shown=False, cal=(0.0, 1.0), with_shape=True)
+        lower = CR.from_rows(rs, "IRQ", shown=False, cal=(-0.5, 1.0))
         self.assertEqual(plain["zc"], lower["zc"])               # the calibration moves the lines, not the reading
         self.assertGreater(lower["score"], plain["score"])       # lower lines put the same reading higher
         self.assertEqual([d for d, _ in plain["_shape"]], list(CR.C.DOMAINS))
         self.assertNotIn("_shape", lower)
-        self.assertEqual(CR.calib(), (-0.7, 1.22))               # the fallback that passed check 1 (docs/COUNTRY_LINES.md)
+        self.assertEqual(CR.calib(), (0.0, 1.0))                 # check 1 passed without the fallback (docs/COUNTRY_LINES.md)
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             f.write('{"reading_calib": [-0.3, 0.9]}')
         try:

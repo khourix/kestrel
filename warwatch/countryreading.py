@@ -74,6 +74,11 @@ def points(record, family, iso2, end=None):
     return [(d, mine[d]) for d in days if d in mine][-KEEP:]
 
 
+def flat(pts):
+    """True when a window holds one value all through: for a count, a window of zeros (the source never saw anything there)."""
+    return len({v for _, v in pts}) <= 1
+
+
 def _fresh(pts, today):
     if not pts:
         return False
@@ -126,8 +131,10 @@ def rows(record, iso3, continent, tests, iso2=None, today=None, end=None, asof=N
         roles[f] = role(tests, f, continent)
         stop = (dt.date.fromisoformat(asof) - dt.timedelta(days=CF.delay(f))).isoformat() if asof else end
         pts = points(record, f, iso2, stop)
-        # live: its newest point at most STALE_DAYS older than the newest it could have (today; for asof, asof minus its delay)
-        score = stats.score_series(pts, "daily", scale=CF.SCALE[CF.kind(f)]) if pts and _fresh(pts, stop if asof else today) else None
+        # live: its newest point at most STALE_DAYS older than the newest it could have (today; for asof, asof minus its delay),
+        # and not one value all through (COUNTRY_LINES_PLAN.md, 20 December 2026: a source that never sees a place is not watching it)
+        score = (stats.score_series(pts, "daily", scale=CF.SCALE[CF.kind(f)])
+                 if pts and _fresh(pts, stop if asof else today) and not flat(pts) else None)
         out.append({"id": f"{f}.{iso3.lower()}", "family": f, "theatre": iso3, "domain": CF.domain(f), "direction": CF.direction(f),
                     "lag": CF.lagging(f), "kind": "daily", "points": pts, "score": score, "scored": roles[f] == "reading"})
     return out, roles
@@ -138,7 +145,7 @@ def directed(row):
     if not row["score"]:
         return None
     z = row["score"]["z"]
-    return z if row["direction"] == "up" else -z
+    return {"up": z, "down": -z}.get(row["direction"], abs(z))   # as engine.theatre_items reads a direction
 
 
 def _weights_active(path=None):
@@ -160,15 +167,14 @@ def calib(path=None):
     return (float(c[0]), float(c[1])) if c else (0.0, 1.0)
 
 
-def from_rows(rs, iso3, weights=EQUAL, shown=None, calib=None, with_shape=False):
+def from_rows(rs, iso3, weights=EQUAL, shown=None, cal=None, with_shape=False):
     """The Reading of section 5.4 from rows() (without the trend). with_shape adds _shape, the engine's calm-world key, for
     tools/country-lines-check.py; the build never asks for it."""
-    calib = globals()["calib"]() if calib is None else calib
-    res, _ = engine.theatre_composite(rs, iso3, weights, calib)
+    cal = calib() if cal is None else cal
+    res, _ = engine.theatre_composite(rs, iso3, weights, cal)
     shown = _weights_active() if shown is None else shown
     doms = res["doms"]
     live = [d for d in C.DOMAINS if doms[d]["z"] is not None]
-    have = {r["domain"] for r in rs if r["scored"]}
     parts = sorted(({"id": d, "z": round(doms[d]["z"], 3), "contrib": doms[d]["contrib"],
                      "series": [r["id"] for r in rs if r["domain"] == d and r["scored"] and r["score"]]} for d in live),
                    key=lambda p: -p["z"])
@@ -177,7 +183,7 @@ def from_rows(rs, iso3, weights=EQUAL, shown=None, calib=None, with_shape=False)
            "pctl": res.get("pctl"), "basis": res.get("basis") or "", "domains": parts,
            "missing": [d for d in C.DOMAINS if d not in live], "zc": res.get("zc"), "trend": []}
     if res["score"] is None:
-        out["why"] = why(live, have)
+        out["why"] = why(live)
     if with_shape:
         out["_shape"] = [[d, [list(x) for x in doms[d]["shape"]] if d in live else []] for d in C.DOMAINS]
     return out
@@ -187,17 +193,17 @@ GROUP_WORD = {"information": "the news", "geospatial": "physical signals", "logi
               "financial": "its markets", "behavioral": "how people move"}
 
 
-def why(live, have):
+def why(live):
     """'Not enough to read: only the news is watched here.' A reading needs two live domains."""
     if not live:
         return "Not enough to read: no signal in the reading is live here."
     return f"Not enough to read: only {GROUP_WORD.get(live[0], live[0])} {'is' if live[0] != 'geospatial' else 'are'} watched here."
 
 
-def read(record, iso3, continent, tests, weights=EQUAL, iso2=None, today=None, shown=None, calib=None):
+def read(record, iso3, continent, tests, weights=EQUAL, iso2=None, today=None, shown=None, cal=None):
     """-> the Reading dict of section 5.4 (trend left empty; trend() fills it)."""
     rs, _ = rows(record, iso3, continent, tests, iso2, today)
-    return from_rows(rs, iso3, weights, shown, calib)
+    return from_rows(rs, iso3, weights, shown, cal)
 
 
 def trend(record, iso3, continent, tests, days=TREND_DAYS, iso2=None, today=None, weights=EQUAL):
