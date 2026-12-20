@@ -3,6 +3,8 @@
    "Places"): name the place first, compare a number with its own usual, say what isn't seen, and colour must be earned, so a
    reading and its lines are drawn grey until the place's gate has passed. */
 import type { ReactNode } from 'react'
+import { Pin } from 'lucide-react'
+import { useFollow } from '../app/follow'
 import { Lnk, LevelChip, NowMark, Spark, Tag } from '../components/ui'
 import {
   type TheatreMember,
@@ -478,3 +480,37 @@ export function Part({ title, aside, children }: { title: ReactNode; aside?: Rea
 }
 
 export { levelWord }
+
+/* follow any place (KESTREL_SPEC.md 8.12): a theatre sits at the top of the board, any place can notify and be started on; id is a
+   follow key or a bare theatre id */
+export function FollowButton({ id, name }: { id: string; name: string }) {
+  const { has, toggle } = useFollow(),
+    on = has(id)
+  return (
+    <button
+      onClick={() => toggle(id, name)}
+      data-follow={id}
+      aria-pressed={on}
+      aria-label={on ? `Following ${name}, press to stop` : `Follow ${name}`}
+      title={
+        /^[cls]:/.test(id)
+          ? on
+            ? 'Following, in this browser'
+            : 'Follow it in this browser: be notified when it changes, or start on it'
+          : on
+            ? 'Following: it sits at the top of the board in this browser'
+            : 'Keep it at the top of the board in this browser'
+      }
+      className={`tap inline-flex h-7 shrink-0 items-center gap-2 rounded-r2 border px-3 text-2xs transition-colors duration-hover ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
+    >
+      <Pin size={12} aria-hidden fill={on ? 'currentColor' : 'none'} />
+      {/* one width either way, so the crumbs beside it never move when it is pressed */}
+      <span className="grid justify-items-center">
+        <span className="invisible col-start-1 row-start-1" aria-hidden>
+          Following
+        </span>
+        <span className="col-start-1 row-start-1">{on ? 'Following' : 'Follow'}</span>
+      </span>
+    </button>
+  )
+}

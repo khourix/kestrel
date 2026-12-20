@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { m } from 'motion/react'
-import { ChevronRight, Info, Pin } from 'lucide-react'
-import { useFollow } from '../app/follow'
+import { ChevronRight, Info } from 'lucide-react'
 import { useReplay } from '../app/replay'
 import {
   parseGen,
@@ -37,7 +36,7 @@ import {
 } from '../data/data'
 import { GroundTab } from '../pages/ground'
 import { Crumbs, Tile, recordLine, zMark } from '../pages/views'
-import { MembersStrip } from './parts'
+import { FollowButton, MembersStrip } from './parts'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
 import { NotFound } from '../pages/notfound'
 import { NAME } from '../data/brand'
@@ -1174,35 +1173,6 @@ function daySummary(name: string, day: string, level: string | null, wires: stri
       : ` No tripwire was lit at the run of ${d}.`
   return a + b
 }
-/* follow: keep this theatre at the top of the board, in this browser */
-function FollowButton({ id, name }: { id: string; name: string }) {
-  const { has, toggle } = useFollow(),
-    on = has(id)
-  return (
-    <button
-      onClick={() => toggle(id)}
-      data-follow={id}
-      aria-pressed={on}
-      aria-label={on ? `Following ${name}, press to stop` : `Follow ${name}`}
-      title={
-        on
-          ? 'Following: it sits at the top of the board in this browser'
-          : 'Keep it at the top of the board in this browser'
-      }
-      className={`tap inline-flex h-7 shrink-0 items-center gap-2 rounded-r2 border px-3 text-2xs transition-colors duration-hover ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
-    >
-      <Pin size={12} aria-hidden fill={on ? 'currentColor' : 'none'} />
-      {/* one width either way, so the crumbs beside it never move when it is pressed */}
-      <span className="grid justify-items-center">
-        <span className="invisible col-start-1 row-start-1" aria-hidden>
-          Following
-        </span>
-        <span className="col-start-1 row-start-1">{on ? 'Following' : 'Follow'}</span>
-      </span>
-    </button>
-  )
-}
-
 /* ---------------------------------------------------------------- Signals tab */
 /* The theatre's most unusual signals, with the five groups as chips to filter, a page of what fits, and a door to all of them in
    Signals. A label wraps; it is never cut. */

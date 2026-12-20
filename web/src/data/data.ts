@@ -837,13 +837,16 @@ export type PlaceRow = {
 }
 export type PlacesFile = { generated: string; contract?: string; places: PlaceRow[] }
 export const PLACE_KIND: Record<PlaceRow['k'], PlaceKind> = { c: 'country', t: 'theatre', l: 'lane', s: 'site' }
-export const usePlaces = (on = true) =>
+/* poll: fetched again every 10 minutes, also in a background tab, as the brief is, for the notifier's followed places */
+export const usePlaces = (on = true, poll = false) =>
   useQuery({
     queryKey: ['places'],
     queryFn: () => get<PlacesFile>('places.json'),
     enabled: on,
     retry: 1,
     staleTime: 10 * 60_000,
+    refetchInterval: poll ? 10 * 60_000 : false,
+    refetchIntervalInBackground: poll,
   })
 export const useCountry = (id: string, on = true) =>
   useQuery({

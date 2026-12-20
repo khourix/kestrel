@@ -31,7 +31,9 @@ import {
   SignalRow,
   TripwirePanel,
   type Span,
+  FollowButton,
 } from './parts'
+import { followKey } from '../app/follow'
 
 type Go = (r: Route, replace?: boolean) => void
 export const COUNTRY_TAB_WORD: Record<string, string> = {
@@ -109,6 +111,7 @@ export function CountryDossier({
   return (
     <PlaceShell
       {...common}
+      aside={<FollowButton id={followKey('c', c.id)} name={c.name} />}
       tab={sub}
       onTab={setTab}
       lead={c.lead || opening(c)}

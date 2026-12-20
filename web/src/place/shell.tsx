@@ -122,8 +122,10 @@ export function PlaceShell<K extends string>({
   error,
   retry,
   phone = false,
+  aside,
   children,
 }: {
+  aside?: ReactNode
   kind: PlaceKind
   tid: string
   crumbs: [string, Route?][]
@@ -141,7 +143,7 @@ export function PlaceShell<K extends string>({
   phone?: boolean
   children?: ReactNode
 }) {
-  const crumbBar = <Crumbs back={back} items={crumbs} go={go} />
+  const crumbBar = <Crumbs back={back} items={crumbs} go={go} aside={state === 'ready' ? aside : undefined} />
   if (state === 'notfound')
     return (
       <div className="flex h-full min-h-0 flex-col" data-place={kind} data-state="notfound">

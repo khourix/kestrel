@@ -23,7 +23,8 @@ import { Tile } from '../pages/views'
 import { NotFound } from '../pages/notfound'
 import { Compare, PassTile, PART_TITLE, KIND, baseMark, baseWord, plainDates, rankBase, whyText } from '../pages/ground'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
-import { Absent, TripwirePanel } from './parts'
+import { Absent, FollowButton, TripwirePanel } from './parts'
+import { followKey } from '../app/follow'
 
 type Go = (r: Route, replace?: boolean) => void
 const coords = (ll: [number, number]) => (
@@ -131,6 +132,7 @@ export function SiteDossier({
     <PlaceShell
       kind="site"
       tid={`site-${id}`}
+      aside={<FollowButton id={followKey('s', id)} name={name} />}
       crumbs={crumbs}
       back={back}
       go={go}

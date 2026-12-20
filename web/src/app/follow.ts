@@ -1,5 +1,16 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { short, levelWord, shortDate, parseGen, type Brief, type Level, type Route } from '../data/data'
+import {
+  short,
+  levelWord,
+  shortDate,
+  parseGen,
+  usePlaces,
+  NOW_WORD,
+  type Brief,
+  type Level,
+  type PlacesFile,
+  type Route,
+} from '../data/data'
 import { NAME } from '../data/brand'
 
 /* Following a theatre: the theatres a reader pins sit at the top of the board. The list, and whether to notify, are kept in this
@@ -32,10 +43,31 @@ const write = (k: string, v: unknown) => {
   }
 }
 
+/* Any place can be followed (KESTREL_SPEC.md 8.12): an entry is kind and id, "c:irq", "t:iran", "l:hormuz" or "s:al_udeid".
+   The list keeps its key; an entry from before K7 is a bare theatre id and reads as "t:<id>", so an old list keeps working. */
+export type PlaceKind = 'c' | 't' | 'l' | 's'
+export const followKey = (k: PlaceKind, id: string) => `${k}:${id}`
+export const normKey = (x: string) => (/^[ctls]:/.test(x) ? x : `t:${x}`)
+export const parseKey = (x: string): { k: PlaceKind; id: string } => {
+  const n = normKey(x)
+  return { k: n[0] as PlaceKind, id: n.slice(2) }
+}
+export const keyRoute = (x: string): Route | null => {
+  const { k, id } = parseKey(x)
+  return k === 't'
+    ? { v: 'theatre', id }
+    : k === 'c'
+      ? { v: 'country', id }
+      : k === 's'
+        ? { v: 'site', id }
+        : null /* a sea lane's page comes in K8 */
+}
+const uniq = (xs: string[]) => [...new Set(xs.map(normKey))]
+
 /* failed: this browser refused to show a notification during this visit (the switch is then off and says so) */
 type State = { ids: string[]; notify: boolean; asked: boolean; failed: boolean }
 let state: State = {
-  ids: read<string[]>(FOLLOW, [], x => Array.isArray(x) && x.every(i => typeof i === 'string')),
+  ids: uniq(read<string[]>(FOLLOW, [], x => Array.isArray(x) && x.every(i => typeof i === 'string'))),
   notify: read<boolean>(NOTIFY, false, x => typeof x === 'boolean'),
   asked: false,
   failed: false,
@@ -56,23 +88,26 @@ const subscribe = (f: () => void) => {
   }
 }
 
+/* keys: every followed place; ids: the followed theatres' ids, which the board pins. has and toggle take a key or a bare theatre id */
 export function useFollow() {
   const s = useSyncExternalStore(subscribe, () => state)
   return {
-    ids: s.ids,
+    keys: s.ids,
+    ids: s.ids.filter(k => k.startsWith('t:')).map(k => k.slice(2)),
     notify: s.notify,
     failed: s.failed,
-    has: (id: string) => s.ids.includes(id),
-    toggle: (id: string) => {
-      const on = !state.ids.includes(id)
-      state = { ...state, ids: on ? [...state.ids, id] : state.ids.filter(x => x !== id) }
+    has: (id: string) => s.ids.includes(normKey(id)),
+    toggle: (id: string, name?: string) => {
+      const k = normKey(id),
+        on = !state.ids.includes(k)
+      state = { ...state, ids: on ? [...state.ids, k] : state.ids.filter(x => x !== k) }
       write(FOLLOW, state.ids)
       emit()
       /* the first follow of this browser offers the notify switch once */
       if (on && !state.asked) {
         state = { ...state, asked: true }
         emit()
-        dispatchEvent(new CustomEvent('ww-followed', { detail: id }))
+        dispatchEvent(new CustomEvent('ww-followed', { detail: { id, name } }))
       }
     },
     setNotify: (b: boolean) => {
@@ -134,7 +169,7 @@ export const permissionLine = (p: Permission, fail = false) =>
 
 /* ---------------------------------------------------------------- the events between two data runs */
 const RANK: Record<Level, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
-export type Alert = { key: string; theatre: string; title: string; body: string }
+export type Alert = { key: string; to: Route; title: string; body: string }
 export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
   const out: Alert[] = []
   /* only data newer than the data before; the same run or an older one (a cached copy) is never compared */
@@ -150,7 +185,7 @@ export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
     if (p && RANK[t.level] >= 1 && RANK[t.level] > RANK[p.level])
       out.push({
         key: `level|${t.id}|${t.level}|${next.generated}`,
-        theatre: t.id,
+        to: { v: 'theatre', id: t.id },
         title: `${name} is at ${t.level}`,
         body: `${name} rose from ${levelWord(p.level)} to ${t.level} in the ${NAME} run of ${run}.`,
       })
@@ -160,7 +195,7 @@ export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
       if (p.tellsLit.includes(id)) continue
       out.push({
         key: `tell|${t.id}|${id}|${next.generated}`,
-        theatre: t.id,
+        to: { v: 'theatre', id: t.id },
         title: `Tripwire lit on ${name}`,
         body: `${names[id] || id} turned on for ${name} in the ${NAME} run of ${run}.`,
       })
@@ -169,50 +204,111 @@ export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
   return out
 }
 
+/* The events of followed places other than theatres, and what is happening in any followed place (KESTREL_SPEC.md 8.12),
+   from places.json between two runs: a country's level rising to Watch or above (only once levels are shown, so only where both
+   runs carry one), Now changing, and a tripwire turning on (more on than before; places.json counts them, it does not name them).
+   A theatre's level and tripwires come from the brief, as before. */
+export function placeAlerts(prev: PlacesFile, next: PlacesFile, follow: string[]): Alert[] {
+  const out: Alert[] = []
+  if (!(parseGen(next.generated).getTime() > parseGen(prev.generated).getTime())) return out
+  const at = parseGen(next.generated),
+    run = `${shortDate(next.generated.slice(0, 10))}, ${at.toISOString().slice(11, 16)} UTC`
+  const want = new Set(follow.map(normKey)),
+    before = new Map(prev.places.map(p => [followKey(p.k, p.id), p]))
+  for (const r of next.places) {
+    const k = followKey(r.k, r.id),
+      p = before.get(k),
+      to = keyRoute(k)
+    if (!want.has(k) || !p || !to) continue
+    const name = short(r.n)
+    if (r.k !== 't' && r.lv && p.lv && RANK[r.lv] >= 1 && RANK[r.lv] > RANK[p.lv])
+      out.push({
+        key: `level|${k}|${r.lv}|${next.generated}`,
+        to,
+        title: `${name} is at ${r.lv}`,
+        body: `${name} rose from ${levelWord(p.lv)} to ${r.lv} in the ${NAME} run of ${run}.`,
+      })
+    if (r.now !== undefined && p.now !== undefined && (r.now || null) !== (p.now || null))
+      out.push({
+        key: `now|${k}|${r.now || 'none'}|${next.generated}`,
+        to,
+        title: r.now ? `${name}: ${NOW_WORD[r.now]}` : `${name}: no longer ${NOW_WORD[p.now!].toLowerCase()}`,
+        body: r.now
+          ? `What is happening in ${name} is now ${NOW_WORD[r.now].toLowerCase()}${p.now ? `, was ${NOW_WORD[p.now].toLowerCase()}` : ''}, in the ${NAME} run of ${run}.`
+          : `${name} is no longer marked ${NOW_WORD[p.now!].toLowerCase()} in the ${NAME} run of ${run}.`,
+      })
+    if (r.k !== 't' && r.tw != null && p.tw != null && r.tw > p.tw)
+      out.push({
+        key: `tell|${k}|${r.tw}|${next.generated}`,
+        to,
+        title: `Tripwire on in ${name}`,
+        body: `${r.tw - p.tw === 1 ? 'A tripwire' : `${r.tw - p.tw} tripwires`} turned on in ${name} in the ${NAME} run of ${run}.`,
+      })
+  }
+  return out
+}
+
 /* Watches the brief while the app is open. Never on the first data of the visit, never for an event already sent. */
 export function useNotifier(brief: Brief, go: (r: Route) => void) {
-  const { ids, notify } = useFollow()
-  const last = useRef<Brief | null>(null)
+  const { keys, ids, notify } = useFollow()
   const goRef = useRef(go)
   goRef.current = go
+  const on = notify && keys.length > 0
+  useWatch(brief, on, (prev, next) => alerts(prev, next, ids), goRef)
+  /* places.json is asked for only while a place is followed and notifying is on, and polled as the brief is */
+  const places = usePlaces(on, on).data
+  useWatch(places, on, (prev, next) => placeAlerts(prev, next, keys), goRef)
+}
+
+/* one source (the brief or places.json): never on the first data of the visit, never for an event already sent */
+function useWatch<D extends { generated: string }>(
+  data: D | undefined,
+  on: boolean,
+  find: (prev: D, next: D) => Alert[],
+  goRef: { current: (r: Route) => void },
+) {
+  const last = useRef<D | null>(null)
   useEffect(() => {
+    if (!data) return
     const prev = last.current
-    if (prev && !(parseGen(brief.generated).getTime() > parseGen(prev.generated).getTime())) return // not newer: keep the old base
-    last.current = brief
-    if (!prev || !notify || !ids.length || permission() !== 'granted') return
-    const list = alerts(prev, brief, ids)
-    if (!list.length) return
-    const deliver = () => {
-      for (const a of list) {
-        /* read and write the sent keys just before showing, so a second tab that got the same data finds this one's mark */
-        const sent = read<string[]>(SENT, [], x => Array.isArray(x))
-        if (sent.includes(a.key)) continue
-        write(SENT, [...sent, a.key].slice(-300))
-        try {
-          const n = new Notification(a.title, {
-            body: a.body,
-            tag: a.key,
-            icon: new URL('apple-touch-icon.png', document.baseURI).href,
-          })
-          n.onclick = () => {
-            try {
-              window.focus()
-            } catch {
-              /* the browser decides */
-            }
-            goRef.current({ v: 'theatre', id: a.theatre })
-            n.close()
+    if (prev && !(parseGen(data.generated).getTime() > parseGen(prev.generated).getTime())) return // not newer: keep the old base
+    last.current = data
+    if (!prev || !on || permission() !== 'granted') return
+    const list = find(prev, data)
+    if (list.length) deliver(list, goRef)
+  }, [data])
+}
+
+function deliver(list: Alert[], goRef: { current: (r: Route) => void }) {
+  const run = () => {
+    for (const a of list) {
+      /* read and write the sent keys just before showing, so a second tab that got the same data finds this one's mark */
+      const sent = read<string[]>(SENT, [], x => Array.isArray(x))
+      if (sent.includes(a.key)) continue
+      write(SENT, [...sent, a.key].slice(-300))
+      try {
+        const n = new Notification(a.title, {
+          body: a.body,
+          tag: a.key,
+          icon: new URL('apple-touch-icon.png', document.baseURI).href,
+        })
+        n.onclick = () => {
+          try {
+            window.focus()
+          } catch {
+            /* the browser decides */
           }
-        } catch {
-          failed()
-          return
-        } // the browser would not show it from a page: off, and the switch says so
-      }
+          goRef.current(a.to)
+          n.close()
+        }
+      } catch {
+        failed()
+        return
+      } // the browser would not show it from a page: off, and the switch says so
     }
-    /* two tabs can get the same run at the same moment: a lock shared by the site's tabs lets one check and mark at a time */
-    const locks = (navigator as Navigator & { locks?: { request: (n: string, f: () => void) => Promise<unknown> } })
-      .locks
-    if (locks) locks.request('ww-notified', deliver).catch(deliver)
-    else deliver()
-  }, [brief])
+  }
+  /* two tabs can get the same run at the same moment: a lock shared by the site's tabs lets one check and mark at a time */
+  const locks = (navigator as Navigator & { locks?: { request: (n: string, f: () => void) => Promise<unknown> } }).locks
+  if (locks) locks.request('ww-notified', run).catch(run)
+  else run()
 }
