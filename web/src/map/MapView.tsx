@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import { Glyph, GLYPH_ICONS, glyphName } from '../components/glyph'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import { feature } from 'topojson-client'
+import { feature, mesh } from 'topojson-client'
 import type { FeatureCollection } from 'geojson'
 import coarse from 'world-atlas/countries-110m.json'
 import {
@@ -68,6 +68,7 @@ import { fireImages, baseImages, copernicusUrl, worldviewUrl, type SatImage, typ
 import { baseWord, fireWord } from '../pages/ground'
 import { reducedMotion as reduced, usePrefs, fmtAlt, fmtSpeed, useDialogFocus } from '../app/settings'
 import { m, AnimatePresence } from 'motion/react'
+import { ChartTable } from '../components/charttable'
 import { LAYERS, LAYER_GROUPS, type Layer, type Layers } from './layers'
 import { hoverTheatre, useHoveredTheatre } from '../components/ui'
 // the map's own styles load with the map, not with the first paint
@@ -107,6 +108,16 @@ const toFC = (topo: any): FeatureCollection => {
   }
   return fc
 }
+/* a theatre's outline (KESTREL_SPEC.md 9, layer 5): the outer edge of its core members, the borders between two of them left out,
+   from the same coarse outlines the land is drawn from */
+function outlineOf(names: Set<string>): GeoJSON.MultiLineString | null {
+  if (!names.size) return null
+  const has = (f: any) => names.has(f.properties?.name)
+  const g = mesh(coarse as any, (coarse as any).objects.countries, (a: any, b: any) =>
+    a === b ? has(a) : has(a) !== has(b),
+  ) as GeoJSON.MultiLineString
+  return g.coordinates.length ? { type: 'MultiLineString', coordinates: g.coordinates.map(unwrap) } : null
+}
 /* meridians and parallels every 20°, drawn in short steps so the globe bends them */
 const GRATICULE: FeatureCollection = {
   type: 'FeatureCollection',
@@ -126,6 +137,7 @@ const GRATICULE: FeatureCollection = {
 }
 export const HOME: LonLat = [42, 24] // decision 3: the world view is a globe centred on the Middle East
 const RANK: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
+const LV_WORD = ['', levelWord('Watch'), levelWord('Elevated'), levelWord('Critical')]
 
 /* hex colour a mixed into b at weight w (0..1) */
 function mix(a: string, b: string, w: number) {
@@ -163,6 +175,7 @@ function paints() {
     ocean: css('--ocean'),
     grat: css('--grat'),
     fg2: css('--fg2'),
+    line2: css('--line2'),
     fg3: css('--fg3'),
   }
 }
@@ -333,14 +346,75 @@ export function MapView({
   pick.current = onPick
   const [peek, setPeek] = useState<Peek | null>(null)
   const alerts = useAlerts(!strip && !wall).data
-  /* every country by the name the map's outlines carry: a click outside the theatres opens its page, and Sees poorly hatches it */
+  /* every country by the name the map's outlines carry: a click outside the theatres opens its page, and Sees little hatches it */
   const countries = useCountries(!strip && !wall).data
   const byMap = useMemo(() => {
     const o: Record<string, CountryRow> = {}
     for (const c of countries?.countries || []) if (c.map) o[c.map] = c
     return o
   }, [countries])
-  const blind = useMemo(() => Object.values(byMap).filter(c => c.sees === 'poor'), [byMap])
+  const byIso = useMemo(() => {
+    const o: Record<string, CountryRow> = {}
+    for (const c of countries?.countries || []) o[c.id.toUpperCase()] = c
+    return o
+  }, [countries])
+  /* Sees little (KESTREL_SPEC.md 9, layer 3): the countries live.json says WarWatch sees poorly or not at all; data from before
+     K7 has no sight, and then the countries' own word, poor, as before */
+  const blind = useMemo(
+    () =>
+      live?.sight
+        ? Object.keys(live.sight)
+            .map(i => byIso[i])
+            .filter((c): c is CountryRow => !!c?.map)
+        : Object.values(byMap).filter(c => c.sees === 'poor'),
+    [byMap, byIso, live],
+  )
+  /* the tint (layer 2), as map name to 1, 2 or 3. Once country levels are shown, live.json carries tint and each country takes
+     its own level. Until then a theatre's level goes on its first country, as before K7 */
+  const byCountry = !!live?.tint
+  const tintBy = useMemo(() => {
+    const o: Record<string, number> = {}
+    if (!live) return o
+    if (live.tint) {
+      for (const [i, lv] of Object.entries(live.tint)) if (byIso[i]?.map) o[byIso[i].map!] = lv
+      return o
+    }
+    for (const t of brief.theatres) {
+      const c = live.theatres[t.id]?.countries?.[0]
+      if (c && RANK[t.level]) o[c] = Math.max(o[c] || 0, RANK[t.level])
+    }
+    return o
+  }, [brief, live, byIso])
+  /* each theatre's outline, by theatre id */
+  const outlines = useMemo(() => {
+    const fs: GeoJSON.Feature[] = []
+    for (const o of live?.outlines || []) {
+      const g = outlineOf(new Set(o.members.map(i => byIso[i]?.map).filter((n): n is string => !!n)))
+      if (g) fs.push({ type: 'Feature', properties: { id: o.id }, geometry: g })
+    }
+    return { type: 'FeatureCollection', features: fs } as FeatureCollection
+  }, [live, byIso])
+  /* the same, as a table for a screen reader (KESTREL_SPEC.md 9): every tinted or hatched country, its level and its sight */
+  const shadeRows = useMemo(() => {
+    const name: Record<string, string> = {}
+    for (const c of Object.values(byMap)) name[c.map!] = c.name
+    const hatched = new Set(blind.map(c => c.map!))
+    const keys = [...new Set([...Object.keys(tintBy), ...hatched])]
+    return keys
+      .map(
+        k =>
+          [name[k] || k, tintBy[k] ? LV_WORD[tintBy[k]] : '–', hatched.has(k) ? 'Sees little' : '–'] as [
+            string,
+            string,
+            string,
+          ],
+      )
+      .sort((a, b) => a[0].localeCompare(b[0]))
+  }, [byMap, blind, tintBy])
+  const byCountryRef = useRef(byCountry)
+  byCountryRef.current = byCountry
+  const blindRef = useRef(new Set<CountryRow>())
+  blindRef.current = new Set(blind)
   const byMapRef = useRef(byMap)
   byMapRef.current = byMap
   useBackCloses(!!peek, () => setPeek(null)) // Back closes a map card first (proposal 26)
@@ -449,7 +523,7 @@ export function MapView({
     )
     m.on('load', () => {
       addIcons(m)
-      /* Sees poorly: a hatch in the theme's faint ink over the land of each country WarWatch sees poorly (feature state "blind") */
+      /* Sees little: a hatch in the theme's faint ink over the land of each country WarWatch sees poorly or not at all (feature state "blind") */
       addHatch(m, paints().fg3)
       m.addLayer(
         {
@@ -463,6 +537,15 @@ export function MapView({
         },
         'borders',
       )
+      /* theatre outlines (layer 5): drawn for the open theatre and the one hovered on the board, never on World alone */
+      m.addSource('outlines', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      m.addLayer({
+        id: 'outlines',
+        type: 'line',
+        source: 'outlines',
+        filter: ['==', ['get', 'id'], ''],
+        paint: { 'line-color': paints().line2, 'line-width': 1.5 },
+      })
       addLiveLayers(m)
       /* the detailed country outlines (countries-50m, 243 KB) only when the basemap failed (audit P4): the basemap draws its own
          coastline and borders, and over it the coarse outlines are only the clickable land */
@@ -501,7 +584,7 @@ export function MapView({
       return best
     }
     const landTheatre = (pt: maplibregl.Point) => {
-      if (m.getZoom() >= 5) return null
+      if (m.getZoom() >= 5 || byCountryRef.current) return null // once countries carry levels, every country opens itself
       const n = m.queryRenderedFeatures(pt, { layers: ['land'] })[0]?.properties?.name
       const t = n && primaryRef.current[n]
       return t && t !== selRef.current ? t : null
@@ -510,7 +593,7 @@ export function MapView({
     const landCountry = (pt: maplibregl.Point) => {
       if (m.getZoom() >= 5) return null
       const n = m.queryRenderedFeatures(pt, { layers: ['land'] })[0]?.properties?.name
-      return (n && !primaryRef.current[n] && byMapRef.current[n]) || null
+      return (n && (byCountryRef.current || !primaryRef.current[n]) && byMapRef.current[n]) || null
     }
     m.on('click', e => {
       const f = near(e.point)
@@ -588,10 +671,7 @@ export function MapView({
             c = t ? null : landCountry(e.point)
           if (t) text = `Open ${nameRef.current(t)}`
           else if (c)
-            text =
-              c.sees === 'poor' && m.getLayoutProperty('blind', 'visibility') !== 'none'
-                ? `${c.name} · ${NAME} sees it poorly`
-                : `Open ${c.name}`
+            text = countryTip(c, blindRef.current.has(c) && m.getLayoutProperty('blind', 'visibility') !== 'none')
         }
         m.getCanvas().style.cursor = text ? 'pointer' : ''
         setTip(text ? { x: e.point.x, y: e.point.y, text } : null)
@@ -815,22 +895,29 @@ export function MapView({
     const m = map.current
     if (!m || !ready || !live) return
     m.removeFeatureState({ source: 'countries' })
-    for (const t of brief.theatres) {
-      const cs = countriesOf(t.id)
-      cs.forEach((c, i) => {
-        const prev = m.getFeatureState({ source: 'countries', id: c }) as any
-        m.setFeatureState(
-          { source: 'countries', id: c },
-          { th: true, lv: i === 0 ? Math.max(prev?.lv || 0, RANK[t.level] || 0) : prev?.lv || 0 },
-        )
-      })
-    }
-    if (sel)
+    for (const [c, lv] of Object.entries(tintBy)) m.setFeatureState({ source: 'countries', id: c }, { lv })
+    /* the open theatre: its outline where live.json carries outlines, else today's lines (its first country, the rest dashed) */
+    const drawn = outlines.features.some(f => f.properties!.id === sel)
+    if (sel && !drawn)
       countriesOf(sel).forEach((c, i) =>
         m.setFeatureState({ source: 'countries', id: c }, i === 0 ? { sel: true } : { w: true }),
       )
     for (const c of blind) m.setFeatureState({ source: 'countries', id: c.map! }, { blind: true })
-  }, [brief, live, sel, ready, blind])
+  }, [brief, live, sel, ready, blind, tintBy, outlines])
+  useEffect(() => {
+    const m = map.current
+    if (!m || !ready) return
+    ;(m.getSource('outlines') as maplibregl.GeoJSONSource)?.setData(outlines)
+  }, [outlines, ready])
+  useEffect(() => {
+    const m = map.current
+    if (!m || !ready) return
+    const p = paints()
+    const on = [sel, hovered].filter((x): x is string => !!x)
+    m.setFilter('outlines', ['in', ['get', 'id'], ['literal', on]])
+    m.setPaintProperty('outlines', 'line-color', ['case', ['==', ['get', 'id'], sel || ''], p.fg2, p.line2])
+    m.setPaintProperty('outlines', 'line-width', ['case', ['==', ['get', 'id'], sel || ''], 2.5, 1.5])
+  }, [sel, hovered, ready, themeTick])
 
   /* camera */
   const home = () => {
@@ -1140,6 +1227,21 @@ export function MapView({
                 {name}
               </span>
             ))}
+            {shadeRows.length > 0 && (
+              <ChartTable
+                flat
+                label={
+                  byCountry ? 'Countries by level and sight' : 'Theatre countries by level, and countries by sight'
+                }
+                head={['Country', 'Level', 'Sight']}
+                rows={shadeRows}
+                note={
+                  byCountry
+                    ? undefined
+                    : "Until country levels are shown, a theatre's level is drawn on its first country."
+                }
+              />
+            )}
             {/* the two base keys wrap together, so neither is left alone on a line */}
             {layers.bases && count.bases > 0 && (
               <span className="inline-flex items-center gap-3 whitespace-nowrap">
@@ -1478,15 +1580,15 @@ function Swatch({ k, off }: { k: Layer; off: boolean }) {
 
 /* ---------------------------------------------------------------- live layers */
 /* Shapes drawn once on a canvas and registered as SDF icons, so one image takes any colour (and the theme can recolour it). */
-/* the Sees poorly hatch: thin diagonals on a tile that repeats seamlessly, in one colour (a pattern cannot be an SDF icon, so a
+/* the Sees little hatch: thin diagonals on a tile that repeats seamlessly, in one colour (a pattern cannot be an SDF icon, so a
    theme change draws it again) */
 function addHatch(m: maplibregl.Map, color: string) {
-  const s = 16,
+  const s = 12, // 6 px apart at pixel ratio 2 (KESTREL_SPEC.md 9)
     cv = document.createElement('canvas')
   cv.width = cv.height = s
   const c = cv.getContext('2d')!
   c.strokeStyle = color
-  c.globalAlpha = 0.75
+  c.globalAlpha = 0.35
   c.lineWidth = 1.5
   c.beginPath()
   for (const o of [-s, 0, s]) {
@@ -1902,6 +2004,17 @@ function paintBasemap(m: maplibregl.Map) {
 
 /* ---------------------------------------------------------------- peek cards */
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
+/* a country under the pointer, place first (KESTREL_SPEC.md 9): "Iraq · Watch · Reading 58 · 1 tripwire on", the level and the
+   reading only once they are shown, and a word where the map hatches it; a country with nothing to say offers to open */
+function countryTip(c: CountryRow, hatched: boolean) {
+  const bits = [
+    c.level && c.level !== 'Normal' ? levelWord(c.level) : '',
+    c.score != null ? `Reading ${wholeScore(c.score)}` : '',
+    c.tw ? `${c.tw} ${c.tw === 1 ? 'tripwire' : 'tripwires'} on` : '',
+    hatched ? `${NAME} sees little here` : '',
+  ].filter(Boolean)
+  return bits.length ? [c.name, ...bits].join(' · ') : `Open ${c.name}`
+}
 /* an official alert in one line: its kind, the agency with its own level, and where */
 function alertTip(a: MapAlert) {
   const where = a.countries.length > 1 ? `${a.countries.length} countries` : a.countries[0]?.name

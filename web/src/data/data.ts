@@ -408,6 +408,11 @@ export type LiveMap = {
   incidents: MapIncident[]
   cities: { ll: LonLat; name: string; theatre: string }[]
   chokepoints: { ll: LonLat; name: string; theatre: string; id?: string; gfw?: boolean }[]
+  /* KESTREL_SPEC.md 5.8 (K7): ISO3 to 1, 2 or 3 for countries whose shown level is above Steady, present only once country
+     levels are shown; ISO3 to poor or unknown; each theatre's core members */
+  tint?: Record<string, 1 | 2 | 3>
+  sight?: Record<string, 'poor' | 'unknown'>
+  outlines?: { id: string; members: string[] }[]
   airports?: MapAirport[]
   diversions?: MapDiversion[]
   darkShips?: MapDark[]
@@ -569,6 +574,9 @@ export type CountryRow = {
   name: string
   /* tripwires on (KESTREL_SPEC.md 5.3, K7); absent where none is watched */
   tw?: number
+  /* the country's level and reading, only once country levels are shown (K2b) */
+  level?: string
+  score?: number | null
   continent: string
   theatres: string[]
   advice: number | null

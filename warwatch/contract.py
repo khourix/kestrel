@@ -833,6 +833,23 @@ def live_map(data):
         seas=[{"ll": ll(s["xy"]), "name": s["n"]} for s in m.get("seas") or []])
 
 
+TINT = {"Watch": 1, "Elevated": 2, "Critical": 3}
+
+
+def map_countries(index, tm=None):
+    """What map/live.json says about countries (KESTREL_SPEC.md 5.8, 9). sight: ISO3 to poor or unknown, so the map hatches
+    where WarWatch sees little. outlines: each theatre's core ISO3 codes, for its outline. tint: ISO3 to 1, 2 or 3 (Watch,
+    Elevated, Critical) for each country whose level is shown and above Steady; written only once country levels are shown
+    (countrydata adds level to a row only then), so while it is absent the map keeps today's rule, a theatre's level on its
+    countries."""
+    tm = tm or _theatre_map()
+    out = {"sight": {c["id"].upper(): c["sees"] for c in index if c.get("sees") in ("poor", "unknown")},
+           "outlines": [{"id": t, "members": list(m["core"])} for t, m in tm["theatres"].items() if m.get("core")]}
+    if any("level" in c for c in index):
+        out["tint"] = {c["id"].upper(): TINT[c["level"]] for c in index if c.get("level") in TINT}
+    return out
+
+
 def gfw_covers(key, lonlat):
     """True when a chokepoint (config.CHOKE_XY[key], else its [lon, lat]) lies inside a Global Fishing Watch waters box (gfw.BOX):
     only there does the map carry dark ships and loitering, so elsewhere a count of 0 means not covered, not calm."""
@@ -1343,6 +1360,7 @@ def files(data):
         p = _safe("places", places, data, data["country_index"])
         if p:
             out["places.json"] = p
+        out["map/live.json"].update(_safe("map countries", map_countries, data["country_index"]) or {})
     return out
 
 
