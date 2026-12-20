@@ -4,6 +4,7 @@
 import { lazy, type ReactNode } from 'react'
 import { ProvisionalTheatre, TheatreView } from '../place/theatre'
 import { SiteDossier } from '../place/site'
+import { LaneDossier } from '../place/lane'
 import { NotFound } from '../pages/notfound'
 import type { Brief, CountryIndex, LiveMap, PlacesFile, Route } from '../data/data'
 import { NAME } from '../data/brand'
@@ -115,6 +116,22 @@ export const ROUTES: Table = {
     mark: (r, d) => baseTheatre(r.id, d),
     key: same,
     view: (r, p) => <SiteDossier key={r.id} id={r.id} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />,
+  },
+  /* a sea lane (KESTREL_SPEC.md 8.6): one page, the map fitted to its shape; it goes back to its first theatre */
+  lane: {
+    layout: 'dossier',
+    map: true,
+    live: false,
+    watch: false,
+    nav: 'brief',
+    title: (r, d) => `${d.places?.places.find(p => p.k === 'l' && p.id === r.id)?.n || 'Sea lane'} · ${NAME}`,
+    back: (r, d) => {
+      const th = d.places?.places.find(p => p.k === 'l' && p.id === r.id)?.in?.[0]
+      return th ? { v: 'theatre', id: th } : { v: 'places', q: { kind: 'lane' } }
+    },
+    mark: (r, d) => d.places?.places.find(p => p.k === 'l' && p.id === r.id)?.in?.[0] ?? null,
+    key: same,
+    view: (r, p) => <LaneDossier key={r.id} id={r.id} go={p.go} phone={p.phone} />,
   },
   /* every place on one list, its filters in the address (KESTREL_SPEC.md 8.2) */
   places: {

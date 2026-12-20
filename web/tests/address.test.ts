@@ -152,6 +152,10 @@ test('old addresses open their new page (KESTREL_SPEC.md 4.5)', () => {
 test('lane and site ids that break their rule open Not found', () => {
   assert.deepEqual(parsePath('site/..%2Fx/'), { v: 'notfound', kind: 'site', id: '../x' })
   assert.deepEqual(parsePath('base/a%20b/'), { v: 'notfound', kind: 'site', id: 'a b' })
-  assert.deepEqual(parsePath('lane/Red Sea/'), { v: 'notfound', kind: 'page', id: '/lane/Red Sea/' })
+  assert.deepEqual(parsePath('lane/Red Sea/'), { v: 'notfound', kind: 'lane', id: 'Red Sea' })
+  assert.deepEqual(parsePath('lane/hormuz/x/'), { v: 'notfound', kind: 'lane', id: 'hormuz' })
+  assert.deepEqual(parsePath('lane/hormuz/'), { v: 'lane', id: 'hormuz' })
+  assert.equal(pathFor({ v: 'lane', id: 'red_sea' }), 'lane/red_sea/')
+  assert.deepEqual(parsePath('watchlist/'), { v: 'notfound', kind: 'page', id: '/watchlist/' })
   assert.deepEqual(parsePath('places/x/'), { v: 'notfound', kind: 'page', id: '/places/x/' })
 })

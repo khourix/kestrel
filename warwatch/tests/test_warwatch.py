@@ -3093,6 +3093,31 @@ class Pages(unittest.TestCase):
         self.assertIn("buf.readUInt32BE(8) === buf.length", js)
         self.assertIn("!site/og-fonts/", wf)
 
+    def test_places_get_pages_described_by_their_lead_and_sit_in_the_sitemap(self):
+        """K8 (KESTREL_SPEC.md 6.9): each sea lane has its address; a country's and a lane's description is its file's lead; the
+        sitemap lists Places, each country's Overview and each lane, never a country's tabs."""
+        import xml.etree.ElementTree as ET
+        import pages
+        site, dist = self._site()
+        v1 = os.path.join(site, "data", "v1")
+        for rel, obj in (("places.json", {"places": [{"k": "c", "id": "irq", "n": "Iraq"}, {"k": "l", "id": "red_sea", "n": "Red Sea"}]}),
+                         ("countries.json", {"countries": [{"id": "irq", "name": "Iraq"}]}),
+                         ("country/irq.json", {"lead": "Iraq: not enough to read yet."}),
+                         ("lane/red_sea.json", {"lead": "Red Sea: 2 incidents in 30 days."})):
+            os.makedirs(os.path.dirname(os.path.join(v1, rel)), exist_ok=True)
+            with open(os.path.join(v1, rel), "w", encoding="utf-8") as f:
+                json.dump(obj, f)
+        pages.build(site, dist, today=dt.date(2026, 11, 1))
+        lane = self._read(site, "lane", "red_sea", "index.html")
+        self.assertIn("<title>Red Sea · WarWatch</title>", lane)
+        self.assertIn('<meta property="og:description" content="Red Sea: 2 incidents in 30 days.">', lane)
+        self.assertIn('<meta property="og:description" content="Iraq: not enough to read yet.">', self._read(site, "country", "irq", "index.html"))
+        self.assertIn('content="Iraq: not enough to read yet."', self._read(site, "country", "irq", "signals", "index.html"))
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = {e.text.split("/warwatch/", 1)[1] for e in ET.parse(os.path.join(site, "sitemap.xml")).getroot().findall("s:url/s:loc", ns)}
+        self.assertTrue({"places/", "country/irq/", "lane/red_sea/"} <= locs)
+        self.assertNotIn("country/irq/signals/", locs)
+
     def test_old_page_is_gone_and_its_address_sends_links_on(self):
         """Audit S3 (retired 7 Dec 2026): no template, no renderer, and /warwatch/classic/#iran/signals lands on the app, which
         moves the old hash link to its path."""

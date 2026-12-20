@@ -60,7 +60,7 @@ export const keyRoute = (x: string): Route | null => {
       ? { v: 'country', id }
       : k === 's'
         ? { v: 'site', id }
-        : null /* a sea lane's page comes in K8 */
+        : { v: 'lane', id }
 }
 const uniq = (xs: string[]) => [...new Set(xs.map(normKey))]
 

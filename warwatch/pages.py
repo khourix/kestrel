@@ -5,8 +5,8 @@ its own (/warwatch/iran/) with its own link preview. Standard library only. The 
 
 It reads what run.py wrote to site/ (data/v1/ from contract.py) and:
 - writes the app's index.html once per address (the root, each theatre, each base, signals/, ground/, record/, map/, guide/, wall/,
-  country/ and each country/<iso3>/; glossary/ is the Guide's old address) with its own title,
-  description and og/twitter tags, and <base href> at the root so data, images and routes resolve from any depth;
+  places/, each site/<id>/ (base/<id>/ its old address), each country/<iso3>/ and its tabs, each lane/<id>/, and country/;
+  glossary/ is the Guide's old address) with its own title, description (a place's lead sentence) and og/twitter tags, and <base href> at the root so data, images and routes resolve from any depth;
 - writes a page for each theatre's tabs (/warwatch/iran/ground/), each theatre's signals (/warwatch/signals/iran/) and each
   signal (/warwatch/signal/<id>/), so these addresses answer 200 to link previews and office networks, not 404 (proposal 28);
 - writes 404.html, the same page: GitHub Pages serves it for any other address and the app reads the path, showing its own
@@ -125,6 +125,14 @@ def robots():
     return f"User-agent: *\nDisallow: {ROOT}classic/\nDisallow: {ROOT}next/\n\nSitemap: {URL}sitemap.xml\n"
 
 
+def _lead(v1, kind, pid):
+    """A place file's lead sentence (lead.py), or None when the file or its lead is missing."""
+    try:
+        return json.loads(_read(os.path.join(v1, kind, f"{pid}.json"))).get("lead") or None
+    except (OSError, ValueError):
+        return None
+
+
 def sitemap(paths, day):
     """sitemap.xml (audit B3): the addresses a reader would land on, each with the day of this run."""
     from xml.sax.saxutils import escape
@@ -216,10 +224,21 @@ def build(site, dist, today=None):
     for ct in countries:
         cid, name = ct.get("id", ""), ct.get("name") or ""
         if re.fullmatch(r"[a-z]{3}", cid) and name:
-            pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", f"{name}: {COUNTRY}", site_img, site_alt)
+            desc = _lead(v1, "country", cid) or f"{name}: {COUNTRY}"   # the page's lead sentence (KESTREL_SPEC.md 6.6, 6.9)
+            pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", desc, site_img, site_alt)
             for tab, word in COUNTRY_TABS:   # the dossier's tabs (KESTREL_SPEC.md 8.3), out of the sitemap as theatre tabs are
-                pages[f"country/{cid}/{tab}/"] = page(shell, f"country/{cid}/{tab}/", f"{name}, {word} · {NAME}", f"{name}: {COUNTRY}",
+                pages[f"country/{cid}/{tab}/"] = page(shell, f"country/{cid}/{tab}/", f"{name}, {word} · {NAME}", desc,
                                                       site_img, site_alt)
+    try:   # sea lanes (KESTREL_SPEC.md 8.6): one address each, described by its lead
+        lanes = [p for p in json.loads(_read(os.path.join(v1, "places.json"))).get("places") or [] if p.get("k") == "l"]
+    except (OSError, ValueError):
+        lanes = []
+    for ln in lanes:
+        lid = ln.get("id", "")
+        if re.fullmatch(r"[a-z0-9_]+", lid):
+            nm = ln.get("n") or lid
+            pages[f"lane/{lid}/"] = page(shell, f"lane/{lid}/", f"{nm} · {NAME}", _lead(v1, "lane", lid) or f"{nm}: a sea lane {NAME} watches.",
+                                         site_img, site_alt)
     pages["guide/"] = page(shell, "guide/", f"Guide · {NAME}", GLOSSARY, site_img, site_alt)
     pages["glossary/"] = pages["guide/"]  # the old address: same page, canonical /guide/, and the app swaps the address bar
     pages["wall/"] = page(shell, "wall/", f"Wall · {NAME}", WALL, site_img, site_alt)

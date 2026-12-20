@@ -4,6 +4,7 @@ export type Route =
   | { v: 'brief' }
   | { v: 'theatre'; id: string; tab?: string }
   | { v: 'site'; id: string }
+  | { v: 'lane'; id: string }
   | { v: 'places'; q?: PlacesQuery }
   | { v: 'signal'; id: string }
   | { v: 'signals'; th?: string; place?: string; group?: string }
@@ -13,7 +14,7 @@ export type Route =
   | { v: 'glossary'; term?: string }
   | { v: 'wall' }
   | { v: 'country'; id: string; tab?: string }
-  | { v: 'notfound'; kind: 'page' | 'theatre' | 'site' | 'signal' | 'country'; id?: string }
+  | { v: 'notfound'; kind: 'page' | 'theatre' | 'site' | 'lane' | 'signal' | 'country'; id?: string }
 
 /* Places' filters (KESTREL_SPEC.md 4.4), in the address in this key order, empty keys left out */
 export type PlacesQuery = {
@@ -118,7 +119,10 @@ export function parsePath(rel: string): Route {
       return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
     return { v: 'country', id: p[1], tab: p[2] }
   }
-  /* a sea lane's page comes in K8 and the watchlist later: until then their addresses open Not found */
+  /* a sea lane (K8, 8.6): /lane/<id>/, one page with no tabs */
+  if (p[0] === 'lane' && p[1])
+    return PLACE_ID.test(p[1]) && !p[2] ? { v: 'lane', id: p[1] } : { v: 'notfound', kind: 'lane', id: p[1] }
+  /* the watchlist comes later: until then its address opens Not found */
   if (p[0] === 'lane' || p[0] === 'watchlist') return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
   if (p[0] && !VIEWS.includes(p[0])) return { v: 'theatre', id: p[0], tab: p[1] }
   return { v: 'brief' }
@@ -130,7 +134,7 @@ export const pathFor = (r: Route, here = '') =>
       ? here.replace(/^\//, '')
       : r.v === 'theatre'
         ? `${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
-        : r.v === 'site' || r.v === 'signal'
+        : r.v === 'site' || r.v === 'signal' || r.v === 'lane'
           ? `${r.v}/${encodeURIComponent(r.id)}/`
           : r.v === 'places'
             ? `places/${placesSearch(r.q)}`

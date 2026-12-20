@@ -18,6 +18,7 @@ import {
   Newspaper,
   RefreshCw,
   Flag,
+  Waves,
 } from 'lucide-react'
 import {
   useSignals,
@@ -43,9 +44,9 @@ import { EASE, T } from './motion'
 import { NAME } from '../data/brand'
 
 /* The command menu (⌘K, Ctrl+K or /): pages and actions first, then what was picked lately, theatres, bases, signals and glossary
-   terms. Once typing, every place in places.json comes first (KESTREL_SPEC.md 8.12): countries, theatres, then sites, at most
-   PLACE_MAX of each, matched on the name and other names with case and accents ignored ("cote" finds Côte d'Ivoire); sea lanes
-   join when their pages do (K8). Typing ranks a name that starts with the words first, then a word inside it. Arrow keys move, Enter opens, Escape closes.
+   terms. Once typing, every place in places.json comes first (KESTREL_SPEC.md 8.12): countries, theatres, sea lanes, then sites,
+   at most PLACE_MAX of each, matched on the name and other names with case and accents ignored ("cote" finds Côte d'Ivoire).
+   Typing ranks a name that starts with the words first, then a word inside it. Arrow keys move, Enter opens, Escape closes.
    Recent picks are kept in this browser ("ww-recent"); with storage blocked the list simply stays empty. */
 
 type Pick = { k: 'theatre' | 'base' | 'signal' | 'term' | 'country'; id: string; label: string }
@@ -233,6 +234,7 @@ export default function CommandMenu({
   /* a watched site keeps its radar state on the right, as the bases group showed */
   const watchedSite = useMemo(() => Object.fromEntries((live?.bases || []).map(b => [b.id, b.state])), [live])
   const placeS = useMemo(() => hitsOf('s'), [placeRows, fq])
+  const placeL = useMemo(() => hitsOf('l'), [placeRows, fq])
   /* provisional theatres have no brief row: they come from places.json */
   const placeT = useMemo(() => hitsOf('t').filter(t => t.p), [placeRows, fq])
   /* before typing: the bases that changed on radar; once typing: any base that matches, at most BASE_MAX */
@@ -434,6 +436,7 @@ export default function CommandMenu({
     (typed && placeC[0] && `pc ${placeC[0].id}`) ||
     (typed && theatres[0] && `theatre ${theatres[0].id}`) ||
     (typed && placeT[0] && `pt ${placeT[0].id}`) ||
+    (typed && placeL[0] && `pl ${placeL[0].id}`) ||
     (typed && placeS[0] && `ps ${placeS[0].id}`) ||
     (actHits[0] && actHits[0].v) ||
     (!typed && recent[0] && `recent ${recent[0].label} ${recent[0].k} ${recent[0].id}`) ||
@@ -519,6 +522,7 @@ export default function CommandMenu({
                   !placeC.length &&
                   !placeT.length &&
                   !placeS.length &&
+                  !placeL.length &&
                   !countryHits.length &&
                   !places.length &&
                   !bases.length &&
@@ -583,6 +587,22 @@ export default function CommandMenu({
                         <Globe size={15} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{t.n}</span>
                         <span className={side}>Provisional</span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+                {typed && placeL.length > 0 && (
+                  <Command.Group heading="Sea lanes" className={grp}>
+                    {placeL.map(x => (
+                      <Command.Item
+                        key={x.id}
+                        value={`pl ${x.id}`}
+                        onSelect={() => run({ v: 'lane', id: x.id })}
+                        className={item}
+                      >
+                        <Waves size={15} aria-hidden />
+                        <span className="min-w-0 flex-1 truncate">{x.n}</span>
+                        <span className="shrink-0 text-2xs text-fg2">Sea lane</span>
                       </Command.Item>
                     ))}
                   </Command.Group>
