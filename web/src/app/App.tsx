@@ -512,13 +512,13 @@ function Shell({ brief }: { brief: Brief }) {
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
-  }, [cmd, route, go, day, newOnly, live, brief, prefs.keys])
+  }, [cmd, route, go, day, newOnly, live, brief, places, prefs.keys])
   /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · WarWatch" (audit B2) */
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
       ? `Not found · ${NAME}`
       : spec(route).title(route, { brief, live, countries, places })
-  }, [route, brief, live, countries])
+  }, [route, brief, live, countries, places])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */

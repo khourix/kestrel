@@ -964,7 +964,8 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
     for c in index:
         if c["id"].upper() in nows:
             c["now"] = nows[c["id"].upper()]["tier"]
-        if tripwires and tripwires.get(("country", c["id"])):   # tripwires on (KESTREL_SPEC.md 5.3); absent where none is watched
+        if tripwires and any(r.get("on") is not None for r in tripwires.get(("country", c["id"])) or []):
+            # tripwires on (KESTREL_SPEC.md 5.3); absent where the country watches none of them
             c["tw"] = sum(1 for r in tripwires[("country", c["id"])] if r.get("on"))
     for cid, body in pages.items():
         cn = nows.get(body["iso3"])

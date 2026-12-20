@@ -1254,10 +1254,11 @@ def places(data, index, tm=None, bases=None, site_country=None):
     rows = {r["iso3"]: r for r in K.load()}
     by_iso3 = {c["id"].upper(): c for c in index}
     caps = {i: [float(r["cap_lon"]), float(r["cap_lat"])] for i, r in rows.items() if r["cap_lat"] != ""}
-    # tripwires on at a country or site (tells.evaluate_places); a place with no rows, or a run whose place replay did not run,
-    # carries no tw, so the app's "–" keeps meaning not watched
+    # tripwires on at a country or site (tells.evaluate_places): a place that watches none of them (every row on None), or a run
+    # whose place replay did not run, carries no tw, so the app's "–" keeps meaning not watched
     trows = data.get("tells_rows") or {}
-    tw_of = lambda kind, pid: sum(1 for x in trows[(kind, pid)] if x.get("on")) if trows.get((kind, pid)) else None
+    tw_of = lambda kind, pid: (sum(1 for x in trows[(kind, pid)] if x.get("on"))
+                               if any(x.get("on") is not None for x in trows.get((kind, pid)) or []) else None)
     out_t, out_c, out_l, out_s = [], [], [], []
     for t, m in tm["theatres"].items():
         v = (data.get("theatres") or {}).get(t)

@@ -134,11 +134,15 @@ class PlaceFiles(unittest.TestCase):
 
     def test_tripwires_on_reach_places_and_the_theatre_members(self):
         data = dict(self.data, tells_rows={("country", "irn"): [{"id": "tankers", "on": True}, {"id": "airlines", "on": False}],
-                                           ("site", "al_udeid"): [{"id": "bases", "on": False}]})
+                                           ("site", "al_udeid"): [{"id": "bases", "on": False}],
+                                           ("site", "nevatim"): [{"id": "bases", "on": None}],
+                                           ("country", "ata"): [{"id": "tankers", "on": None}, {"id": "airlines", "on": None}]})
         rows = {(r["k"], r["id"]): r for r in contract.places(data, data["country_index"])["places"]}
         self.assertEqual(rows[("c", "irn")]["tw"], 1)
         self.assertEqual(rows[("s", "al_udeid")]["tw"], 0)
         self.assertNotIn("tw", rows[("c", "irq")])      # no rows: not watched, so no count
+        self.assertNotIn("tw", rows[("c", "ata")])      # rows, but none watched: no count either, never a calm 0
+        self.assertNotIn("tw", rows[("s", "nevatim")])
         members = {m["id"]: m for m in contract.theatre_places(data, "iran")["members"]}
         self.assertEqual(members["irn"]["tw"], 1)
 
