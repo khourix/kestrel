@@ -1,8 +1,17 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { m, AnimatePresence } from 'motion/react'
 import { X } from 'lucide-react'
-import { ROOT, short, type Route } from '../data/data'
-import { useFollow, forgetFollows, permission, askPermission, permissionLine, WHERE, type Permission } from './follow'
+import { ROOT, short, usePlaces, type Route } from '../data/data'
+import {
+  useFollow,
+  followKey,
+  forgetFollows,
+  permission,
+  askPermission,
+  permissionLine,
+  WHERE,
+  type Permission,
+} from './follow'
 import { EASE, T } from './motion'
 import { NAME } from '../data/brand'
 
@@ -19,6 +28,8 @@ export type Prefs = {
   keys: 'on' | 'off'
   order: 'closest' | 'region'
   units: 'nautical' | 'metric'
+  /* where the app opens when its home address is opened: 'world', or a followed place's key (KESTREL_SPEC.md 8.12) */
+  start: string
 }
 const DEFAULTS: Prefs = {
   theme: 'dark',
@@ -29,6 +40,7 @@ const DEFAULTS: Prefs = {
   keys: 'on',
   order: 'closest',
   units: 'nautical',
+  start: 'world',
 }
 const KEY = 'ww-prefs'
 /* everything this app keeps in the browser starts with "ww-": these settings, the theme, the map layers, the last visit, the bell's
@@ -388,6 +400,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
             <div className="border-t border-line py-3">
               <NotifySwitch />
             </div>
+            <StartOn open={open} />
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
               <div className="min-w-[180px] flex-1">
                 <span className="block text-sm text-fg">Wall</span>
@@ -452,9 +465,46 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
   )
 }
 
+/* Start on: World, or one of the followed places; a place no longer followed falls back to World */
+function StartOn({ open }: { open: boolean }) {
+  const { prefs, set } = usePrefs()
+  const { keys } = useFollow()
+  const places = usePlaces(open && keys.length > 0).data
+  const names = Object.fromEntries((places?.places || []).map(p => [followKey(p.k, p.id), p.n]))
+  const value = keys.includes(prefs.start) ? prefs.start : 'world'
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
+      <div className="min-w-[180px] flex-1">
+        <label htmlFor="set-start" className="block text-sm text-fg">
+          Start on
+        </label>
+        <span className="mt-0.5 block text-2xs leading-normal text-fg2">
+          {keys.length
+            ? `Where ${NAME} opens from its home address: World, or a place you follow.`
+            : `Follow a place and ${NAME} can open on it.`}
+        </span>
+      </div>
+      <select
+        id="set-start"
+        value={value}
+        disabled={!keys.length}
+        onChange={e => set({ start: e.target.value })}
+        className="min-h-9 pointer-coarse:min-h-11 max-w-[220px] rounded-r2 border border-edge bg-s1 px-2 text-xs text-fg disabled:text-fg3"
+      >
+        <option value="world">World</option>
+        {keys.map(k => (
+          <option key={k} value={k}>
+            {names[k] || k.slice(2)}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 /* "Notify me": a switch, in settings and on the first follow. The browser is asked for permission only from a press on it. */
 export function NotifySwitch({ compact = false }: { compact?: boolean }) {
-  const { notify, setNotify, ids, failed } = useFollow()
+  const { notify, setNotify, keys: ids, failed } = useFollow()
   const [perm, setPerm] = useState<Permission>(permission)
   const [busy, setBusy] = useState(false)
   const on = notify && perm === 'granted'
@@ -485,10 +535,11 @@ export function NotifySwitch({ compact = false }: { compact?: boolean }) {
           </span>
           {!compact && (
             <span className="mt-0.5 block text-2xs leading-normal text-fg2">
-              When a theatre you follow rises to Watch or above, or a tripwire turns on there.{' '}
+              When a place you follow rises to Watch or above, what is happening there changes, or a tripwire turns on
+              there.{' '}
               {ids.length
-                ? `You follow ${ids.length} ${ids.length === 1 ? 'theatre' : 'theatres'}.`
-                : 'Follow a theatre with the pin on its row or its page.'}
+                ? `You follow ${ids.length} ${ids.length === 1 ? 'place' : 'places'}.`
+                : "Follow a place with the Follow button on its page, or the pin on a theatre's row."}
             </span>
           )}
         </div>
@@ -520,13 +571,16 @@ export function NotifySwitch({ compact = false }: { compact?: boolean }) {
 /* The first follow in this browser: what following does, and the notify switch, once */
 export function FollowPrompt({ names }: { names: Record<string, string> }) {
   const [id, setId] = useState<string | null>(null)
-  const { ids } = useFollow()
+  const { keys: ids } = useFollow()
+  const [given, setGiven] = useState('')
   /* the control that followed (the pin or the Follow button) gets the focus back when the prompt closes */
   const pin = useRef<HTMLElement | null>(null)
   useEffect(() => {
     const f = (e: Event) => {
       pin.current = document.activeElement as HTMLElement | null
-      setId((e as CustomEvent<string>).detail)
+      const d = (e as CustomEvent<{ id: string; name?: string }>).detail
+      setGiven(d.name || '')
+      setId(d.id)
     }
     addEventListener('ww-followed', f)
     return () => removeEventListener('ww-followed', f)
@@ -557,7 +611,7 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
     addEventListener('keydown', k, true)
     return () => removeEventListener('keydown', k, true)
   }, [id])
-  const name = id ? names[id] || '' : ''
+  const name = id ? given || names[id] || '' : ''
   return (
     <AnimatePresence>
       {id && (
@@ -573,7 +627,7 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
         >
           <div className="flex items-start justify-between gap-3">
             <h2 id="follow-h" className="text-sm font-medium text-fg">
-              Following {name ? short(name) : `${ids.length} ${ids.length === 1 ? 'theatre' : 'theatres'}`}
+              Following {name ? short(name) : `${ids.length} ${ids.length === 1 ? 'place' : 'places'}`}
             </h2>
             <button
               onClick={close}
@@ -584,8 +638,12 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
             </button>
           </div>
           <p className="mb-2 mt-0.5 text-xs leading-normal text-fg2">
-            It sits at the top of the board, in this browser only. You can also be notified when its level rises to
-            Watch or above, or a tripwire turns on there.
+            {id && !/^[cls]:/.test(id)
+              ? 'It sits at the top of the board, in this browser only. '
+              : 'It is kept in this browser only, and you can start on it from Settings. '}
+            {id?.startsWith('s:')
+              ? 'You can also be notified when a tripwire turns on there.'
+              : 'You can also be notified when its level rises to Watch or above, what is happening there changes, or a tripwire turns on there.'}
           </p>
           <NotifySwitch compact />
         </m.div>

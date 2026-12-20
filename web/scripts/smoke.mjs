@@ -162,6 +162,16 @@ function routes() {
     ['map-tint-theatre', '?debug'],
     ['map-tint-country', '?debug'],
     ['map-outline', `${th}/?debug`],
+    /* follow any place (K7, 8.12): an old list of bare theatre ids still pins its theatre, a country can be followed, Start on
+       opens a followed place from the home address in the same step, and search finds a country without its accents */
+    ['follow-old', ''],
+    ...(country
+      ? [
+          ['follow-country', 'country/irq/'],
+          ['start-on', ''],
+        ]
+      : []),
+    ['search-places', ''],
     ['signals', 'signals/'],
     ...(signal ? [['signal', `signals/?s=${signal}`]] : []),
     ['ground', 'ground/'],
@@ -299,6 +309,15 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
     page.on('pageerror', e => errs.push('page error: ' + e.message.slice(0, 240)))
     const id = `${set.name}/${name}`,
       r = { errors: errs }
+    const store = {
+      'follow-old': { 'ww-follow': '["iran"]' },
+      'follow-country': { 'ww-follow': '["iran","c:irq"]' },
+      'start-on': { 'ww-follow': '["c:irq"]', 'ww-prefs': '{"start":"c:irq"}' },
+    }[name]
+    if (store)
+      await page.addInitScript(o => {
+        for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v)
+      }, store)
     if (name === 'map-tint-country')
       await page.route('**/data/v1/map/live.json', async rt => {
         const res = await rt.fetch()
@@ -339,6 +358,49 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
       if (name === 'theatre-provisional' && at.head !== 'provisional')
         failures.push(`${id}: a provisional theatre's head reads ${at.head}`)
       /* a hidden reading shows no number, chip or bar, and its History draws the signals' strips, not the reading's trend */
+      if (name === 'follow-old' && !(await page.$('[data-follow="iran"][aria-pressed="true"]')))
+        failures.push(`${id}: an old follow entry ("iran") does not pin Iran`)
+      if (name === 'follow-country' && !(await page.$('[data-follow="c:irq"][aria-pressed="true"]')))
+        failures.push(`${id}: Iraq, followed as c:irq, does not show as followed`)
+      if (name === 'start-on' && (!at.path.endsWith('/country/irq/') || at.steps !== 2))
+        failures.push(`${id}: Start on Iraq opened ${at.path} in ${at.steps} history steps`)
+      /* the stored follows and Start on belong to their route: the browser context is shared by the routes after it */
+      if (store) await page.evaluate(keys => keys.forEach(k => localStorage.removeItem(k)), Object.keys(store))
+      if (name === 'search-places') {
+        await page.keyboard.press('Control+k')
+        await page.waitForSelector('[cmdk-input]', { timeout: 5000 })
+        await page.keyboard.type('cote')
+        /* the list follows the query deferred and places.json arrives on first open: wait for Côte d'Ivoire to lead, then read */
+        const pick = '[cmdk-item][data-selected="true"]'
+        await page
+          .waitForFunction(q => document.querySelector(q)?.getAttribute('data-value') === 'pc civ', pick, {
+            timeout: 8000,
+          })
+          .catch(() => null)
+        const hit = await page.evaluate(q => document.querySelector(q)?.getAttribute('data-value') || '', pick)
+        if (hit !== 'pc civ') failures.push(`${id}: search for "cote" opens ${hit} first, not Côte d'Ivoire`)
+        if (out) await page.screenshot({ path: path.join(out, `${set.name}-${name}-open.png`) })
+        await page.keyboard.press('Escape')
+        await page.waitForSelector('[cmdk-input]', { state: 'detached', timeout: 5000 }).catch(() => null)
+      }
+      /* the phone's bottom bar: four pages and More, whose sheet holds Record, the Guide and Settings */
+      if (name === 'world' && set.mobile) {
+        const more = page.getByRole('button', { name: 'More', exact: true })
+        if (!(await more.count())) failures.push(`${id}: the bottom bar has no More`)
+        else {
+          await more.click()
+          const items = await page
+            .waitForSelector('[data-more]', { timeout: 5000 })
+            .then(e => e.innerText())
+            .catch(() => '')
+          await page.waitForTimeout(400) // the sheet's entrance, for the screenshot
+          if (!['Record', 'Guide', 'Settings'].every(w => items.includes(w)))
+            failures.push(`${id}: the More sheet holds "${items.replace(/\s+/g, ' ')}"`)
+          if (out) await page.screenshot({ path: path.join(out, `${set.name}-more.png`) })
+          await page.keyboard.press('Escape')
+          await page.waitForSelector('[data-more]', { state: 'detached', timeout: 5000 }).catch(() => null)
+        }
+      }
       if (name.startsWith('map-') && set.laptop) {
         const st = await page
           .waitForFunction(

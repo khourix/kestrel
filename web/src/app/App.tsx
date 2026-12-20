@@ -13,8 +13,9 @@ import {
   X,
   Map as MapIcon,
   MapPin,
+  Ellipsis,
 } from 'lucide-react'
-import { usePrefs, SettingsSheet } from './settings'
+import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
 import { BaseList } from '../pages/ground'
 import { spec, layoutOf, mapOf, navOf, THEATRE_TABS } from './routes'
 import { Dispatch, Board, Switcher, Feed, Timeline, Status, TIME_H, type Order, type Kind } from '../pages/watch'
@@ -22,7 +23,7 @@ import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
 import { ReplayProvider, replayWords, replayHead, replayLive } from './replay'
 import { Popover, usePopover } from '../components/popover'
-import { useNotifier } from './follow'
+import { useNotifier, useFollow, keyRoute } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
 import { Tabs, Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, useOnline, Door } from '../components/ui'
@@ -316,6 +317,15 @@ function Shell({ brief }: { brief: Brief }) {
   }, [])
   /* followed theatres: a notification when fresh data shows a level rise or a new tripwire there (follow.ts); never from a replay */
   useNotifier(brief, go)
+  /* Start on (Settings): the home address, opened bare, opens a followed place instead, in the same history step */
+  const { keys: followed } = useFollow()
+  useEffect(() => {
+    const k = prefs.start
+    if (route.v !== 'brief' || !k || k === 'world' || location.search || location.hash) return
+    if (!followed.includes(k)) return
+    const to = keyRoute(k)
+    if (to) go(to, true)
+  }, [])
   /* keep the day and the layers in the address while World shows them */
   useEffect(() => {
     const sp = query(),
@@ -372,6 +382,9 @@ function Shell({ brief }: { brief: Brief }) {
     early.current = ''
   })
   useBackCloses(settings, () => setSettings(false))
+  /* the phone's More sheet (KESTREL_SPEC.md 10): Record, Guide and Settings, which the four-tab bottom bar leaves out */
+  const [more, setMore] = useState(false)
+  useBackCloses(more, () => setMore(false))
   useEffect(() => {
     const f = () => setCmd(true)
     addEventListener('ww-search', f)
@@ -916,8 +929,42 @@ function Shell({ brief }: { brief: Brief }) {
               className="absolute inset-x-0 bottom-0 z-chrome flex h-16 border-t border-line bg-bg px-2"
               style={{ paddingBottom: 'env(safe-area-inset-bottom,0px)' }}
             >
-              {NAV.map(navBtn)}
+              {NAV.slice(0, 4).map(navBtn)}
+              <button
+                onClick={() => setMore(true)}
+                aria-haspopup="dialog"
+                aria-expanded={more}
+                aria-current={navActive('record') || navActive('glossary') ? 'page' : undefined}
+                className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-2xs ${navActive('record') || navActive('glossary') ? 'text-fg' : 'text-fg2'}`}
+              >
+                {(navActive('record') || navActive('glossary')) && (
+                  <i className="ww-fade absolute top-0 h-[2px] w-8 rounded-full bg-sel" />
+                )}
+                <Ellipsis size={19} strokeWidth={1.6} />
+                More
+              </button>
             </nav>
+            <MoreSheet
+              open={more}
+              close={() => setMore(false)}
+              items={[
+                ...NAV.slice(4).map(
+                  ([k, label, I]) =>
+                    [
+                      label,
+                      <I key={k} size={17} strokeWidth={1.6} />,
+                      () => go({ v: k } as Route),
+                      navActive(k),
+                    ] as const,
+                ),
+                [
+                  'Settings',
+                  <SlidersHorizontal key="s" size={17} strokeWidth={1.6} />,
+                  () => setSettings(true),
+                  false,
+                ] as const,
+              ]}
+            />
             {overlays}
           </div>
         </ReplayProvider>
@@ -1306,5 +1353,75 @@ function Tour({
       onClose={end}
       last={step === steps.length - 1}
     />
+  )
+}
+
+/* the phone's More sheet: a short list over the bottom bar; a choice, Escape, Back or a press outside closes it */
+function MoreSheet({
+  open,
+  close,
+  items,
+}: {
+  open: boolean
+  close: () => void
+  items: (readonly [string, React.ReactNode, () => void, boolean])[]
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  useDialogFocus(open, box)
+  useEffect(() => {
+    if (!open) return
+    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>('button')?.focus())
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        close()
+      }
+    }
+    addEventListener('keydown', k)
+    return () => removeEventListener('keydown', k)
+  }, [open])
+  return (
+    <AnimatePresence>
+      {open && (
+        <m.div
+          className="fixed inset-0 z-overlay bg-black/50"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: T.hover }}
+          onClick={close}
+        >
+          <m.div
+            ref={box}
+            role="dialog"
+            aria-modal="true"
+            aria-label="More pages"
+            data-more
+            initial={{ y: 12 }}
+            animate={{ y: 0 }}
+            exit={{ y: 12 }}
+            transition={{ duration: T.leave, ease: EASE }}
+            onClick={e => e.stopPropagation()}
+            className="absolute inset-x-0 bottom-0 rounded-t-r3 border-t border-line2 bg-s1 px-2 pt-2 shadow-[var(--shadow)]"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom,0px) + 8px)' }}
+          >
+            {items.map(([label, icon, on, cur]) => (
+              <button
+                key={label}
+                onClick={() => {
+                  close()
+                  on()
+                }}
+                aria-current={cur ? 'page' : undefined}
+                className={`flex min-h-11 w-full items-center gap-3 rounded-r2 px-3 text-sm ${cur ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
+              >
+                {icon}
+                {label}
+              </button>
+            ))}
+          </m.div>
+        </m.div>
+      )}
+    </AnimatePresence>
   )
 }
