@@ -1172,7 +1172,7 @@ def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None, 
     if reading:
         rd, extra = reading["reading"], reading["signals"]
         for sg in sigs:
-            sg.update(extra.get(sg.get("id"), {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": "up"}))
+            sg.update(extra.get(sg.get("id"), {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": "up", "live": False}))
         out["reading"] = {k: v for k, v in rd.items() if k != "zc"}
         enough, have = rd["score"] is not None, [p["id"] for p in rd["domains"]]
         named = [(sg.get("label") or sg["id"], sg.get("z")) for sg in sigs if sg.get("role") == "reading"]

@@ -127,7 +127,7 @@ const dayName = (d: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   })
-const monthName = (m: string, short = false) =>
+export const monthName = (m: string, short = false) =>
   new Date(m + '-01T00:00Z').toLocaleDateString('en-GB', {
     month: short ? 'short' : 'long',
     year: 'numeric',

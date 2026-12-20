@@ -153,6 +153,13 @@ class Reading(unittest.TestCase):
         self.assertGreater(sf["fires"]["z"], 2)
         self.assertEqual(sf["news_events"]["role"], "sight")
         self.assertEqual(sf["air_aircraft"]["direction"], "down")
+        self.assertTrue(sf["fires"]["live"])
+        self.assertFalse(sf["news_events"]["live"])
+        dead = next(iter(CR.CF.ALWAYS_CONTEXT))
+        self.assertEqual(sf[dead]["role"], "context")
+        self.assertEqual(sf[dead]["test"], {"pass": None, "where": "always"})
+        quiet = [r for r in rs if r["score"] is None and r["domain"]]
+        self.assertTrue(all(not sf[r["family"]]["live"] for r in quiet))
 
     def test_asof_reads_each_family_up_to_its_delay(self):
         rs, _ = CR.rows(_record(), "IRQ", "AS", {}, iso2="IQ", asof="2026-12-11")

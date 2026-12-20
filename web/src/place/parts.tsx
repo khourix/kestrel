@@ -132,11 +132,12 @@ export function MembershipChips({ members, go }: { members: Membership[]; go: Go
 }
 
 /* ---------------------------------------------------------------- RoleTag */
-const ROLE_TAG: Record<SignalRole | 'untested', string> = {
+const ROLE_TAG: Record<SignalRole | 'untested' | 'unlive', string> = {
   reading: 'In the reading',
   context: 'Context number',
   sight: 'Sight only',
   untested: 'Not yet tested',
+  unlive: 'Not live here',
 }
 const CONT: Record<string, string> = {
   AF: 'Africa',
@@ -148,17 +149,30 @@ const CONT: Record<string, string> = {
   AN: 'Antarctica',
   world: 'the world',
 }
-export function roleHint(role: SignalRole, test?: { pass: boolean | null; where: string }) {
+export function roleHint(role: SignalRole, test?: { pass: boolean | null; where: string }, live?: boolean) {
   const where = test?.where ? CONT[test.where] || test.where : ''
   if (role === 'sight') return 'Tells how well the app sees here; never part of a reading'
+  if (test?.where === 'always') return 'Always a context number: it counts what has already happened'
+  if (role === 'reading' && live === false)
+    return `Passed in ${where}, but not live here: its source is late or has shown one value all through, so it is not in today's reading`
   if (!test || test.pass == null) return 'Not yet tested, so shown as a context number'
   return test.pass ? `Passed in ${where}` : `Failed in ${where}, so shown as context`
 }
-export function RoleTag({ role, test }: { role: SignalRole; test?: { pass: boolean | null; where: string } }) {
-  const untested = role !== 'sight' && (!test || test.pass == null)
+export function RoleTag({
+  role,
+  test,
+  live,
+}: {
+  role: SignalRole
+  test?: { pass: boolean | null; where: string }
+  live?: boolean
+}) {
+  const always = test?.where === 'always'
+  const untested = role !== 'sight' && !always && (!test || test.pass == null)
+  const tag = role === 'reading' && live === false ? 'unlive' : untested && role === 'context' ? 'untested' : role
   return (
-    <span title={roleHint(role, test)} className="inline-flex">
-      <Tag>{ROLE_TAG[untested && role === 'context' ? 'untested' : role]}</Tag>
+    <span title={roleHint(role, test, live)} className="inline-flex" data-tag={tag}>
+      <Tag>{ROLE_TAG[tag]}</Tag>
     </span>
   )
 }
@@ -184,7 +198,7 @@ export function SignalRow({ s, span, place, late }: { s: CountrySignal; span: Sp
     <li className="min-w-0 border-t border-line py-2" data-role={role}>
       <div className="flex items-baseline justify-between gap-3">
         <p className="min-w-0 truncate text-xs font-medium text-fg">{s.label}</p>
-        <RoleTag role={role} test={s.test} />
+        <RoleTag role={role} test={s.test} live={s.live} />
       </div>
       <div className="mt-1 grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)] items-center gap-4">
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-2xs text-fg2">
@@ -266,10 +280,16 @@ export function TripwirePanel({ rows, scope }: { rows: Tripwire[]; scope: PlaceK
   return (
     <div>
       <p className="mb-2 text-2xs text-fg2">
-        <b className="font-medium text-fg">
-          {on} of {watched}
-        </b>{' '}
-        watched here on{watched < rows.length ? ` · ${rows.length - watched} not watched here` : ''}
+        {watched ? (
+          <>
+            <b className="font-medium text-fg">
+              {on} of {watched}
+            </b>{' '}
+            watched here on{watched < rows.length ? ` · ${rows.length - watched} not watched here` : ''}
+          </>
+        ) : (
+          `None of the ${rows.length} tripwires is watched here yet.`
+        )}
       </p>
       <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-r2 border border-line bg-line @[520px]:grid-cols-3">
         {rows.map(t => (

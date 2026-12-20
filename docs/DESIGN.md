@@ -25,7 +25,9 @@ after the settled rules above and before everything below.
    (`.ww-hatch`, thin diagonal lines in `line2`). Silence is never shown as calm.
 4. **Colour must be earned.** A level gets its colour only after its gate passed (countries: the calm-day check in
    `COUNTRY_LINES_PLAN.md`). Until then a country shows its signals and kinds of signal, but no reading, no lines and no
-   level, and the head says "Reading not yet switched on". A reading, when shown, is grey at every value (`ReadingBar`).
+   level, and the head says "Reading not yet switched on". A place with too few live kinds of signal to read says "Not enough
+   to read" instead, gate or no gate: that is a fact about coverage, not about the gate. A reading, when shown, is grey at
+   every value (`ReadingBar`).
 
 Every place opens in the same frame (`web/src/place/shell.tsx`: crumbs, head, lead, tabs, a body that scrolls in its own
 pane), beside World's map, which flies to the place. Each part in `web/src/place/parts.tsx` draws all its states, missing

@@ -134,6 +134,8 @@ export function PlaceKit({ part, h }: { part: string; h: string }) {
             <RoleTag role="context" test={{ pass: false, where: 'AF' }} />
             <RoleTag role="sight" />
             <RoleTag role="context" test={{ pass: null, where: '' }} />
+            <RoleTag role="context" test={{ pass: null, where: 'always' }} />
+            <RoleTag role="reading" test={{ pass: true, where: 'AS' }} live={false} />
           </div>
         </section>
         <section className={part} aria-label="Group strips">

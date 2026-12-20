@@ -287,6 +287,9 @@
               }
             }
           },
+          "live": {
+            "type": "boolean"
+          },
           "group": {
             "enum": [
               "Logistics",

@@ -221,16 +221,19 @@ def trend(record, iso3, continent, tests, days=TREND_DAYS, iso2=None, today=None
 
 
 def signal_fields(rs, roles, tests, continent):
-    """{family: the CountrySignal additions of section 5.4}: role, test, group, z (in the warning direction) and direction."""
+    """{family: the CountrySignal additions of section 5.4}: role, test, group, z (in the warning direction), direction and
+    live (the series has a score here: fresh and not one value all through). A family that is context by rule (UCDP deaths)
+    gets test {pass: None, where: 'always'}, so the app can say why it is never tested."""
     out = {}
     for r in rs:
         f = r["family"]
-        t = test_of(tests, f, continent)
+        t = {"pass": None, "where": "always"} if f in CF.ALWAYS_CONTEXT else test_of(tests, f, continent)
         z = directed(r)
-        out[f] = {"role": roles[f], "test": t, "group": CF.group(f), "z": None if z is None else round(z, 2), "direction": CF.direction(f)}
+        out[f] = {"role": roles[f], "test": t, "group": CF.group(f), "z": None if z is None else round(z, 2), "direction": CF.direction(f),
+                  "live": r["score"] is not None}
     for f in CF.FAMILIES:
         if f not in out:
-            out[f] = {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": CF.direction(f)}
+            out[f] = {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": CF.direction(f), "live": False}
     return out
 
 

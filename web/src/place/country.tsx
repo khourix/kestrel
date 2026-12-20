@@ -18,7 +18,7 @@ import {
   type Route,
 } from '../data/data'
 import { NAME } from '../data/brand'
-import { AdviceRows, AlertRows, CONTINENT, Missing, OutlookRows, opening } from '../pages/countrypage'
+import { AdviceRows, AlertRows, CONTINENT, Missing, OutlookRows, monthName, opening } from '../pages/countrypage'
 import { PlaceHead, PlaceShell, useHeadFocus, type HeadState } from './shell'
 import {
   Absent,
@@ -50,9 +50,10 @@ const SPANS = [
 ] as const
 const ROLE_WORD = { core: 'Core member', party: 'Party', neighbour: 'Neighbour' } as const
 
-/* the head's state: shown once the gate passed; otherwise switched off, or not enough to read */
+/* the head's state. A place that can't be read says so whether or not the gate has passed: that is a fact about coverage, not
+   about the gate. Only a score that exists and is hidden reads "switched off". */
 export const headState = (c: Pick<CountryFile, 'reading'>): HeadState =>
-  c.reading?.shown ? (c.reading.score == null ? 'not-enough' : 'shown') : 'switched-off'
+  c.reading?.score == null ? 'not-enough' : c.reading.shown ? 'shown' : 'switched-off'
 
 export function CountryDossier({
   id,
@@ -297,7 +298,7 @@ function HistoryTab({ c, phone }: { c: CountryFile; phone: boolean }) {
   const year = new Date(Date.parse(c.generated.slice(0, 10) + 'T00:00Z') - 365 * 864e5).toISOString().slice(0, 10)
   const events = (c.events || []).filter(e => e.date >= year)
   const fired = (c.tripwires || []).filter(t => t.on)
-  const reading = (c.signals || []).filter(s => s.role === 'reading' && (s.weeks?.length ?? 0) > 1)
+  const reading = (c.signals || []).filter(s => s.role === 'reading' && s.live !== false && (s.weeks?.length ?? 0) > 1)
   return (
     <>
       {rd?.shown && rd.score != null ? (
@@ -386,16 +387,16 @@ function ContextTab({ c }: { c: CountryFile }) {
   const n = c.now
   return (
     <>
-      <Part title="Now" aside={n?.month ? `to ${n.month}` : undefined}>
+      <Part title="Now" aside={n?.month ? `to ${monthName(n.month)}` : undefined}>
         {n ? (
           <div className="text-2xs leading-snug text-fg2">
             {n.line ? <p className="text-xs text-fg">{n.line}</p> : <p>No word for {c.name} yet.</p>}
             <p className="mt-1">
               UCDP counted {n.counts.deaths_state_12m.toLocaleString('en-GB')} deaths in state-based fighting in 12
               months
-              {n.counts.ucdp_month ? `, to ${n.counts.ucdp_month}` : ''}
+              {n.counts.ucdp_month ? `, to ${monthName(n.counts.ucdp_month)}` : ''}
               {n.counts.acled_violence != null
-                ? `. ACLED counted ${n.counts.acled_violence.toLocaleString('en-GB')} violent events in ${n.counts.acled_month}${n.counts.acled_usual != null ? `, against a usual of ${n.counts.acled_usual.toLocaleString('en-GB')}` : ''}`
+                ? `. ACLED counted ${n.counts.acled_violence.toLocaleString('en-GB')} violent events${n.counts.acled_month ? ` in ${monthName(n.counts.acled_month)}` : ''}${n.counts.acled_usual != null ? `, against a usual of ${n.counts.acled_usual.toLocaleString('en-GB')}` : ''}`
                 : ''}
               .
             </p>

@@ -667,10 +667,13 @@ export type CountrySignal = {
   /* from K2 (contract.country_extras, the country reading's join rule, COUNTRY_LINES_PLAN.md): its role, which test result was
      read ('AF' or 'world'), the domain's reader name (null for sight only), today's z in the warning direction */
   role?: SignalRole
-  test?: { pass: boolean | null; where: string }
+  test?: { pass: boolean | null; where: string } /* where 'always': context by rule (deaths) */
   group?: DomainGroup | null
   z?: number | null
   direction?: 'up' | 'down'
+  /* the series has a score here (fresh, and not one value all through); a reading-role series that is not live is not in today's
+     reading and is tagged "Not live here" */
+  live?: boolean
 }
 /* KESTREL_SPEC.md section 5: the place fields, written by warwatch/contract.py (country_extras, place_tripwires, place_health)
    and countrynow.py. Every one may be absent in an older file; the page then shows the empty state (Absent). */

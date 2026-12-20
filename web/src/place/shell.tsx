@@ -11,7 +11,8 @@ const KIND_WORD: Record<PlaceKind, string> = { country: 'Country', theatre: 'The
 
 /* ---------------------------------------------------------------- PlaceHead */
 /* The kind in mono above the name, Now beside it, then the level and the reading once the place's gate has passed; until then the
-   words "Reading not yet switched on" instead of a number (rule 4: a number whose lines show is a level in all but name). */
+   words "Reading not yet switched on" instead of a number (rule 4: a number whose lines show is a level in all but name). A place
+   with no score says "Not enough to read", gate or no gate. */
 export type HeadState = 'shown' | 'switched-off' | 'not-enough' | 'provisional'
 export function PlaceHead({
   kind,
