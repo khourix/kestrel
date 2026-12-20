@@ -434,7 +434,7 @@ def main():
         try:   # sea lanes as places (lanes.py): after the country pages, whose rows give each shore its level and Now
             import lanes
             print("lane pages:", lanes.write(os.path.dirname(os.path.abspath(a.out)), data, res["series"], demo=bool(a.demo),
-                                             tripwire_rows=prow), "files")
+                                             tripwire_rows=prow, record=signals[:2] if signals else None), "files")
         except Exception as e:
             print("lane pages skipped:", str(e)[:200])
     except Exception as e:

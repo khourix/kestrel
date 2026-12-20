@@ -445,8 +445,8 @@ Implements `TRIPWIRES_BY_PLACE_PLAN.md`.
 ### 6.5 Sea lanes: `warwatch/lanes.py` (new) and `tools/lanes-build.py` (new)
 
 - `tools/lanes-build.py` is run once by hand and its output committed: it reads Natural Earth's 10 m marine polygons
-  (public domain), takes the polygon for each of the ten seas in `theatres.json`, clips it to 200 nautical miles from the
-  listed shores, keeps the six chokepoint boxes as they are, simplifies to 0.05 degrees, and writes
+  (public domain), takes the polygon for each of the nine seas in `theatres.json`, clips it to 200 nautical miles from the
+  listed shores, keeps the seven chokepoint boxes as they are, simplifies to 0.05 degrees, and writes
   `warwatch/data/lanes.geojson` with each feature's `id`. It prints each lane's area so the PR can show them.
 - `lanes.py` builds each lane's file (section 5.6): its signals (the PortWatch chokepoint series where the lane has one;
   UKMTO incidents inside its shape from the list the build keeps; sea warnings and dark share from `placeseries`), its

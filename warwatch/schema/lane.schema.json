@@ -96,6 +96,7 @@
           "id": {
             "enum": [
               "transits",
+              "hours",
               "sea_incidents"
             ]
           },

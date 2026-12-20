@@ -82,5 +82,53 @@ class LaneFiles(unittest.TestCase):
         self.assertLessEqual(len(gzip.compress(self.map_bytes)), MAP_GZ)
 
 
+def _series(sid, end, days, value=lambda i: 10.0):
+    e = dt.date.fromisoformat(end)
+    return {"id": sid, "points": [((e - dt.timedelta(days=days - 1 - i)).isoformat(), value(i)) for i in range(days)]}
+
+
+class Sources(unittest.TestCase):
+    """The review of K5: PortWatch transits come first; GFW's vessel-hours stand in, labelled as hours and kept out of the
+    lead; a stalled UKMTO list never reads as a calm lane."""
+    TODAY = "2026-12-12"
+
+    def _file(self, lid, series=(), ukmto_day="2026-12-11"):
+        tm = TH.load()
+        return lanes.lane_file(lid, tm["lanes"][lid], lanes.load_shapes().get(lid), "2026-12-12 04:30 UTC", self.TODAY, tm, [],
+                               list(series), [], ukmto_day=ukmto_day)
+
+    def test_portwatch_transits_come_first(self):
+        f = self._file("suez", [_series("choke_suez", "2026-12-11", 120), _series("portwatch_suez", "2026-12-11", 120)])
+        tr = [s for s in f["signals"] if s["id"] in ("transits", "hours")]
+        self.assertEqual([(s["id"], s["src"], s["label"]) for s in tr], [("transits", "portwatch_suez", "Ships through the canal")])
+        self.assertIn("transits at 100% of their usual", f["lead"])
+
+    def test_gfw_hours_alone_are_labelled_and_kept_out_of_the_lead(self):
+        f = self._file("hormuz", [_series("choke_hormuz", "2026-12-11", 120)])
+        self.assertEqual([s["id"] for s in f["signals"] if s["id"] in ("transits", "hours")], ["hours"])
+        self.assertNotIn("transits", f["lead"])
+
+    def test_stale_transits_leave_the_lead(self):
+        f = self._file("hormuz", [_series("portwatch_hormuz", "2026-11-20", 120)])   # 22 days old: past 8 days and the grace
+        self.assertTrue(next(x for x in f["health"]["families"] if x["id"] == "transits")["late"])
+        self.assertNotIn("transits", f["lead"])
+
+    def test_a_stalled_ukmto_list_is_not_a_calm_lane(self):
+        fresh, stalled, never = (self._file("red_sea", ukmto_day=d) for d in ("2026-12-11", "2026-11-01", None))
+        inc = lambda f: next(s for s in f["signals"] if s["id"] == "sea_incidents")
+        self.assertEqual(inc(fresh)["day"], "2026-12-11")
+        self.assertIn("0 incidents in 30 days", fresh["lead"])
+        for f in (stalled, never):
+            self.assertNotIn("incidents", f["lead"])
+        self.assertTrue(next(x for x in stalled["health"]["families"] if x["id"] == "sea_incidents")["late"])
+
+    def test_the_share_uses_calendar_windows(self):
+        # a gap of 40 missing days inside the base: the 90 days before the newest 7 are still counted by date, not by row
+        pts = [p for p in _series("x", "2026-12-11", 200, lambda i: 20.0 if i >= 193 else 10.0)["points"]
+               if not ("2026-10-01" <= p[0] < "2026-11-10")]
+        self.assertAlmostEqual(lanes.share(pts), 2.0)
+        self.assertIsNone(lanes.share([]))
+
+
 if __name__ == "__main__":
     unittest.main()
