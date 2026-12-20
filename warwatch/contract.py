@@ -27,6 +27,7 @@ Every file carries {"schema": "warwatch/v1", "kind": ..., "generated": ...}. Pos
 The files are built from the page data (dashboard.build_data), so the old page and the new app always show the same run.
 SHAPES below is the contract; validate() checks a file against it and the tests run it on every file.
 """
+import csv
 import datetime as dt
 import json
 import os
@@ -904,7 +905,79 @@ def record(data, tell_record=None):
     return _head("record", data["generated"], forward=data.get("forward"), model=data.get("model"), tempo=data.get("tempo") or {},
                  health={"errors": data.get("errors") or [], "unavailable": data.get("unavailable") or [], "updates": data.get("updates") or [],
                          "statuses": _statuses(data["series"])},
-                 past=_safe("past", past_events, data, tell_record))
+                 past=_safe("past", past_events, data, tell_record),
+                 countries=_safe("country record", country_record), placeWires=_safe("place tripwires", place_wires, tell_record))
+
+
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+COUNTRY_FORWARD = os.path.join(_REPO, "forward", "country", "reading.csv")
+COUNTRY_CHECKS = os.path.join(_REPO, "docs", "COUNTRY_LINES.md")
+COUNTRY_WEIGHTS = os.path.join(_REPO, "warwatch", "data", "country_weights.json")
+
+
+def country_check1(doc=COUNTRY_CHECKS):
+    """Check 1 of COUNTRY_LINES_PLAN.md (the country gate) as tools/country-lines-check.py last wrote it in COUNTRY_LINES.md:
+    {made, calm, pass, tests: [{test, result, rule, pass}]}, or None when the report or its table is missing. The report is the
+    one record of the check; nothing here recomputes it."""
+    try:
+        with open(doc, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return None
+    made = re.search(r"on (\d{4}-\d{2}-\d{2})", text)
+    at = text.find("## Check 1")
+    if at < 0:
+        return None
+    part = text[at:text.find("\n## ", at + 5) if text.find("\n## ", at + 5) > 0 else len(text)]
+    calm = re.search(r"Calm country-days with a reading: \*\*([\d,]+)\*\*", part)
+    tests = []
+    for line in part.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and len(cells) == 4 and cells[0] not in ("Test",) and not set(cells[0]) <= {"-"}:
+            tests.append({"test": cells[0], "result": cells[1], "rule": cells[2], "pass": cells[3].lower() == "yes"})
+    if not tests:
+        return None
+    return {"made": made.group(1) if made else None, "calm": int(calm.group(1).replace(",", "")) if calm else None,
+            "pass": "**Check 1 passes.**" in part, "tests": tests}
+
+
+def country_record(path=COUNTRY_FORWARD, doc=COUNTRY_CHECKS, weights=COUNTRY_WEIGHTS):
+    """Record's Countries section (KESTREL_SPEC.md 8.10, from K8): the country reading's forward record (forward/country/
+    reading.csv, hash-chained) in counts, check 1's result, and whether the level is shown (reading_active). The levels in the
+    record and the escalation weeks stay out: a level is published only once it is shown, and escalation weeks never are."""
+    days, isos, rows, active = set(), set(), 0, False
+    with open(path, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            rows += 1
+            days.add(r["day"])
+            isos.add(r["iso3"])
+            active = r.get("active") == "1"
+    try:
+        with open(weights, encoding="utf-8") as f:
+            shown = json.load(f).get("reading_active") == 1
+    except (OSError, ValueError):
+        shown = False
+    return {"rows": rows, "days": len(days), "countries": len(isos), "first": min(days) if days else None,
+            "last": max(days) if days else None, "active": active, "shown": shown, "check1": country_check1(doc)}
+
+
+def place_wires(tell_record=None):
+    """Record's tripwires by place kind (8.10): each tripwire that has a record at its own place (tells_record.json "places"
+    "kinds"), per kind: places it was replayed at, firings (episodes), and of the firings at places whose events are watched,
+    how many an event followed within the window. -> {made, window, rows: [...]}, or None before the places record exists."""
+    import tells
+    rec = tell_record if tell_record is not None else tells.load_record()
+    pl = (rec or {}).get("places") or {}
+    if not pl.get("kinds"):
+        return None
+    rows = []
+    for tid, by in pl["kinds"].items():
+        for kind, a in by.items():
+            rows.append({"id": tid, "name": _TELL_SHORT.get(tid, tid), "kind": kind, "places": a.get("places", 0),
+                         "firings": a.get("episodes", 0), "watched": a.get("events_watched", 0), "followed": a.get("hits", 0),
+                         "tested": a.get("hits", 0) + a.get("without", 0)})
+    rows.sort(key=lambda r: (r["kind"], r["name"]))
+    return {"made": pl.get("made"), "window": int((rec or {}).get("window") or tells.WINDOW), "rows": rows}
 
 
 PAST_EVENTS = 24     # the newest labelled events the Record page shows

@@ -177,5 +177,43 @@ class Contract(unittest.TestCase):
                 self.assertEqual(json.load(f)["changesFrom"], "2026-12-19")
 
 
+class RecordPlaces(unittest.TestCase):
+    """8.10: the Record's Countries section and its tripwires by place kind."""
+
+    def test_country_record_counts_the_forward_record_and_reads_check_1(self):
+        import json
+        import contract
+        with tempfile.TemporaryDirectory() as d:
+            fw, doc, w = (os.path.join(d, x) for x in ("r.csv", "c.md", "w.json"))
+            with open(fw, "w") as f:
+                f.write("day,iso3,reading,level,zc,live,active,prev_hash,hash\n2026-12-19,IRQ,3,Normal,0,2,0,a,b\n"
+                        "2026-12-20,IRQ,4,Watch,0,2,0,b,c\n2026-12-20,JOR,1,Normal,0,2,0,c,d\n")
+            with open(doc, "w") as f:
+                f.write("# Checks\n\nWritten on 2026-12-20, on data.\n\n## Check 1: the gate\n\nCalm country-days with a reading: "
+                        "**24,346** (more).\n\n| Test | Result | Rule | Pass |\n|---|---|---|---|\n| Share at Watch or above | 5.9% | "
+                        "5% to 15% | yes |\n| Share at Critical | 4.0% | 3% or less | no |\n\n**Check 1 passes.**\n\n## Check 2\n\n"
+                        "| Test | Result | Rule | Pass |\n|---|---|---|---|\n| AUC | 0.7 | none | yes |\n")
+            with open(w, "w") as f:
+                json.dump({"reading_active": 0}, f)
+            r = contract.country_record(fw, doc, w)
+            self.assertEqual((r["rows"], r["days"], r["countries"], r["first"], r["shown"]), (3, 2, 2, "2026-12-19", False))
+            self.assertNotIn("level", json.dumps(r).replace("levels", ""))   # no level leaves the record before it is shown
+            c = r["check1"]
+            self.assertEqual((c["made"], c["calm"], c["pass"]), ("2026-12-20", 24346, True))
+            self.assertEqual([t["pass"] for t in c["tests"]], [True, False])   # check 2's table is not check 1's
+            self.assertIsNone(contract.country_check1(os.path.join(d, "missing.md")))
+
+    def test_place_wires_reads_each_kind_and_counts_only_tested_firings(self):
+        import contract
+        rec = {"window": 7, "places": {"made": "2026-12-20", "kinds": {
+            "airlines": {"country": {"places": 188, "episodes": 769, "hits": 4, "without": 189, "days": 1, "events_watched": 48}},
+            "bases": {"site": {"places": 113, "episodes": 164, "hits": 9, "without": 155, "days": 1, "events_watched": 113}}}}}
+        w = contract.place_wires(rec)
+        self.assertEqual(w["window"], 7)
+        self.assertEqual([(r["kind"], r["name"], r["followed"], r["tested"]) for r in w["rows"]],
+                         [("country", "Airliners thin out", 4, 193), ("site", "Bases emptying", 9, 164)])
+        self.assertIsNone(contract.place_wires({"window": 7}))
+
+
 if __name__ == "__main__":
     unittest.main()

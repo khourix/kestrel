@@ -451,6 +451,26 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         )
           failures.push(`${id}: the page does not list its travel advice change (${JSON.stringify(ch)})`)
       }
+      /* the Record's additions (K8, 8.10): the Countries tab gives the country record and check 1's result; the Tripwires tab
+         adds the record by place kind */
+      if (name === 'record' && !set.mobile) {
+        await page.getByRole('tab', { name: 'Countries' }).click()
+        await page.waitForTimeout(500)
+        const rc = await page.evaluate(() => ({
+          rec: !!document.querySelector('[data-country-record]'),
+          gate: document.querySelector('[data-gate]')?.textContent || '',
+        }))
+        if (!rc.rec || !rc.gate)
+          failures.push(`${id}: the Countries tab shows no country record or gate (${JSON.stringify(rc)})`)
+        await page.getByRole('tab', { name: /^Tripwires/ }).click()
+        await page.waitForTimeout(500)
+        if (!(await page.locator('[data-place-wires] tbody tr').count()))
+          failures.push(`${id}: the Tripwires tab has no record by place kind`)
+        if (out) await page.screenshot({ path: path.join(out, `${set.name}-record-wires.png`) })
+        await page.getByRole('tab', { name: 'Countries' }).click()
+        await page.waitForTimeout(400)
+        if (out) await page.screenshot({ path: path.join(out, `${set.name}-record-countries.png`) })
+      }
       if (name === 'place-signal') {
         const ps = await page.evaluate(() => ({
           h1: document.querySelector('h1')?.textContent || '',

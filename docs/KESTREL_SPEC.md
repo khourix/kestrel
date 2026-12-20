@@ -706,6 +706,11 @@ As today, plus:
   which are not published).
 - The tripwire record by place kind, from the `places` section of `tells_record.json`.
 
+As built in K8 (`contract.country_record`, `contract.place_wires`, `record.json`'s `countries` and `placeWires`): check 1's
+result is read from `docs/COUNTRY_LINES.md`, the check's one written record, and is not recomputed. The country record is
+published as counts only (days, countries, rows) until the level is shown. The Countries section is a Record tab of its own;
+the record by place kind sits under the Tripwires tab.
+
 ### 8.11 Guide (`/guide/`)
 
 Adds entries for place, core member, party, neighbour, sea lane, site, sight, not yet tested, country reading, country
