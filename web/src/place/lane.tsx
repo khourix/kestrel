@@ -79,7 +79,10 @@ function LaneOverview({ l, go }: { l: LaneFile; go: Go }) {
   /* a family the lane's health marks late (or never read) shows no value as if current: the row says late, and the incident
      count and its empty state give way to the late note, so a stalled feed never reads as a calm lane (K5) */
   const fam = new Map((l.health?.families || []).map(f => [f.id, f]))
-  const late = (id: string) => !!fam.get(id)?.late
+  const late = (id: string) => {
+    const f = fam.get(id)
+    return !!f && (f.late || !f.day)
+  }
   const incLate = late('sea_incidents')
   return (
     <div className="flex flex-col gap-5 px-5 py-4 max-[899px]:px-4">
