@@ -17,6 +17,7 @@ import {
   type Route,
   type Now,
 } from '../data/data'
+import { NAME } from '../data/brand'
 
 /* The Guide on one screen (proposal 10): an index on the left with a search, and the part picked on the right. "How to read it"
    is a live board row with five callouts (pointing at a callout lights its part in the row), the four levels on one bar with a dot
@@ -72,11 +73,11 @@ export function GlossaryView({
       {/* the opening (audit B4) */}
       <Opening
         className="mt-2"
-        sentence={`${ORDER.length} words and numbers WarWatch uses, each in one plain sentence, with where it comes from, and every source with its licence.`}
+        sentence={`${ORDER.length} words and numbers ${NAME} uses, each in one plain sentence, with where it comes from, and every source with its licence.`}
         how={
           <>
             Pick a word to read what it means, where it comes from and how it moves. A word with a dotted underline
-            anywhere in WarWatch opens its entry here; ? opens this guide from any page.
+            anywhere in {NAME} opens its entry here; ? opens this guide from any page.
           </>
         }
       />
@@ -420,7 +421,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
               </div>
             </>
           )}
-          <p className="mt-2 text-2xs text-fg3">Graded by source, not checked by WarWatch.</p>
+          <p className="mt-2 text-2xs text-fg3">Graded by source, not checked by {NAME}.</p>
         </section>
       </div>
       <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-r3 border border-line bg-s1 px-4 py-2">
@@ -611,7 +612,7 @@ function Sources() {
         Every source and its licence
       </h2>
       <p className="mt-2 text-xs text-fg2">
-        WarWatch only reads public data. Each signal's own page links to where it comes from.
+        {NAME} only reads public data. Each signal's own page links to where it comes from.
       </p>
       <ul className="mt-3 grid gap-x-6 rounded-r3 border border-line bg-s1 px-4 min-[1100px]:grid-cols-2">
         {SOURCES.map(([name, what, terms, url]) => (
@@ -631,7 +632,7 @@ function Sources() {
       </ul>
       <p className="mt-3 text-2xs leading-normal text-fg3">
         Contains modified Copernicus Sentinel data. News reports are linked, never copied, and are graded by who
-        published them, not checked. WarWatch is not affiliated with any source above.
+        published them, not checked. {NAME} is not affiliated with any source above.
       </p>
     </section>
   )

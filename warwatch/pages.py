@@ -25,10 +25,12 @@ import re
 import shutil
 import sys
 
+import brand
 import share
 
-URL = f"https://{share.SITE}/"
-ROOT = "/" + share.SITE.split("/", 1)[1].strip("/") + "/" if "/" in share.SITE else "/"
+NAME = brand.NAME
+URL = brand.URL
+ROOT = "/" + brand.SITE.split("/", 1)[1].strip("/") + "/" if "/" in brand.SITE else "/"
 
 
 def _read(path):
@@ -47,18 +49,18 @@ def page(shell, path, title, desc, image, alt, noindex=False):
     e = lambda s: html.escape(s, quote=True)
     tags = (f'\n<base href="{ROOT}">\n<link rel="canonical" href="{URL}{path}">\n'
             + ('<meta name="robots" content="noindex">\n' if noindex else "")
-            + '<link rel="alternate" type="application/rss+xml" title="WarWatch: this week" href="feed.xml">\n'
+            + f'<link rel="alternate" type="application/rss+xml" title="{NAME}: this week" href="feed.xml">\n'
             + '<link rel="manifest" href="site.webmanifest">\n'
-            + f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="WarWatch">\n'
+            + f'<meta property="og:type" content="website">\n<meta property="og:site_name" content="{NAME}">\n'
             + f'<meta property="og:title" content="{e(title)}">\n<meta property="og:description" content="{e(desc)}">\n'
             + f'<meta property="og:url" content="{URL}{path}">\n<meta property="og:image" content="{e(image)}">\n'
             + '<meta property="og:image:type" content="image/jpeg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
             + f'<meta property="og:image:alt" content="{e(alt)}">\n<meta name="twitter:card" content="summary_large_image">\n'
             + f'<meta name="twitter:title" content="{e(title)}">\n<meta name="twitter:description" content="{e(desc)}">\n<meta name="twitter:image" content="{e(image)}">')
-    for anchor in ('<meta charset="utf-8">', "<title>WarWatch</title>", '<meta name="description" content="'):
+    for anchor in ('<meta charset="utf-8">', f"<title>{NAME}</title>", '<meta name="description" content="'):
         if anchor not in shell:
             raise ValueError(f"the app's index.html has no {anchor}")
-    out = shell.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + tags, 1).replace("<title>WarWatch</title>", f"<title>{e(title)}</title>", 1)
+    out = shell.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + tags, 1).replace(f"<title>{NAME}</title>", f"<title>{e(title)}</title>", 1)
     out = _links_after_base(out)
     return re.sub(r'<meta name="description" content="[^"]*">', lambda _: f'<meta name="description" content="{e(desc)}">', out, count=1)
 
@@ -88,27 +90,27 @@ def inline_brief(shell, brief):
 
 
 # the glossary's link preview; its terms are written once, in the app (web/src/data/glossary.ts)
-GLOSSARY = ("How to read WarWatch: the two answers each theatre gives (Now and build-up), what its words and numbers mean in one "
+GLOSSARY = (f"How to read {NAME}: the two answers each theatre gives (Now and build-up), what its words and numbers mean in one "
             "plain sentence each, and where the data comes from.")
 # the wall view's link preview: Watch on a spare screen, for a room
-WALL = ("WarWatch on a spare screen: the theatres closest to Watch, the week's tripwires and how old the data is, in large type, "
+WALL = (f"{NAME} on a spare screen: the theatres closest to Watch, the week's tripwires and how old the data is, in large type, "
         "with the globe moving between theatres. It updates itself.")
 
 
 # the country list's and each country page's link preview
 COUNTRIES = ("Every country on one list: travel advice from four governments, the official alerts open there (disasters, "
-             "outbreaks, internet outages, earthquakes) and how well WarWatch can see it.")
+             f"outbreaks, internet outages, earthquakes) and how well {NAME} can see it.")
 COUNTRY = ("travel advice from the US, UK, Canada and Germany in their own words, the official alerts open there, and how well "
-           "WarWatch can see it.")
+           f"{NAME} can see it.")
 
 
 # a theatre's tabs past its overview, each with an address of its own (web/src/pages/views.tsx)
 TABS = (("ground", "Ground"), ("signals", "Signals"), ("history", "History"))
 
 
-NEXT = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>WarWatch</title>
+NEXT = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>{NAME}</title>
 <script>location.replace('../' + location.hash)</script></head>
-<body><p>WarWatch has moved to <a href="../">the main address</a>.</p></body></html>
+<body><p>{NAME} has moved to <a href="../">the main address</a>.</p></body></html>
 """
 
 
@@ -139,26 +141,26 @@ def build(site, dist, today=None):
     c = brief.get("counts") or {}
     about = f"Early warning for {c.get('theatres', len(brief['theatres']))} war theatres, from {share.signals_phrase(dict(c, signals=c.get('signals', 0)))}. Updated every 30 minutes."
     head = brief.get("headline", "")
-    site_img, site_alt = img("og.jpg"), "WarWatch: " + head
+    site_img, site_alt = img("og.jpg"), f"{NAME}: " + head
 
-    pages = {"": page(shell, "", "WarWatch", f"{head} {about}".strip(), site_img, site_alt)}
+    pages = {"": page(shell, "", NAME, f"{head} {about}".strip(), site_img, site_alt)}
     for t in brief["theatres"]:
         h = share.theatre_headline(t["name"], t.get("level", "Normal"), t.get("tellsOn", 0))
         has_card = os.path.exists(os.path.join(site, "og", f"{t['id']}.jpg"))
         t_desc = " ".join(x for x in (t.get("context") and t["context"] + ".", h, about) if x)
-        t_img, t_alt = (img(f"og/{t['id']}.jpg"), f"WarWatch: {h}") if has_card else (site_img, site_alt)
-        pages[f"{t['id']}/"] = page(shell, f"{t['id']}/", f"{t['name']} · WarWatch", t_desc, t_img, t_alt)
+        t_img, t_alt = (img(f"og/{t['id']}.jpg"), f"{NAME}: {h}") if has_card else (site_img, site_alt)
+        pages[f"{t['id']}/"] = page(shell, f"{t['id']}/", f"{t['name']} · {NAME}", t_desc, t_img, t_alt)
         for tab, word in TABS:
-            pages[f"{t['id']}/{tab}/"] = page(shell, f"{t['id']}/{tab}/", f"{t['name']}, {word} · WarWatch", t_desc, t_img, t_alt)
-        pages[f"signals/{t['id']}/"] = page(shell, f"signals/{t['id']}/", f"Signals in {t['name']} · WarWatch", t_desc, t_img, t_alt)
+            pages[f"{t['id']}/{tab}/"] = page(shell, f"{t['id']}/{tab}/", f"{t['name']}, {word} · {NAME}", t_desc, t_img, t_alt)
+        pages[f"signals/{t['id']}/"] = page(shell, f"signals/{t['id']}/", f"Signals in {t['name']} · {NAME}", t_desc, t_img, t_alt)
     for b in bases:
         if not re.fullmatch(r"[\w.-]+", b.get("id", "")):
             continue
         name = b.get("name", "").split(",")[0] or b["id"]
         why = b.get("why") or "A base watched on free satellite radar."
-        pages[f"base/{b['id']}/"] = page(shell, f"base/{b['id']}/", f"{name} · WarWatch", why, site_img, site_alt)
+        pages[f"base/{b['id']}/"] = page(shell, f"base/{b['id']}/", f"{name} · {NAME}", why, site_img, site_alt)
     for path, title in (("signals/", "Signals"), ("record/", "Record"), ("map/", "Map")):
-        pages[path] = page(shell, path, f"{title} · WarWatch", f"{head} {about}".strip(), site_img, site_alt)
+        pages[path] = page(shell, path, f"{title} · {NAME}", f"{head} {about}".strip(), site_img, site_alt)
     try:
         signals = json.loads(_read(os.path.join(v1, "signals", "index.json"))).get("signals") or []
     except (OSError, ValueError):
@@ -168,25 +170,25 @@ def build(site, dist, today=None):
         if not re.fullmatch(r"[\w.-]+", sid) or sid in (".", ".."):
             continue
         label = sg.get("label") or sid
-        pages[f"signal/{sid}/"] = page(shell, f"signal/{sid}/", f"{label} · WarWatch", f"{label}: one of the public signals WarWatch reads. {about}", site_img, site_alt)
+        pages[f"signal/{sid}/"] = page(shell, f"signal/{sid}/", f"{label} · {NAME}", f"{label}: one of the public signals {NAME} reads. {about}", site_img, site_alt)
     try:   # country pages (countrydata.py): the list, and one address per country, by its ISO3 code in lower case
         countries = json.loads(_read(os.path.join(v1, "countries.json"))).get("countries") or []
     except (OSError, ValueError):
         countries = []
     if countries:
-        pages["country/"] = page(shell, "country/", "Countries · WarWatch", COUNTRIES, site_img, site_alt)
+        pages["country/"] = page(shell, "country/", f"Countries · {NAME}", COUNTRIES, site_img, site_alt)
     for ct in countries:
         cid, name = ct.get("id", ""), ct.get("name") or ""
         if re.fullmatch(r"[a-z]{3}", cid) and name:
-            pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · WarWatch", f"{name}: {COUNTRY}", site_img, site_alt)
-    pages["guide/"] = page(shell, "guide/", "Guide · WarWatch", GLOSSARY, site_img, site_alt)
+            pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", f"{name}: {COUNTRY}", site_img, site_alt)
+    pages["guide/"] = page(shell, "guide/", f"Guide · {NAME}", GLOSSARY, site_img, site_alt)
     pages["glossary/"] = pages["guide/"]  # the old address: same page, canonical /guide/, and the app swaps the address bar
-    pages["wall/"] = page(shell, "wall/", "Wall · WarWatch", WALL, site_img, site_alt)
+    pages["wall/"] = page(shell, "wall/", f"Wall · {NAME}", WALL, site_img, site_alt)
     n = len(bases)
     watched = (f"{n} {'base is' if n == 1 else 'bases are'}" if n else "Bases are") + " watched on satellite images; most are passed by Sentinel-1 radar every two to three days."
-    pages["ground/"] = page(shell, "ground/", "Ground · WarWatch", f"{watched} Unusual heat is checked on Sentinel-2 pictures, and the page counts what is near the sea chokepoints. {about}",
+    pages["ground/"] = page(shell, "ground/", f"Ground · {NAME}", f"{watched} Unusual heat is checked on Sentinel-2 pictures, and the page counts what is near the sea chokepoints. {about}",
                             site_img, site_alt)
-    not_found = page(shell, "", "WarWatch", about, site_img, site_alt, noindex=True)
+    not_found = page(shell, "", NAME, about, site_img, site_alt, noindex=True)
 
     # every page is ready: now change site/
     for name in os.listdir(dist):

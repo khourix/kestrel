@@ -17,7 +17,9 @@ import re
 import shutil
 
 import config as C
+import brand
 import geo
+import lead
 
 W, H = 1200, 630
 # The app's dark tokens. Colour is for data marks only (levels, tripwires, bases); text and numbers stay in the three inks.
@@ -28,7 +30,7 @@ LAND_MIX = {"Watch": .42, "Elevated": .5, "Critical": .55}   # how strongly a th
 BASE_FILL = {"out": LEVEL_FILL["Elevated"], "in": LEVEL_FILL["Elevated"], "changed": LEVEL_FILL["Watch"]}   # as the app's base diamonds
 LEVEL_WORD = {"Normal": "Steady", "Watch": "Watch", "Elevated": "Elevated", "Critical": "Critical"}
 WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]   # as word() in web/src/data/data.ts
-SITE = "khourix.github.io/warwatch"
+SITE = brand.SITE   # moved to brand.py (KESTREL_SPEC.md, section 11.1); kept here for old imports
 FONT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "src", "fonts")
 FONTS = (("Switzer", "switzer-normal.woff2", "100 900"), ("Sentient", "sentient-normal.woff2", "200 700"),
          ("JetBrains Mono", "jet-brains-mono-normal.woff2", "100 800"))
@@ -308,8 +310,8 @@ def card_html(data, topo, fallback=False):
         eyebrow, right = "Early warning from public data", "Updated every 30 minutes"
     facts = (_fact(f["tells"], "tripwire fired<br>this week", "tripwires fired<br>this week") + _fact(f["bases"], "base changed<br>on radar", "bases changed<br>on radar")
              + _fact(f["strong"], "signal reading<br>strong", "signals reading<br>strong"))
-    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>WarWatch share card</title><style>{_style(_size(head))}
-</style></head><body>{globe_svg(topo, data)}<div class="wm">{MARK}WarWatch</div><div class="eb">{html.escape(eyebrow)}</div><h1>{html.escape(head)}</h1>
+    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>{brand.NAME} share card</title><style>{_style(_size(head))}
+</style></head><body>{globe_svg(topo, data)}<div class="wm">{MARK}{brand.NAME}</div><div class="eb">{html.escape(eyebrow)}</div><h1>{html.escape(head)}</h1>
 <div class="facts"{' style="display:none"' if fallback else ''}>{facts}</div>
 <div class="foot"><span>{SITE}</span><span>{html.escape(right)}</span></div></body></html>
 """
@@ -318,11 +320,8 @@ def card_html(data, topo, fallback=False):
 # ---- one card per theatre, for /warwatch/<theatre>/ ----
 
 def theatre_headline(name, level, tells):
-    """'Iran reads steady. No tripwires fired this week.' Also the share text on the theatre's page (pages.py)."""
-    lv = level if level in LEVEL_FILL else "Normal"
-    word = WORDS[tells] if tells < len(WORDS) else str(tells)
-    name = short(name)
-    return (f"{name} reads steady." if lv == "Normal" else f"{name} reads {lv.lower()}.") + f" {word} tripwire{'' if tells == 1 else 's'} fired this week."
+    """'Iran reads steady. No tripwires fired this week.' Moved to lead.theatre_headline (KESTREL_SPEC.md, section 6.6)."""
+    return lead.theatre_headline(name, level, tells)
 
 
 def theatre_summary(data, t):
@@ -348,11 +347,11 @@ def theatre_card_html(data, topo, t):
     facts = (_fact(f["tells"], "tripwire fired<br>this week", "tripwires fired<br>this week")
              + _fact(f["strong"], f"strong reading<br>of {f['scored']} scored", f"strong readings<br>of {f['scored']} scored")
              + _fact(f["bases"], "base changed<br>on radar", "bases changed<br>on radar"))
-    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>WarWatch share card: {html.escape(f["name"])}</title><style>{_style(_size(head))}
+    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>{brand.NAME} share card: {html.escape(f["name"])}</title><style>{_style(_size(head))}
 h1{{top:190px}}.name{{position:absolute;left:64px;top:126px;display:flex;align-items:center;gap:14px;font-size:24px;font-weight:600;letter-spacing:-.01em}}
 .lv{{font-size:15px;font-weight:500;border:1px solid {INK["line2"]};border-radius:999px;padding:3px 12px}}
 .name i{{font:400 15px "JetBrains Mono",ui-monospace,Menlo,monospace;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:{INK["fg3"]}}}
-</style></head><body>{globe_svg(topo, data, cx=900, cy=315, r=r, lon0=lon0, lat0=lat0, focus=t)}<div class="wm">{MARK}WarWatch</div>
+</style></head><body>{globe_svg(topo, data, cx=900, cy=315, r=r, lon0=lon0, lat0=lat0, focus=t)}<div class="wm">{MARK}{brand.NAME}</div>
 {name}<h1>{html.escape(head)}</h1>
 <div class="facts">{facts}</div>
 <div class="foot"><span>{SITE}/{t}</span><span>{html.escape(_when(data))}</span></div></body></html>

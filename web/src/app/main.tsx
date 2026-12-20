@@ -8,6 +8,7 @@ import { PrefsProvider } from './settings'
 import { Boundary } from '../components/ui'
 import { ROOT } from '../data/data'
 import { applyTokens } from './motion'
+import { NAME } from '../data/brand'
 
 /* the motion and layer tokens onto the root, once, before anything draws (motion.ts, audit D1) */
 applyTokens()
@@ -23,7 +24,7 @@ createRoot(document.getElementById('root')!).render(
     <LazyMotion features={() => import('./motion-features').then(r => r.default)} strict>
       <QueryClientProvider client={qc}>
         <PrefsProvider>
-          <Boundary what="WarWatch" top>
+          <Boundary what={NAME} top>
             <App />
           </Boundary>
         </PrefsProvider>

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "warwatch/v1/country",
+  "title": "data/v1/country/<iso3>.json: the place fields (KESTREL_SPEC.md, section 5.4). The older fields are checked by contract.SHAPES.",
+  "type": "object",
+  "required": ["schema", "kind", "generated", "contract", "id", "iso3", "name", "members", "health", "lead", "lanes", "sites"],
+  "properties": {
+    "schema": {"enum": ["warwatch/v1"]},
+    "kind": {"enum": ["country"]},
+    "generated": {"type": "string"},
+    "contract": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "id": {"type": "string", "pattern": "^[a-z]{3}$"},
+    "iso3": {"type": "string", "pattern": "^[A-Z]{3}$"},
+    "name": {"type": "string", "minLength": 1},
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["theatre", "name", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "theatre": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+          "name": {"type": "string"},
+          "role": {"enum": ["core", "party", "neighbour"]},
+          "provisional": {"enum": [true]}
+        }
+      }
+    },
+    "health": {
+      "type": "object",
+      "required": ["checked", "families"],
+      "properties": {
+        "checked": {"type": "string"},
+        "families": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "day", "late"],
+            "additionalProperties": false,
+            "properties": {"id": {"type": "string"}, "day": {"type": ["string", "null"]}, "late": {"type": "boolean"}}
+          }
+        }
+      }
+    },
+    "lead": {"type": "string", "minLength": 1, "maxLength": 160},
+    "lanes": {"type": "array", "items": {"$ref": "#/$defs/placeRef"}},
+    "sites": {"type": "array", "items": {"$ref": "#/$defs/placeRef"}}
+  },
+  "$defs": {
+    "placeRef": {
+      "type": "object",
+      "required": ["kind", "id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["country", "theatre", "lane", "site"]},
+        "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+        "name": {"type": "string"}
+      }
+    }
+  }
+}

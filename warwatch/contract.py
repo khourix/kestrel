@@ -17,6 +17,11 @@
     data/v1/countries.json             every country, for the country list and the search (countrydata.py, December 2026)
     data/v1/country/<id>.json          one country: travel advice, official alerts, how well WarWatch sees it (countrydata.py)
     data/v1/alerts.json                every open official alert once, with a point for the World map (countrydata.py)
+    data/v1/places.json                every place (country, theatre, sea lane, site) once, for Places, search and the map (places(),
+                                       KESTREL_SPEC.md section 5.2, added December 2026)
+
+Every file also carries "contract": the contract's minor version (CONTRACT), so the app can tell a newer file from a broken
+one. The new files' shapes are JSON Schemas in warwatch/schema/, which test_contract.py checks the demo render against.
 
 Every file carries {"schema": "warwatch/v1", "kind": ..., "generated": ...}. Positions are [lon, lat], as in GeoJSON.
 The files are built from the page data (dashboard.build_data), so the old page and the new app always show the same run.
@@ -27,8 +32,11 @@ import json
 import os
 import re
 
+import brand
 import config as C
+import countryfamilies as CF
 import geo
+import lead
 import share
 from tells import SHORT as _TELL_SHORT
 
@@ -54,6 +62,7 @@ SHAPES = {
     "status": {"theatre": str, "name": str, "level": str, "buildup": str, "reading": OPT_NUM, "lit": list, "url": str},
     # country pages (countrydata.py, added December 2026): every country, and one file per country
     "countries": {"countries[]": list, "sources": dict},
+    "places": {"places[]": list},
     "alerts": {"alerts[]": list, "sources": dict},
     "country": {"id": str, "iso2": str, "name": str, "continent": str, "capital": (str, type(None)), "ll": (list, type(None)),
                 "box": (list, type(None)), "neighbours[]": list, "theatres[]": list, "advice[]": list, "alerts[]": list, "sees[]": list,
@@ -83,6 +92,7 @@ ITEMS = {
     "record.past": {"date": str, "theatre": str, "site": str, "kind": str, "text": str, "tripwires": dict, "window": int, "groups": dict},
     "countries.countries": {"id": str, "iso2": str, "name": str, "continent": str, "theatres": list, "advice": (int, type(None)), "alerts": int,
                             "expected": (int, float, type(None)), "sees": str, "map": (str, type(None))},
+    "places.places": {"k": str, "id": str, "n": str},
     "country.neighbours": {"id": str, "name": str},
     "country.theatres": {"id": str, "name": str},
     "country.advice": {"gov": str, "who": str, "level": (int, type(None)), "says": str, "date": (str, type(None)), "url": (str, type(None)),
@@ -151,8 +161,63 @@ def validate(obj):
     return out
 
 
+SCHEMA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema")
+_JSON_TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "object": dict, "array": list, "null": type(None)}
+
+
+def load_schema(name):
+    """warwatch/schema/<name>.schema.json"""
+    with open(os.path.join(SCHEMA_DIR, f"{name}.schema.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def schema_problems(obj, schema, path="$", root=None):
+    """-> problems with obj against a JSON Schema, using only the keywords warwatch/schema/ uses: type, enum, required,
+    properties, additionalProperties (false), items, minItems, maxItems, minLength, maxLength, pattern and local $ref. A small
+    standard-library checker, so the live build needs no new package (KESTREL_SPEC.md, section 5.1)."""
+    root = root or schema
+    if "$ref" in schema:
+        node = root
+        for part in schema["$ref"].lstrip("#/").split("/"):
+            node = node[part]
+        return schema_problems(obj, node, path, root)
+    out = []
+    if "enum" in schema and obj not in schema["enum"]:
+        return [f"{path}: {obj!r} is not one of {schema['enum']}"]
+    if "type" in schema:
+        types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+        ok = any(isinstance(obj, _JSON_TYPES[t]) and not (t in ("integer", "number") and isinstance(obj, bool)) for t in types)
+        if not ok:
+            return [f"{path}: {type(obj).__name__}, expected {'/'.join(types)}"]
+    if isinstance(obj, str):
+        if len(obj) < schema.get("minLength", 0) or len(obj) > schema.get("maxLength", len(obj)):
+            out.append(f"{path}: length {len(obj)} outside {schema.get('minLength', 0)} to {schema.get('maxLength', 'any')}")
+        if "pattern" in schema and not re.search(schema["pattern"], obj):
+            out.append(f"{path}: {obj!r} does not match {schema['pattern']}")
+    if isinstance(obj, dict):
+        props = schema.get("properties", {})
+        out += [f"{path}: missing {k}" for k in schema.get("required", []) if k not in obj]
+        if schema.get("additionalProperties") is False:
+            out += [f"{path}: unexpected key {k}" for k in obj if k not in props]
+        for k, sub in props.items():
+            if k in obj:
+                out += schema_problems(obj[k], sub, f"{path}.{k}", root)
+    if isinstance(obj, list):
+        if len(obj) < schema.get("minItems", 0) or len(obj) > schema.get("maxItems", len(obj)):
+            out.append(f"{path}: {len(obj)} items, outside {schema.get('minItems', 0)} to {schema.get('maxItems', 'any')}")
+        if "items" in schema:
+            for i, x in enumerate(obj):
+                out += schema_problems(x, schema["items"], f"{path}[{i}]", root)
+                if len(out) > 20:
+                    break
+    return out
+
+
+CONTRACT = "1.1"   # the contract's minor version, on every file beside generated (KESTREL_SPEC.md, section 5.1)
+
+
 def _head(kind, generated, **body):
-    return dict({"schema": SCHEMA, "kind": kind, "generated": generated}, **body)
+    return dict({"schema": SCHEMA, "kind": kind, "generated": generated, "contract": CONTRACT}, **body)
 
 
 def _r(x, n=3):
@@ -913,7 +978,7 @@ def events(data):
                          for e in ev.get("list") or []])
 
 
-SITE = "https://khourix.github.io/warwatch/"
+SITE = brand.URL
 
 
 def status(data, t):
@@ -933,7 +998,7 @@ def _esc(x):
 
 def badge(st):
     """A flat SVG badge: "WarWatch" and "<theatre> · <build-up> <reading>". Ink only, like the board: no warning colour."""
-    left = "WarWatch"
+    left = brand.NAME
     name = st["name"].split(" (")[0]
     right = f"{name} · {st['buildup']}" + ("" if st.get("reading") is None else f" {int(round(st['reading']))}")
     w1, w2 = 8 + 7 * len(left), 10 + 6.4 * len(right)
@@ -943,6 +1008,201 @@ def badge(st):
             f'<rect width="{round(w1)}" height="20" rx="3" fill="#e8ecf2"/><rect x="{round(w1) - 3}" width="3" height="20" fill="#e8ecf2"/>'
             f'<g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="{round(w1 / 2)}" y="14" text-anchor="middle" fill="#080b11">{_esc(left)}</text>'
             f'<text x="{round(w1 + w2 / 2)}" y="14" text-anchor="middle" fill="#e8ecf2">{_esc(right)}</text></g></svg>')
+
+
+# ---- places (KESTREL_SPEC.md, sections 4 and 5): every country, theatre, sea lane and site ----------------------------
+
+ROLE = {"core": "core", "party": "party", "spillover": "neighbour"}   # theatres.json's roles in reader words (the data keeps spillover)
+ROLE_RANK = {"core": 0, "party": 1, "neighbour": 2}
+KIND_CODE = {"country": "c", "theatre": "t", "lane": "l", "site": "s"}
+LATE_GRACE = 2       # days past a family's usual delay before it counts as late (section 6.8)
+STALE_DAYS = 7       # a family whose newest value is older than this is not live that day (COUNTRY_LINES_PLAN.md)
+
+
+def _theatre_map():
+    import theatres as TH
+    return TH.load()
+
+
+def _bases():
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "bases.json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def theatre_name(t, tm=None):
+    """A theatre's name: config's for the 17 watched theatres, theatres.json's for a provisional one."""
+    if t in C.THEATRES:
+        return C.THEATRES[t]["name"]
+    return ((tm or _theatre_map())["theatres"].get(t) or {}).get("name") or t
+
+
+def members_of(iso3, tm=None):
+    """[Membership] for a country (ISO3 upper case): every theatre that holds it, in theatres.json's order, with its role in
+    reader words and provisional when the theatre is."""
+    tm = tm or _theatre_map()
+    out = []
+    for t, m in tm["theatres"].items():
+        for role in ("core", "party", "spillover"):
+            if iso3 in m[role]:
+                row = {"theatre": t, "name": theatre_name(t, tm), "role": ROLE[role]}
+                if m.get("status") == "provisional":
+                    row["provisional"] = True
+                out.append(row)
+    return out
+
+
+def lanes_of(iso3, tm=None):
+    """[PlaceRef] for the sea lanes off a country's coast: those that list it as a shore."""
+    tm = tm or _theatre_map()
+    return [{"kind": "lane", "id": lid, "name": ln["name"]} for lid, ln in tm["lanes"].items() if iso3 in ln["shores"]]
+
+
+def site_countries(rows, rings, bases=None):
+    """{site id: iso2} from each site's point (bases.json has no country field): the country the map puts it in, else the
+    nearest coast within 30 km for a port or an island the map draws coarsely; absent when neither."""
+    import countrydata
+    out = {}
+    for b in bases if bases is not None else _bases():
+        lon, lat = b.get("lon"), b.get("lat")
+        if lon is None or lat is None:
+            continue
+        iso = countrydata.country_at(lon, lat, rows, rings) or countrydata.nearest_shore(lon, lat, rows, rings, km=30)
+        if iso:
+            out[b["id"]] = iso
+    return out
+
+
+def place_health(fam_days, today, checked):
+    """Health (section 6.8): each family the place reads with its newest day, late when that day is older than today minus the
+    family's usual delay (countryfamilies.FAMILIES) minus LATE_GRACE days. fam_days: [(family, newest day or None)]."""
+    t = dt.date.fromisoformat(today) if isinstance(today, str) else today
+    out = []
+    for f, day in fam_days:
+        late = False
+        if day:
+            try:
+                late = dt.date.fromisoformat(day[:10]) < t - dt.timedelta(days=CF.delay(f) + LATE_GRACE) if f in CF.FAMILIES else False
+            except ValueError:
+                late = False
+        out.append({"id": f, "day": day, "late": late})
+    return {"checked": checked, "families": out}
+
+
+def live_domains(signals, today):
+    """The domains with a live series among a country's signals (CountrySignal rows): a family with a domain, not always
+    context, whose newest value is at most STALE_DAYS old. Until the country reading lands (K2) this is what the lead says the
+    app watches; K2 replaces it with the reading's own live domains, which also apply the join rule."""
+    t = dt.date.fromisoformat(today) if isinstance(today, str) else today
+    out = []
+    for sg in signals:
+        f = sg.get("id")
+        if f not in CF.FAMILIES or not CF.domain(f) or f in CF.ALWAYS_CONTEXT or sg.get("latest") is None or not sg.get("day"):
+            continue
+        try:
+            fresh = dt.date.fromisoformat(sg["day"][:10]) >= t - dt.timedelta(days=STALE_DAYS)
+        except ValueError:
+            fresh = False
+        if fresh and CF.domain(f) not in out:
+            out.append(CF.domain(f))
+    return sorted(out, key=list(C.DOMAINS).index)
+
+
+def country_extras(page, sees, today, checked, tm=None, sites=()):
+    """The fields K1 adds to data/v1/country/<iso3>.json (section 5.4): contract (in _head), members, health, lead, lanes, sites.
+    page: countrydata.build's body; sees: its one sight word (countrydata.overall); sites: [PlaceRef] of the sites in it."""
+    tm = tm or _theatre_map()
+    iso3 = page["iso3"]
+    sigs = page.get("signals") or []
+    have = live_domains(sigs, today)
+    signals = [(sg.get("label") or sg.get("id"), sg.get("z")) for sg in sigs if CF.domain(sg.get("id", "")) and sg.get("id") not in CF.ALWAYS_CONTEXT]
+    return {"members": members_of(iso3, tm),
+            "health": place_health([(sg["id"], sg.get("day")) for sg in sigs if sg.get("id")], today, checked),
+            "lead": lead.country(page["name"], len(have) >= 2, have=have, signals=signals, sees=sees),
+            "lanes": lanes_of(iso3, tm), "sites": list(sites)}
+
+
+def country_file(generated, body, sources, extras):
+    """One country's file: countrydata.build's body, its sources, and the place fields (country_extras). The contract owns the
+    shape (moved from countrydata.write)."""
+    return _head("country", generated, sources=sources, **body, **extras)
+
+
+def _mean_ll(lls):
+    lls = [x for x in lls if x]
+    if not lls:
+        return None
+    return [round(sum(x[0] for x in lls) / len(lls), 3), round(sum(x[1] for x in lls) / len(lls), 3)]
+
+
+def places(data, index, tm=None, bases=None, site_country=None):
+    """data/v1/places.json (section 5.2): every place once, short keys, sorted theatres, countries, lanes, sites, each by name.
+    index: countrydata.build's country list (countries.json rows); data: the page data, for theatre levels and tripwires.
+    A country carries no level, reading or Now yet: those come once they are switched on (K2b, K3b)."""
+    tm = tm or _theatre_map()
+    bases = _bases() if bases is None else bases
+    import countries as K
+    rows = {r["iso3"]: r for r in K.load()}
+    by_iso3 = {c["id"].upper(): c for c in index}
+    caps = {i: [float(r["cap_lon"]), float(r["cap_lat"])] for i, r in rows.items() if r["cap_lat"] != ""}
+    out_t, out_c, out_l, out_s = [], [], [], []
+    for t, m in tm["theatres"].items():
+        v = (data.get("theatres") or {}).get(t)
+        row = {"k": "t", "id": t, "n": theatre_name(t, tm)}
+        if v and m.get("status") != "provisional":
+            row["lv"] = v.get("level")
+            row["sc"] = None if v.get("score") is None else int(round(v["score"]))
+            row["now"] = now_tier(t)
+            row["tw"] = sum(1 for x in v.get("tells") or [] if x.get("on"))
+        if m.get("status") == "provisional":
+            row["p"] = 1
+        ll = _box_center(t) or _mean_ll([caps.get(c) for c in m["core"]])
+        if ll:
+            row["ll"] = ll
+        out_t.append(row)
+    roles = {}
+    for t, m in tm["theatres"].items():
+        for role in ("core", "party", "spillover"):
+            for c in m[role]:
+                roles.setdefault(c, []).append((t, ROLE[role]))
+    for iso3, r in rows.items():
+        c = by_iso3.get(iso3) or {}
+        row = {"k": "c", "id": iso3.lower(), "n": r["name"]}
+        al = [a.strip() for a in (r.get("aliases") or "").split(";") if a.strip()]
+        if al:
+            row["a"] = al
+        row["c"] = r["continent"]
+        if iso3 in roles:
+            row["in"] = [t for t, _ in roles[iso3]]
+            row["r"] = min((x for _, x in roles[iso3]), key=ROLE_RANK.get)
+        if c.get("sees"):
+            row["se"] = c["sees"]
+        if iso3 in caps:
+            row["ll"] = caps[iso3]
+        out_c.append(row)
+    seas = {n: [lo, la] for n, la, lo in C.SEAS}
+    for lid, ln in tm["lanes"].items():
+        row = {"k": "l", "id": lid, "n": ln["name"]}
+        ins = [t for t, m in tm["theatres"].items() if lid in m["lanes"]]
+        if ins:
+            row["in"] = ins
+        b = ln.get("box")
+        ll = [round((b[2] + b[3]) / 2, 3), round((b[0] + b[1]) / 2, 3)] if b else seas.get(ln["name"])
+        if ll:
+            row["ll"] = ll
+        out_l.append(row)
+    for b in bases:
+        row = {"k": "s", "id": b["id"], "n": b["name"]}
+        if b.get("theatres"):
+            row["in"] = list(b["theatres"])
+        if b.get("lon") is not None:
+            row["ll"] = [round(b["lon"], 3), round(b["lat"], 3)]
+        out_s.append(row)
+    key = lambda x: x["n"].casefold()
+    return _head("places", data["generated"], places=sorted(out_t, key=key) + sorted(out_c, key=key) + sorted(out_l, key=key) + sorted(out_s, key=key))
 
 
 def files(data):
@@ -958,6 +1218,10 @@ def files(data):
             out[f"signals/series/{s['id']}.json"] = series(data, s)
     for b in (data.get("map") or {}).get("bases") or []:
         out[f"bases/{b['id']}.json"] = base(data, b)
+    if data.get("country_index"):   # countrydata.write ran first and left its country list (KESTREL_SPEC.md, section 5.2)
+        p = _safe("places", places, data, data["country_index"])
+        if p:
+            out["places.json"] = p
     return out
 
 

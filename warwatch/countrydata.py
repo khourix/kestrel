@@ -30,6 +30,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import brand  # noqa: E402
 import config as C  # noqa: E402
 import contract  # noqa: E402
 import countries as K  # noqa: E402
@@ -690,8 +691,8 @@ def sees(row, advice, news, info, theatres, day, sig=None):
     sig = sig or {}
     n = len(advice)
     out.append({"family": "Travel advice", "grade": "good" if n == 4 else "fair" if n >= 2 else "poor",
-                "says": f"{n} of the 4 governments WarWatch reads publish advice for {row['name']}" if n < 4 else
-                        f"All 4 governments WarWatch reads publish advice for {row['name']}"})
+                "says": f"{n} of the 4 governments {brand.NAME} reads publish advice for {row['name']}" if n < 4 else
+                        f"All 4 governments {brand.NAME} reads publish advice for {row['name']}"})
     if info["gdelt"]["ok"]:
         e = news.get(row["iso2"], 0)
         out.append({"family": "News events", "grade": "good" if e >= NEWS_GOOD else "fair" if e >= NEWS_FAIR else "poor",
@@ -721,7 +722,7 @@ def sees(row, advice, news, info, theatres, day, sig=None):
                         "NASA FIRMS's files have not been read yet"})
     out.append({"family": "Theatre signals", "grade": "good" if theatres else "poor",
                 "says": ("In the " + " and ".join(t["name"] for t in theatres) + (" theatres" if len(theatres) > 1 else " theatre")
-                         + ", whose own signals WarWatch reads every 30 minutes")
+                         + f", whose own signals {brand.NAME} reads every 30 minutes")
                 if theatres else "Not in a theatre: only the global feeds on this page cover it"})
     return out
 
@@ -925,8 +926,24 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
     marks = world_alerts(pages)
     files = {"countries.json": contract._head("countries", generated, countries=index, sources=info),
              "alerts.json": contract._head("alerts", generated, alerts=marks, sources=info)}
+    tm = contract._theatre_map()
+    rings = shapes(topo, rows)
+    in_country = {}
+    try:   # each site on the country the map puts it in (KESTREL_SPEC.md, section 5.7); never break the build
+        bases = contract._bases()
+        at = contract.site_countries(rows, rings, bases) if rings else {}
+        for b in bases:
+            if b["id"] in at:
+                in_country.setdefault(at[b["id"]], []).append({"kind": "site", "id": b["id"], "name": b["name"]})
+    except Exception as e:      # noqa: BLE001
+        print("country pages: sites skipped:", str(e)[:200])
+    sees_of = {c["id"]: c["sees"] for c in index}
+    today = now.date().isoformat()
+    if demo:   # the demo's signals end on a fixed day: read freshness and lateness from that day, not the clock
+        today = max((sg.get("day") or "" for pg in pages.values() for sg in pg.get("signals") or []), default="") or today
     for cid, body in pages.items():
-        files[f"country/{cid}.json"] = contract._head("country", generated, sources=info, **body)
+        extras = contract.country_extras(body, sees_of.get(cid), today, generated, tm, sorted(in_country.get(body["iso2"], []), key=lambda x: x["name"]))
+        files[f"country/{cid}.json"] = contract.country_file(generated, body, info, extras)
     root = os.path.join(out_dir, "data", "v1")
     for rel, obj in files.items():
         bad = contract.validate(obj)
@@ -938,4 +955,5 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
             json.dump(obj, f, separators=(",", ":"), ensure_ascii=False)
     if into is not None:
         into["alert_feed"] = alert_feed(marks, pages)
+        into["country_index"] = index      # for places.json (contract.places), written after this
     return len(files)

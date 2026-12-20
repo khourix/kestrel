@@ -19,6 +19,7 @@ import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening } from '../components/
 import { usePrefs, fmtDist } from '../app/settings'
 import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
 import { StatusFilter, ContactSheet, Pager, usePager, useArrowKeys, takeIntent, useMoreRight } from '../components/pane'
+import { NAME } from '../data/brand'
 
 /* Ground: every watched base as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
    holds near each sea chokepoint. Everything here reads map/live.json. */
@@ -348,7 +349,7 @@ export function GroundView({
           to={{ v: 'record' }}
           go={go}
           label="Record"
-          sub="How WarWatch has done: the model's test and what it cannot see"
+          sub={`How ${NAME} has done: the model's test and what it cannot see`}
         />
       </div>
     )

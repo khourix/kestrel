@@ -43,6 +43,7 @@ import {
   type Brief,
   type Route,
 } from '../data/data'
+import { NAME } from '../data/brand'
 
 /* The board paints from brief.json first; the map library (most of the download) and the pages other than World load after. */
 const MapView = lazy(() => import('../map/MapView').then(m => ({ default: m.MapView })))
@@ -170,7 +171,7 @@ function Main() {
       <div className="grid h-full place-items-center bg-bg px-4 text-fg">
         <div className="w-full max-w-[440px]">
           <Wordmark />
-          <Failed what="the latest WarWatch run" error={brief.error} retry={() => brief.refetch()} className="mt-4" />
+          <Failed what={`the latest ${NAME} run`} error={brief.error} retry={() => brief.refetch()} className="mt-4" />
         </div>
       </div>
     )
@@ -527,16 +528,16 @@ function Shell({ brief }: { brief: Brief }) {
   /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · WarWatch" (audit B2) */
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
-      ? 'Not found · WarWatch'
+      ? `Not found · ${NAME}`
       : route.v === 'theatre'
-        ? `${brief.theatres.find(t => t.id === route.id)?.name || route.id}${route.tab && route.tab !== 'now' ? `, ${TAB_WORD[route.tab] || route.tab}` : ''} · WarWatch`
+        ? `${brief.theatres.find(t => t.id === route.id)?.name || route.id}${route.tab && route.tab !== 'now' ? `, ${TAB_WORD[route.tab] || route.tab}` : ''} · ${NAME}`
         : route.v === 'base'
-          ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · WarWatch`
+          ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · ${NAME}`
           : route.v === 'brief'
-            ? 'WarWatch'
+            ? NAME
             : route.v === 'country'
-              ? `${(route.id && countries?.countries.find(c => c.id === route.id)?.name) || 'Countries'} · WarWatch`
-              : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Record', map: 'Map', glossary: 'Guide', wall: 'Wall', notfound: 'Not found' }[route.v]} · WarWatch`
+              ? `${(route.id && countries?.countries.find(c => c.id === route.id)?.name) || 'Countries'} · ${NAME}`
+              : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Record', map: 'Map', glossary: 'Guide', wall: 'Wall', notfound: 'Not found' }[route.v]} · ${NAME}`
   }, [route, brief, live, countries])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
@@ -797,7 +798,7 @@ function Shell({ brief }: { brief: Brief }) {
               : 'var(--bg)',
         }}
       >
-        <button onClick={() => go({ v: 'brief' })} aria-label="WarWatch, back to World" className="tap">
+        <button onClick={() => go({ v: 'brief' })} aria-label={`${NAME}, back to World`} className="tap">
           <Wordmark size={16} compact />
         </button>
         <div className="flex-1" />
@@ -1027,7 +1028,7 @@ function Shell({ brief }: { brief: Brief }) {
           <nav aria-label="Pages" className="z-sticky flex flex-col items-center gap-1 border-r border-line bg-bg py-3">
             <button
               onClick={() => go({ v: 'brief' })}
-              aria-label="WarWatch, back to World"
+              aria-label={`${NAME}, back to World`}
               className="mb-2 grid h-9 w-10 place-items-center rounded-r2 text-fg"
             >
               <Mark size={24} />
@@ -1192,7 +1193,7 @@ function TourOffer({ start, later, phone }: { start: () => void; later: () => vo
   return (
     <span
       role="group"
-      aria-label="A tour of WarWatch"
+      aria-label={`A tour of ${NAME}`}
       className="flex shrink-0 items-center rounded-full border border-edge bg-s2 text-2xs"
     >
       <button
@@ -1295,7 +1296,7 @@ function PhoneWorld({
           to={{ v: 'signals' }}
           go={go}
           label="Signals"
-          sub="Every public signal WarWatch reads: where it is unusual and what is building up"
+          sub={`Every public signal ${NAME} reads: where it is unusual and what is building up`}
         />
       </div>
     </div>

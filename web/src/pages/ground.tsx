@@ -31,6 +31,7 @@ import { Tabs, Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape, Door
 import { Crumbs, Tile } from './views'
 import { Pager, Keys, usePager, useArrowKeys, useGrow, More, useNoShrink } from '../components/pane'
 import { NotFound } from './notfound'
+import { NAME } from '../data/brand'
 
 /* What is physically happening in a theatre (its Ground tab), and the base dossier. Everything here reads map/live.json,
    theatres/<id>.json (aircraft48h) and bases/<id>.json. */
@@ -171,7 +172,7 @@ export function GroundTab({
             )}
             <More more={ng.more} step={ng.step} onClick={ng.grow} label="reports" />
             <p className="pt-1 text-2xs text-fg3">
-              <Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.
+              <Explain k="evidence">Graded by source</Explain>, not checked by {NAME}.
             </p>
           </Tile>
           <AirPicture id={id} t={t} live={live} />
@@ -230,7 +231,7 @@ export function GroundTab({
         </ol>
       )}
       <p className="mt-auto pt-1 text-2xs text-fg3">
-        <Explain k="evidence">Graded by source</Explain>, not checked by WarWatch.
+        <Explain k="evidence">Graded by source</Explain>, not checked by {NAME}.
       </p>
     </Tile>
   )

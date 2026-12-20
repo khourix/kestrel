@@ -19,7 +19,10 @@ import sys
 import urllib.parse
 import urllib.request
 
-SITE = "https://khourix.github.io/warwatch/"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import brand  # noqa: E402
+
+SITE = brand.URL
 DAILY_CAP = 6          # messages a day, at most
 RECENT_DAYS = 2        # only items from today and yesterday
 KEEP = 600             # sent keys kept in the state file
