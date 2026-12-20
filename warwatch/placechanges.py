@@ -15,7 +15,7 @@ import io
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.join(HERE, "history", "places")
+ROOT = os.path.join(os.environ.get("WARWATCH_HISTORY", os.path.join(HERE, "history")), "places")
 COLS = ("day", "kind", "id", "level", "now", "tw", "advice")
 KIND = {"t": "theatre", "c": "country", "l": "lane", "s": "site"}
 WHAT = ("level", "now", "tripwire", "advice")   # the order of one day's changes for one place
