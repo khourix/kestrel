@@ -203,7 +203,8 @@ function routes() {
           ['country-irq-history', 'country/irq/history/'],
           ['country-irq-context', 'country/irq/context/'],
           ['country-thin', 'country/ata/'],
-          /* Iran: the demo gives it a reading (a score) that the gate keeps hidden, the state of every readable country until K2b */
+          /* Iran: the demo gives it a reading at Watch, shown since K2b; the hidden state (before a gate passes) is a fixture */
+          ['country-shown', 'country/irn/'],
           ['country-hidden', 'country/irn/'],
           ['country-hidden-history', 'country/irn/history/'],
         ]
@@ -349,6 +350,20 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         const res = await rt.fetch()
         await rt.fulfill({ response: res, json: placeSignalFixture(await res.json()) })
       })
+    /* from K2b the run's live.json carries a tint, so the theatre rule (no tint) and the hidden reading are fixtures */
+    if (name === 'map-tint-theatre')
+      await page.route('**/data/v1/map/live.json', async rt => {
+        const res = await rt.fetch()
+        const live = await res.json()
+        delete live.tint
+        await rt.fulfill({ response: res, json: live })
+      })
+    if (name.startsWith('country-hidden'))
+      await page.route('**/data/v1/country/irn.json', async rt => {
+        const res = await rt.fetch()
+        const c = await res.json()
+        await rt.fulfill({ response: res, json: { ...c, reading: c.reading && { ...c.reading, shown: false } } })
+      })
     if (name === 'map-tint-country')
       await page.route('**/data/v1/map/live.json', async rt => {
         const res = await rt.fetch()
@@ -374,10 +389,11 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         if (!at.rows.length || at.rows.some(r => !r.startsWith('c:')))
           failures.push(`${id}: the filtered list shows ${at.rows.length} rows, not countries only`)
       }
-      /* while no country's level is shown, a level in the address says the reading is switched off, never "no place matches" */
-      if (name === 'places-level' && (!at.off || !at.rows.length))
+      /* while no country's level is shown, a level in the address says the reading is switched off, never "no place matches";
+         once levels are shown (K2b; the demo shows Iran at Watch), it lists the countries at that level */
+      if (name === 'places-level' && (!at.rows.length || (!at.off && at.rows.some(r => !r.startsWith('c:')))))
         failures.push(
-          `${id}: a level filter while readings are off shows ${at.rows.length} rows and no switched-off note`,
+          `${id}: a level filter shows ${at.rows.length} rows (${at.rows.slice(0, 3).join(', ')}), switched-off note ${at.off}`,
         )
       if (name === 'places-search' && !at.rows.includes('c:civ'))
         failures.push(`${id}: "cote" does not find Côte d'Ivoire (${at.rows.slice(0, 5).join(', ')})`)
@@ -437,7 +453,14 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
       if (name === 'world' && !set.mobile) {
         const feed = await page.evaluate(() => document.querySelector('#feed')?.textContent || '')
         if (!feed.includes('United Arab Emirates'))
-          failures.push(`${id}: What changed does not name a place that changed today`)
+          failures.push(
+            `${id}: What changed does not name a place that changed today`,
+          ) /* K2b: the board opens with the countries at Watch or above (the demo: Iran), each a link to its page */
+        const pw = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-places-watch] a')].map(a => a.getAttribute('href') || ''),
+        )
+        if (!pw.some(h => h.endsWith('country/irn/')))
+          failures.push(`${id}: the board has no "Places at Watch or above" link to Iran (${pw.join(', ')})`)
       }
       if (name === 'country') {
         const ch = await page.evaluate(() =>
@@ -459,8 +482,10 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         const rc = await page.evaluate(() => ({
           rec: !!document.querySelector('[data-country-record]'),
           gate: document.querySelector('[data-gate]')?.textContent || '',
+          before: 0,
         }))
-        if (!rc.rec || !rc.gate)
+        rc.before = await page.locator('[data-country-before] tbody tr').count()
+        if (!rc.rec || !rc.gate || rc.before !== 4)
           failures.push(`${id}: the Countries tab shows no country record or gate (${JSON.stringify(rc)})`)
         await page.getByRole('tab', { name: /^Tripwires/ }).click()
         await page.waitForTimeout(500)
@@ -564,6 +589,18 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
             )
         } else if (!st.shown.includes(`"${th0}"`))
           failures.push(`${id}: the open theatre's outline is not drawn (${st.shown})`)
+      }
+      if (name === 'country-shown') {
+        const h = await page.evaluate(() => {
+          const head = document.querySelector('[data-head]')
+          return {
+            state: head?.getAttribute('data-head'),
+            text: head?.textContent || '',
+            bar: !!head?.querySelector('[role=img]'),
+          }
+        })
+        if (h.state !== 'shown' || !h.bar || !h.text.includes('Watch'))
+          failures.push(`${id}: Iran's head does not show its reading at Watch (${JSON.stringify(h)})`)
       }
       if (name.startsWith('country-hidden')) {
         const h = await page.evaluate(() => {

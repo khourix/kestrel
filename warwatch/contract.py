@@ -913,6 +913,7 @@ _REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 COUNTRY_FORWARD = os.path.join(_REPO, "forward", "country", "reading.csv")
 COUNTRY_CHECKS = os.path.join(_REPO, "docs", "COUNTRY_LINES.md")
 COUNTRY_WEIGHTS = os.path.join(_REPO, "warwatch", "data", "country_weights.json")
+COUNTRY_ESC = os.path.join(_REPO, "warwatch", "data", "escalation_weeks.csv")
 
 
 def country_check1(doc=COUNTRY_CHECKS):
@@ -941,6 +942,56 @@ def country_check1(doc=COUNTRY_CHECKS):
             "pass": "**Check 1 passes.**" in part, "tests": tests}
 
 
+def _read_through(esc):
+    """The day escalation.py read the record through when it wrote the weeks file (escalation.THROUGH beside it), or None."""
+    try:
+        with open(os.path.splitext(esc)[0] + "_through.txt", encoding="utf-8") as f:
+            d = f.read().strip()
+        dt.date.fromisoformat(d)
+        return d
+    except (OSError, ValueError):
+        return None
+
+
+def country_before(path=COUNTRY_FORWARD, esc=COUNTRY_ESC, weights=COUNTRY_WEIGHTS):
+    """How often each shown level came before an escalation week (KESTREL_SPEC.md K2b, 8.10): over the forward record's days
+    published with a level (active), per level, the days, the days judged (their horizon, 1 to `horizon` days after, falls
+    inside the UCDP record read, `ucdp_through`), and of those, the days an escalation week for that country started within
+    the horizon. Counts only: the weeks themselves stay unpublished (section 18). -> {through, horizon, levels: [...]}."""
+    try:
+        with open(weights, encoding="utf-8") as f:
+            w = json.load(f)
+    except (OSError, ValueError):
+        w = {}
+    horizon = int(w.get("horizon") or 30)
+    # the weeks file is a snapshot of the fit's labels (PER_COUNTRY.md), refreshed by hand with the fit; escalation.py writes the
+    # day its record was read through beside it, and until it has, the fit's own read-through date (ucdp_through) stands
+    through = _read_through(esc) or w.get("ucdp_through")
+    starts = {}
+    try:
+        with open(esc, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                starts.setdefault(r["iso3"], []).append(dt.date.fromisoformat(r["week"]))
+    except (OSError, ValueError):
+        pass
+    end = dt.date.fromisoformat(through) if through else None
+    order = list(w.get("levels") or ["Normal", "Watch", "Elevated", "Critical"])
+    by = {lv: {"level": lv, "days": 0, "judged": 0, "followed": 0} for lv in order}
+    with open(path, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if r.get("active") != "1" or r.get("level") not in by:
+                continue
+            a = by[r["level"]]
+            a["days"] += 1
+            day = dt.date.fromisoformat(r["day"])
+            if end is None or day + dt.timedelta(days=horizon) > end:
+                continue
+            a["judged"] += 1
+            if any(0 < (s - day).days <= horizon for s in starts.get(r["iso3"], ())):
+                a["followed"] += 1
+    return {"through": through, "horizon": horizon, "levels": [by[lv] for lv in order]}
+
+
 def country_record(path=COUNTRY_FORWARD, doc=COUNTRY_CHECKS, weights=COUNTRY_WEIGHTS):
     """Record's Countries section (KESTREL_SPEC.md 8.10, from K8): the country reading's forward record (forward/country/
     reading.csv, hash-chained) in counts, check 1's result, and whether the level is shown (reading_active). The levels in the
@@ -958,7 +1009,8 @@ def country_record(path=COUNTRY_FORWARD, doc=COUNTRY_CHECKS, weights=COUNTRY_WEI
     except (OSError, ValueError):
         shown = False
     return {"rows": rows, "days": len(days), "countries": len(isos), "first": min(days) if days else None,
-            "last": max(days) if days else None, "active": active, "shown": shown, "check1": country_check1(doc)}
+            "last": max(days) if days else None, "active": active, "shown": shown, "check1": country_check1(doc),
+            "before": country_before(path, weights=weights) if shown else None}
 
 
 def place_wires(tell_record=None):

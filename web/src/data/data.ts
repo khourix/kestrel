@@ -88,7 +88,9 @@ export type Brief = {
   /* from K8 (section 5.9): what changed for every place in the last 7 days, newest first (at most 60), and the countries whose
      shown level is Watch or above (empty until the country gate passes) */
   changes?: Change[]
-  places?: { watch: PlaceRef[] }
+  places?: {
+    watch: (PlaceRef & { level?: Level; in?: string[]; inNames?: Record<string, string> })[]
+  } /* K2b: countries at Watch or above, with their theatres */
 }
 /* Added November 2026 (contract.health): signal statuses, the run's source problems with their reasons, and the run cadence the
    top bar judges the data's age by. Older data has none: the readout then shows the age alone. */
@@ -465,6 +467,11 @@ export type CountryRecord = {
   last: string | null
   active: boolean
   shown: boolean
+  before?: {
+    through: string | null
+    horizon: number
+    levels: { level: Level; days: number; judged: number; followed: number }[]
+  } | null /* K2b: how often each shown level came before an escalation week, counts only */
   check1: {
     made: string | null
     calm: number | null

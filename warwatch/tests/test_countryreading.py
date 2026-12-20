@@ -100,7 +100,7 @@ class Reading(unittest.TestCase):
             self.assertTrue(CR._weights_active(f.name))
         finally:
             os.unlink(f.name)
-        self.assertFalse(CR._weights_active())   # the committed file: switched off until the gate PR
+        self.assertTrue(CR._weights_active())   # the committed file: switched on by the gate PR (K2b), check 1 having passed
 
     def test_a_window_of_zeros_is_not_live(self):
         # Tuvalu-like: the news is watched, fires never seen there (zero every day) -> one live domain, no reading
@@ -165,6 +165,21 @@ class Reading(unittest.TestCase):
         self.assertEqual(sf[dead]["test"], {"pass": None, "where": "always"})
         quiet = [r for r in rs if r["score"] is None and r["domain"]]
         self.assertTrue(all(not sf[r["family"]]["live"] for r in quiet))
+
+    def test_live_and_asof_mark_the_same_families_live_whatever_their_delay(self):
+        """Review of K2b: port calls run 8 days late by design. The build (today) and the checks (asof) must read them live
+        alike, so the build scores the families the gate counted."""
+        e = dt.date(2026, 12, 20)
+        ds = [(e - dt.timedelta(days=459 - i)).isoformat() for i in range(460)]
+        port = [d for d in ds if d <= "2026-12-11"]   # the newest port calls are 9 days old, as PortWatch runs
+        vals = {"news_conflict": {"IQ": {d: 40.0 + (i * 7 % 5) for i, d in enumerate(ds)}},
+                "port_calls": {"IQ": {d: 30.0 + (i * 3 % 4) for i, d in enumerate(port)}}}
+        rec = (vals, {"gdelt": ds, "portwatch": port})
+        live = lambda rs: sorted(r["family"] for r in rs if r["score"])
+        today, _ = CR.rows(rec, "IRQ", "AS", {}, iso2="IQ", today="2026-12-20")
+        asof, _ = CR.rows(rec, "IRQ", "AS", {}, iso2="IQ", asof="2026-12-20")
+        self.assertIn("port_calls", live(today))
+        self.assertEqual(live(today), live(asof))
 
     def test_asof_reads_each_family_up_to_its_delay(self):
         rs, _ = CR.rows(_record(), "IRQ", "AS", {}, iso2="IQ", asof="2026-12-11")

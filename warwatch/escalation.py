@@ -105,11 +105,16 @@ def build(base=None, rows=None):
     return out, max(read) if read else None
 
 
-def write(out, path=OUT):
+def write(out, path=OUT, through=None):
+    """The weeks, and beside them (<name>_through.txt) the day the record was read through, which the Record's count of levels
+    before escalation weeks judges its days against (contract.country_before)."""
     with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, COLS, lineterminator="\n")
         w.writeheader()
         w.writerows(out)
+    if through:
+        with open(os.path.splitext(path)[0] + "_through.txt", "w") as f:
+            f.write(str(through) + "\n")
 
 
 def load(path=OUT):
@@ -120,7 +125,7 @@ def load(path=OUT):
 
 def main():
     out, last = build()
-    write(out)
+    write(out, through=last)
     n = len({r["iso3"] for r in out})
     print(f"escalation weeks: {len(out)} in {n} countries, record read through {last}")
 

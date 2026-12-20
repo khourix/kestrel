@@ -231,7 +231,11 @@ def feed_items(chs, places):
 
 
 def watch(places):
-    """brief.places.watch (section 8.1): the countries whose shown level is Watch or above, as PlaceRefs, by name. Empty until the
+    """brief.places.watch (section 8.1): the countries whose shown level is Watch or above, as PlaceRefs with their level and
+    theatres (`in`, for the board to group them), by name. Empty until the
     country gate passes, since a country carries no level before then."""
-    return [{"kind": "country", "id": r["id"], "name": r["n"]} for r in places
+    th = {r["id"]: r.get("n") or r["id"] for r in places if r.get("k") == "t"}
+    return [{"kind": "country", "id": r["id"], "name": r["n"], "level": r["lv"], "in": list(r.get("in") or []),
+             "inNames": {t: th[t] for t in r.get("in") or [] if t in th}}   # provisional theatres too, which the board does not list
+            for r in sorted(places, key=lambda r: r.get("n") or "")
             if r.get("k") == "c" and RANK.get(r.get("lv") or "", 0) >= 1]
