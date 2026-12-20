@@ -12,6 +12,7 @@ import {
   BookOpen,
   X,
   Map as MapIcon,
+  MapPin,
 } from 'lucide-react'
 import { usePrefs, SettingsSheet } from './settings'
 import { BaseList } from '../pages/ground'
@@ -103,6 +104,7 @@ function GroundIcon({
 type Nav = [Route['v'], string, (p: { size?: number; strokeWidth?: number }) => React.ReactNode][]
 const NAV: Nav = [
   ['brief', 'World', Globe],
+  ['places', 'Places', MapPin],
   ['signals', 'Signals', Activity],
   ['ground', 'Ground', GroundIcon],
   ['record', 'Record', ClipboardCheck],
@@ -211,19 +213,19 @@ function Shell({ brief }: { brief: Brief }) {
       r = { v: 'brief' } // the old preview's address
     else if (r.v === 'theatre' && !known(r.id)) {
       if (old) r = { v: 'brief' }
-      else return { v: 'notfound', kind: 'theatre', id: r.id }
+      /* a provisional theatre (theatres.json) has no file but opens its own dossier, which says Not found for any other id */
+      else if (!/^[a-z_]+$/.test(r.id) || r.tab) return { v: 'notfound', kind: 'theatre', id: r.id }
     } else if (r.v === 'theatre' && r.tab && !THEATRE_TABS.includes(r.tab))
       return { v: 'notfound', kind: 'page', id: '/' + rel }
     else if (r.v === 'signals' && r.th && !known(r.th)) return { v: 'notfound', kind: 'theatre', id: r.th }
     if (r.v === 'wall' && innerWidth < 900) r = { v: 'brief' }
     const sp = new URLSearchParams(location.search)
     if (r.v === 'brief') sp.delete('s')
-    if (old || new URL(routeHref(r)).pathname !== location.pathname)
-      history.replaceState(
-        history.state,
-        '',
-        new URL(routeHref(r)).pathname + location.search + new URL(routeHref(r)).hash,
-      )
+    /* Places' filters are its own query, so an old /country/ becomes /places/?kind=country (KESTREL_SPEC.md 4.5) */
+    const to = new URL(routeHref(r)),
+      search = r.v === 'places' ? to.search : location.search
+    if (old || to.pathname !== location.pathname || (r.v === 'places' && search !== location.search))
+      history.replaceState(history.state, '', to.pathname + search + to.hash)
     return r
   }, [brief])
   const [route, setRoute] = useState<Route>(fromLocation)
@@ -298,7 +300,7 @@ function Shell({ brief }: { brief: Brief }) {
     if (r.v !== 'signals') sp.delete('s')
     const qs = sp.toString(),
       u = new URL(routeHref(r))
-    u.search = qs ? '?' + qs : ''
+    if (r.v !== 'places') u.search = qs ? '?' + qs : '' // Places' query is its filters, written by routeHref
     const href = u.href // a glossary term stays the anchor, after the query
     /* from inside something open (search, a signal, a sheet), the new page takes that open thing's step in history, so Back
        returns to the page it was opened over, not to the open thing (proposal 26) */
@@ -1027,7 +1029,7 @@ function Shell({ brief }: { brief: Brief }) {
                 >
                   {dossier ? (
                     switcher &&
-                    (route.v === 'base' ? (
+                    (route.v === 'site' ? (
                       <BaseList id={route.id} brief={brief} live={live} go={go} />
                     ) : (
                       <Switcher brief={brief} sel={sel} go={go} keys={route.v === 'theatre'} />

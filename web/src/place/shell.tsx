@@ -13,7 +13,7 @@ const KIND_WORD: Record<PlaceKind, string> = { country: 'Country', theatre: 'The
 /* The kind in mono above the name, Now beside it, then the level and the reading once the place's gate has passed; until then the
    words "Reading not yet switched on" instead of a number (rule 4: a number whose lines show is a level in all but name). A place
    with no score says "Not enough to read", gate or no gate. */
-export type HeadState = 'shown' | 'switched-off' | 'not-enough' | 'provisional'
+export type HeadState = 'shown' | 'switched-off' | 'not-enough' | 'provisional' | 'none'
 export function PlaceHead({
   kind,
   where,
@@ -59,7 +59,7 @@ export function PlaceHead({
         {state === 'shown' && level && <LevelChip level={level} />}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {state === 'shown' ? (
+        {state === 'none' ? null : state === 'shown' ? (
           <ReadingBar score={score ?? null} lines={lines ?? null} trend={trend} label={name} />
         ) : (
           <span className="text-2xs text-fg3">

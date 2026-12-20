@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 /* The data contract (warwatch/contract.py, schema warwatch/v1). Positions are [lon, lat]. */
 export type Level = 'Normal' | 'Watch' | 'Elevated' | 'Critical'
 export type LonLat = [number, number]
-export type { Route } from '../app/address'
+export type { Route, PlacesQuery } from '../app/address'
 import type { Route } from '../app/address'
 import { parsePath, pathFor, isLegacyPath } from '../app/address'
 export { parsePath, legacyHash } from '../app/address'
@@ -177,6 +177,19 @@ export type Theatre = {
   shares?: Partial<Record<Group, number>> | null
   question?: Question | null
   situation?: ContextNumber[]
+  /* KESTREL_SPEC.md 5.5 (contract.theatre_places, K7): its countries, core first, then parties, then neighbours, each with its
+     level and reading only once shown; its sea lanes and sites. Absent in an older file. */
+  members?: TheatreMember[]
+  lanes?: PlaceRef[]
+  sites?: PlaceRef[]
+}
+export type TheatreMember = PlaceRef & {
+  role: 'core' | 'party' | 'neighbour'
+  level: Level | null
+  score: number | null
+  now: NowTier | null
+  tw: number
+  share?: number
 }
 export type Usual = { median: number; low: number; high: number; days: number }
 export type Question = {
@@ -377,6 +390,11 @@ export type BaseFile = {
   bounds?: Bounds | null
   images: { radar: Pic; radarBefore: Pic; optical: Pic; opticalBefore: Pic }
   parts: BasePart[]
+  /* KESTREL_SPEC.md 5.7 (contract.site, K7): the country the site's point is in, the bases tripwire at this site, and its lead.
+     Absent in bases/<id>.json from before K7. */
+  country?: PlaceRef | null
+  tripwires?: Tripwire[]
+  lead?: string
 }
 export type LiveMap = {
   generated: string
@@ -510,8 +528,14 @@ export const useLiveMap = (on = true) =>
     refetchInterval: 30 * 60_000,
     enabled: on,
   })
+/* a site's file (KESTREL_SPEC.md 7.4): site/<id>.json, and its old name bases/<id>.json when that is missing, until bases/ stops */
 export const useBase = (id: string, on = true) =>
-  useQuery({ queryKey: ['base', id], queryFn: () => get<BaseFile>(`bases/${id}.json`), enabled: on && !!id })
+  useQuery({
+    queryKey: ['base', id],
+    queryFn: () => get<BaseFile>(`site/${id}.json`).catch(() => get<BaseFile>(`bases/${id}.json`)),
+    enabled: on && !!id,
+  })
+export const useSite = useBase
 export type SeriesFile = {
   generated: string
   id: string
@@ -784,6 +808,33 @@ export const useAlerts = (on = true) =>
     enabled: on,
     retry: 1,
   })
+/* KESTREL_SPEC.md 5.2 (contract.places): every place once, with short keys. World, Places and search share the one copy. */
+export type PlaceRow = {
+  k: 'c' | 't' | 'l' | 's'
+  id: string
+  n: string
+  a?: string[]
+  c?: string
+  in?: string[]
+  r?: 'core' | 'party' | 'neighbour'
+  lv?: Level | null
+  sc?: number | null
+  now?: NowTier | null
+  tw?: number
+  se?: Sees
+  ll?: LonLat
+  p?: 1
+}
+export type PlacesFile = { generated: string; contract?: string; places: PlaceRow[] }
+export const PLACE_KIND: Record<PlaceRow['k'], PlaceKind> = { c: 'country', t: 'theatre', l: 'lane', s: 'site' }
+export const usePlaces = (on = true) =>
+  useQuery({
+    queryKey: ['places'],
+    queryFn: () => get<PlacesFile>('places.json'),
+    enabled: on,
+    retry: 1,
+    staleTime: 10 * 60_000,
+  })
 export const useCountry = (id: string, on = true) =>
   useQuery({
     queryKey: ['country', id],
@@ -949,7 +1000,8 @@ export const routeHref = (r: Route) => new URL(routePath(r), ROOT).href
 export function currentRoute(): Route {
   const root = new URL(ROOT).pathname,
     path = location.pathname
-  const r = parsePath(path.startsWith(root) ? path.slice(root.length) : '')
+  /* the query too: Places' filters and the Signals place filter live there */
+  const r = parsePath((path.startsWith(root) ? path.slice(root.length) : '') + location.search)
   /* a glossary term is the page's anchor: /warwatch/guide/#sd */
   if (r.v === 'glossary' && /^#[A-Za-z]+$/.test(location.hash)) return { v: 'glossary', term: location.hash.slice(1) }
   return r

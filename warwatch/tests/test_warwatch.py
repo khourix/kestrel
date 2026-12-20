@@ -2946,8 +2946,12 @@ class Pages(unittest.TestCase):
         nb = len(self.files["map/live.json"]["bases"])
         self.assertIn((f"{nb} {'base is' if nb == 1 else 'bases are'}" if nb else "Bases are") + " watched on satellite images; most are passed by Sentinel-1 radar every two to three days.", ground)
         bases = [b for b in self.files["map/live.json"]["bases"]]
-        if bases:
-            self.assertIn("· WarWatch</title>", self._read(site, "base", bases[0]["id"], "index.html"))
+        if bases:   # K7: a site lives at site/<id>/; its old address opens the same page with site/<id>/ as its canonical address
+            old = self._read(site, "base", bases[0]["id"], "index.html")
+            self.assertIn("· WarWatch</title>", old)
+            self.assertIn(f'<link rel="canonical" href="https://khourix.github.io/warwatch/site/{bases[0]["id"]}/">', old)
+            self.assertIn(f'<link rel="canonical" href="https://khourix.github.io/warwatch/site/{bases[0]["id"]}/">',
+                          self._read(site, "site", bases[0]["id"], "index.html"))
         self.assertIn('<meta name="robots" content="noindex">', self._read(site, "404.html"))
         self.assertIn("location.replace('../' + location.hash)", self._read(site, "next", "index.html"))
         self.assertTrue(os.path.exists(os.path.join(site, "assets", "app.js")))
@@ -2960,7 +2964,7 @@ class Pages(unittest.TestCase):
         sigs = [x for x in self.files.get("signals/index.json", {}).get("signals", []) if re.fullmatch(r"[\w.-]+", x.get("id", ""))]
         if sigs:
             self.assertIn('<base href="/warwatch/">', self._read(site, "signal", sigs[0]["id"], "index.html"))
-        self.assertEqual(n, (len(C.THEATRES) - 1) * 5 + len(bases) + len(sigs) + 8 + 3)   # 8: root, signals, record, map, guide, glossary (the old address), wall, ground
+        self.assertEqual(n, (len(C.THEATRES) - 1) * 5 + 2 * len(bases) + len(sigs) + 8 + 3)   # 8: root, signals, record, map, guide, glossary (the old address), wall, ground
         self.assertEqual(pages.build(site, dist), n)     # a second run on the same site/ writes the same pages
 
     def test_every_page_carries_the_brief(self):
@@ -3038,7 +3042,7 @@ class Pages(unittest.TestCase):
         self.assertIn("https://khourix.github.io/warwatch/iran/", locs)
         self.assertIn("https://khourix.github.io/warwatch/iran/history/", locs)
         self.assertIn("https://khourix.github.io/warwatch/signals/", locs)
-        self.assertFalse([u for u in locs if "/classic/" in u or "/next/" in u or "/wall/" in u or "/signal/" in u])
+        self.assertFalse([u for u in locs if "/classic/" in u or "/next/" in u or "/wall/" in u or "/signal/" in u or "/base/" in u])
         for u in locs:
             path = u.split("/warwatch/", 1)[1]
             self.assertTrue(os.path.isfile(os.path.join(site, path, "index.html")), u)

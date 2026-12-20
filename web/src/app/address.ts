@@ -3,7 +3,8 @@
 export type Route =
   | { v: 'brief' }
   | { v: 'theatre'; id: string; tab?: string }
-  | { v: 'base'; id: string }
+  | { v: 'site'; id: string }
+  | { v: 'places'; q?: PlacesQuery }
   | { v: 'signal'; id: string }
   | { v: 'signals'; th?: string; place?: string; group?: string }
   | { v: 'record' }
@@ -11,14 +12,49 @@ export type Route =
   | { v: 'ground' }
   | { v: 'glossary'; term?: string }
   | { v: 'wall' }
-  | { v: 'country'; id?: string; tab?: string }
-  | { v: 'notfound'; kind: 'page' | 'theatre' | 'base' | 'signal' | 'country'; id?: string }
+  | { v: 'country'; id: string; tab?: string }
+  | { v: 'notfound'; kind: 'page' | 'theatre' | 'site' | 'signal' | 'country'; id?: string }
+
+/* Places' filters (KESTREL_SPEC.md 4.4), in the address in this key order, empty keys left out */
+export type PlacesQuery = {
+  kind?: 'country' | 'theatre' | 'lane' | 'site'
+  cont?: string
+  level?: 'watch' | 'elevated' | 'critical'
+  now?: 'war' | 'strikes' | 'tension'
+  sees?: 'poor'
+  q?: string
+}
+const PQ_KEYS = ['kind', 'cont', 'level', 'now', 'sees', 'q'] as const
+const PQ_OK: { [K in keyof PlacesQuery]: (v: string) => boolean } = {
+  kind: v => ['country', 'theatre', 'lane', 'site'].includes(v),
+  cont: v => ['AF', 'AN', 'AS', 'EU', 'NA', 'OC', 'SA'].includes(v),
+  level: v => ['watch', 'elevated', 'critical'].includes(v),
+  now: v => ['war', 'strikes', 'tension'].includes(v),
+  sees: v => v === 'poor',
+  q: v => v.trim().length > 0 && v.length <= 60,
+}
+/* a value a key does not allow is left out, so a hand-edited address still opens Places */
+export function placesQuery(q: URLSearchParams): PlacesQuery | undefined {
+  const out: Record<string, string> = {}
+  for (const k of PQ_KEYS) {
+    const v = q.get(k)
+    if (v != null && PQ_OK[k]!(v)) out[k] = v
+  }
+  return Object.keys(out).length ? (out as PlacesQuery) : undefined
+}
+export function placesSearch(q?: PlacesQuery) {
+  const u = new URLSearchParams()
+  for (const k of PQ_KEYS) if (q?.[k]) u.set(k, q[k]!)
+  const s = u.toString()
+  return s ? '?' + s : ''
+}
 
 /* A country's tabs (KESTREL_SPEC.md 8.3): Overview is the country's own address, the others a step below it */
 export const COUNTRY_TABS = ['now', 'signals', 'ground', 'history', 'context']
 /* ids (section 4.3): a country is its ISO3 code in lower case; a signal of a place is its family, a dot and the place's id, where a
    three-character place id is a country's code */
 const COUNTRY_ID = /^[a-z]{3}$/
+const PLACE_ID = /^[a-z0-9_]+$/
 const okSignal = (id: string) => {
   const dot = id.indexOf('.')
   if (dot < 0) return true
@@ -28,10 +64,26 @@ const okSignal = (id: string) => {
 
 /* Routes are real paths under the root, so each theatre can carry its own share card: /warwatch/iran/, /warwatch/iran/ground/,
    /warwatch/base/<id>/, /warwatch/signal/<id>/, /warwatch/signals/, /warwatch/ground/, /warwatch/record/, /warwatch/map/, /warwatch/guide/, /warwatch/wall/,
-   /warwatch/country/ and /warwatch/country/<iso3>/ (a country's ISO3 code in lower case, which no theatre uses) with its tabs
-   /warwatch/country/<iso3>/<tab>/. An id that breaks its kind's rule opens Not found for that kind.
-   The Guide's old address, /warwatch/glossary/, still opens it, and the app swaps the address bar to /guide/ (audit S5). */
-const VIEWS = ['base', 'signal', 'signals', 'record', 'map', 'ground', 'guide', 'glossary', 'wall', 'country']
+   /warwatch/places/ (with its filters in the query), /warwatch/site/<id>/, and /warwatch/country/<iso3>/ (a country's ISO3 code
+   in lower case, which no theatre uses) with its tabs /warwatch/country/<iso3>/<tab>/. An id that breaks its kind's rule opens
+   Not found for that kind. Old addresses still open their page, and the app swaps the address bar (KESTREL_SPEC.md 4.5): the
+   Guide's /glossary/ to /guide/ (audit S5), /base/<id>/ to /site/<id>/, and /country/ to /places/?kind=country. */
+export const VIEWS = [
+  'base',
+  'site',
+  'places',
+  'lane',
+  'watchlist',
+  'signal',
+  'signals',
+  'record',
+  'map',
+  'ground',
+  'guide',
+  'glossary',
+  'wall',
+  'country',
+]
 export function parsePath(rel: string): Route {
   const q = new URLSearchParams(rel.split('#')[0].split('?')[1] || '')
   const p = rel
@@ -39,7 +91,13 @@ export function parsePath(rel: string): Route {
     .split('/')
     .filter(x => x && x !== 'index.html')
     .map(decodeURIComponent)
-  if (p[0] === 'base' && p[1]) return { v: 'base', id: p[1] }
+  if ((p[0] === 'site' || p[0] === 'base') && p[1])
+    return PLACE_ID.test(p[1]) && !p[2] ? { v: 'site', id: p[1] } : { v: 'notfound', kind: 'site', id: p[1] }
+  if (p[0] === 'places') {
+    if (p[1]) return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
+    const pq = placesQuery(q)
+    return pq ? { v: 'places', q: pq } : { v: 'places' }
+  }
   if (p[0] === 'signal' && p[1])
     return okSignal(p[1]) ? { v: 'signal', id: p[1] } : { v: 'notfound', kind: 'signal', id: p[1] }
   if (p[0] === 'signals') {
@@ -53,13 +111,15 @@ export function parsePath(rel: string): Route {
   if (p[0] === 'guide' || p[0] === 'glossary') return { v: 'glossary' }
   if (p[0] === 'wall') return { v: 'wall' }
   if (p[0] === 'country') {
-    if (!p[1]) return { v: 'country' }
+    if (!p[1]) return { v: 'places', q: { kind: 'country' } }
     if (!COUNTRY_ID.test(p[1])) return { v: 'notfound', kind: 'country', id: p[1] }
     if (!p[2]) return { v: 'country', id: p[1] }
     if (p[2] === 'now' || !COUNTRY_TABS.includes(p[2]) || p[3])
       return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
     return { v: 'country', id: p[1], tab: p[2] }
   }
+  /* a sea lane's page comes in K8 and the watchlist later: until then their addresses open Not found */
+  if (p[0] === 'lane' || p[0] === 'watchlist') return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
   if (p[0] && !VIEWS.includes(p[0])) return { v: 'theatre', id: p[0], tab: p[1] }
   return { v: 'brief' }
 }
@@ -70,15 +130,17 @@ export const pathFor = (r: Route, here = '') =>
       ? here.replace(/^\//, '')
       : r.v === 'theatre'
         ? `${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
-        : r.v === 'base' || r.v === 'signal'
+        : r.v === 'site' || r.v === 'signal'
           ? `${r.v}/${encodeURIComponent(r.id)}/`
-          : r.v === 'signals'
-            ? `signals/${r.th ? r.th + '/' : ''}${signalsQuery(r)}`
-            : r.v === 'glossary'
-              ? `guide/${r.term ? '#' + r.term : ''}`
-              : r.v === 'country'
-                ? `country/${r.id ? r.id + '/' + (r.tab && r.tab !== 'now' ? r.tab + '/' : '') : ''}`
-                : `${r.v}/`
+          : r.v === 'places'
+            ? `places/${placesSearch(r.q)}`
+            : r.v === 'signals'
+              ? `signals/${r.th ? r.th + '/' : ''}${signalsQuery(r)}`
+              : r.v === 'glossary'
+                ? `guide/${r.term ? '#' + r.term : ''}`
+                : r.v === 'country'
+                  ? `country/${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
+                  : `${r.v}/`
 function signalsQuery(r: { place?: string; group?: string }) {
   const q = new URLSearchParams()
   if (r.place) q.set('place', r.place)

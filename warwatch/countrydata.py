@@ -938,7 +938,7 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
              "alerts.json": contract._head("alerts", generated, alerts=marks, sources=info)}
     tm = contract._theatre_map()
     rings = shapes(topo, rows)
-    in_country = {}
+    in_country, at = {}, {}
     try:   # each site on the country the map puts it in (KESTREL_SPEC.md, section 5.7); never break the build
         bases = contract._bases()
         at = contract.site_countries(rows, rings, bases) if rings else {}
@@ -982,4 +982,10 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
     if into is not None:
         into["alert_feed"] = alert_feed(marks, pages)
         into["country_index"] = index      # for places.json (contract.places), written after this
+        # for the site files and the theatres' members (contract.site, contract.theatre_places): each site's country, and the
+        # place replay's rows (None when it did not run)
+        by2 = {r["iso2"]: r for r in rows}
+        into["site_country"] = {sid: {"kind": "country", "id": by2[i2]["iso3"].lower(), "name": by2[i2]["name"]}
+                                for sid, i2 in at.items() if i2 in by2}
+        into["tells_rows"] = tripwires
     return len(files)

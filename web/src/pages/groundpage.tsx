@@ -381,7 +381,7 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
           <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[600px]:grid-cols-5">
             {changed.map(b => (
               <li key={b.id}>
-                <Lnk to={{ v: 'base', id: b.id }} go={go} className="group block">
+                <Lnk to={{ v: 'site', id: b.id }} go={go} className="group block">
                   <span
                     className="block aspect-[4/3] overflow-hidden rounded-r1 bg-s3"
                     style={{ boxShadow: `0 0 0 2px ${RING[b.state]}` }}
@@ -427,7 +427,7 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
                   .map(b => (
                     <li key={b.id}>
                       <Lnk
-                        to={{ v: 'base', id: b.id }}
+                        to={{ v: 'site', id: b.id }}
                         go={go}
                         label={b.name}
                         className={`block aspect-square overflow-hidden rounded-r1 ${b.state === 'nodata' || !b.thumb ? 'border border-dashed border-line2' : 'bg-s3'}`}
@@ -462,7 +462,7 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
                         {rest.map(b => (
                           <li key={b.id}>
                             <Lnk
-                              to={{ v: 'base', id: b.id }}
+                              to={{ v: 'site', id: b.id }}
                               go={go}
                               className="flex min-h-11 items-center text-xs text-fg2"
                             >

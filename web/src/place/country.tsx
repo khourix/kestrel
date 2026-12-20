@@ -18,7 +18,7 @@ import {
   type Route,
 } from '../data/data'
 import { NAME } from '../data/brand'
-import { AdviceRows, AlertRows, CONTINENT, Missing, OutlookRows, monthName, opening } from '../pages/countrypage'
+import { AdviceRows, AlertRows, CONTINENT, Missing, OutlookRows, monthName, opening } from './context'
 import { PlaceHead, PlaceShell, useHeadFocus, type HeadState } from './shell'
 import {
   Absent,
@@ -74,7 +74,11 @@ export function CountryDossier({
   const headRef = useHeadFocus(`${id}:${!!c}`)
   const setTab = (t: Tab) => go({ v: 'country', id, tab: t }, true)
   const name = c?.name ?? id.toUpperCase()
-  const crumbs: [string, Route?][] = [['World', { v: 'brief' }], ['Countries', { v: 'country' }], [name]]
+  const crumbs: [string, Route?][] = [
+    ['World', { v: 'brief' }],
+    ['Countries', { v: 'places', q: { kind: 'country' } }],
+    [name],
+  ]
   const tabs = TABS.map(t => [t, COUNTRY_TAB_WORD[t]] as const)
   const notFound = !c && q.error && /404/.test(String((q.error as Error)?.message ?? q.error))
   const common = { kind: 'country' as const, tid: 'ct', crumbs, back: { v: 'brief' } as Route, go, name, tabs, phone }
@@ -138,7 +142,12 @@ export function CountryDossier({
             label={`${c.name}: ${COUNTRY_TAB_WORD[TABS[TABS.indexOf(sub) + 1]]}`}
           />
         ) : (
-          <Door to={{ v: 'country' }} go={go} label="All countries" sub="Advice and alerts everywhere" />
+          <Door
+            to={{ v: 'places', q: { kind: 'country' } }}
+            go={go}
+            label="All countries"
+            sub="Advice and alerts everywhere"
+          />
         )}
       </div>
     </PlaceShell>
@@ -173,7 +182,7 @@ function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {
         </Part>
       )}
       <Part title="Neighbours" aside="by name">
-        <NeighboursRow neighbours={c.neighbours} go={go} more={{ v: 'country' }} />
+        <NeighboursRow neighbours={c.neighbours} go={go} more={{ v: 'places', q: { kind: 'country' } }} />
       </Part>
       {((c.members && c.members.length > 0) || (c.lanes && c.lanes.length > 0)) && (
         <Part title="Where it sits">
@@ -267,7 +276,7 @@ function GroundTab({ c, go, live }: { c: CountryFile; go: Go; live?: LiveMap }) 
               <li key={s.id} className="bg-s1">
                 {open.has(s.id) ? (
                   <Lnk
-                    to={{ v: 'base', id: s.id }}
+                    to={{ v: 'site', id: s.id }}
                     go={go}
                     className="flex min-h-10 items-center px-3 py-2 text-xs text-fg hover:bg-s2 max-[899px]:min-h-11"
                   >

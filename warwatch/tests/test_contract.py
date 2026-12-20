@@ -105,6 +105,33 @@ class PlaceFiles(unittest.TestCase):
         som = self.countries["som"]   # a provisional theatre's member says so
         self.assertTrue(any(m.get("provisional") for m in som["members"]))
 
+    def test_site_files_validate_and_match_the_old_name(self):
+        schema = contract.load_schema("site")
+        sites = {k[5:-5]: v for k, v in self.files.items() if k.startswith("site/")}
+        self.assertTrue(sites)
+        for sid, obj in sites.items():
+            self.assertEqual(contract.schema_problems(obj, schema), [], sid)
+            self.assertEqual(contract.validate(obj), [], sid)
+            self.assertEqual(self.files[f"bases/{sid}.json"], obj, sid)   # identical until bases/ stops (section 5.7)
+        ud = sites["al_udeid"]
+        self.assertEqual(ud["country"], {"kind": "country", "id": "qat", "name": "Qatar"})
+        self.assertTrue(ud["lead"].startswith("Al Udeid Air Base, Qatar: the last radar pass, on "), ud["lead"])
+        self.assertIn("fewer aircraft than usual", ud["lead"])
+        self.assertIn("differed from usual", sites["nsa_bahrain"]["lead"])
+        self.assertIn("about the usual number of aircraft", sites["isfahan_8tab"]["lead"])
+        self.assertIn("optical images only", sites["diego_garcia"]["lead"])
+
+    def test_theatre_members_lanes_and_sites(self):
+        iran = self.files["theatres/iran.json"]
+        self.assertEqual([(m["id"], m["role"]) for m in iran["members"]], [("irn", "core"), ("isr", "party"), ("usa", "party"), ("irq", "neighbour")])
+        for m in iran["members"]:
+            self.assertEqual(set(m), {"kind", "id", "name", "role", "level", "score", "now", "tw"})
+            self.assertIsNone(m["level"])          # not shown until the country gate passes (K2b)
+        self.assertEqual([x["id"] for x in iran["lanes"]], ["hormuz", "persian_gulf", "gulf_of_oman"])
+        names = [x["name"] for x in iran["sites"]]
+        self.assertIn("Al Udeid Air Base, Qatar", names)
+        self.assertEqual(names, sorted(names, key=str.casefold))
+
     def test_every_file_carries_the_contract_version(self):
         self.assertEqual({v.get("contract") for v in self.files.values()}, {contract.CONTRACT})
         self.assertEqual({v.get("contract") for v in self.countries.values()}, {contract.CONTRACT})

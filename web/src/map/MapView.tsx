@@ -348,7 +348,7 @@ export function MapView({
   /* below tablet width the legend chips give way to a Layers button and a sheet of the same switches */
   const [sheet, setSheet] = useState(false)
   const hovered = useHoveredTheatre()
-  const selBase = route.v === 'base' ? route.id : null
+  const selBase = route.v === 'site' ? route.id : null
   const primaryRef = useRef(primary)
   primaryRef.current = primary
   const peekRef = useRef(peek)
@@ -526,7 +526,7 @@ export function MapView({
         const x = JSON.parse(f.properties!.json)
         if (id === 'bases' || id === 'bases-q') {
           setPeek(null)
-          pick.current({ v: 'base', id: x.id })
+          pick.current({ v: 'site', id: x.id })
           return
         }
         setPeek({ kind: PEEK_KIND[id], x } as Peek)
@@ -853,7 +853,7 @@ export function MapView({
     const padding = { top: topRef.current + pad, bottom: padBottom + pad + (strip ? 12 : 0), left: pad, right: pad }
     const duration = reduced() ? 0 : wall ? 3000 : undefined // the wall: a short move, then still (wall.tsx)
     const focus = route.v === 'theatre' ? route.id : route.v === 'signals' ? route.th : undefined // Signals filtered to a theatre shows that theatre
-    const b = route.v === 'base' ? live?.bases.find(x => x.id === route.id) : undefined
+    const b = route.v === 'site' ? live?.bases.find(x => x.id === route.id) : undefined
     if (b?.bounds && b.thumb)
       m.fitBounds(
         [
@@ -878,8 +878,8 @@ export function MapView({
         c = th[focus]?.center
       if (v) m.fitBounds([v[0], v[1]], { padding, maxZoom: 6, duration: duration ?? 1100, essential: true })
       else if (c) m.flyTo({ center: c, zoom: 4, padding, duration, essential: true })
-    } else if (route.v !== 'base') home()
-  }, [route, ready, padBottom, live, route.v === 'base' && basemap, countryBox])
+    } else if (route.v !== 'site') home()
+  }, [route, ready, padBottom, live, route.v === 'site' && basemap, countryBox])
 
   /* labels: positioned every frame the camera moves */
   useEffect(() => {
@@ -1950,7 +1950,7 @@ function PeekCard({
         <p className={row}>{b.why}</p>
       </div>
     )
-    action = ['Open base', { v: 'base', id: b.id }]
+    action = ['Open base', { v: 'site', id: b.id }]
   } else if (p.kind === 'fire') {
     const f = p.x,
       imgs = fireImages(f),
