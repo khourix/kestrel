@@ -711,6 +711,7 @@ def theatre(data, t):
                  tells=[{"id": x.get("id", ""), "name": x["n"], "short": _TELL_SHORT.get(x.get("id", "")), "on": bool(x.get("on")), "date": x.get("date"), "says": x.get("says", ""),
                          "cases": x.get("cases", ""), "record": x.get("rec")} for x in v.get("tells") or []],
                  groups=_groups(data, t, top=4),
+                 **({"tripwires_places": data["tells_places"][t]} if t in (data.get("tells_places") or {}) else {}),
                  official=[{"name": o["n"], "id": o["id"], "date": o["d"], "value": o["v"]} for o in v.get("official") or []],
                  history=hist.get("risk") or [],
                  items=[{"date": i[0], "kind": i[1], "text": i[2], "signal": i[3] if len(i) > 3 else ""} for i in hist.get("items") or []],

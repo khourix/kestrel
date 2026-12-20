@@ -41,6 +41,7 @@ from test_countryfamilies import *  # noqa: E402,F401,F403  one list of country 
 from test_lead import *  # noqa: E402,F401,F403  lead sentences (lead.py, KESTREL_SPEC.md 6.6 and 12.2)
 from test_countryreading import *  # noqa: E402,F401,F403  a reading for every country (countryreading.py, COUNTRY_LINES_PLAN.md)
 from test_countrynow import *  # noqa: E402,F401,F403  what is already happening, for every country (countrynow.py, COUNTRY_NOW_PLAN.md)
+from test_tells_place import *  # noqa: E402,F401,F403  tripwires at their own place (tells.evaluate_places, TRIPWIRES_BY_PLACE_PLAN.md)
 from test_contract import *  # noqa: E402,F401,F403  the place files and their schemas (contract.py, warwatch/schema/, KESTREL_SPEC.md 5)
 
 # shaped like the responses read from a GitHub runner on 2026-10-06
