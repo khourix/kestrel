@@ -223,6 +223,17 @@ showed the build stopped at its 55 minutes twice a day on 16 to 18 December, eac
 the build's FIRMS series ran into their 8-minute host budget, and the map's fire layer then made 42 more calls to FIRMS
 with no limit at all. The fire layer now stops starting calls after 6 minutes (a box it did not finish keeps its old
 daily counts) and every other map layer stops at 8, so a slow source leaves a layer empty instead of the page unpublished.
+On 20 December ACLED's record ran whole from January 1997 and the build's 29 ACLED series became its countries' sums:
+Venezuela's conflict events for November went from 211 to 429 (Colombia's other half) and Sudan's from 592 to 627; the
+other 27 matched. The same day showed that the checker had missed a call per place: the build's 7 FIRMS theatre series
+ask FIRMS's area API once per theatre box (`osint.firms_counts`), so part 1 still fails on them. Their slowness had a cause
+of its own: the days already cached were looked up under the bare theatre name, while the rows carry the box's full key,
+so none ever counted as cached. Every build asked for 12 five-day windows of every theatre (84 calls) and appended them all
+again: `history/cache/firms_events.csv` reached a million rows for 1,869 days and boxes, 44 MB and growing by about
+0.7 MB a day, toward GitHub's 50 MB warning and 100 MB limit. Now only the newest window is asked again (7 calls a build),
+the file keeps one row per day and box, and the map's fire layer no longer asks for Suomi NPP, which stopped on 2 November
+(28 calls instead of 42). The lake's daily world files give the same 7 series exactly (each day of 11 to 18 December, cut
+by the same boxes from its 0.25-degree cells), so the series can read the lake instead and leave no call per box.
 
 ## Known gaps
 

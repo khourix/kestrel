@@ -779,14 +779,22 @@ def _fkey(theatre):
 
 
 def firms_counts(key, theatre, days=150, max_calls=None, today=None):
-    """Daily detection counts for a theatre box, five days per call, newest first. Cached rows [date, theatre, n, mw]."""
+    """Daily detection counts for a theatre box, five days per call, newest first. Cached rows [date, theatre, n, mw].
+
+    The newest window (today and the four days before it) is asked again on every run, since a day's late passes arrive for some
+    hours after it ends; an older day already cached is not. Until 20 December 2026 the cached days were looked up under the
+    bare theatre name while the rows carry its full key (_fkey), so no day ever counted as cached: every build asked FIRMS for
+    FIRMS_MAX windows of every theatre (84 calls), appended them all again, and firms_events.csv grew to a million rows, 2,207
+    copies of some days and 44 MB, while FIRMS's slow days put the build past its host budget. The cache is now saved with one
+    row per day and theatre, the newest kept."""
     import store
     today = today or dt.date.today()
     cap = max_calls if max_calls is not None else int(os.environ.get("FIRMS_MAX", "6"))
     rows = store.cache_rows("firms_events")
-    have = {r[0] for r in rows if r[1] == theatre}
     box = C.FIRMS_BOX[theatre]
     theatre = _fkey(theatre)
+    fresh = (today - dt.timedelta(days=4)).isoformat()      # the first window's days, asked again on every run
+    have = {r[0] for r in rows if len(r) == 4 and r[1] == theatre and r[0] < fresh}
     new, calls = [], 0
     d = today
     while (today - d).days < days and calls < cap:
@@ -816,8 +824,12 @@ def firms_counts(key, theatre, days=150, max_calls=None, today=None):
                 c = by.get(x.isoformat(), [0, 0.0])
                 new.append([x.isoformat(), theatre, str(c[0]), f"{c[1]:.0f}"])
         d -= dt.timedelta(days=5)
-    if new:
-        store.cache_rows_save("firms_events", rows + new)
+    one = {}
+    for r in rows + new:          # one row per day and theatre, the newest kept (firms_series reads the last one too)
+        if len(r) == 4:
+            one[(r[0], r[1])] = r
+    if new or len(one) < len(rows):
+        store.cache_rows_save("firms_events", sorted(one.values(), key=lambda r: (r[1], r[0])))
     return calls
 
 
@@ -830,7 +842,9 @@ def firms_series(theatre):
     return sorted(out.items())
 
 
-MAP_SOURCES = ("VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT")   # the map reads all three VIIRS satellites; the daily series stays S-NPP to match its archive
+# The map reads both working VIIRS satellites. Suomi NPP stopped on 2 Nov 2026 and its feed answers with no rows, so asking
+# for it was a third of the map's calls for nothing.
+MAP_SOURCES = ("VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT")
 
 
 def fetch_fires(key, boxes, top=300, days=7, today=None, sources=MAP_SOURCES, budget_s=None, left_out=None, clock=time.monotonic):
@@ -838,7 +852,7 @@ def fetch_fires(key, boxes, top=300, days=7, today=None, sources=MAP_SOURCES, bu
     industrial, seasonal...). FIRMS serves at most 5 days per call, so 7 days take two calls per box and satellite.
     Per box: every anomaly (up to `top`), then unexplained ones by score, then the strongest explained ones.
 
-    budget_s: no new call starts once that many seconds have gone, and each call's timeout is cut to what is left. The 42
+    budget_s: no new call starts once that many seconds have gone, and each call's timeout is cut to what is left. The map's 42
     calls had no limit, and on the days FIRMS answered slowly (17 and 18 December 2026) this layer alone pushed the build
     past its 55-minute limit, so no page was published. The boxes it did not finish go into left_out."""
     import firecls

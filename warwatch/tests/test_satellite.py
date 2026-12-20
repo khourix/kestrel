@@ -236,6 +236,30 @@ class TestFireCls(unittest.TestCase):
         self.assertEqual(got["2026-12-01"], 0)                 # empty but 10 days old: recorded as a quiet window
         self.assertTrue(all(r[1].endswith("#all#n20") for r in saved))
 
+    def test_daily_fire_counts_ask_only_for_days_not_cached_and_keep_one_row_a_day(self):
+        """Until 20 Dec 2026 the cached days were looked up under the bare theatre name, so none ever counted: every build asked
+        FIRMS for FIRMS_MAX windows of every theatre and appended them again (2,207 copies of some days, 44 MB). Now only the
+        newest window is asked again, and the cache keeps one row per day and theatre, the newest."""
+        import osint
+        import store
+        today = dt.date(2026, 12, 20)
+        key = osint._fkey("iran")
+        days = [(today - dt.timedelta(days=k)).isoformat() for k in range(1, 30)]
+        old = [[d, key, "5", "50"] for d in days] * 3 + [[days[0], key, "1", "9"], ["2026-12-01", osint._fkey("yemen"), "7", "70"]]
+        urls, saved = [], []
+
+        def get(url, **kw):
+            urls.append(url)
+            return "latitude,longitude,acq_date,frp,confidence\n32.7,51.8,2026-12-19,5.0,n\n32.7,51.8,2026-12-19,7.0,n\n"
+        with mock.patch.object(osint.S, "get", side_effect=get), mock.patch.object(store, "cache_rows", return_value=old), \
+                mock.patch.object(store, "cache_rows_save", side_effect=lambda n, rows: saved.extend(rows)):
+            self.assertEqual(osint.firms_counts("KEY", "iran", days=25, max_calls=12, today=today), 1)
+        self.assertEqual([u.rsplit("/", 1)[1] for u in urls], ["2026-12-16"])     # the newest window only; older days are cached
+        rows = {(r[0], r[1]): r[2] for r in saved}
+        self.assertEqual(len(saved), len(rows))                                  # one row per day and theatre
+        self.assertEqual(len(rows), 30)                                          # 29 days of iran, one of yemen
+        self.assertEqual((rows[("2026-12-19", key)], rows[("2026-12-16", key)], rows[("2026-12-15", key)]), ("2", "0", "5"))
+
     def test_daily_counts_and_anomaly_cache(self):
         today = dt.date(2026, 10, 15)
         pts = [dict(det(32.75, 51.86, date="2026-10-14"), c="anom", a=80, cid="iran_1_2_2026-10-14", box="iran", sat="SNPP"),

@@ -38,7 +38,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "warwatch"))
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch")
-PER_PLACE = {"fetch_ioda", "fetch_ooni", "fetch_fcdo", "fetch_portwatch_ports", "fetch_hapi_events", "fetch_gnews", "fetch_radar"}
+PER_PLACE = {"fetch_ioda", "fetch_ooni", "fetch_fcdo", "fetch_portwatch_ports", "fetch_hapi_events", "fetch_gnews", "fetch_radar",
+             "firms_counts"}   # firms_counts: one FIRMS area call per theatre box (added 20 Dec 2026; it was missed on the 19th)
 JOBS = ("warwatch.yml", "country-rotate.yml", "lake.yml", "imagery.yml", "nightlights-daily.yml", "adsb-daily.yml",
         "news.yml", "slow.yml")
 LEDGER = os.path.join(ROOT, "warwatch", "history", "budget.csv")
