@@ -485,7 +485,8 @@ function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur:
 }
 
 const MAX_WATCH = 12 /* the board names at most this many; the rest are one link away, in Places */
-/* Places at Watch or above (KESTREL_SPEC.md 8.1, from K2b): the countries whose shown level is Watch or above, under their first
+/* Places at Watch or above (KESTREL_SPEC.md 8.1, from K2b): the countries whose shown level is Watch or above, highest level first
+   (the cap keeps the highest), under their first
    theatre in the board's region order, then "Outside any theatre". Absent while none is, and always before the gate passed. On a
    laptop it stops at 160 px and scrolls, so a busy day never pushes the theatres off the board. */
 function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolean }) {
@@ -498,7 +499,10 @@ function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolea
     const on = (c.in ?? []).filter(id => name[id]).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0]
     return on ?? (c.in ?? []).find(id => c.inNames?.[id]) ?? ''
   }
-  const label = (tid: string) => name[tid] ?? list.map(c => c.inNames?.[tid]).find(Boolean) ?? 'Outside any theatre'
+  const label = (tid: string) => {
+    const prov = list.map(c => c.inNames?.[tid]).find(Boolean)
+    return name[tid] ?? (prov ? `${prov} (provisional)` : 'Outside any theatre')
+  }
   const shown = list.slice(0, MAX_WATCH)
   const groups = new Map<string, typeof list>()
   for (const id of order) groups.set(id, [])

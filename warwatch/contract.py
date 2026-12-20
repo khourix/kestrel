@@ -1490,10 +1490,11 @@ def changes(data, p):
         except OSError as e:
             print("place snapshot skipped:", str(e)[:200])
         snaps = placechanges.load(today, root=root)
-    if snaps is None and data.get("demo"):
+    demo = snaps is None and bool(data.get("demo"))
+    if demo:
         snaps = placechanges.demo(rows, index, today)
     kept = {}
-    chs = placechanges.changes(snaps or {}, rows, index, today, kept)
+    chs = placechanges.changes(snaps or {}, rows, index, today, kept, quiet=not demo)
     data["place_kept"] = {k: d for k, d in kept.items() if d > (dt.date.fromisoformat(today) - dt.timedelta(days=placechanges.DAYS)).isoformat()}
     data["place_feed"] = placechanges.feed_items(chs, rows)
     data["place_changes"] = placechanges.public(chs)

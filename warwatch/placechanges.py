@@ -165,11 +165,12 @@ def _now_quiet(key, day):
     return day <= (dt.date.fromisoformat(since) + dt.timedelta(days=1)).isoformat()
 
 
-def changes(snaps, places, index, today, kept=None):
+def changes(snaps, places, index, today, kept=None, quiet=True):
     """-> [Change] (section 5.9), newest first: for each place and kind, the last day in the 7 before today and today where the
     value moved, with the value before and after. A day with no row for the place (a run that did not snapshot), and a value not
     read that day, are skipped: the move is read from the last read value to the next. kept: a dict to fill with each place's
-    oldest day read, for "Nothing changed here since" while fewer than 7 days are kept."""
+    oldest day read, for "Nothing changed here since" while fewer than 7 days are kept. quiet: leave out the Now switch's own moves
+    (_now_quiet); the demo, whose moves are made up, passes False."""
     names = {(KIND[r["k"]], r["id"]): r.get("n") or r["id"] for r in places if r.get("k") in KIND}
     now = {(r["kind"], r["id"]): r for r in rows_of(places, index)}
     days = sorted(d for d in snaps if d < today)
@@ -184,7 +185,7 @@ def changes(snaps, places, index, today, kept=None):
                 v = r.get(col) or ""
                 if not v:
                     continue
-                if prev is not None and _counts(what, prev, v) and not (what == "now" and _now_quiet(key, d)):
+                if prev is not None and _counts(what, prev, v) and not (quiet and what == "now" and _now_quiet(key, d)):
                     last = (d, prev, v)
                 prev = v
             if last:
@@ -232,10 +233,11 @@ def feed_items(chs, places):
 
 def watch(places):
     """brief.places.watch (section 8.1): the countries whose shown level is Watch or above, as PlaceRefs with their level and
-    theatres (`in`, for the board to group them), by name. Empty until the
+    theatres (`in`, for the board to group them), highest level first, then by name, so the board's cap never hides a higher
+    level behind a lower one. Empty until the
     country gate passes, since a country carries no level before then."""
     th = {r["id"]: r.get("n") or r["id"] for r in places if r.get("k") == "t"}
     return [{"kind": "country", "id": r["id"], "name": r["n"], "level": r["lv"], "in": list(r.get("in") or []),
              "inNames": {t: th[t] for t in r.get("in") or [] if t in th}}   # provisional theatres too, which the board does not list
-            for r in sorted(places, key=lambda r: r.get("n") or "")
+            for r in sorted(places, key=lambda r: (-RANK.get(r.get("lv") or "", 0), r.get("n") or ""))
             if r.get("k") == "c" and RANK.get(r.get("lv") or "", 0) >= 1]

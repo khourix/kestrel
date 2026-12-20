@@ -991,6 +991,9 @@ Smoke keeps the hidden reading and the theatre tint rule as fixtures, and checks
 Accept when: one test per rule branch passes; the report lists every core member's rule word beside its hand word; smoke
 unchanged. **K3b** sets `COUNTRY_NOW_RULE = True` after Anthony has read the list. In the same PR it sets
 `config.COUNTRY_NOW_SINCE` to the day the rule comes on, so the switch is not read as 250 Now changes.
+As built (K3b): `COUNTRY_NOW_RULE = True` and `COUNTRY_NOW_SINCE = "2026-12-21"`, after Anthony signed off the first list
+on 20 December 2026. With the day after, country Now moves first seen on or before 22 December are the switch. The demo's
+made-up moves are not quieted (`changes(..., quiet=False)`), so smoke still sees a country's Now change.
 
 **K4. Tripwires by place, first part.** `tells.py` place fields, `evaluate_places`, `rollup` (written beside today's rows,
 not shown), `forward/tells_place.csv`, the record's `places` section and `docs/TELLS.md` tables, for the tripwires whose

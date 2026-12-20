@@ -27,6 +27,17 @@ def day(snap, d, **moved):
     snap[d] = rows
 
 
+class _BeforeTheSwitch(unittest.TestCase):
+    """These cases date their moves around 18 to 20 December 2026; the Now switch (config.COUNTRY_NOW_SINCE, set by K3b) would
+    quiet them, so they run as if it had not happened. The switch itself has its own test."""
+
+    def setUp(self):
+        from unittest import mock
+        p = mock.patch.object(P.C, "COUNTRY_NOW_SINCE", None, create=True)
+        p.start()
+        self.addCleanup(p.stop)
+
+
 class Snapshot(unittest.TestCase):
     def test_rows_leave_out_provisional_theatres_and_read_advice_for_countries_only(self):
         rows = {(r["kind"], r["id"]): r for r in P.rows_of(PLACES, INDEX)}
@@ -55,7 +66,7 @@ class Snapshot(unittest.TestCase):
             self.assertEqual(P.load("2027-01-30", root=root), {})
 
 
-class Changes(unittest.TestCase):
+class Changes(_BeforeTheSwitch):
     def test_one_change_per_place_and_kind_the_last_move_newest_first(self):
         snap = {}
         day(snap, "2026-12-14", **{"country:irq": {"now": "none", "advice": "3"}})
@@ -145,10 +156,13 @@ class Changes(unittest.TestCase):
         self.assertEqual(P.watch([dict(PLACES[2], lv="Elevated"), dict(PLACES[3], lv="Normal")]),
                          [{"kind": "country", "id": "irq", "name": "Iraq", "level": "Elevated", "in": ["iraq"], "inNames": {}}])
         self.assertEqual(P.watch(PLACES[:1] + [dict(PLACES[2], lv="Watch")])[0]["inNames"], {"iraq": "Iraq"})
+        # highest level first, then by name, so the board's cap keeps the highest
+        ranked = P.watch([dict(PLACES[2], lv="Watch"), dict(PLACES[3], lv="Critical")])
+        self.assertEqual([c["level"] for c in ranked], ["Critical", "Watch"])
         self.assertNotIn("_short", P.public(chs)[0])
 
 
-class Contract(unittest.TestCase):
+class Contract(_BeforeTheSwitch):
     def test_the_brief_feed_and_each_place_file_carry_the_changes(self):
         import json
         import contract
