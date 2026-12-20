@@ -541,6 +541,36 @@ export const useBase = (id: string, on = true) =>
     enabled: on && !!id,
   })
 export const useSite = useBase
+/* a sea lane's file (KESTREL_SPEC.md 5.6, K8): its shores with their level and Now, the theatres that list it, its signals (transits
+   or vessel-hours where it has a PortWatch chokepoint, UKMTO incidents inside it), its tripwires, the incidents of the last 90 days */
+export type LaneSignal = {
+  id: 'transits' | 'hours' | 'sea_incidents'
+  label: string
+  latest: number | null
+  day: string | null
+  src: string
+  usual_share?: number | null
+  window?: number
+}
+export type LaneFile = {
+  generated: string
+  id: string
+  name: string
+  box: { lat: [number, number]; lon: [number, number] } | null
+  shores: (PlaceRef & { level: Level | null; now: NowTier | null })[]
+  theatres: PlaceRef[]
+  signals: LaneSignal[]
+  tripwires: Tripwire[]
+  incidents: { day: string; ll: LonLat; text: string; src: string; url: string }[]
+  lead: string
+  health?: PlaceHealth
+}
+export const useLane = (id: string, on = true) =>
+  useQuery({ queryKey: ['lane', id], queryFn: () => get<LaneFile>(`lane/${id}.json`), enabled: on && !!id, retry: 1 })
+/* the lanes' shapes for the map (map/lanes.json): one feature per lane, its id the lane's */
+export type LaneShapes = { generated: string; type: 'FeatureCollection'; features: GeoJSON.Feature[] }
+export const useLaneShapes = (on = true) =>
+  useQuery({ queryKey: ['lanes'], queryFn: () => get<LaneShapes>('map/lanes.json'), enabled: on, staleTime: Infinity })
 export type SeriesFile = {
   generated: string
   id: string

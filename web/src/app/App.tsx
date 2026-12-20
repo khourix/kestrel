@@ -232,8 +232,8 @@ function Shell({ brief }: { brief: Brief }) {
   }, [brief])
   const [route, setRoute] = useState<Route>(fromLocation)
   const countries = useCountries(route.v === 'country').data
-  /* a site no run watches takes its name and theatre from places.json */
-  const places = usePlaces(route.v === 'site').data
+  /* a site no run watches, and a sea lane, take their name and theatre from places.json */
+  const places = usePlaces(route.v === 'site' || route.v === 'lane').data
   const routeNowMap = useRef(route)
   routeNowMap.current = route
   const { prefs, set, theme } = usePrefs()

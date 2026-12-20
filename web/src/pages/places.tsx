@@ -63,7 +63,7 @@ export function placeRoute(p: PlaceRow): Route | null {
   if (p.k === 'c') return { v: 'country', id: p.id }
   if (p.k === 't') return { v: 'theatre', id: p.id }
   if (p.k === 's') return { v: 'site', id: p.id }
-  return null // a sea lane's page comes in K8
+  return { v: 'lane', id: p.id }
 }
 /* levels: whether any country's level is shown yet; until then a level in the address is not applied (its menu is hidden, and the
    page says the reading is switched off instead of answering "no place matches", which would read as calm) */

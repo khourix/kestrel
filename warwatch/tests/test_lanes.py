@@ -73,6 +73,8 @@ class LaneFiles(unittest.TestCase):
         self.assertIn("yem", [s["id"] for s in red["shores"]])
         self.assertIn("yemen", [t["id"] for t in red["theatres"]])
         self.assertEqual(sorted(r["id"] for r in red["tripwires"]), [] if not red["tripwires"] else ["dark", "sea"])
+        for r in red["tripwires"]:     # the contract's Tripwire shape (section 5.4), as a country's file carries them
+            self.assertTrue({"id", "short", "name", "on", "tested"} <= set(r))
         bab = self.lanes["bab_el_mandeb"]
         self.assertEqual(len(bab["incidents"]), 1)            # the demo's incident in the strait; the Gulf of Aden one is not in it
         self.assertEqual(len(self.lanes["gulf_of_aden"]["incidents"]), 1)

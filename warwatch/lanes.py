@@ -144,7 +144,7 @@ def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents
     lead_tr = tr[2] if tr and tr[3] == "transits" and "transits" not in late else None
     return contract._head("lane", generated, id=lid, name=ln["name"],
                           box=({"lat": [ln["box"][0], ln["box"][1]], "lon": [ln["box"][2], ln["box"][3]]} if ln.get("box") else None),
-                          shores=shores, theatres=theatres, signals=signals, tripwires=tripwires or [],
+                          shores=shores, theatres=theatres, signals=signals, tripwires=contract.place_tripwires(tripwires),
                           incidents=[{"day": d, "ll": [lo, la], "text": "Incident reported to UKMTO", "src": "ukmto", "url": UKMTO_URL}
                                      for d, la, lo in inc],
                           lead=lead.lane(ln["name"], lead_inc, lead_tr), health=health, sources=sources or {})

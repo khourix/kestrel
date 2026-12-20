@@ -480,7 +480,7 @@ The app's health readout (section 8.12) lists late families for the open place.
 - Each gets its own `<title>` ("Iraq · WarWatch", then "Iraq · Kestrel" after K10), og title, og description (the lead
   sentence), og image (the place's card when drawn, else the site's), and canonical URL. Tab pages carry the tab:
   "Iraq, Signals · Kestrel".
-- `sitemap.xml` adds `/places/`, each country's Overview, each lane and each tier 1 or 2 site. Tab addresses stay out of
+- `sitemap.xml` adds `/places/`, each country's Overview, each lane and each watched site (one a run watches on radar). Tab addresses stay out of
   the sitemap, as theatre tabs do today.
 - `robots.txt` is unchanged.
 
@@ -982,7 +982,7 @@ to countries when it is 1 (both shown in the PR's screenshots, the second from a
 **K8. Sea lanes, place signals, What changed, previews.** `place/lane.tsx` (8.6), place signals on the Signal page and the
 place filter on Signals (8.7, 8.8), the daily snapshot and `changes` (5.9, 6.7), the Record's additions (8.10), place share
 cards (6.10), `pages.py`'s new addresses and sitemap (6.9).
-Accept when: the sitemap lists every country's Overview, every lane and every tier 1 or 2 site; each page's og description
+Accept when: the sitemap lists every country's Overview, every lane and every watched site; each page's og description
 equals its `lead`; the card step's time and count are in the PR; smoke covers a lane and a place signal.
 
 ### Step 2: Kestrel opens (after the phase 5b sign-off, about 16 January 2027)

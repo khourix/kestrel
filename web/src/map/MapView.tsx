@@ -63,6 +63,8 @@ import {
   dayYear,
   wholeScore,
   useCountry,
+  useLane,
+  useLaneShapes,
 } from '../data/data'
 import { fireImages, baseImages, copernicusUrl, worldviewUrl, type SatImage, type Focus } from './sat'
 import { baseWord, fireWord } from '../pages/ground'
@@ -107,6 +109,28 @@ const toFC = (topo: any): FeatureCollection => {
     else if (g.type === 'MultiPolygon') g.coordinates = g.coordinates.map((p: number[][][]) => p.map(unwrap))
   }
   return fc
+}
+/* the [west, south], [east, north] corners of a shape */
+function bboxOf(g: GeoJSON.Geometry): [[number, number], [number, number]] | null {
+  let w = Infinity,
+    so = Infinity,
+    e = -Infinity,
+    n = -Infinity
+  const walk = (c: any): void => {
+    if (typeof c[0] === 'number') {
+      w = Math.min(w, c[0])
+      e = Math.max(e, c[0])
+      so = Math.min(so, c[1])
+      n = Math.max(n, c[1])
+    } else c.forEach(walk)
+  }
+  if ('coordinates' in g) walk(g.coordinates)
+  return w <= e
+    ? [
+        [w, so],
+        [e, n],
+      ]
+    : null
 }
 /* a theatre's outline (KESTREL_SPEC.md 9, layer 5): the outer edge of its core members, the borders between two of them left out,
    from the same coarse outlines the land is drawn from */
@@ -176,6 +200,9 @@ function paints() {
     grat: css('--grat'),
     fg2: css('--fg2'),
     line2: css('--line2'),
+    cool: css('--cool'),
+    bg: css('--bg'),
+    happened: css('--happened'),
     fg3: css('--fg3'),
   }
 }
@@ -331,6 +358,12 @@ export function MapView({
   /* an open country flies the map to its box (KESTREL_SPEC.md 7.2); the dossier has already asked for the file */
   const countryId = route.v === 'country' && route.id ? route.id : ''
   const countryBox = useCountry(countryId, !!countryId).data?.box ?? null
+  /* an open sea lane (KESTREL_SPEC.md 9, layer 6): its shape, drawn and fitted, and its incidents as ivory points */
+  const laneId = route.v === 'lane' ? route.id : ''
+  const laneShapes = useLaneShapes(!!laneId).data
+  const laneFile = useLane(laneId, !!laneId).data
+  const laneShape = useMemo(() => laneShapes?.features.find(f => f.id === laneId) ?? null, [laneShapes, laneId])
+  const laneBox = useMemo(() => (laneShape ? bboxOf(laneShape.geometry) : null), [laneShape])
   const th = useMemo(() => Object.fromEntries(brief.theatres.map(t => [t.id, t])), [brief])
   const countriesOf = (id: string) => live?.theatres[id]?.countries || []
   const primary = useMemo(() => {
@@ -546,7 +579,32 @@ export function MapView({
         filter: ['==', ['get', 'id'], ''],
         paint: { 'line-color': paints().line2, 'line-width': 1.5 },
       })
+      m.addSource('lane', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      m.addSource('lane-incidents', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      m.addLayer({
+        id: 'lane-fill',
+        type: 'fill',
+        source: 'lane',
+        paint: { 'fill-color': paints().cool, 'fill-opacity': 0.08 },
+      })
+      m.addLayer({
+        id: 'lane-line',
+        type: 'line',
+        source: 'lane',
+        paint: { 'line-color': paints().line2, 'line-width': 1 },
+      })
       addLiveLayers(m)
+      m.addLayer({
+        id: 'lane-incidents',
+        type: 'circle',
+        source: 'lane-incidents',
+        paint: {
+          'circle-radius': 4,
+          'circle-color': paints().happened,
+          'circle-stroke-color': paints().bg,
+          'circle-stroke-width': 1,
+        },
+      })
       /* the detailed country outlines (countries-50m, 243 KB) only when the basemap failed (audit P4): the basemap draws its own
          coastline and borders, and over it the coarse outlines are only the clickable land */
       tryBasemap(m).then(ok => {
@@ -708,6 +766,10 @@ export function MapView({
     m.setPaintProperty('borders', 'line-color', p.border)
     m.setPaintProperty('watched', 'line-color', p.fg3)
     m.setPaintProperty('selected', 'line-color', p.fg2)
+    m.setPaintProperty('lane-fill', 'fill-color', p.cool)
+    m.setPaintProperty('lane-line', 'line-color', p.line2)
+    m.setPaintProperty('lane-incidents', 'circle-color', p.happened)
+    m.setPaintProperty('lane-incidents', 'circle-stroke-color', p.bg)
     addHatch(m, p.fg3)
     paintLive(m)
     if (basemap) paintBasemap(m)
@@ -912,6 +974,22 @@ export function MapView({
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
+    ;(m.getSource('lane') as maplibregl.GeoJSONSource)?.setData({
+      type: 'FeatureCollection',
+      features: laneShape ? [laneShape] : [],
+    })
+    ;(m.getSource('lane-incidents') as maplibregl.GeoJSONSource)?.setData({
+      type: 'FeatureCollection',
+      features: (laneId && laneFile?.id === laneId ? laneFile.incidents : []).map(x => ({
+        type: 'Feature',
+        properties: { day: x.day },
+        geometry: { type: 'Point', coordinates: x.ll },
+      })),
+    })
+  }, [laneShape, laneFile, laneId, ready])
+  useEffect(() => {
+    const m = map.current
+    if (!m || !ready) return
     const p = paints()
     const on = [sel, hovered].filter((x): x is string => !!x)
     m.setFilter('outlines', ['in', ['get', 'id'], ['literal', on]])
@@ -951,7 +1029,9 @@ export function MapView({
       ) // its satellite picture fills the view
     else if (b)
       m.flyTo({ center: b.ll, zoom: basemap ? 10.5 : 8, padding, duration: duration ?? 1400, essential: true }) // without the basemap's coastline, closer than 8 shows nothing
-    else if (countryId) {
+    else if (laneId) {
+      if (laneBox) m.fitBounds(laneBox, { padding, maxZoom: 7, duration: duration ?? 1100, essential: true })
+    } else if (countryId) {
       if (countryBox)
         m.fitBounds(
           [
@@ -966,7 +1046,7 @@ export function MapView({
       if (v) m.fitBounds([v[0], v[1]], { padding, maxZoom: 6, duration: duration ?? 1100, essential: true })
       else if (c) m.flyTo({ center: c, zoom: 4, padding, duration, essential: true })
     } else if (route.v !== 'site') home()
-  }, [route, ready, padBottom, live, route.v === 'site' && basemap, countryBox])
+  }, [route, ready, padBottom, live, route.v === 'site' && basemap, countryBox, laneBox])
 
   /* labels: positioned every frame the camera moves */
   useEffect(() => {
