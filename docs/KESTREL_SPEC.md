@@ -801,8 +801,8 @@ by the same workflow step.
 
 Anthony buys the domain (section 18). Then, in K11:
 
-1. `brand.SITE` becomes the domain (`kestrelwatch.org`), so `pages.py`'s root becomes `/` and every og URL, the sitemap and
-   the feed follow.
+1. `brand.SITE` becomes the domain (`kestrel.observer` is the candidate, section 18), so `pages.py`'s root becomes `/`
+   and every og URL, the sitemap and the feed follow.
 2. `pages.py` writes `site/CNAME` with the domain.
 3. DNS: the apex `A` and `AAAA` records and the `www` `CNAME` that GitHub Pages' documentation lists on the day (check them
    there; do not copy them from here). Then turn on "Enforce HTTPS" in the repo's Pages settings.
@@ -980,7 +980,7 @@ equals its `lead`; the card step's time and count are in the PR; smoke covers a 
 members' summed signals, show member shares (5.5) and rolled-up tripwires (`TRIPWIRES_BY_PLACE_PLAN.md`), and show the
 eight provisional theatres as provisional (8.4). This PR follows THEATRE_ROUTES_PLAN.md, not this spec, for the model.
 
-**K10. The rename.** `brand.NAME` and `brand.ts` to "Kestrel"; the mark and wordmark (11.2); icons and manifest (11.3); the
+**K10. The rename.** Only after Anthony has settled the name's clearance (section 18, item 5). `brand.NAME` and `brand.ts` to "Kestrel"; the mark and wordmark (11.2); icons and manifest (11.3); the
 share cards (11.4); the Guide's "formerly" line (8.11); NAMING.md version 2 (section 3); README's first line ("Kestrel,
 formerly WarWatch"); `brand-literal` in `check-agent-text.py` (11.1); the smoke check for visible "WarWatch"; the live dot
 in the health readout (8.12); the service worker's cache versions.
@@ -988,7 +988,7 @@ Accept when: no address shows "WarWatch" except the Guide's line; the favicon, t
 in the `?kit` icon row in both themes; a link preview shows the new card; the PR shows the header, a theatre and a country
 in both themes at both sizes.
 
-**K11. The domain.** Section 11.5. Only after Anthony has bought the domain and set DNS.
+**K11. The domain.** Section 11.5. Only after Anthony has picked and bought the domain and set DNS (section 18, item 4).
 Accept when: the ten old addresses' results are written in the PR; `robots.txt`, `sitemap.xml` and `feed.xml` carry the
 domain.
 
@@ -1034,17 +1034,20 @@ Each is already placed in a PR above. Listed here so a reviewer can see what goe
 | `?kit` entries for every state of every new component | A reviewer can see each state without hunting for live data | K6 onward |
 | Size and build-time budgets with tests | 250 pages and files must not slow the build or the app | K1, K2 |
 
-## 18. Decisions left for Anthony
+## 18. Decisions for Anthony
 
-1. **Sea lane readings.** This spec gives lanes signals and tripwires but no reading. A lane reading needs its own plan
-   (which signals, which calm days). Recommended: no reading in this rollout.
-2. **Escalation weeks on country pages.** They stay unpublished, as COUNTRY_MODEL_PLAN.md says; the Record shows only how
-   the levels fared before them. Recommended: keep it so.
-3. **Country weights.** `COUNTRY_LINES_PLAN.md` picks equal weights. To overrule (for example, the mean of the theatre
-   weights), say so before K2's first run; after it, a change needs a dated section.
-4. **The domain.** `kestrelwatch.org` had no DNS record on 19 December 2026, so it is probably free. Check and buy it at a
-   registrar before K11.
-5. **The trade mark.** "Kestrel" is used by other products. Search the UK IPO and USPTO registers for the classes that
-   cover software and online information services before K10. A free, non-commercial site lowers the risk but does not
-   remove it.
-6. **The sign-offs already written into the plans:** the country gate (K2b), the Now list (K3b), and phase 5b (K9).
+Anthony answered on 20 December 2026: 1, 2, 3 and 6 as recommended; 4 and 5 stay open.
+
+1. **Sea lane readings.** Decided: no lane reading in this rollout. Lanes get signals and tripwires only; a lane reading
+   needs its own plan (which signals, which calm days).
+2. **Escalation weeks on country pages.** Decided: they stay unpublished, as COUNTRY_MODEL_PLAN.md says. The Record shows
+   only how the levels fared before them.
+3. **Country weights.** Decided: equal weights, as `COUNTRY_LINES_PLAN.md` says. A later change needs a dated section there.
+4. **The domain.** Open. The first candidate, `kestrelwatch.org`, was not taken up. Anthony is looking at
+   `kestrel.observer`: on 20 December 2026 the `.observer` registry's name servers answered that the name does not exist,
+   so it is probably unregistered (a registry can still hold a short word back or price it as premium, so check the price
+   at a registrar). K11 waits until a domain is bought; until then this spec writes it as "the domain".
+5. **The trade mark.** Open: Anthony did not take the recommended register search. "Kestrel" is used by other products,
+   so K10 waits for Anthony's call on how to handle the name's clearance.
+6. **The sign-offs already written into the plans.** Decided as written: the country gate (K2b), the Now list (K3b), and
+   phase 5b (K9).
