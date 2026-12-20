@@ -179,16 +179,28 @@ class PlaceFiles(unittest.TestCase):
 class CountryReadingInTheFile(unittest.TestCase):
     """K2: the reading and the signals' join-rule fields in the country file, from the demo record, still validate."""
 
-    def test_country_files_with_readings_validate(self):
+    def _write(self, shown):
         import countryreading as CR
         data = dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-12-12 04:30 UTC", True, demo.extras("buildup"), geo.load())
-        readings = CR.read_all(CR.demo(), today=CR.DEMO_DAY, with_trend=False)
+        readings = CR.read_all(CR.demo(), today=CR.DEMO_DAY, with_trend=False, shown=shown)
         with tempfile.TemporaryDirectory() as d:
             countrydata.write(d, demo=True, topo=geo.load(), into=data, readings=readings)
             with open(os.path.join(d, "data", "v1", "country", "irn.json"), encoding="utf-8") as f:
                 irn = json.load(f)
             with open(os.path.join(d, "data", "v1", "countries.json"), encoding="utf-8") as f:
                 rows = json.load(f)["countries"]
+        return irn, rows
+
+    def test_country_files_with_readings_validate_once_shown(self):
+        """K2b switched the level on: the file says so, the lead may name the level, and countries.json carries it."""
+        irn, rows = self._write(None)   # the committed weights: reading_active 1
+        self.assertEqual(contract.schema_problems(irn, contract.load_schema("country")), [])
+        self.assertTrue(irn["reading"]["shown"])
+        self.assertTrue(any("level" in r for r in rows))
+
+    def test_country_files_with_readings_validate(self):
+        """Before a gate passes (shown False), nothing says the level."""
+        irn, rows = self._write(False)
         self.assertEqual(contract.schema_problems(irn, contract.load_schema("country")), [])
         self.assertFalse(irn["reading"]["shown"])
         self.assertIn(irn["reading"]["level"], ("Watch", "Elevated", "Critical"))
