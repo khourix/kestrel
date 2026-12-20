@@ -299,6 +299,7 @@ def parse_incident_news(xml, today=None, days=14):
 
 
 UKMTO_API = "https://sccd.royalnavy.mod.uk/api/ukmto/all"   # the endpoint the ukmto.org incident map itself calls
+UKMTO_STAMP = "ukmto_feed"   # store.ok_stamp of the last fetch that returned incidents
 
 
 def parse_ukmto(rows, today=None, days=120):
@@ -350,6 +351,8 @@ def ukmto_archive(rows):
         kept[k] = [k, x["d"], f"{x['lat']}", f"{x['lon']}"]
     out = sorted(kept.values(), key=lambda r: (r[1], r[0]))
     store.cache_rows_save("ukmto_inc", out)
+    if rows:   # the feed answered: the day a sea lane's incident count runs to (lanes.ukmto_day)
+        store.ok_stamp(UKMTO_STAMP)
     return [(r[1], float(r[2]), float(r[3])) for r in out]
 
 

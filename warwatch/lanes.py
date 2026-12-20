@@ -6,7 +6,7 @@ A lane's shape comes from warwatch/data/lanes.geojson (tools/lanes-build.py, com
 theatres.json, a sea is Natural Earth's polygon within 200 nautical miles of its listed shores. Its file carries its
 shores with their level and Now word, the theatres that list it, its signals (PortWatch's transits of a chokepoint, else
 GFW's vessel-hours there, from the theatre series the build already reads; UKMTO incidents inside the shape, dated by the
-newest day the UKMTO list was read), its tripwires (tells.evaluate_places: sea warnings and
+day the UKMTO list last answered), its tripwires (tells.evaluate_places: sea warnings and
 dark share, not watched until their lane series are built in K4b), the UKMTO incidents of the last 90 days, a lead and
 its health. A lane has no reading (COUNTRY_LINES_PLAN.md, "Left out").
 """
@@ -93,9 +93,23 @@ def transits(series, lane):
     return None
 
 
+UKMTO_STAMPS = ("ukmto_feed", "ukmto_iran", "ukmto_yemen")   # osint.UKMTO_STAMP, and the theatre series' own fetch stamps
+
+
+def ukmto_day(ok_last=None):
+    """The day of the last fetch of the UKMTO list that answered (store.ok_last of its stamps), or None. The country record's
+    ukmto days cannot say this: countrysignals.ukmto_record marks every day up to yesterday read from the cached list,
+    whether or not the feed answered."""
+    if ok_last is None:
+        import store
+        ok_last = store.ok_last
+    days = [t[:10] for t in (ok_last(s) for s in UKMTO_STAMPS) if t]
+    return max(days) if days else None
+
+
 def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents=(), tripwires=None, sources=None, ukmto_day=None):
     """One lane's file (section 5.6). index: countries.json rows (level and now join a shore only when the row has them).
-    ukmto_day: the newest day the UKMTO list was read (the country record's "ukmto" days); the incident count is dated by it,
+    ukmto_day: the day of the last fetch of the UKMTO list that answered (ukmto_day()); the incident count is dated by it,
     and a late or missing day keeps the count out of the lead, so a stalled feed never reads as a calm lane."""
     import contract
     import lead
@@ -144,9 +158,9 @@ def map_file(generated, shapes, tm):
     return contract._head("lanes", generated, type="FeatureCollection", features=feats)
 
 
-def write(out_dir, data, series=None, now=None, demo=False, tripwire_rows=None, record=None):
+def write(out_dir, data, series=None, now=None, demo=False, tripwire_rows=None, ok_last=None):
     """Writes data/v1/lane/<id>.json for every lane in theatres.json and data/v1/map/lanes.json. -> files written.
-    record: the country record (countrysignals.load()'s (values, days read)), for the newest day UKMTO was read."""
+    ok_last: store.ok_last, or a stand-in in a test, for the day the UKMTO list last answered."""
     import contract
     import countrysignals as CS
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -154,15 +168,14 @@ def write(out_dir, data, series=None, now=None, demo=False, tripwire_rows=None, 
     today = now.date().isoformat()
     tm, shapes = contract._theatre_map(), load_shapes()
     if demo:
-        incidents, ukmto_day = demo_incidents(today), (now.date() - dt.timedelta(days=1)).isoformat()
+        incidents, last_ok = demo_incidents(today), (now.date() - dt.timedelta(days=1)).isoformat()
     else:
         incidents = CS.ukmto_incidents()
-        read = (record[1] if record and len(record) > 1 else {}).get("ukmto") or []
-        ukmto_day = max(read) if read else None
+        last_ok = ukmto_day(ok_last)
     files = {"map/lanes.json": map_file(generated, shapes, tm)}
     for lid, ln in tm["lanes"].items():
         files[f"lane/{lid}.json"] = lane_file(lid, ln, shapes.get(lid), generated, today, tm, data.get("country_index") or [],
-                                              series, incidents, (tripwire_rows or {}).get(("lane", lid)), ukmto_day=ukmto_day)
+                                              series, incidents, (tripwire_rows or {}).get(("lane", lid)), ukmto_day=last_ok)
     root = os.path.join(out_dir, "data", "v1")
     for rel, obj in files.items():
         bad = contract.validate(obj)

@@ -122,6 +122,20 @@ class Sources(unittest.TestCase):
             self.assertNotIn("incidents", f["lead"])
         self.assertTrue(next(x for x in stalled["health"]["families"] if x["id"] == "sea_incidents")["late"])
 
+    def test_the_ukmto_day_is_the_last_fetch_that_answered(self):
+        stamps = {"ukmto_feed": "2026-11-01T06:00", "ukmto_iran": "2026-10-30T06:00"}
+        self.assertEqual(lanes.ukmto_day(stamps.get), "2026-11-01")
+        self.assertIsNone(lanes.ukmto_day({}.get))
+        # a real (not demo) write with a stalled feed: every lane's lead leaves incidents out, though the cached list has days
+        with tempfile.TemporaryDirectory() as tmp:
+            lanes.write(tmp, {"generated": "2026-12-12 04:30 UTC"}, now=dt.datetime(2026, 12, 12, 4, 30, tzinfo=dt.timezone.utc),
+                        ok_last=stamps.get)
+            with open(os.path.join(tmp, "data", "v1", "lane", "red_sea.json"), encoding="utf-8") as f:
+                red = json.load(f)
+        self.assertNotIn("incidents", red["lead"])
+        self.assertEqual(next(s for s in red["signals"] if s["id"] == "sea_incidents")["day"], "2026-11-01")
+        self.assertTrue(next(x for x in red["health"]["families"] if x["id"] == "sea_incidents")["late"])
+
     def test_the_share_uses_calendar_windows(self):
         # a gap of 40 missing days inside the base: the 90 days before the newest 7 are still counted by date, not by row
         pts = [p for p in _series("x", "2026-12-11", 200, lambda i: 20.0 if i >= 193 else 10.0)["points"]
