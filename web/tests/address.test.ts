@@ -10,7 +10,7 @@ test('each page has its address', () => {
   assert.deepEqual(parsePath('signals/iran/'), { v: 'signals', th: 'iran' })
   assert.deepEqual(parsePath('country/'), { v: 'country' })
   assert.deepEqual(parsePath('country/cod/'), { v: 'country', id: 'cod' })
-  assert.deepEqual(parsePath('country/COD/'), { v: 'country' })
+  assert.deepEqual(parsePath('country/COD/'), { v: 'notfound', kind: 'country', id: 'COD' })
   assert.equal(pathFor({ v: 'country', id: 'cod' }), 'country/cod/')
   assert.equal(pathFor({ v: 'country' }), 'country/')
   assert.deepEqual(parsePath('record/'), { v: 'record' })
@@ -89,4 +89,35 @@ test('old hash links are read only at the root and at next/', () => {
   assert.equal(isLegacyPath('next/index.html'), true)
   assert.equal(isLegacyPath('glossary/'), false)
   assert.equal(isLegacyPath('iran/'), false)
+})
+
+test('a country and its tabs (KESTREL_SPEC.md 4.3), both ways', () => {
+  const rows: [string, Route][] = [
+    ['country/irq/', { v: 'country', id: 'irq' }],
+    ['country/irq/signals/', { v: 'country', id: 'irq', tab: 'signals' }],
+    ['country/irq/ground/', { v: 'country', id: 'irq', tab: 'ground' }],
+    ['country/irq/history/', { v: 'country', id: 'irq', tab: 'history' }],
+    ['country/irq/context/', { v: 'country', id: 'irq', tab: 'context' }],
+    ['signal/fires.irq/', { v: 'signal', id: 'fires.irq' }],
+    ['signal/firms_iran/', { v: 'signal', id: 'firms_iran' }],
+    ['signal/incidents.red_sea/', { v: 'signal', id: 'incidents.red_sea' }],
+    ['signals/?place=irq&group=news', { v: 'signals', th: undefined, place: 'irq', group: 'news' }],
+    ['signals/iran/', { v: 'signals', th: 'iran' }],
+  ]
+  for (const [path, r] of rows) {
+    const got = parsePath(path)
+    assert.deepEqual(JSON.parse(JSON.stringify(got)), JSON.parse(JSON.stringify(r)), path)
+    assert.equal(pathFor(got), path, path)
+    assert.deepEqual(parsePath(pathFor(got)), got, path)
+  }
+  assert.equal(pathFor({ v: 'country', id: 'irq', tab: 'now' }), 'country/irq/')
+})
+
+test('bad ids open Not found for their kind', () => {
+  assert.deepEqual(parsePath('country/iraq/'), { v: 'notfound', kind: 'country', id: 'iraq' })
+  assert.deepEqual(parsePath('country/ir/'), { v: 'notfound', kind: 'country', id: 'ir' })
+  assert.deepEqual(parsePath('signal/fires.zz9/'), { v: 'notfound', kind: 'signal', id: 'fires.zz9' })
+  assert.deepEqual(parsePath('country/irq/now/'), { v: 'notfound', kind: 'page', id: '/country/irq/now/' })
+  assert.deepEqual(parsePath('country/irq/maps/'), { v: 'notfound', kind: 'page', id: '/country/irq/maps/' })
+  assert.deepEqual(parsePath('country/irq/signals/x/'), { v: 'notfound', kind: 'page', id: '/country/irq/signals/x/' })
 })

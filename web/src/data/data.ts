@@ -664,7 +664,84 @@ export type CountrySignal = {
   since?: string | null
   kept: number
   usual: number | null
+  /* from K2 (contract.country_extras, the country reading's join rule, COUNTRY_LINES_PLAN.md): its role, which test result was
+     read ('AF' or 'world'), the domain's reader name (null for sight only), today's z in the warning direction */
+  role?: SignalRole
+  test?: { pass: boolean | null; where: string } /* where 'always': context by rule (deaths) */
+  group?: DomainGroup | null
+  z?: number | null
+  direction?: 'up' | 'down'
+  /* the series has a score here (fresh, and not one value all through); a reading-role series that is not live is not in today's
+     reading and is tagged "Not live here" */
+  live?: boolean
 }
+/* KESTREL_SPEC.md section 5: the place fields, written by warwatch/contract.py (country_extras, place_tripwires, place_health)
+   and countrynow.py. Every one may be absent in an older file; the page then shows the empty state (Absent). */
+export type PlaceKind = 'country' | 'theatre' | 'lane' | 'site'
+export type NowTier = Now
+export type SignalRole = 'reading' | 'context' | 'sight'
+export type DomainGroup = 'Logistics' | 'Markets' | 'People' | 'Physical' | 'News'
+export type Domain = 'logistics' | 'financial' | 'behavioral' | 'geospatial' | 'information'
+export const DOMAIN_GROUP: Record<Domain, DomainGroup> = {
+  logistics: 'Logistics',
+  financial: 'Markets',
+  behavioral: 'People',
+  geospatial: 'Physical',
+  information: 'News',
+}
+/* the order the country's Signals tab lists its groups in (section 8.3) */
+export const GROUP_ORDER: DomainGroup[] = ['News', 'Physical', 'People', 'Logistics', 'Markets']
+export type Membership = { theatre: string; name: string; role: 'core' | 'party' | 'neighbour'; provisional?: boolean }
+export type DomainPart = { id: Domain; z: number; contrib: number; series: string[] }
+export type Reading = {
+  shown: boolean
+  score: number | null
+  level: Level | null
+  lines: Lines | null
+  pctl: number | null
+  basis: '' | 'leading and lagging' | 'lagging only'
+  domains: DomainPart[]
+  missing: Domain[]
+  trend: [string, number | null][]
+  why?: string
+}
+export type CountryNow = {
+  tier: NowTier | null
+  line: string | null
+  by: 'rule' | 'hand'
+  month: string | null
+  basis: string
+  theatre?: string
+  as_of?: string
+  counts: {
+    deaths_state_12m: number
+    deaths_state_3m: number
+    acled_violence: number | null
+    acled_usual: number | null
+    ucdp_month: string | null
+    acled_month: string | null
+  }
+}
+export type PlaceRef = { kind: PlaceKind; id: string; name: string }
+/* contract.place_tripwires (K6): a place's own tripwires; on null: not watched here. On a theatre (K9) place names the member,
+   lane or site that set it off */
+export type Tripwire = {
+  id: string
+  short: string
+  name: string
+  on: boolean | null
+  date: string | null
+  since?: string | null
+  src: string | null
+  tested: boolean
+  says?: string
+  record?: { episodes: number; hits: number | null; without: number | null }
+  place?: PlaceRef
+}
+export type PlaceHealth = { checked: string; families: { id: string; day: string | null; late: boolean }[] }
+/* What changed for a place (section 5.9; written from K8) */
+export type Change = { date: string; kind: string; text: string }
+export type PlaceEvent = { date: string; text: string; theatre: string }
 export type CountryFile = {
   generated: string
   id: string
@@ -676,7 +753,7 @@ export type CountryFile = {
   ll: LonLat | null
   box: Bounds | null
   population: number
-  neighbours: { id: string; name: string }[]
+  neighbours: { id: string; name: string; level?: Level | null; score?: number | null; now?: NowTier | null }[]
   theatres: { id: string; name: string }[]
   advice: Advice[]
   alerts: OfficialAlert[]
@@ -684,6 +761,18 @@ export type CountryFile = {
   sees: Sight[]
   signals?: CountrySignal[]
   sources: Record<string, LakeSource>
+  /* the place fields (section 5.4): K1 members, health, lead, lanes, sites; K2 reading; K3 now; K6 tripwires and events */
+  contract?: string
+  members?: Membership[]
+  health?: PlaceHealth
+  lead?: string
+  lanes?: PlaceRef[]
+  sites?: PlaceRef[]
+  reading?: Reading
+  now?: CountryNow
+  tripwires?: Tripwire[]
+  events?: PlaceEvent[]
+  changes?: Change[]
 }
 export const useCountries = (on = true) =>
   useQuery({ queryKey: ['countries'], queryFn: () => get<CountryIndex>('countries.json'), enabled: on, retry: 1 })

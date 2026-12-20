@@ -1,23 +1,18 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Search, ArrowLeft, MapPin } from 'lucide-react'
-import { Lnk, Door, Opening, Failed, Shape, Spark, Tabs } from '../components/ui'
+import { Search } from 'lucide-react'
+import { Lnk, Opening, Failed, Shape } from '../components/ui'
 import { Glyph } from '../components/glyph'
-import { focusOnMap } from '../map/sat'
 import {
   useCountries,
-  useCountry,
   routeHref,
   shortDate,
   dayYear,
-  short,
   type Brief,
   type Route,
   type CountryRow,
   type CountryFile,
   type Advice,
   type OfficialAlert,
-  type Sight,
-  type CountrySignal,
   type LakeSource,
   type Outlook,
   type CrisisWatchEntry,
@@ -30,7 +25,7 @@ import { NAME } from '../data/brand'
    it takes a level colour: marks are ink, and a hazard is told by its glyph and its word (DESIGN.md). Wide: the list on the left,
    the country on the right, as in the Guide. Phone: the list, or the country with a way back. */
 type Go = (r: Route) => void
-const CONTINENT: Record<string, string> = {
+export const CONTINENT: Record<string, string> = {
   AF: 'Africa',
   AS: 'Asia',
   EU: 'Europe',
@@ -41,7 +36,7 @@ const CONTINENT: Record<string, string> = {
 }
 const ORDER = ['AF', 'AS', 'EU', 'NA', 'SA', 'OC', 'AN']
 const GOV: Record<Advice['gov'], string> = { us: 'United States', uk: 'United Kingdom', ca: 'Canada', de: 'Germany' }
-const SOURCE: Record<string, string> = {
+export const SOURCE: Record<string, string> = {
   travel_us: 'US advice',
   travel_uk: 'UK advice',
   travel_ca: 'Canada advice',
@@ -64,7 +59,7 @@ const WORDS = ['no', 'one', 'two', 'three', 'four']
 const say = (n: number) => WORDS[n] ?? String(n)
 
 /* the advice level as four ink squares, filled up to the level: it reads without colour */
-function Squares({ level, label }: { level: number | null; label?: string }) {
+export function Squares({ level, label }: { level: number | null; label?: string }) {
   return (
     <span
       className="inline-flex shrink-0 items-center gap-0.5"
@@ -84,7 +79,7 @@ function Squares({ level, label }: { level: number | null; label?: string }) {
 
 /* the opening: one sentence from the data, in the serif voice */
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
-function opening(c: CountryFile) {
+export function opening(c: CountryFile) {
   const n = c.alerts.length
   const kinds = [...new Set(c.alerts.map(a => a.kind))]
   const alerts = n
@@ -105,7 +100,7 @@ function opening(c: CountryFile) {
 }
 
 /* which lake files this page could not read, said once, so a quiet section is never read as calm */
-function Missing({ sources, keys }: { sources: Record<string, LakeSource>; keys: string[] }) {
+export function Missing({ sources, keys }: { sources: Record<string, LakeSource>; keys: string[] }) {
   const gone = keys.filter(k => sources[k] && !sources[k].ok)
   if (!gone.length) return null
   return (
@@ -132,7 +127,7 @@ const dayName = (d: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   })
-const monthName = (m: string, short = false) =>
+export const monthName = (m: string, short = false) =>
   new Date(m + '-01T00:00Z').toLocaleDateString('en-GB', {
     month: short ? 'short' : 'long',
     year: 'numeric',
@@ -194,7 +189,7 @@ function Bars({ months, first }: { months: number[]; first: string }) {
 /* the outside forecast and the counts it can be read against: VIEWS's expected deaths, conflictforecast.org's chances of
    an outbreak, Crisis Group's monthly lists, UCDP's recorded deaths, ACLED's events, IOM's displacement counts, and the
    marine insurers' war-risk listing, each in its own figures and credited */
-function OutlookRows({ o, name }: { o: Outlook; name: string }) {
+export function OutlookRows({ o, name }: { o: Outlook; name: string }) {
   const v = o.views,
     u = o.ucdp,
     f = o.cf,
@@ -382,7 +377,7 @@ function OutlookRows({ o, name }: { o: Outlook; name: string }) {
   )
 }
 
-function AdviceRows({ advice }: { advice: Advice[] }) {
+export function AdviceRows({ advice }: { advice: Advice[] }) {
   return (
     <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
       {(['us', 'uk', 'ca', 'de'] as const).map(g => {
@@ -428,7 +423,7 @@ function AdviceRows({ advice }: { advice: Advice[] }) {
   )
 }
 
-function AlertRows({ alerts }: { alerts: OfficialAlert[] }) {
+export function AlertRows({ alerts }: { alerts: OfficialAlert[] }) {
   return (
     <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
       {alerts.map((a, i) => (
@@ -454,114 +449,6 @@ function AlertRows({ alerts }: { alerts: OfficialAlert[] }) {
   )
 }
 
-const GRADE: Record<Sight['grade'], [string, number]> = {
-  good: ['Good', 3],
-  fair: ['Fair', 2],
-  poor: ['Poor', 1],
-  unknown: ['Not known', 0],
-}
-function SightRows({ sees }: { sees: Sight[] }) {
-  return (
-    <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
-      {sees.map(s => (
-        <li
-          key={s.family}
-          className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 bg-s1 px-4 py-3 max-[640px]:grid-cols-1"
-        >
-          <span className="text-xs font-medium text-fg">{s.family}</span>
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 text-sm text-fg">
-              <span className="inline-flex gap-0.5" aria-hidden>
-                {[1, 2, 3].map(i => (
-                  <i key={i} className={`h-2.5 w-1.5 rounded-r1 ${i <= GRADE[s.grade][1] ? 'bg-fg2' : 'bg-line2'}`} />
-                ))}
-              </span>
-              {GRADE[s.grade][0]}
-            </p>
-            <p className="mt-0.5 text-2xs leading-snug text-fg2">{s.says}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/* the per-country daily signals (countrysignals.py): the newest value, its day, the last 30 days as a line, and the usual once
-   two weeks are kept. Counts of what the feeds hold, not WarWatch's judgement, so the ink stays neutral */
-const sigNum = (s: CountrySignal, v: number) =>
-  s.unit === 'percent'
-    ? `${v.toFixed(v < 10 ? 1 : 0)}%`
-    : v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 && v % 1 ? 1 : 0 })
-type Span = 'days' | 'year' | 'all'
-const SPANS = [
-  ['days', '30 days'],
-  ['year', 'Year'],
-  ['all', 'All'],
-] as const
-const SPAN_LINE: Record<Span, string> = {
-  days: 'the last 30 days',
-  year: 'the last year, a week at a time',
-  all: 'the whole record, a month at a time',
-}
-const monthYear = (d: string) =>
-  new Date(d.slice(0, 7) + '-01T00:00Z').toLocaleDateString('en-GB', {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-function SignalTiles({ signals, name, span }: { signals: CountrySignal[]; name: string; span: Span }) {
-  return (
-    <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line @[640px]:grid-cols-2">
-      {signals.map(s => {
-        const pts = span === 'all' ? (s.months ?? []) : span === 'year' ? (s.weeks ?? []) : s.points,
-          v = pts.map(p => p[1])
-        return (
-          <li key={s.id} className="min-w-0 bg-s1 px-4 py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="min-w-0 truncate text-xs font-medium text-fg">{s.label}</p>
-              <a href={s.url} target="_blank" rel="noreferrer" className="tap lnk shrink-0 text-2xs !text-fg3">
-                {s.source}
-              </a>
-            </div>
-            <div className="mt-0.5 grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)] items-center gap-4">
-              <p className="flex min-w-0 items-baseline gap-2">
-                <span className="num text-base font-semibold text-fg">
-                  {s.latest == null ? '–' : sigNum(s, s.latest)}
-                </span>
-                {s.unit !== 'percent' && s.latest != null && (
-                  <span className="truncate text-2xs text-fg2">{s.unit}</span>
-                )}
-                {s.day && <span className="shrink-0 text-2xs text-fg3">· {shortDate(s.day)}</span>}
-              </p>
-              <Spark
-                v={v}
-                w="fill"
-                h={24}
-                variant="line"
-                zero={s.unit !== 'percent'}
-                rule={s.usual ?? false}
-                label={`${s.label} in ${name}, ${SPAN_LINE[span]}`}
-              />
-            </div>
-            <p className="mt-1 text-2xs leading-snug text-fg2">
-              {s.says}.{' '}
-              <span className="text-fg3">
-                {s.latest == null ? 'Too few to give a value yet. ' : ''}
-                {s.since ? `On record since ${monthYear(s.since)}. ` : ''}
-                {s.usual != null
-                  ? `Usual ${sigNum(s, s.usual)}, the median of the 90 days before.`
-                  : s.latest != null
-                    ? `${plural(s.kept, 'day')} kept; a usual from 14.`
-                    : ''}
-              </span>
-            </p>
-          </li>
-        )
-      })}
-    </ul>
-  )
-}
-
 function Part({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-6">
@@ -571,179 +458,6 @@ function Part({ title, aside, children }: { title: string; aside?: ReactNode; ch
       </div>
       {children}
     </section>
-  )
-}
-
-/* the map shows the country: back to World's map, flown to its box */
-function showOnMap(c: CountryFile, go: Go) {
-  const b = c.box
-  const ll: [number, number] | null = b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : c.ll
-  if (!ll) return
-  const span = b ? Math.max(b[2] - b[0], (b[3] - b[1]) * 1.4, 0.5) : 4
-  const zoom = Math.max(2, Math.min(7, Math.log2(360 / span) - 0.6))
-  go({ v: 'map' })
-  setTimeout(() => focusOnMap({ kind: 'place', ll, zoom }), 350)
-}
-
-function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) {
-  const q = useCountry(id)
-  const [span, setSpan] = useState<Span>('days')
-  if (q.isPending) return <Shape kind="page" />
-  if (q.error || !q.data)
-    return (
-      <Failed
-        what="this country"
-        error={q.error}
-        retry={() => q.refetch()}
-        back={['All countries', () => go({ v: 'country' })]}
-        className=""
-      />
-    )
-  const c = q.data
-  const facts = [
-    c.capital && `Capital ${c.capital}`,
-    c.population
-      ? `${c.population >= 1e6 ? (c.population / 1e6).toFixed(c.population >= 1e7 ? 0 : 1) + ' million' : c.population.toLocaleString('en-GB')} people`
-      : null,
-    CONTINENT[c.continent],
-    c.iso3,
-  ].filter(Boolean) as string[]
-  const lake = Object.values(c.sources)
-    .map(s => s.stored)
-    .filter(Boolean)
-    .sort() as string[]
-  return (
-    <article aria-labelledby="country-h" className="max-w-[920px]">
-      <p className="eyebrow">Country</p>
-      <h1
-        id="country-h"
-        className={`mt-1 font-semibold leading-tight tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}
-      >
-        {c.name}
-      </h1>
-      <p className="mt-1 text-2xs text-fg3">{facts.join(' · ')}</p>
-      <Opening
-        className="mt-3"
-        sentence={opening(c)}
-        how={
-          <>
-            Advice is each government's own words, with its date and a link. The squares put it on the US scale of 1 to
-            4 so the four can be compared; the UK's and Germany's own scales are worded differently. Alerts are the
-            authorities' own: GDACS disasters at Orange or Red, WHO outbreak notices of the last 90 days, internet
-            outages IODA saw in the last 7 days, and earthquakes USGS reports. {NAME} adds no level here.
-          </>
-        }
-      />
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {c.theatres.map(t => (
-          <Lnk
-            key={t.id}
-            to={{ v: 'theatre', id: t.id }}
-            go={go}
-            className="inline-flex min-h-8 max-[899px]:min-h-11 items-center gap-2 rounded-r2 border border-line2 px-3 text-xs text-fg hover:border-fg3"
-          >
-            Open the {short(t.name)} theatre
-          </Lnk>
-        ))}
-        {(c.box || c.ll) && (
-          <button
-            type="button"
-            onClick={() => showOnMap(c, go)}
-            className="tap inline-flex min-h-8 max-[899px]:min-h-11 items-center gap-2 rounded-r2 border border-line2 px-3 text-xs text-fg2 hover:border-fg3 hover:text-fg"
-          >
-            <MapPin size={14} aria-hidden />
-            Show on the map
-          </button>
-        )}
-      </div>
-
-      <Part title="Travel advice" aside="four governments, in their own words">
-        <AdviceRows advice={c.advice} />
-        <Missing sources={c.sources} keys={['travel_us', 'travel_uk', 'travel_ca', 'travel_de']} />
-      </Part>
-
-      <Part title="Official alerts" aside={c.alerts.length ? `${c.alerts.length} open` : undefined}>
-        {c.alerts.length ? (
-          <AlertRows alerts={c.alerts} />
-        ) : (
-          <p className="rounded-r3 border border-line bg-s1 px-4 py-3 text-sm text-fg2">
-            None open. GDACS, WHO, IODA and USGS have nothing current for {c.name}.
-          </p>
-        )}
-        <Missing sources={c.sources} keys={['gdacs', 'who_don', 'ioda', 'usgs']} />
-      </Part>
-
-      {c.outlook && (
-        <Part title="Outside forecast" aside="seven outside sources, in their own figures">
-          <OutlookRows o={c.outlook} name={c.name} />
-          <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate', 'acled', 'dtm']} />
-        </Part>
-      )}
-
-      {c.signals && c.signals.length > 0 && (
-        <Part
-          title="Daily signals"
-          aside={
-            <Tabs
-              tabs={SPANS}
-              value={span}
-              onChange={setSpan}
-              label="How far back the lines go"
-              variant="seg"
-              size="sm"
-            />
-          }
-        >
-          <SignalTiles signals={c.signals} name={c.name} span={span} />
-          <p className="mt-2 text-2xs leading-snug text-fg3">
-            The same counts for every country, from the files {NAME} stores each day and, before those began, each
-            source's own archive: GDELT's news events from 2013, OONI's internet tests from 2012, the aircraft GPSJam
-            heard from 2022 and NASA's fire detections from 2018. A week or a month is drawn as its mean per day. They
-            show what the feeds hold here, not a level; the theatres read many more signals.
-          </p>
-        </Part>
-      )}
-
-      <Part title={`How well ${NAME} sees here`}>
-        <SightRows sees={c.sees} />
-        <p className="mt-2 text-2xs leading-snug text-fg3">
-          Where {NAME} sees poorly, a quiet page is not a calm country.
-        </p>
-      </Part>
-
-      {c.neighbours.length > 0 && (
-        <Part title="Neighbours">
-          <ul className="flex flex-wrap gap-2">
-            {c.neighbours.map(n => (
-              <li key={n.id}>
-                <Lnk
-                  to={{ v: 'country', id: n.id }}
-                  go={go}
-                  className="inline-flex min-h-8 max-[899px]:min-h-11 items-center rounded-r2 border border-line px-3 text-xs text-fg2 hover:border-fg3 hover:text-fg"
-                >
-                  {n.name}
-                </Lnk>
-              </li>
-            ))}
-          </ul>
-        </Part>
-      )}
-      <p className="mt-6 text-2xs leading-snug text-fg3">
-        From the files {NAME} stores of each feed
-        {lake.length ? `, the newest stored ${lake[lake.length - 1].slice(0, 16).replace('T', ' ')} UTC` : ''}. Codes
-        from GeoNames (CC BY 4.0) and the governments' own lists.
-      </p>
-      {c.theatres[0] ? (
-        <Door
-          to={{ v: 'theatre', id: c.theatres[0].id }}
-          go={go}
-          label={short(c.theatres[0].name)}
-          sub="The theatre that covers it"
-        />
-      ) : (
-        <Door to={{ v: 'country' }} go={go} label="All countries" sub="Advice and alerts everywhere" />
-      )}
-    </article>
   )
 }
 
@@ -902,41 +616,9 @@ export function CountryView({ id, go, phone = false }: { id?: string; brief?: Br
       </div>
     </nav>
   )
-  const known = !id || !rows.length || rows.some(r => r.id === id)
-  const page = !known ? (
-    <div className="max-w-[640px]">
-      <p className="eyebrow">Country</p>
-      <h1 className="mt-1 text-xl font-semibold tracking-tighter">No country with that code</h1>
-      <p className="mt-2 text-sm text-fg2">
-        Country addresses use the three-letter ISO code in lower case, such as /country/cod/.
-      </p>
-      <Door to={{ v: 'country' }} go={go} label="All countries" />
-    </div>
-  ) : id ? (
-    <CountryPage key={id} id={id} go={go} phone={phone} />
-  ) : (
-    <Overview rows={rows} go={go} />
-  )
-  if (phone)
-    return (
-      <div className="flex flex-col px-3 pb-4 pt-3">
-        {id ? (
-          <>
-            <Lnk
-              to={{ v: 'country' }}
-              go={go}
-              className="tap mb-2 inline-flex h-9 shrink-0 items-center gap-2 self-start text-xs text-fg2"
-            >
-              <ArrowLeft size={14} aria-hidden />
-              All countries
-            </Lnk>
-            {page}
-          </>
-        ) : (
-          nav
-        )}
-      </div>
-    )
+  /* a country itself opens as a dossier beside the map (place/country.tsx); this page is the list and where things stand */
+  const page = <Overview rows={rows} go={go} />
+  if (phone) return <div className="flex flex-col px-3 pb-4 pt-3">{nav}</div>
   return (
     <div className="grid h-full min-h-0 grid-cols-[clamp(240px,22vw,320px)_minmax(0,1fr)]">
       <div className="min-h-0 border-r border-line px-4 pb-3 pt-5">{nav}</div>

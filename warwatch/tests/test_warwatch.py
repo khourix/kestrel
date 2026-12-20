@@ -44,6 +44,7 @@ from test_countrynow import *  # noqa: E402,F401,F403  what is already happening
 from test_tells_place import *  # noqa: E402,F401,F403  tripwires at their own place (tells.evaluate_places, TRIPWIRES_BY_PLACE_PLAN.md)
 from test_lanes import *  # noqa: E402,F401,F403  sea lanes as places (lanes.py, KESTREL_SPEC.md 5.6 and 6.5)
 from test_contract import *  # noqa: E402,F401,F403  the place files and their schemas (contract.py, warwatch/schema/, KESTREL_SPEC.md 5)
+from test_country_dossier import *  # noqa: E402,F401,F403  the country dossier's tripwires, events and tab addresses (KESTREL_SPEC.md 8.3)
 
 # shaped like the responses read from a GitHub runner on 2026-10-06
 COMEXT = {"id": ["freq", "reporter", "partner", "product", "flow", "indicators", "time"],

@@ -1118,23 +1118,61 @@ def live_domains(signals, today):
     return sorted(out, key=list(C.DOMAINS).index)
 
 
-def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None, now=None):
+_SCOPE = None
+
+
+def country_events(iso3, keep=60):
+    """The codebook's labelled events whose `where` names the country (data/event_scope.csv), oldest first, the newest `keep`:
+    [{"date", "text", "theatre"}]. For the country's History tab (KESTREL_SPEC.md 8.3)."""
+    global _SCOPE
+    if _SCOPE is None:
+        import csv
+        _SCOPE = []
+        try:
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "event_scope.csv"), newline="", encoding="utf-8") as f:
+                _SCOPE = [r for r in csv.DictReader(f) if r.get("date")]
+        except OSError:
+            pass
+    rows = [r for r in _SCOPE if iso3 in [c.strip() for c in (r.get("where") or "").split(";")]]
+    return [{"date": r["date"], "text": r.get("description") or "", "theatre": r.get("theatre") or ""}
+            for r in sorted(rows, key=lambda r: r["date"])][-keep:]
+
+
+def place_tripwires(rows):
+    """A place's tripwire rows (tells.evaluate_places) in the contract's Tripwire shape (section 5.4): on is None where the
+    place does not watch the tripwire; record is the place's own replay when it has one."""
+    import tells
+    out = []
+    for r in rows or []:
+        row = {"id": r["id"], "short": tells.SHORT.get(r["id"], r["n"]), "name": r["n"], "on": r["on"], "date": r.get("date"),
+               "since": r.get("since"), "src": r.get("src"), "tested": bool(r.get("tested")), "says": r.get("says") or ""}
+        rec = r.get("record")
+        if rec:
+            row["record"] = {k: rec.get(k) for k in ("episodes", "hits", "without")}
+        out.append(row)
+    return out
+
+
+def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None, now=None, tripwires=None):
     """The place fields of data/v1/country/<iso3>.json (section 5.4): contract (in _head), members, health, lead, lanes, sites,
     and from K2 the reading. page: countrydata.build's body, whose signals gain role, test, group, z and direction;
     sees: its one sight word (countrydata.overall); sites: [PlaceRef] of the sites in it; reading: countryreading.read_all()'s
     entry for the country ({"reading", "signals"}), or None (then the lead falls back to the live domains in the signals);
-    now: its CountryNow (countrynow.public), or None."""
+    now: its CountryNow (countrynow.public), or None; tripwires: its rows from tells.evaluate_places, or None when the place
+    replay did not run (then the file carries none and the page says so)."""
     tm = tm or _theatre_map()
     iso3 = page["iso3"]
     sigs = page.get("signals") or []
-    out = {"members": members_of(iso3, tm), "health": place_health([(sg["id"], sg.get("day")) for sg in sigs if sg.get("id")], today, checked),
+    out = {"events": country_events(iso3), "members": members_of(iso3, tm), "health": place_health([(sg["id"], sg.get("day")) for sg in sigs if sg.get("id")], today, checked),
            "lanes": lanes_of(iso3, tm), "sites": list(sites)}
     if now is not None:
         out["now"] = now
+    if tripwires is not None:
+        out["tripwires"] = place_tripwires(tripwires)
     if reading:
         rd, extra = reading["reading"], reading["signals"]
         for sg in sigs:
-            sg.update(extra.get(sg.get("id"), {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": "up"}))
+            sg.update(extra.get(sg.get("id"), {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": "up", "live": False}))
         out["reading"] = {k: v for k, v in rd.items() if k != "zc"}
         enough, have = rd["score"] is not None, [p["id"] for p in rd["domains"]]
         named = [(sg.get("label") or sg["id"], sg.get("z")) for sg in sigs if sg.get("role") == "reading"]

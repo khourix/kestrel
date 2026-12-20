@@ -430,7 +430,7 @@ def main():
             except Exception as e:
                 print("country Now: ACLED record skipped:", str(e)[:200])
         print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
-                                                  signals=signals, readings=readings, acled_rec=acled_rec), "files")
+                                                  signals=signals, readings=readings, acled_rec=acled_rec, tripwires=prow), "files")
         try:   # sea lanes as places (lanes.py): after the country pages, whose rows give each shore its level and Now
             import lanes
             print("lane pages:", lanes.write(os.path.dirname(os.path.abspath(a.out)), data, res["series"], demo=bool(a.demo),

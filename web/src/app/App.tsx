@@ -14,8 +14,8 @@ import {
   Map as MapIcon,
 } from 'lucide-react'
 import { usePrefs, SettingsSheet } from './settings'
-import { TheatreView } from '../pages/views'
-import { BaseView, BaseList } from '../pages/ground'
+import { BaseList } from '../pages/ground'
+import { spec, layoutOf, mapOf, navOf, THEATRE_TABS } from './routes'
 import { Dispatch, Board, Switcher, Feed, Timeline, Status, TIME_H, type Order, type Kind } from '../pages/watch'
 import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
@@ -25,7 +25,6 @@ import { useNotifier } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
 import { Tabs, Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, useOnline, Door } from '../components/ui'
-import { NotFound } from '../pages/notfound'
 import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack, JumpChips } from '../components/pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
@@ -47,13 +46,8 @@ import { NAME } from '../data/brand'
 
 /* The board paints from brief.json first; the map library (most of the download) and the pages other than World load after. */
 const MapView = lazy(() => import('../map/MapView').then(m => ({ default: m.MapView })))
-const SignalsView = lazy(() => import('../pages/signals').then(m => ({ default: m.SignalsView })))
-const RecordView = lazy(() => import('../pages/record').then(m => ({ default: m.RecordView })))
-const GroundView = lazy(() => import('../pages/groundpage').then(m => ({ default: m.GroundView })))
-const GlossaryView = lazy(() => import('../pages/glossarypage').then(m => ({ default: m.GlossaryView })))
 const CommandMenu = lazy(() => import('./command'))
 const Wall = lazy(() => import('../pages/wall'))
-const CountryView = lazy(() => import('../pages/countrypage').then(m => ({ default: m.CountryView })))
 
 /* 0 phone, 1 wide (900 px: the phone layout gives way to columns), 2 roomy (1180 px, an 11-inch iPad on its side: World's "What
    changed" gets its own column), 3 (1200 px: an open theatre or base also keeps the theatre switcher beside it; under that the
@@ -118,7 +112,7 @@ const NAV: Nav = [
 /* The view in the address, so a copied link reopens it: the theatre and its tab are the path; on World (the home, a theatre, a
    base, the map) the picked day is ?d=2026-11-10 and the map layers, when they differ from the usual set, ?l=bases.fires.
    The address changes in place (replaceState), so these never add steps to Back. */
-const onWatch = (r: Route) => r.v === 'brief' || r.v === 'map' || r.v === 'theatre' || r.v === 'base'
+const onWatch = (r: Route) => spec(r).watch
 const query = () => {
   try {
     return new URLSearchParams(location.search)
@@ -180,12 +174,9 @@ function Main() {
 
 /* map/live.json (about 900 KB) is not needed for the board: it is asked for once the board has painted, or at once on a page that
    draws from it (a base, Ground, the map address). Signals, Record and the Guide never ask for it (audit P1) unless search opens. */
-const needsLive = () => {
-  const r = currentRoute()
-  return r.v === 'base' || r.v === 'ground' || r.v === 'map'
-}
+const needsLive = () => spec(currentRoute()).live
 /* the views that show the map: World, a theatre, a base, the map address, the wall (audit P1) */
-const showsMap = (r: Route) => r.v === 'brief' || r.v === 'map' || r.v === 'theatre' || r.v === 'base' || r.v === 'wall'
+const showsMap = (r: Route) => mapOf(r)
 type Side = 'theatres' | 'changes' | 'days'
 function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
@@ -510,67 +501,30 @@ function Shell({ brief }: { brief: Brief }) {
         setNewOnly(false)
         return
       }
-      /* back one level: a base to its theatre, a theatre or page to World */
-      if (route.v === 'base') {
-        const th = live?.bases.find(b => b.id === route.id)?.theatres[0]
-        go(th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' })
-        return
-      }
-      if (route.v === 'signal') {
-        go({ v: 'signals' })
-        return
-      }
-      if (route.v !== 'brief') go({ v: 'brief' })
+      /* back one level (routes.tsx): a base to its theatre, a signal to Signals, a theatre or page to World */
+      const up = spec(route).back(route, { brief, live })
+      if (up) go(up)
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
-  }, [cmd, route, go, day, newOnly, live, prefs.keys])
+  }, [cmd, route, go, day, newOnly, live, brief, prefs.keys])
   /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · WarWatch" (audit B2) */
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
       ? `Not found · ${NAME}`
-      : route.v === 'theatre'
-        ? `${brief.theatres.find(t => t.id === route.id)?.name || route.id}${route.tab && route.tab !== 'now' ? `, ${TAB_WORD[route.tab] || route.tab}` : ''} · ${NAME}`
-        : route.v === 'base'
-          ? `${live?.bases.find(b => b.id === route.id)?.name.split(',')[0] || 'Base'} · ${NAME}`
-          : route.v === 'brief'
-            ? NAME
-            : route.v === 'country'
-              ? `${(route.id && countries?.countries.find(c => c.id === route.id)?.name) || 'Countries'} · ${NAME}`
-              : `${{ signal: 'Signal', signals: 'Signals', ground: 'Ground', record: 'Record', map: 'Map', glossary: 'Guide', wall: 'Wall', notfound: 'Not found' }[route.v]} · ${NAME}`
+      : spec(route).title(route, { brief, live, countries })
   }, [route, brief, live, countries])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
-  const dossier = route.v === 'theatre' || route.v === 'base'
-  const page =
-    route.v === 'signals' ||
-    route.v === 'signal' ||
-    route.v === 'record' ||
-    route.v === 'ground' ||
-    route.v === 'glossary' ||
-    route.v === 'country' ||
-    route.v === 'notfound'
+  const row = spec(route)
+  const dossier = layoutOf(route) === 'dossier'
+  const page = layoutOf(route) === 'page'
   /* the board marks the open theatre, or the theatre of the open base */
-  const sel =
-    route.v === 'theatre'
-      ? route.id
-      : route.v === 'base'
-        ? (live?.bases.find(b => b.id === route.id)?.theatres[0] ?? null)
-        : null
-  const navActive = (k: string) =>
-    route.v === k || (k === 'brief' && (route.v === 'map' || dossier)) || (k === 'signals' && route.v === 'signal')
+  const sel = row.mark(route, { brief, live })
+  const navActive = (k: string) => navOf(route) === k
   /* a theatre's tabs slide inside the dossier; changing theatre or page cross-fades here */
-  const viewKey =
-    route.v === 'theatre'
-      ? 'theatre/' + route.id
-      : route.v === 'signals' || route.v === 'signal'
-        ? 'signals'
-        : route.v === 'glossary'
-          ? 'glossary'
-          : route.v === 'country'
-            ? 'country'
-            : JSON.stringify(route)
+  const viewKey = row.key(route)
   useEffect(() => {
     if (!wide && scroller.current) scroller.current.scrollTop = 0
   }, [viewKey, wide])
@@ -585,34 +539,7 @@ function Shell({ brief }: { brief: Brief }) {
       >
         <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}>
           <Suspense fallback={<Shape kind="page" />}>
-            {route.v === 'theatre' && (
-              <TheatreView
-                key={route.id}
-                id={route.id}
-                tab={route.tab}
-                brief={brief}
-                live={live}
-                go={go}
-                phone={!wide}
-              />
-            )}
-            {route.v === 'base' && (
-              <BaseView key={route.id} id={route.id} brief={brief} live={live} go={go} phone={!wide} />
-            )}
-            {(route.v === 'signals' || route.v === 'signal') && (
-              <SignalsView
-                th={route.v === 'signals' ? route.th : undefined}
-                open={route.v === 'signal' ? route.id : undefined}
-                brief={brief}
-                go={go}
-                phone={!wide}
-              />
-            )}
-            {route.v === 'ground' && <GroundView brief={brief} live={live} go={go} phone={!wide} />}
-            {route.v === 'record' && <RecordView brief={brief} go={go} phone={!wide} />}
-            {route.v === 'glossary' && <GlossaryView go={go} term={route.term} brief={brief} phone={!wide} />}
-            {route.v === 'country' && <CountryView id={route.id} brief={brief} go={go} phone={!wide} />}
-            {route.v === 'notfound' && <NotFound kind={route.kind} id={route.id} go={go} phone={!wide} />}
+            {row.view(route, { brief, live, countries, go, phone: !wide })}
           </Suspense>
         </Boundary>
       </m.div>
@@ -1156,8 +1083,6 @@ function Shell({ brief }: { brief: Brief }) {
     </MotionConfig>
   )
 }
-const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
-const TAB_WORD: Record<string, string> = { ground: 'Ground', signals: 'Signals', history: 'History' }
 
 /* the replay line in the wide top bar: what replays and what stays live, one press away (the timeline under the map has the way
    back to today). It takes the place of a banner row that pushed every pane down 41 px when a day was picked (click-through

@@ -1,0 +1,426 @@
+/* The parts every place page is built from (KESTREL_SPEC.md 7.5). Each takes what the contract wrote and draws every state of it,
+   including the missing ones, so a page never has to explain an empty space in its own words: Absent does. Design rules (DESIGN.md,
+   "Places"): name the place first, compare a number with its own usual, say what isn't seen, and colour must be earned, so a
+   reading and its lines are drawn grey until the place's gate has passed. */
+import type { ReactNode } from 'react'
+import { Lnk, LevelChip, NowMark, Spark, Tag } from '../components/ui'
+import {
+  DOMAIN_GROUP,
+  levelWord,
+  shortDate,
+  short,
+  type Change,
+  type CountrySignal,
+  type Domain,
+  type DomainPart,
+  type Level,
+  type Lines,
+  type Membership,
+  type NowTier,
+  type PlaceHealth,
+  type PlaceKind,
+  type Route,
+  type Sight,
+  type SignalRole,
+  type Tripwire,
+} from '../data/data'
+import { NAME } from '../data/brand'
+
+type Go = (r: Route) => void
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
+
+/* ---------------------------------------------------------------- Absent */
+/* The one empty state for a missing part (section 12.3): what would be here, why it is not, and the next step */
+export type AbsentWhy = 'not-watched' | 'not-enough' | 'not-tested' | 'provisional' | 'late' | 'switched-off'
+export function absentWords(
+  why: AbsentWhy,
+  d: { what?: string; source?: string; name?: string; have?: string; date?: string } = {},
+): string {
+  switch (why) {
+    case 'not-watched':
+      return d.what && d.source && d.name
+        ? `Not watched here. ${d.what} comes from ${d.source}, which does not cover ${d.name}.`
+        : 'Not watched here.'
+    case 'not-enough':
+      return `Not enough to read. A reading needs two kinds of signal, and ${NAME} has only ${d.have || 'one'} here.`
+    case 'not-tested':
+      return 'Not yet tested. Shown as a context number until it passes its test (Guide).'
+    case 'provisional':
+      return 'Provisional. This theatre has no labelled history yet, so its level means little.'
+    case 'late':
+      return `${d.source || 'This source'} is late: its newest day is ${d.date ? shortDate(d.date) : 'unknown'}.`
+    case 'switched-off':
+      return 'Reading not yet switched on. It turns on once its calm-day check passes (Guide).'
+  }
+}
+export function Absent({
+  why,
+  detail,
+  className = '',
+}: {
+  why: AbsentWhy
+  detail?: Parameters<typeof absentWords>[1]
+  className?: string
+}) {
+  return (
+    <p
+      data-absent={why}
+      className={`rounded-r2 border border-dashed border-line2 px-3 py-2 text-2xs leading-snug text-fg2 ${className}`}
+    >
+      {absentWords(why, detail)}
+    </p>
+  )
+}
+
+/* ---------------------------------------------------------------- ReadingBar */
+/* The 0 to 100 reading as a grey bar with its three lines as ticks, and the 30-day trend beside it. Grey at every value: a reading
+   is how far the place sits from its own usual, not a colour (rule 4). */
+export function ReadingBar({
+  score,
+  lines,
+  trend,
+  label,
+}: {
+  score: number | null
+  lines: Lines | null
+  trend?: (number | null)[]
+  label: string
+}) {
+  if (score == null) return <span className="text-2xs text-fg3">No reading</span>
+  const at = (v: number) => `${Math.max(0, Math.min(100, v))}%`
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <span className="num text-md font-semibold leading-none text-fg">{Math.round(score)}</span>
+      <span
+        role="img"
+        aria-label={`${label}: reading ${Math.round(score)} of 100${lines ? `, Watch line ${Math.round(lines.watch)}` : ''}`}
+        className="relative h-2 w-32 shrink-0 rounded-full bg-line"
+      >
+        <i className="absolute inset-y-0 left-0 rounded-full bg-fg3" style={{ width: at(score) }} />
+        {lines &&
+          [lines.watch, lines.elevated, lines.critical].map((v, i) => (
+            <i key={i} className="absolute -inset-y-0.5 w-px bg-fg2" style={{ left: at(v) }} aria-hidden />
+          ))}
+      </span>
+      {trend && trend.filter(v => v != null).length > 1 && (
+        <Spark v={trend} w={72} h={20} variant="trend" stroke="var(--fg3)" label={`${label}, the last 30 days`} />
+      )}
+    </span>
+  )
+}
+
+/* ---------------------------------------------------------------- MembershipChips */
+const ROLE_WORD: Record<Membership['role'], string> = { core: 'Core member', party: 'Party', neighbour: 'Neighbour' }
+export function MembershipChips({ members, go }: { members: Membership[]; go: Go }) {
+  if (!members.length) return <span className="text-2xs text-fg3">In no theatre</span>
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Theatres">
+      {members.map(m => (
+        <li key={m.theatre}>
+          <Lnk
+            to={{ v: 'theatre', id: m.theatre }}
+            go={go}
+            className="tap inline-flex min-h-8 max-[899px]:min-h-11 items-center rounded-full border border-line2 px-3 text-2xs text-fg2 hover:border-fg3 hover:text-fg"
+          >
+            {ROLE_WORD[m.role]} {m.role === 'core' ? 'of' : 'in'} {short(m.name)}
+            {m.provisional ? ' (provisional)' : ''}
+          </Lnk>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* ---------------------------------------------------------------- RoleTag */
+const ROLE_TAG: Record<SignalRole | 'untested' | 'unlive', string> = {
+  reading: 'In the reading',
+  context: 'Context number',
+  sight: 'Sight only',
+  untested: 'Not yet tested',
+  unlive: 'Not live here',
+}
+const CONT: Record<string, string> = {
+  AF: 'Africa',
+  AS: 'Asia',
+  EU: 'Europe',
+  NA: 'North America',
+  SA: 'South America',
+  OC: 'Oceania',
+  AN: 'Antarctica',
+  world: 'the world',
+}
+export function roleHint(role: SignalRole, test?: { pass: boolean | null; where: string }, live?: boolean) {
+  const where = test?.where ? CONT[test.where] || test.where : ''
+  if (role === 'sight') return 'Tells how well the app sees here; never part of a reading'
+  if (test?.where === 'always') return 'Always a context number: it counts what has already happened'
+  if (role === 'reading' && live === false)
+    return `Passed in ${where}, but not live here: its source is late or has shown one value all through, so it is not in today's reading`
+  if (!test || test.pass == null) return 'Not yet tested, so shown as a context number'
+  return test.pass ? `Passed in ${where}` : `Failed in ${where}, so shown as context`
+}
+export function RoleTag({
+  role,
+  test,
+  live,
+}: {
+  role: SignalRole
+  test?: { pass: boolean | null; where: string }
+  live?: boolean
+}) {
+  const always = test?.where === 'always'
+  const untested = role !== 'sight' && !always && (!test || test.pass == null)
+  const tag = role === 'reading' && live === false ? 'unlive' : untested && role === 'context' ? 'untested' : role
+  return (
+    <span title={roleHint(role, test, live)} className="inline-flex" data-tag={tag}>
+      <Tag>{ROLE_TAG[tag]}</Tag>
+    </span>
+  )
+}
+
+/* ---------------------------------------------------------------- SignalRow */
+export type Span = 'days' | 'year' | 'all'
+const sigNum = (unit: string, v: number) =>
+  unit === 'percent'
+    ? `${v.toFixed(v < 10 ? 1 : 0)}%`
+    : v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 && v % 1 ? 1 : 0 })
+const SPAN_LINE: Record<Span, string> = {
+  days: 'the last 30 days',
+  year: 'the last year, a week at a time',
+  all: 'the whole record, a month at a time',
+}
+/* name, the newest value against its own usual, how far it sits in SD, its line, and its role. A late signal says so; one with no
+   value says so instead of showing a zero. */
+export function SignalRow({ s, span, place, late }: { s: CountrySignal; span: Span; place: string; late?: boolean }) {
+  const pts = span === 'all' ? (s.months ?? []) : span === 'year' ? (s.weeks ?? []) : s.points
+  const v = pts.map(p => p[1])
+  const role = s.role ?? 'sight'
+  return (
+    <li className="min-w-0 border-t border-line py-2" data-role={role}>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate text-xs font-medium text-fg">{s.label}</p>
+        <RoleTag role={role} test={s.test} live={s.live} />
+      </div>
+      <div className="mt-1 grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)] items-center gap-4">
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-2xs text-fg2">
+          <span className="num text-sm font-semibold text-fg">
+            {s.latest == null ? 'No data' : sigNum(s.unit, s.latest)}
+          </span>
+          {s.latest != null && s.usual != null && <span>usual {sigNum(s.unit, s.usual)}</span>}
+          {s.z != null && (
+            <span className="num">
+              {s.z >= 0 ? '+' : '−'}
+              {Math.abs(s.z).toFixed(1)} SD
+            </span>
+          )}
+          {s.day && <span className="text-fg3">{shortDate(s.day)}</span>}
+          {late && <span className="text-fg">late</span>}
+        </p>
+        <Spark
+          v={v}
+          w="fill"
+          h={22}
+          variant="line"
+          zero={s.unit !== 'percent'}
+          rule={s.usual ?? false}
+          label={`${place}: ${s.label}, ${SPAN_LINE[span]}`}
+        />
+      </div>
+    </li>
+  )
+}
+
+/* ---------------------------------------------------------------- GroupStrips */
+/* One strip per live group with its z today and its share of the reading, and a hatched strip for each group with no live signal
+   here, so a missing group never looks calm (rule 3) */
+export function GroupStrips({ domains, missing }: { domains: DomainPart[]; missing: Domain[] }) {
+  if (!domains.length && !missing.length) return <Absent why="not-enough" detail={{ have: 'no kind of signal' }} />
+  const most = Math.max(1, ...domains.map(d => Math.abs(d.z)))
+  return (
+    <ul className="grid gap-2" aria-label="Kinds of signal">
+      {domains.map(d => (
+        <li key={d.id} className="grid grid-cols-[6rem_minmax(0,1fr)_7rem] items-center gap-3 text-2xs">
+          <span className="text-fg">{DOMAIN_GROUP[d.id]}</span>
+          <span className="relative h-3 overflow-hidden rounded-r1 bg-line" aria-hidden>
+            <i
+              className="absolute inset-y-0 left-0 rounded-r1 bg-fg3"
+              style={{ width: `${(Math.max(0, d.z) / most) * 100}%` }}
+            />
+          </span>
+          <span className="num text-right text-fg2">
+            {d.z >= 0 ? '+' : '−'}
+            {Math.abs(d.z).toFixed(1)} SD
+          </span>
+        </li>
+      ))}
+      {missing.map(id => (
+        <li key={id} className="grid grid-cols-[6rem_minmax(0,1fr)_7rem] items-center gap-3 text-2xs">
+          <span className="text-fg3">{DOMAIN_GROUP[id]}</span>
+          <span className="ww-hatch h-3 rounded-r1 border border-line2" aria-hidden />
+          <span className="text-right text-fg3">Not watched here</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* ---------------------------------------------------------------- TripwirePanel */
+/* Today's lamps for a place: on, off, not watched here, not yet tested. On a theatre a lamp that is on names the place that set it
+   off ("On in Qatar since 12 Dec"). */
+export function tripLine(t: Tripwire, scope: PlaceKind): string {
+  if (t.on == null) return 'Not watched here'
+  if (!t.on) return t.tested ? 'Off' : 'Off · not yet tested'
+  const since = t.since || t.date
+  const where = scope === 'theatre' && t.place ? ` in ${t.place.name}` : ''
+  return `On${where}${since ? ` since ${shortDate(since)}` : ''}${t.tested ? '' : ' · not yet tested'}`
+}
+export function TripwirePanel({ rows, scope }: { rows: Tripwire[]; scope: PlaceKind }) {
+  if (!rows.length) return <Absent why="not-watched" />
+  const on = rows.filter(r => r.on).length,
+    watched = rows.filter(r => r.on != null).length
+  return (
+    <div>
+      <p className="mb-2 text-2xs text-fg2">
+        {watched ? (
+          <>
+            <b className="font-medium text-fg">
+              {on} of {watched}
+            </b>{' '}
+            watched here on{watched < rows.length ? ` · ${rows.length - watched} not watched here` : ''}
+          </>
+        ) : (
+          `None of the ${rows.length} tripwires is watched here yet.`
+        )}
+      </p>
+      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-r2 border border-line bg-line @[520px]:grid-cols-3">
+        {rows.map(t => (
+          <li
+            key={t.id}
+            data-on={t.on == null ? 'unwatched' : t.on ? 'on' : 'off'}
+            className={`min-w-0 px-3 py-2 ${t.on ? 'bg-s3' : 'bg-s1'}`}
+            title={t.says || undefined}
+          >
+            <p className={`flex items-center gap-2 text-2xs font-medium ${t.on == null ? 'text-fg3' : 'text-fg'}`}>
+              <i
+                aria-hidden
+                className={`h-2 w-2 shrink-0 rounded-full border ${t.on ? 'border-fg bg-fg' : t.on == null ? 'ww-hatch border-line2' : 'border-fg3'}`}
+              />
+              <span className="min-w-0 truncate">{t.short}</span>
+            </p>
+            <p className="mt-0.5 truncate text-2xs text-fg3">{tripLine(t, scope)}</p>
+            {t.on != null && t.record && t.record.episodes > 0 && t.record.hits != null && (
+              <p className="truncate text-2xs text-fg3">
+                {t.record.hits} of {plural(t.record.episodes, 'past firing')} came before an event
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- SightBlock */
+const GRADE: Record<Sight['grade'], string> = { good: 'Good', fair: 'Fair', poor: 'Poor', unknown: 'Unknown' }
+export function SightBlock({ sees, health }: { sees: Sight[]; health?: PlaceHealth }) {
+  const late = (health?.families || []).filter(f => f.late)
+  return (
+    <div>
+      {sees.length ? (
+        <ul className="grid gap-px overflow-hidden rounded-r2 border border-line bg-line">
+          {sees.map(s => (
+            <li key={s.family} className="grid grid-cols-[minmax(0,1fr)_4rem] gap-3 bg-s1 px-3 py-2 text-2xs">
+              <span className="min-w-0 text-fg2">
+                <b className="font-medium text-fg">{s.family}</b> {s.says}
+              </span>
+              <span className="text-right text-fg">{GRADE[s.grade]}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Absent why="not-watched" />
+      )}
+      {late.length > 0 && (
+        <ul className="mt-2 grid gap-1">
+          {late.map(f => (
+            <li key={f.id}>
+              <Absent why="late" detail={{ source: f.id.replace(/_/g, ' '), date: f.day ?? undefined }} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- NeighboursRow */
+export type Neighbour = { id: string; name: string; level?: Level | null; score?: number | null; now?: NowTier | null }
+/* small multiples, ordered by name, never by reading (readings are not ranked across places, rule 2) */
+export function NeighboursRow({ neighbours, go, more }: { neighbours: Neighbour[]; go: Go; more?: Route }) {
+  if (!neighbours.length) return <p className="text-2xs text-fg3">No land neighbours.</p>
+  const rows = [...neighbours].sort((a, b) => a.name.localeCompare(b.name))
+  const shown = rows.slice(0, 8)
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Neighbours">
+      {shown.map(n => (
+        <li key={n.id}>
+          <Lnk
+            to={{ v: 'country', id: n.id }}
+            go={go}
+            className="tap inline-flex min-h-8 max-[899px]:min-h-11 items-center gap-2 rounded-r2 border border-line px-3 text-xs text-fg2 hover:border-fg3 hover:text-fg"
+          >
+            {n.name}
+            {n.now && <NowMark now={n.now} word={false} />}
+            {n.level && <LevelChip level={n.level} />}
+          </Lnk>
+        </li>
+      ))}
+      {rows.length > 8 && (
+        <li>
+          {more ? (
+            <Lnk
+              to={more}
+              go={go}
+              className="tap inline-flex min-h-8 max-[899px]:min-h-11 items-center rounded-r2 px-3 text-xs text-fg2 hover:text-fg"
+            >
+              +{rows.length - 8}
+            </Lnk>
+          ) : (
+            <span className="inline-flex min-h-8 items-center px-3 text-xs text-fg3">+{rows.length - 8}</span>
+          )}
+        </li>
+      )}
+    </ul>
+  )
+}
+
+/* ---------------------------------------------------------------- ChangeList */
+export function ChangeList({ changes, name }: { changes: Change[]; name: string }) {
+  if (!changes.length) return <p className="text-2xs text-fg3">Nothing changed here in 7 days.</p>
+  return (
+    <ul className="grid gap-1">
+      {changes.map((c, i) => (
+        <li key={i} className="flex gap-3 border-t border-line pt-1 text-2xs">
+          <span className="num w-12 shrink-0 text-fg3">{shortDate(c.date)}</span>
+          <span className="min-w-0 text-fg2">
+            <b className="font-medium text-fg">{name}</b> {c.text}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/* a small heading for a part of a place's tab */
+export function Part({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="border-b border-line px-5 pb-4 pt-3 max-[899px]:px-4">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <h2 className="text-xs font-semibold leading-tight text-fg">{title}</h2>
+        {aside && <span className="text-2xs text-fg3">{aside}</span>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+export { levelWord }

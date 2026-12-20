@@ -16,6 +16,19 @@ page titles and addresses. When a new place needs a name, add it here first.
 | The list of what moved | What changed | Changes, Notifications, This week |
 | A fixed yes or no rule | tripwire | tell, trigger |
 | The 0 to 100 number | reading | score, index |
+| Any country, theatre, sea lane or site | place | area, location |
+| The index of every place | Places | Countries, Directory |
+| A country a theatre is about | core member | primary |
+| A country with forces in a theatre's fight | party | actor, belligerent |
+| A country next door that feels a theatre's fight | neighbour | spillover (the data keeps `spillover`) |
+| A strait, canal or sea that ships cross | sea lane | lane alone in headings, chokepoint |
+| A base, port, plant or dam the satellites watch | site | base (except a military base by name) |
+| How well the app sees a place | sight ("How well WarWatch sees here") | coverage, data quality |
+| A signal whose test has not run | not yet tested | untested, experimental |
+| A country's tabs | Overview, Signals, Ground, History, Context | Now, Details |
+
+The place rows above came with the country dossier (K6, `docs/KESTREL_SPEC.md` section 3). Code may keep `base`, `tell`,
+`spillover` and `score`; the rule is about what a reader sees.
 
 "Public signals" is every series on the Signals page. "Scored" is those with a reading this run. A
 count comes from `share.signals_phrase` and its app twin `signalsPhrase`. Never write one by hand:

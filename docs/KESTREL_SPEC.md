@@ -74,7 +74,8 @@ in the first app PR (K6):
    never shown as calm.
 4. **Colour must be earned.** A level gets its colour only after its gate passed (countries: the calm-day check in
    `COUNTRY_LINES_PLAN.md`). Until then a country shows its signals and build-up strips, but no reading, no lines and no
-   level, and the head says "Reading not yet switched on". A number whose lines are visible is a level in all but name.
+   level, and the head says "Reading not yet switched on". A place with too few live kinds of signal to read says "Not enough
+   to read" instead, gate or no gate. A number whose lines are visible is a level in all but name.
 
 ## 3. Words
 
@@ -567,7 +568,7 @@ New components live in `web/src/place/parts.tsx` unless named otherwise. Every o
 | Component | Props | States it must draw | Notes |
 |---|---|---|---|
 | `PlaceShell` | `kind, id, head, lead, tabs, tab, onTab, children` | loading (shape of the final layout after 180 ms), failed (`Failed`), not found | The one frame of every place. Head, lead, tabs, body; the body scrolls in its own pane |
-| `PlaceHead` | `kind, name, members?, level, shown, now, score, lines, asOf` | reading shown; reading not switched on; not enough to read; provisional | Kind in mono above the name (`COUNTRY · AFRICA`). Name in `text-xl`. `NowMark` beside it. When `shown`: `LevelChip` and `ReadingBar` (grey, with its lines). Otherwise the words "Reading not yet switched on" in `fg3` |
+| `PlaceHead` | `kind, name, members?, level, shown, now, score, lines, asOf` | reading shown; reading not switched on; not enough to read; provisional | Kind in mono above the name (`COUNTRY · AFRICA`). Name in `text-xl`. `NowMark` beside it. When `shown`: `LevelChip` and `ReadingBar` (grey, with its lines). When there is no score (too few live kinds of signal), the words "Not enough to read", whether or not the gate has passed. When a score exists but the gate has not passed, the words "Reading not yet switched on". Both in `fg3` |
 | `ReadingBar` | `score, lines, trend` | normal; no lines; null | Extracted from today's theatre Reading card so country and theatre draw it the same way. Grey at every value |
 | `MembershipChips` | `members: Membership[]` | none; one; several | "Core member of Iran", "Party in Ukraine". Each a link to the theatre. Words, no colour |
 | `TripwirePanel` | `rows: Tripwire[], scope: PlaceKind` | on; off; not watched here; not yet tested; rolled up (shows `place`) | Today's lamps, with the place line under an on lamp on a theatre ("On in Qatar since 12 Dec") |

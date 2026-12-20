@@ -62,6 +62,7 @@ import {
   type CountryRow,
   dayYear,
   wholeScore,
+  useCountry,
 } from '../data/data'
 import { fireImages, baseImages, copernicusUrl, worldviewUrl, type SatImage, type Focus } from './sat'
 import { baseWord, fireWord } from '../pages/ground'
@@ -314,6 +315,9 @@ export function MapView({
   const map = useRef<maplibregl.Map | null>(null)
   const [ready, setReady] = useState(false)
   const sel = route.v === 'theatre' ? route.id : null
+  /* an open country flies the map to its box (KESTREL_SPEC.md 7.2); the dossier has already asked for the file */
+  const countryId = route.v === 'country' && route.id ? route.id : ''
+  const countryBox = useCountry(countryId, !!countryId).data?.box ?? null
   const th = useMemo(() => Object.fromEntries(brief.theatres.map(t => [t.id, t])), [brief])
   const countriesOf = (id: string) => live?.theatres[id]?.countries || []
   const primary = useMemo(() => {
@@ -860,13 +864,22 @@ export function MapView({
       ) // its satellite picture fills the view
     else if (b)
       m.flyTo({ center: b.ll, zoom: basemap ? 10.5 : 8, padding, duration: duration ?? 1400, essential: true }) // without the basemap's coastline, closer than 8 shows nothing
-    else if (focus) {
+    else if (countryId) {
+      if (countryBox)
+        m.fitBounds(
+          [
+            [countryBox[0], countryBox[1]],
+            [countryBox[2], countryBox[3]],
+          ],
+          { padding, maxZoom: 6, duration: duration ?? 1100, essential: true },
+        )
+    } else if (focus) {
       const v = live?.theatres[focus]?.view,
         c = th[focus]?.center
       if (v) m.fitBounds([v[0], v[1]], { padding, maxZoom: 6, duration: duration ?? 1100, essential: true })
       else if (c) m.flyTo({ center: c, zoom: 4, padding, duration, essential: true })
     } else if (route.v !== 'base') home()
-  }, [route, ready, padBottom, live, route.v === 'base' && basemap])
+  }, [route, ready, padBottom, live, route.v === 'base' && basemap, countryBox])
 
   /* labels: positioned every frame the camera moves */
   useEffect(() => {

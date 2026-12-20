@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "warwatch/v1/country",
-  "title": "data/v1/country/<iso3>.json: the place fields (KESTREL_SPEC.md, section 5.4); reading and the signals' join-rule fields from K2; now from K3. The older fields are checked by contract.SHAPES.",
+  "title": "data/v1/country/<iso3>.json: the place fields (KESTREL_SPEC.md, section 5.4); reading and the signals' join-rule fields from K2; now from K3; tripwires and events from K6. The older fields are checked by contract.SHAPES.",
   "type": "object",
   "required": [
     "schema",
@@ -287,6 +287,9 @@
               }
             }
           },
+          "live": {
+            "type": "boolean"
+          },
           "group": {
             "enum": [
               "Logistics",
@@ -414,6 +417,86 @@
               ],
               "pattern": "^[0-9]{4}-[0-9]{2}$"
             }
+          }
+        }
+      }
+    },
+    "tripwires": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "short",
+          "name",
+          "on",
+          "tested"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "short": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "on": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "src": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tested": {
+            "type": "boolean"
+          },
+          "says": {
+            "type": "string"
+          },
+          "record": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "date",
+          "text",
+          "theatre"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "theatre": {
+            "type": "string"
           }
         }
       }

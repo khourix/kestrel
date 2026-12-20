@@ -906,12 +906,13 @@ def demo_snapshots():
 
 
 def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None, into=None, signals=None, readings=None,
-          acled_rec=None):
+          acled_rec=None, tripwires=None):
     """Writes data/v1/countries.json, data/v1/alerts.json and data/v1/country/<id>.json under out_dir. -> files written.
     into: a dict (run.py's data) that gets "alert_feed", the alerts as rows for What changed (alert_feed), before the brief.
     signals: countrysignals.load()'s per-country daily values; the demo uses countrysignals.demo().
     readings: countryreading.read_all()'s {iso3: {"reading", "signals"}}, or None when it could not be built.
-    acled_rec: countryacled.read()'s monthly sums, for each country's Now (countrynow.py); None in the demo."""
+    acled_rec: countryacled.read()'s monthly sums, for each country's Now (countrynow.py); None in the demo.
+    tripwires: tells.evaluate_places()'s {(kind, id): rows}, for each country's own tripwires; None when it did not run."""
     now = now or dt.datetime.now(dt.timezone.utc)
     rows = K.load()
     if demo:
@@ -966,7 +967,8 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
     for cid, body in pages.items():
         cn = nows.get(body["iso3"])
         extras = contract.country_extras(body, sees_of.get(cid), today, generated, tm, sorted(in_country.get(body["iso2"], []), key=lambda x: x["name"]),
-                                         (readings or {}).get(body["iso3"]), CN.public(cn) if cn else None)
+                                         (readings or {}).get(body["iso3"]), CN.public(cn) if cn else None,
+                                         None if tripwires is None else tripwires.get(("country", cid), []))
         files[f"country/{cid}.json"] = contract.country_file(generated, body, info, extras)
     root = os.path.join(out_dir, "data", "v1")
     for rel, obj in files.items():

@@ -153,6 +153,16 @@ function routes() {
       ? [
           ['countries', 'country/'],
           ['country', 'country/cod/'],
+          /* the country dossier (KESTREL_SPEC.md 8.3): Iraq and its four other tabs, and Antarctica, which has too little to read */
+          ['country-irq', 'country/irq/'],
+          ['country-irq-signals', 'country/irq/signals/'],
+          ['country-irq-ground', 'country/irq/ground/'],
+          ['country-irq-history', 'country/irq/history/'],
+          ['country-irq-context', 'country/irq/context/'],
+          ['country-thin', 'country/ata/'],
+          /* Iran: the demo gives it a reading (a score) that the gate keeps hidden, the state of every readable country until K2b */
+          ['country-hidden', 'country/irn/'],
+          ['country-hidden-history', 'country/irn/history/'],
         ]
       : []),
     ['notfound', 'no-such-page/'],
@@ -255,6 +265,27 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
       await page.waitForTimeout(1500)
       r.status = resp?.status()
       if (out) await page.screenshot({ path: path.join(out, `${set.name}-${name}.png`) })
+      /* a hidden reading shows no number, chip or bar, and its History draws the signals' strips, not the reading's trend */
+      if (name.startsWith('country-hidden')) {
+        const h = await page.evaluate(() => {
+          const head = document.querySelector('[data-head]')
+          return {
+            state: head?.getAttribute('data-head'),
+            text: head?.textContent || '',
+            bar: !!head?.querySelector('[role=img]'),
+            main: document.body.innerText,
+          }
+        })
+        if (h.state !== 'switched-off' || !h.text.includes('Reading not yet switched on'))
+          failures.push(`${id}: the head reads ${JSON.stringify(h.state)}, not "Reading not yet switched on"`)
+        if (h.bar || /\d/.test(h.text) || /\b(Normal|Watch|Elevated|Critical)\b/.test(h.text))
+          failures.push(`${id}: the head shows a number, a level or a bar while the reading is hidden`)
+        if (
+          name.endsWith('history') &&
+          (!h.main.includes('The signals in its reading') || h.main.includes('Reading, the last 30 days'))
+        )
+          failures.push(`${id}: History does not draw the signals' strips in place of the trend`)
+      }
       if (set.laptop && name !== 'kit') {
         const doc = await page.evaluate(() => [
           document.scrollingElement.scrollHeight,

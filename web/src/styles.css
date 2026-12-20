@@ -241,6 +241,10 @@ body {
   border-radius: 4px;
 }
 /* the search dialog's field is the only place to type and shows its caret; a ring around it only adds a box */
+/* a dossier's heading takes focus when it opens (KESTREL_SPEC.md 13) so a screen reader starts there; it is not a control, so no ring */
+h1[tabindex='-1']:focus-visible {
+  outline: none;
+}
 [cmdk-input]:focus-visible {
   outline: none;
 }
@@ -593,4 +597,9 @@ a[target='_blank']:not(:has(svg)):not(:has(img))::after {
 }
 @utility z-top {
   z-index: var(--z-top);
+}
+/* a part with no live signal here (KESTREL_SPEC.md rule 3, "say what isn't seen"): thin diagonal lines in the hairline ink, so a
+   missing group or an unwatched tripwire never reads as a calm, empty one */
+.ww-hatch {
+  background-image: repeating-linear-gradient(135deg, var(--line2) 0 1px, transparent 1px 5px);
 }
