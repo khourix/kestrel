@@ -153,6 +153,13 @@ function routes() {
       ? [
           ['countries', 'country/'],
           ['country', 'country/cod/'],
+          /* the country dossier (KESTREL_SPEC.md 8.3): Iraq and its four other tabs, and Antarctica, which has too little to read */
+          ['country-irq', 'country/irq/'],
+          ['country-irq-signals', 'country/irq/signals/'],
+          ['country-irq-ground', 'country/irq/ground/'],
+          ['country-irq-history', 'country/irq/history/'],
+          ['country-irq-context', 'country/irq/context/'],
+          ['country-thin', 'country/ata/'],
         ]
       : []),
     ['notfound', 'no-such-page/'],

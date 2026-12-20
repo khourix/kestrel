@@ -7,12 +7,13 @@ import { NAME } from '../data/brand'
 /* An address that does not exist says so (proposal 28): a mistyped or old link to a page, a theatre, a base or a signal gets one
    page that names what is missing and offers search, the nearest real list and World, instead of opening World in silence,
    blaming the data run, or filtering a list down to nothing. */
-export type Missing = 'page' | 'theatre' | 'base' | 'signal'
+export type Missing = 'page' | 'theatre' | 'base' | 'signal' | 'country'
 const LIST: Record<Missing, [string, Route]> = {
   page: ['The Guide', { v: 'glossary' }],
   theatre: ['All theatres, on World', { v: 'brief' }],
   base: ['Every watched base, on Ground', { v: 'ground' }],
   signal: ['Every signal', { v: 'signals' }],
+  country: ['Every country', { v: 'country' }],
 }
 export const openSearch = () => dispatchEvent(new Event('ww-search'))
 

@@ -114,6 +114,9 @@ NEXT = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 """
 
 
+COUNTRY_TABS = (("signals", "Signals"), ("ground", "Ground"), ("history", "History"), ("context", "Context"))
+
+
 def robots():
     """robots.txt (audit B3): everything may be read except the two redirect pages; the sitemap lists the real addresses."""
     return f"User-agent: *\nDisallow: {ROOT}classic/\nDisallow: {ROOT}next/\n\nSitemap: {URL}sitemap.xml\n"
@@ -181,6 +184,9 @@ def build(site, dist, today=None):
         cid, name = ct.get("id", ""), ct.get("name") or ""
         if re.fullmatch(r"[a-z]{3}", cid) and name:
             pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", f"{name}: {COUNTRY}", site_img, site_alt)
+            for tab, word in COUNTRY_TABS:   # the dossier's tabs (KESTREL_SPEC.md 8.3), out of the sitemap as theatre tabs are
+                pages[f"country/{cid}/{tab}/"] = page(shell, f"country/{cid}/{tab}/", f"{name}, {word} · {NAME}", f"{name}: {COUNTRY}",
+                                                      site_img, site_alt)
     pages["guide/"] = page(shell, "guide/", f"Guide · {NAME}", GLOSSARY, site_img, site_alt)
     pages["glossary/"] = pages["guide/"]  # the old address: same page, canonical /guide/, and the app swaps the address bar
     pages["wall/"] = page(shell, "wall/", f"Wall · {NAME}", WALL, site_img, site_alt)
@@ -201,7 +207,7 @@ def build(site, dist, today=None):
         _write(os.path.join(site, path, "index.html"), text)
     _write(os.path.join(site, "404.html"), not_found)
     _write(os.path.join(site, "robots.txt"), robots())
-    listed = [p for p in pages if not p.startswith(("signal/", "wall/", "glossary/"))]
+    listed = [p for p in pages if not p.startswith(("signal/", "wall/", "glossary/")) and not re.fullmatch(r"country/[a-z]{3}/\w+/", p)]
     _write(os.path.join(site, "sitemap.xml"), sitemap(listed, (brief.get("generated") or "")[:10] or today.isoformat()))
     _write(os.path.join(site, "next", "index.html"), NEXT)
     _write(os.path.join(site, "classic", "index.html"), NEXT)   # the old page's address: its hash links move to their path

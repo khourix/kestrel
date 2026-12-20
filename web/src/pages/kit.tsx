@@ -42,6 +42,7 @@ import {
 } from '../components/pane'
 import type { Tell, Level } from '../data/data'
 import { NAME } from '../data/brand'
+import { PlaceKit } from '../place/kit'
 
 /* The component kit (audit D2): every shared component, in each of its states, live. Open any page with ?kit. The switch at the
    top shows the kit in the dark theme, the light theme, or both side by side (each in its own frame, as a theme is set on the
@@ -567,6 +568,8 @@ export default function Kit() {
             </div>
           </section>
         </div>
+
+        <PlaceKit part={part} h={h} />
 
         <h2 className="mb-2 mt-6 eyebrow">Small parts</h2>
         <div className="max-w-[720px] rounded-r3 border border-line bg-s1 px-4 [&>div]:flex [&>div]:flex-wrap [&>div]:items-center [&>div]:gap-3 [&>div]:border-t [&>div]:border-line [&>div]:py-3 [&>div:first-child]:border-0 [&_.k]:w-[120px] [&_.k]:shrink-0 [&_.k]:text-2xs [&_.k]:text-fg3">

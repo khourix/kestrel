@@ -13,21 +13,31 @@ const RecordView = lazy(() => import('../pages/record').then(m => ({ default: m.
 const GroundView = lazy(() => import('../pages/groundpage').then(m => ({ default: m.GroundView })))
 const GlossaryView = lazy(() => import('../pages/glossarypage').then(m => ({ default: m.GlossaryView })))
 const CountryView = lazy(() => import('../pages/countrypage').then(m => ({ default: m.CountryView })))
+const CountryDossier = lazy(() => import('../place/country').then(m => ({ default: m.CountryDossier })))
 
 export const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
 export const TAB_WORD: Record<string, string> = { ground: 'Ground', signals: 'Signals', history: 'History' }
+const COUNTRY_TAB_WORD: Record<string, string> = {
+  signals: 'Signals',
+  ground: 'Ground',
+  history: 'History',
+  context: 'Context',
+}
 
 /* what a row may read: the run, the live map once it is there, and the country list once it is asked for */
 export type RouteData = { brief: Brief; live?: LiveMap; countries?: CountryIndex }
-export type ViewProps = RouteData & { go: (r: Route) => void; phone: boolean }
+export type ViewProps = RouteData & { go: (r: Route, replace?: boolean) => void; phone: boolean }
+type Layout = 'world' | 'dossier' | 'page' | 'wall'
+/* a value, or one worked out from the route (a country is a dossier, the country list a page) */
+type Per<R, T> = T | ((r: R) => T)
 
 export type RouteSpec<R extends Route> = {
   /* world: World itself (the home and the map address); dossier: a pane beside World's map; page: full width; wall: its own screen */
-  layout: 'world' | 'dossier' | 'page' | 'wall'
-  map: boolean // World's map stays mounted behind
+  layout: Per<R, Layout>
+  map: Per<R, boolean> // World's map stays mounted behind
   live: boolean // asks for map/live.json at once, not after the board has painted
   watch: boolean // a picked day (?d=) and the map layers (?l=) belong to it
-  nav: Route['v'] // the item of the rail and the bottom bar that is lit
+  nav: Per<R, Route['v']> // the item of the rail and the bottom bar that is lit
   title: (r: R, d: RouteData) => string // "Iran, Ground · WarWatch"
   back: (r: R, d: RouteData) => Route | null // Escape: one level up; null does nothing
   mark: (r: R, d: RouteData) => string | null // the theatre the board marks
@@ -170,17 +180,25 @@ export const ROUTES: Table = {
     key: same,
     view: () => null,
   },
+  /* a country opens as a dossier beside World's map, fitted to its box (KESTREL_SPEC.md 7.2); the list without one is a page
+     until Places takes it over (K7) */
   country: {
-    layout: 'page',
-    map: false,
+    layout: r => (r.id ? 'dossier' : 'page'),
+    map: r => !!r.id,
     live: false,
     watch: false,
-    nav: 'country',
-    title: (r, d) => `${(r.id && d.countries?.countries.find(c => c.id === r.id)?.name) || 'Countries'} · ${NAME}`,
+    nav: r => (r.id ? 'brief' : 'country'),
+    title: (r, d) =>
+      `${(r.id && (d.countries?.countries.find(c => c.id === r.id)?.name || r.id.toUpperCase())) || 'Countries'}${r.id && r.tab && r.tab !== 'now' ? `, ${COUNTRY_TAB_WORD[r.tab] || r.tab}` : ''} · ${NAME}`,
     back: toWorld,
     mark: none,
-    key: () => 'country',
-    view: (r, p) => <CountryView id={r.id} brief={p.brief} go={p.go} phone={p.phone} />,
+    key: r => (r.id ? 'country/' + r.id : 'country'),
+    view: (r, p) =>
+      r.id ? (
+        <CountryDossier key={r.id} id={r.id} tab={r.tab} go={p.go} phone={p.phone} />
+      ) : (
+        <CountryView brief={p.brief} go={p.go} phone={p.phone} />
+      ),
   },
   notfound: {
     layout: 'page',
@@ -196,5 +214,9 @@ export const ROUTES: Table = {
   },
 }
 
-/* the row of a route, typed to it */
+/* the row of a route, typed to it, and the parts of it that may depend on the route */
 export const spec = <R extends Route>(r: R) => ROUTES[r.v] as unknown as RouteSpec<R>
+const per = <R, T>(v: Per<R, T>, r: R): T => (typeof v === 'function' ? (v as (r: R) => T)(r) : v)
+export const layoutOf = (r: Route) => per(spec(r).layout, r)
+export const mapOf = (r: Route) => per(spec(r).map, r)
+export const navOf = (r: Route) => per(spec(r).nav, r)

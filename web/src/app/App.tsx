@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { usePrefs, SettingsSheet } from './settings'
 import { BaseList } from '../pages/ground'
-import { spec, THEATRE_TABS } from './routes'
+import { spec, layoutOf, mapOf, navOf, THEATRE_TABS } from './routes'
 import { Dispatch, Board, Switcher, Feed, Timeline, Status, TIME_H, type Order, type Kind } from '../pages/watch'
 import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
@@ -176,7 +176,7 @@ function Main() {
    draws from it (a base, Ground, the map address). Signals, Record and the Guide never ask for it (audit P1) unless search opens. */
 const needsLive = () => spec(currentRoute()).live
 /* the views that show the map: World, a theatre, a base, the map address, the wall (audit P1) */
-const showsMap = (r: Route) => spec(r).map
+const showsMap = (r: Route) => mapOf(r)
 type Side = 'theatres' | 'changes' | 'days'
 function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
@@ -518,11 +518,11 @@ function Shell({ brief }: { brief: Brief }) {
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
   const row = spec(route)
-  const dossier = row.layout === 'dossier'
-  const page = row.layout === 'page'
+  const dossier = layoutOf(route) === 'dossier'
+  const page = layoutOf(route) === 'page'
   /* the board marks the open theatre, or the theatre of the open base */
   const sel = row.mark(route, { brief, live })
-  const navActive = (k: string) => row.nav === k
+  const navActive = (k: string) => navOf(route) === k
   /* a theatre's tabs slide inside the dossier; changing theatre or page cross-fades here */
   const viewKey = row.key(route)
   useEffect(() => {

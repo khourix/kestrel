@@ -13,6 +13,24 @@ Settled rules, from the earlier design rounds, come first and win over everythin
 - Nothing lifts or changes height on hover. Nothing loops. No name is cut.
 - A card never inverts against its theme. Two themes: midnight (dark, the default) and paper (light).
 
+## Places
+
+Kestrel's four rules for every place page (country, theatre, sea lane, site; `docs/KESTREL_SPEC.md` section 2). They come
+after the settled rules above and before everything below.
+
+1. **Name the place first.** Every lead sentence, share card, tooltip and notification starts with the place's name.
+2. **Compare with its own usual.** A number is shown beside the place's own usual, never beside another place's. Two
+   countries' readings are listed, never ranked against each other in words; neighbours are ordered by name.
+3. **Say what isn't seen.** Where a domain has no live signal, the page says so in words (`Absent`) and draws a hatch
+   (`.ww-hatch`, thin diagonal lines in `line2`). Silence is never shown as calm.
+4. **Colour must be earned.** A level gets its colour only after its gate passed (countries: the calm-day check in
+   `COUNTRY_LINES_PLAN.md`). Until then a country shows its signals and kinds of signal, but no reading, no lines and no
+   level, and the head says "Reading not yet switched on". A reading, when shown, is grey at every value (`ReadingBar`).
+
+Every place opens in the same frame (`web/src/place/shell.tsx`: crumbs, head, lead, tabs, a body that scrolls in its own
+pane), beside World's map, which flies to the place. Each part in `web/src/place/parts.tsx` draws all its states, missing
+ones included, and each state is on the `?kit` page.
+
 ## Colour roles
 
 | Role | Token | Dark | Light |
