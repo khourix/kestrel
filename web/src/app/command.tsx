@@ -23,6 +23,7 @@ import {
   useSignals,
   useCountries,
   usePlaces,
+  fold,
   short,
   baseState,
   fmtZ,
@@ -33,7 +34,6 @@ import {
   type PlaceRow,
   type Route,
 } from '../data/data'
-import { fold } from '../pages/places'
 import { TERMS, ORDER as TERM_ORDER, type TermKey } from '../data/glossary'
 import { useDialogFocus } from './settings'
 import { Skeleton } from '../components/ui'
@@ -227,6 +227,11 @@ export default function CommandMenu({
         )
       : ([] as PlaceRow[])
   const placeC = useMemo(() => hitsOf('c'), [placeRows, fq])
+  /* the other name that matched, shown beside the name, when the name itself does not hold the query */
+  const alias = (p: PlaceRow) =>
+    fq.length >= 2 && !fold(p.n).includes(fq) ? (p.a || []).find(x => fold(x).includes(fq)) : undefined
+  /* a watched site keeps its radar state on the right, as the bases group showed */
+  const watchedSite = useMemo(() => Object.fromEntries((live?.bases || []).map(b => [b.id, b.state])), [live])
   const placeS = useMemo(() => hitsOf('s'), [placeRows, fq])
   /* provisional theatres have no brief row: they come from places.json */
   const placeT = useMemo(() => hitsOf('t').filter(t => t.p), [placeRows, fq])
@@ -537,7 +542,10 @@ export default function CommandMenu({
                         className={item}
                       >
                         <Flag size={15} aria-hidden />
-                        <span className="min-w-0 flex-1 truncate">{c.n}</span>
+                        <span className="min-w-0 flex-1 truncate">
+                          {c.n}
+                          {alias(c) && <span className="ml-2 text-2xs text-fg2">{alias(c)}</span>}
+                        </span>
                         <span className="shrink-0 text-2xs text-fg2">Country</span>
                       </Command.Item>
                     ))}
@@ -590,7 +598,9 @@ export default function CommandMenu({
                       >
                         <Satellite size={15} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{b.n}</span>
-                        <span className="shrink-0 text-2xs text-fg2">Site</span>
+                        <span className="shrink-0 text-2xs text-fg2 max-[459px]:hidden">
+                          {watchedSite[b.id] ? baseState(watchedSite[b.id])[0] : 'Site'}
+                        </span>
                       </Command.Item>
                     ))}
                   </Command.Group>

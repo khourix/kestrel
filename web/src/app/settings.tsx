@@ -535,10 +535,11 @@ export function NotifySwitch({ compact = false }: { compact?: boolean }) {
           </span>
           {!compact && (
             <span className="mt-0.5 block text-2xs leading-normal text-fg2">
-              When a theatre you follow rises to Watch or above, or a tripwire turns on there.{' '}
+              When a place you follow rises to Watch or above, what is happening there changes, or a tripwire turns on
+              there.{' '}
               {ids.length
                 ? `You follow ${ids.length} ${ids.length === 1 ? 'place' : 'places'}.`
-                : 'Follow a theatre with the pin on its row or its page.'}
+                : "Follow a place with the Follow button on its page, or the pin on a theatre's row."}
             </span>
           )}
         </div>
@@ -640,8 +641,9 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
             {id && !/^[cls]:/.test(id)
               ? 'It sits at the top of the board, in this browser only. '
               : 'It is kept in this browser only, and you can start on it from Settings. '}
-            You can also be notified when its level rises to Watch or above, what is happening there changes, or a
-            tripwire turns on there.
+            {id?.startsWith('s:')
+              ? 'You can also be notified when a tripwire turns on there.'
+              : 'You can also be notified when its level rises to Watch or above, what is happening there changes, or a tripwire turns on there.'}
           </p>
           <NotifySwitch compact />
         </m.div>

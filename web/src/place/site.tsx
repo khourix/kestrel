@@ -132,7 +132,7 @@ export function SiteDossier({
     <PlaceShell
       kind="site"
       tid={`site-${id}`}
-      aside={<FollowButton id={followKey('s', id)} name={name} />}
+      aside={unwatched ? undefined : <FollowButton id={followKey('s', id)} name={name} />}
       crumbs={crumbs}
       back={back}
       go={go}

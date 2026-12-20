@@ -15,6 +15,7 @@ import {
   type PlacesQuery,
   type Route,
   type Sees,
+  fold,
 } from '../data/data'
 import { Failed, LevelChip, NowMark, Opening, Shape, Tabs } from '../components/ui'
 import { VList } from '../components/vlist'
@@ -54,11 +55,6 @@ const NOW_RANK: Record<string, number> = { war: 0, strikes: 1, tension: 2 }
 const SEES_RANK: Record<string, number> = { poor: 0, unknown: 1, fair: 2, good: 3 }
 
 /* accent and case insensitive: "cote" finds Côte d'Ivoire */
-export const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
 export const placeMatches = (p: PlaceRow, q: string) => {
   const f = fold(q.trim())
   return !f || fold(p.n).includes(f) || (p.a || []).some(a => fold(a).includes(f)) || p.id === f

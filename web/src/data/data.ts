@@ -836,6 +836,12 @@ export type PlaceRow = {
   p?: 1
 }
 export type PlacesFile = { generated: string; contract?: string; places: PlaceRow[] }
+/* lower case with the accents taken off, for matching place names ("cote" finds Côte d'Ivoire) */
+export const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
 export const PLACE_KIND: Record<PlaceRow['k'], PlaceKind> = { c: 'country', t: 'theatre', l: 'lane', s: 'site' }
 /* poll: fetched again every 10 minutes, also in a background tab, as the brief is, for the notifier's followed places */
 export const usePlaces = (on = true, poll = false) =>
