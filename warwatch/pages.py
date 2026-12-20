@@ -180,7 +180,7 @@ def build(site, dist, today=None):
         """A place's own share image, og/<kind>-<id>.jpg, when the workflow drew it from share.place_card_html (KESTREL_SPEC.md
         6.10); else the site's card."""
         if os.path.exists(os.path.join(site, "og", f"{kind}-{pid}.jpg")):
-            return img(f"og/{kind}-{pid}.jpg"), f"{NAME}: {name}. {desc}"
+            return img(f"og/{kind}-{pid}.jpg"), f"{NAME}: {desc}"   # the lead names the place
         return site_img, site_alt
 
     pages = {"": page(shell, "", NAME, f"{head} {about}".strip(), site_img, site_alt)}

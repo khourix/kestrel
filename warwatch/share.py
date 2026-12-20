@@ -215,6 +215,10 @@ def globe_svg(topo, data, cx=900, cy=330, r=520, lon0=40, lat0=24, focus=None, l
         d = "".join(_ring_path(pr, ring) for ring in rings_)
         if d:
             land.append(f'<path d="{d}" fill="{col}" stroke="{INK["fg"]}" stroke-opacity=".55" stroke-width="1.5"/>')
+            b = _box(rings_)
+            if b and max(b[2], b[3]) < 1 and pr.cos_c(b[0], b[1]) > 0:   # a country under a degree is a sliver: ring it
+                x, y = pr.xy(b[0], b[1])
+                land.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="28" fill="none" stroke="{INK["fg"]}" stroke-opacity=".7" stroke-width="1.5"/>')
     if shape:
         d = "".join(_ring_path(pr, ring) for ring in shape)
         if d:
@@ -391,6 +395,8 @@ def _box(rings):
         return None
     big = max(rings, key=len)
     lons, lats = [p[0] for p in big], [p[1] for p in big]
+    if max(lons) - min(lons) > 180:   # the ring crosses the antimeridian (Russia): read it on 0 to 360
+        lons = [x + 360 if x < 0 else x for x in lons]
     return (min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2, max(lons) - min(lons), max(lats) - min(lats)
 
 

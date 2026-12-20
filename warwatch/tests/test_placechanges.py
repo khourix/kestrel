@@ -182,6 +182,10 @@ class Contract(unittest.TestCase):
             contract.place_file_changes(root, data)
             with open(os.path.join(root, "country", "irq.json")) as f:
                 self.assertEqual(json.load(f)["changesFrom"], "2026-12-20")   # the row of the 19th closes it: watched from the 20th
+            data["place_kept"] = {("country", "irq"): "2026-12-20"}   # no row yet (new to places.json): never "since" tomorrow
+            contract.place_file_changes(root, data)
+            with open(os.path.join(root, "country", "irq.json")) as f:
+                self.assertEqual(json.load(f)["changesFrom"], "2026-12-20")
 
 
 class RecordPlaces(unittest.TestCase):
@@ -264,6 +268,18 @@ class PlaceCards(unittest.TestCase):
                                      shape=[[[32, 12], [44, 12], [44, 28], [32, 28], [32, 12]]])
         self.assertIn(">Sea lane</div>", lane)
         self.assertIn("/lane/red_sea</span>", lane)
+
+    def test_a_card_centres_a_country_across_the_antimeridian_and_rings_a_tiny_one(self):
+        """Review of K8d: Russia's ring spans the antimeridian, so its box is read on 0 to 360; Bahrain is a sliver, so it is ringed."""
+        import share
+        lon0, _lat0, wlon, _ = share._box([[(30, 50), (180, 70), (-170, 65), (-175, 60), (30, 50)]])
+        self.assertTrue(90 < lon0 < 120, lon0)
+        self.assertLess(wlon, 180)
+        tiny = [[(50.4, 25.8), (50.7, 25.8), (50.7, 26.3), (50.4, 26.3), (50.4, 25.8)]]
+        place = {"kind": "country", "id": "bhr", "name": "Bahrain", "cont": "AS", "lead": "Bahrain: quiet."}
+        self.assertIn("<circle", share.place_card_html(self.data, self.topo, place, rings=tiny))
+        big = [[(40, 10), (50, 10), (50, 20), (40, 20), (40, 10)]]
+        self.assertNotIn('r="28"', share.place_card_html(self.data, self.topo, dict(place, id="x"), rings=big))
 
     def test_cards_are_written_from_the_place_files_and_used_by_their_pages(self):
         import json

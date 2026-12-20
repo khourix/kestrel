@@ -998,9 +998,9 @@ function PlaceWires({ rec }: { rec?: RecordFile }) {
           <tr>
             <th className="py-1 font-normal">Tripwire</th>
             <th className="py-1 font-normal">At</th>
-            <th className="num py-1 text-right font-normal">Places</th>
-            <th className="num py-1 text-right font-normal">Firings</th>
-            <th className="num py-1 text-right font-normal">Followed by an event</th>
+            <th className="num py-1 pl-3 text-right font-normal">Places</th>
+            <th className="num py-1 pl-3 text-right font-normal">Firings</th>
+            <th className="num py-1 pl-3 text-right font-normal">Followed by an event</th>
           </tr>
         </thead>
         <tbody>
@@ -1008,9 +1008,9 @@ function PlaceWires({ rec }: { rec?: RecordFile }) {
             <tr key={`${r.kind}:${r.id}`} className="border-t border-line">
               <td className="py-2 font-medium text-fg">{r.name}</td>
               <td className="py-2 text-fg2">{KIND[r.kind] ?? r.kind}</td>
-              <td className="num py-2 text-right text-fg2">{r.places}</td>
-              <td className="num py-2 text-right text-fg2">{r.firings}</td>
-              <td className="num py-2 text-right text-fg2">
+              <td className="num py-2 pl-3 text-right text-fg2">{r.places}</td>
+              <td className="num py-2 pl-3 text-right text-fg2">{r.firings}</td>
+              <td className="num py-2 pl-3 text-right text-fg2">
                 {r.tested ? (
                   <>
                     <span className="text-fg">{r.followed}</span> of {r.tested}
@@ -1080,7 +1080,7 @@ function CountriesRecord({ rec }: { rec: RecordFile }) {
           </div>
           <div className={`${card} px-4 py-3`}>
             <h3 className="text-sm font-semibold text-fg">
-              The gate: does the level mean what it says?{' '}
+              The gate: how often a calm country reads Watch or above{' '}
               {c.check1 && (
                 <span className={`ml-1 text-2xs font-medium ${c.check1.pass ? 'text-fg' : 'text-fg3'}`} data-gate>
                   {c.check1.pass ? 'Passed' : 'Not passed'}
@@ -1107,6 +1107,11 @@ function CountriesRecord({ rec }: { rec: RecordFile }) {
                     </li>
                   ))}
                 </ul>
+                <p className="mt-1 text-2xs text-fg3">
+                  This gate tests false alarms on calm days, not whether a level comes before trouble. That is check 2
+                  (before escalation weeks), reported in <span className="font-mono">docs/COUNTRY_LINES.md</span> and
+                  not a gate.
+                </p>
                 <p className="mt-1 text-2xs text-fg3">
                   {c.shown
                     ? 'The switch is on: country pages show the level.'

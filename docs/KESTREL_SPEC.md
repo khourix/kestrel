@@ -976,7 +976,10 @@ Accept when: the tests in section 15 pass; `forward-chain` verifies the new file
 
 **K2b. Switch the country level on.** Only if check 1 passed. Sets `reading_active` to 1 in `country_weights.json`. One
 line. Merges when Anthony says so. World's board section "Places at Watch or above" (8.1) reads `brief.places.watch`, which K8
-writes (empty until then). Its app part ships with this step or before it.
+writes (empty until then). Its app part ships with this step or before it. The Record's Countries tab says that, once the level
+is shown, how often each level came before an escalation week is counted as the record grows: that count
+(`record.countries.before`, per level, from `forward/country/reading.csv` against the labelled weeks) ships with this step,
+so the promise and the code arrive together.
 
 **K3. Country Now.** `countrynow.py` (6.3), `config.COUNTRY_CONTEXT`, `config.COUNTRY_NOW_RULE = False`,
 `tools/country-now-check.py` and the first `docs/COUNTRY_NOW.md`.
