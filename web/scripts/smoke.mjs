@@ -354,8 +354,9 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
     if (name === 'map-tint-theatre')
       await page.route('**/data/v1/map/live.json', async rt => {
         const res = await rt.fetch()
-        const { tint: _t, ...rest } = await res.json()
-        await rt.fulfill({ response: res, json: rest })
+        const live = await res.json()
+        delete live.tint
+        await rt.fulfill({ response: res, json: live })
       })
     if (name.startsWith('country-hidden'))
       await page.route('**/data/v1/country/irn.json', async rt => {
