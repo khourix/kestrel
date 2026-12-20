@@ -174,9 +174,10 @@ export function PlaceKit({ part, h }: { part: string; h: string }) {
             go={go}
           />
           <NeighboursRow
-            neighbours={'abcdefghij'
-              .split('')
-              .map((c, i) => ({ id: `x${c}${c}`, name: `Country ${String.fromCharCode(74 - i)}` }))}
+            neighbours={['cod', 'cmr', 'tcd', 'nga', 'ner', 'sdn', 'ssd', 'caf', 'cog', 'gab'].map(id => ({
+              id,
+              name: id.toUpperCase(),
+            }))}
             go={go}
             more={{ v: 'country' }}
           />

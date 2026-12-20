@@ -7,6 +7,7 @@ import { Lnk, Door, Spark, Tabs } from '../components/ui'
 import { ChartTable } from '../components/charttable'
 import {
   useCountry,
+  type LiveMap,
   shortDate,
   short,
   DOMAIN_GROUP,
@@ -53,7 +54,19 @@ const ROLE_WORD = { core: 'Core member', party: 'Party', neighbour: 'Neighbour' 
 export const headState = (c: Pick<CountryFile, 'reading'>): HeadState =>
   c.reading?.shown ? (c.reading.score == null ? 'not-enough' : 'shown') : 'switched-off'
 
-export function CountryDossier({ id, tab, go, phone = false }: { id: string; tab?: string; go: Go; phone?: boolean }) {
+export function CountryDossier({
+  id,
+  tab,
+  go,
+  live,
+  phone = false,
+}: {
+  id: string
+  tab?: string
+  go: Go
+  live?: LiveMap
+  phone?: boolean
+}) {
   const q = useCountry(id)
   const sub: Tab = (TABS as string[]).includes(tab || '') ? (tab as Tab) : 'now'
   const c = q.data
@@ -113,7 +126,7 @@ export function CountryDossier({ id, tab, go, phone = false }: { id: string; tab
     >
       {sub === 'now' && <OverviewTab c={c} go={go} />}
       {sub === 'signals' && <SignalsTab c={c} />}
-      {sub === 'ground' && <GroundTab c={c} go={go} />}
+      {sub === 'ground' && <GroundTab c={c} go={go} live={live} />}
       {sub === 'history' && <HistoryTab c={c} phone={phone} />}
       {sub === 'context' && <ContextTab c={c} />}
       <div className="px-5 pb-5 max-[899px]:px-4">
@@ -166,7 +179,11 @@ function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {
           <ul className="grid gap-1 text-xs">
             {(c.members || []).map(m => (
               <li key={m.theatre}>
-                <Lnk to={{ v: 'theatre', id: m.theatre }} go={go} className="lnk">
+                <Lnk
+                  to={{ v: 'theatre', id: m.theatre }}
+                  go={go}
+                  className="lnk inline-flex min-h-6 min-w-6 items-center max-[899px]:min-h-11 max-[899px]:min-w-11"
+                >
                   {short(m.name)}
                 </Lnk>
                 <span className="text-fg3"> · {ROLE_WORD[m.role].toLowerCase()}</span>
@@ -230,8 +247,10 @@ function SignalsTab({ c }: { c: CountryFile }) {
 }
 
 /* ---------------------------------------------------------------- Ground */
-function GroundTab({ c, go }: { c: CountryFile; go: Go }) {
+function GroundTab({ c, go, live }: { c: CountryFile; go: Go; live?: LiveMap }) {
   const sites = c.sites || []
+  /* a site opens its page when the run watched it (map/live.json's bases); the rest are named only, until site pages come (K7) */
+  const open = new Set((live?.bases || []).map(b => b.id))
   return (
     <>
       <Part title="On the map" aside="beside this dossier">
@@ -245,13 +264,17 @@ function GroundTab({ c, go }: { c: CountryFile; go: Go }) {
           <ul className="grid gap-px overflow-hidden rounded-r2 border border-line bg-line">
             {sites.map(s => (
               <li key={s.id} className="bg-s1">
-                <Lnk
-                  to={{ v: 'base', id: s.id }}
-                  go={go}
-                  className="flex min-h-10 items-center px-3 py-2 text-xs text-fg hover:bg-s2"
-                >
-                  {s.name}
-                </Lnk>
+                {open.has(s.id) ? (
+                  <Lnk
+                    to={{ v: 'base', id: s.id }}
+                    go={go}
+                    className="flex min-h-10 items-center px-3 py-2 text-xs text-fg hover:bg-s2 max-[899px]:min-h-11"
+                  >
+                    {s.name}
+                  </Lnk>
+                ) : (
+                  <span className="flex min-h-10 items-center px-3 py-2 text-xs text-fg2">{s.name}</span>
+                )}
               </li>
             ))}
           </ul>

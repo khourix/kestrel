@@ -195,7 +195,7 @@ export const ROUTES: Table = {
     key: r => (r.id ? 'country/' + r.id : 'country'),
     view: (r, p) =>
       r.id ? (
-        <CountryDossier key={r.id} id={r.id} tab={r.tab} go={p.go} phone={p.phone} />
+        <CountryDossier key={r.id} id={r.id} tab={r.tab} go={p.go} live={p.live} phone={p.phone} />
       ) : (
         <CountryView brief={p.brief} go={p.go} phone={p.phone} />
       ),
