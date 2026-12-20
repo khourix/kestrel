@@ -463,7 +463,7 @@ record: it is not hash-chained, and like other history it is appended by the bui
 
 ### 6.8 Data health per place
 
-`contract.health(place)` lists each family the place reads with its newest day, and `late` when the newest day is older
+`contract.place_health(place)` (`contract.health` already builds the brief's data health) lists each family the place reads with its newest day, and `late` when the newest day is older
 than today minus the family's delay (6.1) minus 2 days. The country's `sees` grade (`countrydata.overall`) is unchanged.
 The app's health readout (section 8.12) lists late families for the open place.
 
@@ -830,21 +830,26 @@ history and forward file names. None is reader text, and renaming any would brea
 
 ### 12.2 Lead sentence templates (`warwatch/lead.py`)
 
-Countries, the first matching row:
+Countries, the first matching row. "Scored" means at least one live series in the reading has a z today; "reading shown"
+means the country gate has passed. A lead never says "near their usual" unless a scored reading or z says so.
 
 | Case | Template | Example |
 |---|---|---|
 | Not enough to read | `{Name}: not enough to read yet. {App} watches only {have} here.` | "Tuvalu: not enough to read yet. Kestrel watches only the news here." |
-| Hand Now line | `{Name}: {hand line}.` then `Its signals read {Level}.` when shown, else `Its signals are near their usual.` or `{top1} and {top2} are furthest above their usual.` | "Lebanon: Israeli strikes under way. Its signals read Watch." |
-| Rule Now, level shown, Watch or above | `{Name}, {now phrase}: its signals read {Level}, led by {top1} and {top2}.` | "Sudan, at war: its signals read Elevated, led by fire detections and translated news." |
-| Rule Now, Steady or reading not shown | `{Name}, {now phrase}: its signals are near their usual.` | "Myanmar, at war: its signals are near their usual." |
-| No Now, level shown, Watch or above | `{Name} reads {Level}: {top1} and {top2} are above their usual.` | "Iraq reads Watch: fire detections and bad GPS are above their usual." |
-| No Now, level shown, Steady | `{Name} reads Steady: its signals are near their usual.` | "Portugal reads Steady: its signals are near their usual." |
-| No Now, reading not shown, a group at z 2 or more | `{Name}: {top1} and {top2} are furthest above their usual.` | "Iraq: fire detections and bad GPS are furthest above their usual." |
+| Nothing scored yet | `{Name}{now}: {App} watches {have} here.`, where `{now}` is `: {hand line}.` (then the sentence starts with `{App}`), `, {now phrase}`, or nothing | "Sudan, at war: Kestrel watches the news and physical signals here." |
+| Hand Now line | `{Name}: {hand line}.` then `Its signals read {Level}.` when shown; else `{top1} and {top2} are furthest above their usual.` when a series is at z 2 or more; else `Its signals are near their usual.` | "Lebanon: Israeli strikes under way. Its signals read Watch." |
+| Rule Now, reading shown, Watch or above | `{Name}, {now phrase}: its signals read {Level}, led by {top1} and {top2}.` | "Sudan, at war: its signals read Elevated, led by fire detections and translated news." |
+| Rule Now, reading shown, Steady | `{Name}, {now phrase}: its signals are near their usual.` | "Myanmar, at war: its signals are near their usual." |
+| Rule Now, reading not shown, a series at z 2 or more | `{Name}, {now phrase}: {top1} and {top2} are furthest above their usual.` | "Sudan, at war: fire detections are furthest above their usual." |
+| Rule Now, reading not shown, otherwise | `{Name}, {now phrase}: its signals are near their usual.` | |
+| No Now, reading shown, Watch or above | `{Name} reads {Level}: {top1} and {top2} are above their usual.` | "Iraq reads Watch: fire detections and bad GPS are above their usual." |
+| No Now, reading shown, Steady | `{Name} reads Steady: its signals are near their usual.` | "Portugal reads Steady: its signals are near their usual." |
+| No Now, reading not shown, a series at z 2 or more | `{Name}: {top1} and {top2} are furthest above their usual.` | "Iraq: fire detections and bad GPS are furthest above their usual." |
 | No Now, reading not shown, otherwise | `{Name}: its signals are near their usual.` | |
 
 Now phrases: war "at war", strikes "with strikes under way", tension "under tension". `{top1}` and `{top2}` are the two
-strongest live series' labels from `countrysignals.METRICS`, in lower case; one when only one is above 2. Then, while the
+strongest series in the reading (role `reading`, never a context number), by their labels in `countrysignals.METRICS`,
+in lower case; one when only one is above 2. Then, while the
 sentence stays within 160 characters, add in this order: the newest tripwire on (`Tankers forward since 12 Dec.`), and
 `{App} sees little here.` when sight is poor.
 
