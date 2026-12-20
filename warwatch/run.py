@@ -402,6 +402,7 @@ def main():
     except Exception as e:
         print("country readings skipped:", str(e)[:200])
     try:
+        prow = None
         try:   # tripwires at their own place (TRIPWIRES_BY_PLACE_PLAN.md): each theatre's roll-up beside today's rows, not shown
             import placeseries
             import theatres as TH
@@ -430,6 +431,12 @@ def main():
                 print("country Now: ACLED record skipped:", str(e)[:200])
         print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
                                                   signals=signals, readings=readings, acled_rec=acled_rec), "files")
+        try:   # sea lanes as places (lanes.py): after the country pages, whose rows give each shore its level and Now
+            import lanes
+            print("lane pages:", lanes.write(os.path.dirname(os.path.abspath(a.out)), data, res["series"], demo=bool(a.demo),
+                                             tripwire_rows=prow), "files")
+        except Exception as e:
+            print("lane pages skipped:", str(e)[:200])
     except Exception as e:
         print("country pages skipped:", str(e)[:200])
     try:   # data/v1/: the JSON the new app reads (contract.py). Like the card, it must never break the build.

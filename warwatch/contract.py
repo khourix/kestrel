@@ -63,6 +63,10 @@ SHAPES = {
     # country pages (countrydata.py, added December 2026): every country, and one file per country
     "countries": {"countries[]": list, "sources": dict},
     "places": {"places[]": list},
+    # sea lanes as places (lanes.py, KESTREL_SPEC.md 5.6): one file per lane, and their shapes for the map
+    "lane": {"id": str, "name": str, "shores[]": list, "theatres[]": list, "signals[]": list, "tripwires[]": list, "incidents[]": list,
+             "lead": str, "health": dict, "sources": dict},
+    "map": {"type": str, "features[]": list},
     "alerts": {"alerts[]": list, "sources": dict},
     "country": {"id": str, "iso2": str, "name": str, "continent": str, "capital": (str, type(None)), "ll": (list, type(None)),
                 "box": (list, type(None)), "neighbours[]": list, "theatres[]": list, "advice[]": list, "alerts[]": list, "sees[]": list,
