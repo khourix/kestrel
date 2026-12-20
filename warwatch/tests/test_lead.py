@@ -54,6 +54,7 @@ class CountryLead(unittest.TestCase):
         self.assertEqual(lead.country("Iraq", True, have=have + ["logistics"], signals=[("Fire detections", None)]),
                          f"Iraq: {brand.NAME} watches the news, physical signals and logistics here.")
         self.assertEqual(lead.country("Iraq", True), f"Iraq: {brand.NAME} has no live signal here.")
+        self.assertEqual(lead.country("Chad", True, sees="poor"), f"Chad: {brand.NAME} has no live signal here.")   # said once, not twice
         for out in (lead.country("Iraq", True, have=have), lead.country("Sudan", True, have=have, now={"tier": "war", "by": "rule"})):
             self.assertNotIn("usual", out)    # never "near their usual" without a score
 

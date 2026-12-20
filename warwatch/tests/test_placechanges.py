@@ -1,5 +1,7 @@
 """KESTREL_SPEC.md 5.9 and 6.7: the daily place snapshot and What changed."""
 import os
+import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -100,6 +102,11 @@ class Changes(unittest.TestCase):
             got = {(c["place"]["id"], c["what"]) for c in P.changes(snap, PLACES, INDEX, "2026-12-20")}
         self.assertNotIn(("irq", "now"), got)
         self.assertIn(("iraq", "now"), got)   # a theatre's Now is set by hand, as before
+        day(snap, "2026-12-19", **{"country:irq": {"now": "war"}})   # the day after the switch: a merge near midnight
+        day(snap, "2026-12-20")   # back to tension, as today
+        with mock.patch.object(P.C, "COUNTRY_NOW_SINCE", "2026-12-18", create=True):
+            got = [c for c in P.changes(snap, PLACES, INDEX, "2026-12-21") if c["place"]["id"] == "irq" and c["what"] == "now"]
+        self.assertEqual([c["day"] for c in got], ["2026-12-20"])   # two days on, a move counts again
 
     def test_a_change_keeps_the_day_it_was_first_seen_on_build_after_build(self):
         """Review of K8c: the first build of a day writes the day that closed, then reads; a change seen at 16:00 on the 18th is
@@ -174,8 +181,144 @@ class Contract(unittest.TestCase):
                 json.dump({"id": "irq"}, f)
             contract.place_file_changes(root, data)
             with open(os.path.join(root, "country", "irq.json")) as f:
-                self.assertEqual(json.load(f)["changesFrom"], "2026-12-19")
+                self.assertEqual(json.load(f)["changesFrom"], "2026-12-20")   # the row of the 19th closes it: watched from the 20th
+            data["place_kept"] = {("country", "irq"): "2026-12-20"}   # no row yet (new to places.json): never "since" tomorrow
+            contract.place_file_changes(root, data)
+            with open(os.path.join(root, "country", "irq.json")) as f:
+                self.assertEqual(json.load(f)["changesFrom"], "2026-12-20")
+
+
+class RecordPlaces(unittest.TestCase):
+    """8.10: the Record's Countries section and its tripwires by place kind."""
+
+    def test_country_record_counts_the_forward_record_and_reads_check_1(self):
+        import json
+        import contract
+        with tempfile.TemporaryDirectory() as d:
+            fw, doc, w = (os.path.join(d, x) for x in ("r.csv", "c.md", "w.json"))
+            with open(fw, "w") as f:
+                f.write("day,iso3,reading,level,zc,live,active,prev_hash,hash\n2026-12-19,IRQ,3,Normal,0,2,0,a,b\n"
+                        "2026-12-20,IRQ,4,Watch,0,2,0,b,c\n2026-12-20,JOR,1,Normal,0,2,0,c,d\n")
+            with open(doc, "w") as f:
+                f.write("# Checks\n\nWritten on 2026-12-20, on data.\n\n## Check 1: the gate\n\nCalm country-days with a reading: "
+                        "**24,346** (more).\n\n| Test | Result | Rule | Pass |\n|---|---|---|---|\n| Share at Watch or above | 5.9% | "
+                        "5% to 15% | yes |\n| Share at Critical | 4.0% | 3% or less | no |\n\n**Check 1 passes.**\n\n## Check 2\n\n"
+                        "| Test | Result | Rule | Pass |\n|---|---|---|---|\n| AUC | 0.7 | none | yes |\n")
+            with open(w, "w") as f:
+                json.dump({"reading_active": 0}, f)
+            r = contract.country_record(fw, doc, w)
+            self.assertEqual((r["rows"], r["days"], r["countries"], r["first"], r["shown"]), (3, 2, 2, "2026-12-19", False))
+            self.assertNotIn("level", json.dumps(r).replace("levels", ""))   # no level leaves the record before it is shown
+            c = r["check1"]
+            self.assertEqual((c["made"], c["calm"], c["pass"]), ("2026-12-20", 24346, True))
+            self.assertEqual([t["pass"] for t in c["tests"]], [True, False])   # check 2's table is not check 1's
+            self.assertIsNone(contract.country_check1(os.path.join(d, "missing.md")))
+
+    def test_place_wires_reads_each_kind_and_counts_only_tested_firings(self):
+        import contract
+        rec = {"window": 7, "places": {"made": "2026-12-20", "kinds": {
+            "airlines": {"country": {"places": 188, "episodes": 769, "hits": 4, "without": 189, "days": 1, "events_watched": 48}},
+            "bases": {"site": {"places": 113, "episodes": 164, "hits": 9, "without": 155, "days": 1, "events_watched": 113}}}}}
+        w = contract.place_wires(rec)
+        self.assertEqual(w["window"], 7)
+        self.assertEqual([(r["kind"], r["name"], r["followed"], r["tested"]) for r in w["rows"]],
+                         [("country", "Airliners thin out", 4, 193), ("site", "Bases emptying", 9, 164)])
+        self.assertIsNone(contract.place_wires({"window": 7}))
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlaceCards(unittest.TestCase):
+    """6.10: a share card per lane and per country that has something to say, and the page's og:image when the workflow drew it."""
+
+    @classmethod
+    def setUpClass(cls):
+        import dashboard
+        import demo
+        import geo
+        import run
+        cls.topo = geo.load()
+        cls.data = dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-12-20 06:00 UTC", True, None, cls.topo)
+
+    def test_which_places_get_a_card(self):
+        import share
+        self.assertTrue(share.carded({"k": "l", "id": "red_sea"}))
+        self.assertTrue(share.carded({"k": "c", "id": "irq", "now": "tension"}))
+        self.assertTrue(share.carded({"k": "c", "id": "irn", "lv": "Watch"}))
+        self.assertTrue(share.carded({"k": "c", "id": "isr", "r": "p"}))
+        self.assertFalse(share.carded({"k": "c", "id": "fra", "lv": "Normal"}))
+        self.assertFalse(share.carded({"k": "t", "id": "iraq", "lv": "Critical"}))   # theatres keep their own cards
+        self.assertFalse(share.carded({"k": "s", "id": "ain_asad"}))
+
+    def test_a_card_shows_the_level_only_when_shown_and_no_number(self):
+        import share
+        place = {"kind": "country", "id": "irq", "name": "Iraq", "cont": "AS", "now": "strikes", "level": "Normal", "lead": "Iraq: lead."}
+        card = share.place_card_html(self.data, self.topo, place)
+        self.assertIn("Country · Asia", card)
+        self.assertIn(">Strikes</span>", card)
+        self.assertNotIn(">Normal</span>", card)
+        self.assertIn("Iraq: lead.", card)
+        self.assertIn("/country/irq</span>", card)
+        card = share.place_card_html(self.data, self.topo, dict(place, level="Elevated", now=None))
+        self.assertIn(f">{share.LEVEL_WORD['Elevated']}</span>", card)
+        self.assertNotIn(">Strikes</span>", card)
+        lane = share.place_card_html(self.data, self.topo, {"kind": "lane", "id": "red_sea", "name": "Red Sea", "lead": "Red Sea: calm."},
+                                     shape=[[[32, 12], [44, 12], [44, 28], [32, 28], [32, 12]]])
+        self.assertIn(">Sea lane</div>", lane)
+        self.assertIn("/lane/red_sea</span>", lane)
+
+    def test_a_card_centres_a_country_across_the_antimeridian_and_rings_a_tiny_one(self):
+        """Review of K8d: Russia's ring spans the antimeridian, so its box is read on 0 to 360; Bahrain is a sliver, so it is ringed."""
+        import share
+        lon0, _lat0, wlon, _ = share._box([[(30, 50), (180, 70), (-170, 65), (-175, 60), (30, 50)]])
+        self.assertTrue(90 < lon0 < 120, lon0)
+        self.assertLess(wlon, 180)
+        tiny = [[(50.4, 25.8), (50.7, 25.8), (50.7, 26.3), (50.4, 26.3), (50.4, 25.8)]]
+        place = {"kind": "country", "id": "bhr", "name": "Bahrain", "cont": "AS", "lead": "Bahrain: quiet."}
+        self.assertIn("<circle", share.place_card_html(self.data, self.topo, place, rings=tiny))
+        big = [[(40, 10), (50, 10), (50, 20), (40, 20), (40, 10)]]
+        self.assertNotIn('r="28"', share.place_card_html(self.data, self.topo, dict(place, id="x"), rings=big))
+
+    def test_cards_are_written_from_the_place_files_and_used_by_their_pages(self):
+        import json
+        import pages
+        import share
+        with tempfile.TemporaryDirectory() as site:
+            v1 = os.path.join(site, "data", "v1")
+            for d in ("country", "lane", "map"):
+                os.makedirs(os.path.join(v1, d))
+            places = [{"k": "c", "id": "irq", "n": "Iraq", "c": "AS", "now": "tension"}, {"k": "c", "id": "jor", "n": "Jordan", "c": "AS"},
+                      {"k": "l", "id": "red_sea", "n": "Red Sea"}]
+            files = {"places.json": {"places": places}, "country/irq.json": {"lead": "Iraq is under tension."},
+                     "country/jor.json": {"lead": "Jordan: quiet."}, "lane/red_sea.json": {"lead": "Red Sea: 1 incident in 30 days."},
+                     "map/lanes.json": {"features": [{"id": "red_sea", "geometry": {"type": "Polygon", "coordinates": [[[32, 12], [44, 12], [44, 28], [32, 12]]]}}]},
+                     "countries.json": {"countries": [{"id": "irq", "name": "Iraq"}, {"id": "jor", "name": "Jordan"}]},
+                     "brief.json": {"generated": "2026-12-20T06:00:00Z", "headline": "H.", "theatres": [], "counts": {}}}
+            for name, doc in files.items():
+                with open(os.path.join(v1, name), "w") as f:
+                    json.dump(doc, f)
+            self.assertEqual(share.write_place_cards(site, self.data, self.topo), 2)
+            self.assertEqual(sorted(n for n in os.listdir(site) if n.startswith("og-card")), ["og-card-country-irq.html", "og-card-lane-red_sea.html"])
+            with open(os.path.join(site, "og-card-country-irq.html")) as f:
+                self.assertIn("Iraq is under tension.", f.read())
+            os.makedirs(os.path.join(site, "og"))
+            open(os.path.join(site, "og", "country-irq.jpg"), "wb").close()   # the workflow drew Iraq's card, not the lane's
+            dist = os.path.join(site, "..", os.path.basename(site) + "-dist")
+            os.makedirs(dist)
+            try:
+                with open(os.path.join(dist, "index.html"), "w") as f:
+                    f.write('<!doctype html><html><head><meta charset="utf-8"><title>WarWatch</title><meta name="description" content="x">'
+                            '</head><body><div id="root"></div></body></html>')
+                pages.build(site, dist)
+            finally:
+                shutil.rmtree(dist)
+
+            def og(*p):
+                with open(os.path.join(site, *p, "index.html")) as f:
+                    return re.search(r'<meta property="og:image" content="([^"]+)"', f.read()).group(1)
+            self.assertIn("/og/country-irq.jpg?v=", og("country", "irq"))
+            self.assertIn("/og/country-irq.jpg?v=", og("country", "irq", "signals"))
+            self.assertIn("/og.jpg?v=", og("country", "jor"))
+            self.assertIn("/og.jpg?v=", og("lane", "red_sea"))

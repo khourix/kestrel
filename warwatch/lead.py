@@ -167,7 +167,7 @@ def country(name, enough, have=(), shown=False, level=None, now=None, signals=()
     extras = []
     if tripwire and tripwire.get("short"):
         extras.append(f"{tripwire['short']} since {human(tripwire['date'])}." if tripwire.get("date") else f"{tripwire['short']}.")
-    if sees == "poor":
+    if sees == "poor" and "no live signal" not in main:   # "no live signal" already says it
         extras.append(f"{app} sees little here.")
     return _add(main, extras)
 

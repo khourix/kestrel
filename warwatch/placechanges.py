@@ -157,10 +157,12 @@ def _counts(what, frm, to):
 
 
 def _now_quiet(key, day):
-    """A country's Now move on or before the day the rule was switched on (config.COUNTRY_NOW_SINCE, set by K3b) is the switch,
-    not a change."""
+    """A country's Now move on or before the day after the rule was switched on (config.COUNTRY_NOW_SINCE, set by K3b) is the
+    switch, not a change. The day after too, since a merge near midnight is first built, and first seen, the next day."""
     since = getattr(C, "COUNTRY_NOW_SINCE", None)
-    return key[0] == "country" and bool(since) and day <= since
+    if key[0] != "country" or not since:
+        return False
+    return day <= (dt.date.fromisoformat(since) + dt.timedelta(days=1)).isoformat()
 
 
 def changes(snaps, places, index, today, kept=None):
