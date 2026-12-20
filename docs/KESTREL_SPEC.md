@@ -463,7 +463,7 @@ record: it is not hash-chained, and like other history it is appended by the bui
 
 ### 6.8 Data health per place
 
-`contract.health(place)` lists each family the place reads with its newest day, and `late` when the newest day is older
+`contract.place_health(place)` (`contract.health` already builds the brief's data health) lists each family the place reads with its newest day, and `late` when the newest day is older
 than today minus the family's delay (6.1) minus 2 days. The country's `sees` grade (`countrydata.overall`) is unchanged.
 The app's health readout (section 8.12) lists late families for the open place.
 
