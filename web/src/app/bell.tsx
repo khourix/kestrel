@@ -1,7 +1,18 @@
 import { useMemo, useState } from 'react'
 import { Popover, usePopover } from '../components/popover'
 import { Tabs } from '../components/ui'
-import { Bell, Satellite, Flame, ShieldAlert, FileText, Plane, Anchor, TrendingUp, TriangleAlert } from 'lucide-react'
+import {
+  Bell,
+  Satellite,
+  Flame,
+  ShieldAlert,
+  FileText,
+  Plane,
+  Anchor,
+  TrendingUp,
+  TriangleAlert,
+  MapPin,
+} from 'lucide-react'
 import { Glyph } from '../components/glyph'
 import {
   ago,
@@ -45,6 +56,7 @@ const KIND: Record<Kind, [typeof Bell, string, string]> = {
   official: [FileText, 'var(--fg2)', 'Official'],
   level: [TrendingUp, 'var(--z2)', 'Build-up'],
   alert: [TriangleAlert, 'var(--fg2)', 'Official alerts'],
+  place: [MapPin, 'var(--fg2)', 'Places'],
   air: [Plane, 'var(--crit)', 'Live'],
   sea: [Anchor, 'var(--happened)', 'Live'],
 }

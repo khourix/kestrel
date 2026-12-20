@@ -6,7 +6,7 @@ import { levelWord, shortDate, useLane, usePlaces, type LaneFile, type LaneSigna
 import { Lnk, NowMark } from '../components/ui'
 import { NotFound } from '../pages/notfound'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
-import { Absent, FollowButton, Part, TripwirePanel } from './parts'
+import { Absent, ChangeList, FollowButton, Part, TripwirePanel } from './parts'
 import { followKey } from '../app/follow'
 
 type Go = (r: Route, replace?: boolean) => void
@@ -140,6 +140,11 @@ function LaneOverview({ l, go }: { l: LaneFile; go: Go }) {
           <p className="text-2xs text-fg2">None reported in the lane in the last 90 days.</p>
         )}
       </Part>
+      {l.changes && (
+        <Part title="What changed here" aside="the last 7 days">
+          <ChangeList changes={l.changes} from={l.changesFrom} />
+        </Part>
+      )}
     </div>
   )
 }

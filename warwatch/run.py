@@ -439,10 +439,14 @@ def main():
             print("lane pages skipped:", str(e)[:200])
     except Exception as e:
         print("country pages skipped:", str(e)[:200])
+    # What changed for places (KESTREL_SPEC.md 5.9): contract.changes writes the day that closed to history/places/ and reads the
+    # last 7 days; the demo makes its own and writes nothing
+    data["place_history"] = not a.demo
     try:   # data/v1/: the JSON the new app reads (contract.py). Like the card, it must never break the build.
         print("data contract:", contract.write(os.path.dirname(os.path.abspath(a.out)), data), "files")
     except Exception as e:
         print("data contract skipped:", str(e)[:200])
+
     try:   # the link-preview cards; the workflow screenshots them into og.jpg and og/<theatre>.jpg. They must never break the build.
         print("share cards:", share.write_cards(os.path.dirname(os.path.abspath(a.out)), data, topo))
     except Exception as e:

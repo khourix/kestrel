@@ -1,2 +1,3 @@
 warwatch/history/*.csv merge=union
 warwatch/history/country/**/*.csv merge=union
+warwatch/history/places/*.csv merge=union

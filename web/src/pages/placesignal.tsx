@@ -9,6 +9,7 @@ import {
   shortDate,
   useCountry,
   useLane,
+  usePlaces,
   type CountryFile,
   type CountrySignal,
   type LaneFile,
@@ -45,7 +46,11 @@ const hostOf = (url: string) => {
 }
 
 export function PlaceSignalView({ id, go }: { id: string; go: Go }) {
-  const p = placeSignalId(id)!
+  /* a country or a lane by places.json's kind; the id's length (a country's code has three letters) only until it loads */
+  const pq = usePlaces()
+  const p0 = placeSignalId(id)!
+  const k = pq.data?.places.find(r => r.id === p0.place && (r.k === 'c' || r.k === 'l'))?.k
+  const p = k ? { ...p0, kind: k === 'c' ? ('country' as const) : ('lane' as const) } : p0
   const cq = useCountry(p.place, p.kind === 'country')
   const lq = useLane(p.place, p.kind === 'lane')
   const q = p.kind === 'country' ? cq : lq
@@ -233,7 +238,7 @@ function LaneSignalDetail({ s, l, go }: { s: LaneSignal; l: LaneFile; go: Go }) 
                   : `latest${s.day ? `, ${shortDate(s.day)}` : ''}`,
             ],
             [!late && s.usual_share != null ? `${Math.round(s.usual_share * 100)}%` : '–', 'of its usual'],
-            [s.day ? shortDate(s.day) : '–', 'newest day'],
+            [s.src || '–', 'source'],
           ]}
         />
         <p className="mt-3 text-2xs text-fg3">

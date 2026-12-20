@@ -13,7 +13,9 @@ export const toRoute = (to: FeedItem['to']): Route =>
       ? { v: 'site', id: to.id }
       : to.view === 'country' && to.id
         ? { v: 'country', id: to.id }
-        : { v: 'brief' }
+        : to.view === 'lane' && to.id
+          ? { v: 'lane', id: to.id }
+          : { v: 'brief' }
 
 /* the level as a data mark (the dot before a tag); Steady has none */
 export const levelMark = (l: string) =>

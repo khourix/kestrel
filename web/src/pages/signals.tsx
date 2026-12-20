@@ -82,6 +82,7 @@ const STATUS: Record<string, string> = {
   awaiting_key: 'needs a free key',
   error: 'failed this run',
   place: 'not scored here',
+  late: 'late',
 }
 type Only = 'all' | 'unusual' | 'strong' | 'off' | 'wires'
 const ONLY: [Only, string][] = [
@@ -166,6 +167,10 @@ export function SignalsView({
   const cq = useCountry(place || '', pk === 'c')
   const lq = useLane(place || '', pk === 'l')
   const placeName = prow?.n ?? cq.data?.name ?? lq.data?.name ?? place
+  const lateC = useMemo(
+    () => new Set((cq.data?.health?.families || []).filter(f => f.late || !f.day).map(f => f.id)),
+    [cq.data],
+  )
   const placeRows = useMemo<LRow[] | null>(() => {
     if (!place) return null
     const th =
@@ -183,7 +188,8 @@ export function SignalsView({
             sub: '',
             theatre: cq.data!.id,
             z: x.z ?? null,
-            status: x.z != null ? 'ok' : 'place',
+            /* a series the country's health marks late (or never read) says so, as on the dossier (K5) */
+            status: lateC.has(x.id) ? 'late' : x.z != null ? 'ok' : 'place',
             stale: '',
             last: x.day ?? '',
             lagging: false,
@@ -219,7 +225,7 @@ export function SignalsView({
       ...own,
       ...all.filter(s => th.includes(s.theatre)).map(s => ({ ...s, place: `${where(brief, s.theatre)} (theatre)` })),
     ]
-  }, [place, pk, prow, cq.data, lq.data, all, brief])
+  }, [place, pk, prow, cq.data, lq.data, all, brief, lateC])
   const base: LRow[] = placeRows ?? all
   /* the group is in the address too (?group=news), so a filtered list can be sent on */
   useEffect(() => {
@@ -252,8 +258,9 @@ export function SignalsView({
         top: el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc) - 52,
       })
   }
+  /* a phone opened on a filtered address (a place, a group or Tripwires) lands on the list it asked for */
   useEffect(() => {
-    if (phone && only === 'wires' && !sq.isPending) requestAnimationFrame(() => toList())
+    if (phone && (only === 'wires' || place || group) && !sq.isPending) requestAnimationFrame(() => toList())
   }, [sq.isPending])
   const list = useMemo(() => {
     const needle = dq.toLowerCase().trim()
