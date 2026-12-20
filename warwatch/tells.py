@@ -254,7 +254,7 @@ def _run_start(tell, pts, day, cap=90):
             start, quiet = d, 0
         else:
             quiet += 1
-            if quiet > QUIET:
+            if quiet >= QUIET:   # QUIET quiet days end an episode, as _episodes counts them
                 break
     return start.isoformat()
 
@@ -432,12 +432,13 @@ def place_events():
 
 
 def _fire_days(tell, pts):
-    """The days the tell's rule holds at a place, over the days its history covers after the first 60 (the baselines), as
-    replay() walks a theatre but from the day the place watches it: -> (first, last, [firing days]) or None with under 120 days."""
+    """The days the tell's rule holds at a place, from the day the place first watches it (its PLACE_DAYS-th day of
+    series), as replay() walks a theatre: -> (first, last, [firing days]) or None with under 120 days."""
     days = sorted({d for _, p in pts for d, _ in p})
     if tell["rule"] is None or len(days) < 120:
         return None
-    # from the day the place first watches it (PLACE_DAYS of data before it), so the record counts only days the page would
+    # from the day the place first watches it (PLACE_DAYS of data before it), so the record counts only the days the page
+    # would show the tripwire as watched
     first, last = dt.date.fromisoformat(days[PLACE_DAYS]), dt.date.fromisoformat(days[-1])
     out, d = [], first
     while d <= last:

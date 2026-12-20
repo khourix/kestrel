@@ -103,6 +103,19 @@ class Since(unittest.TestCase):
         self.assertLessEqual(start, ds[-19])
         self.assertGreaterEqual(start, ds[-20])
 
+    def test_seven_quiet_days_start_a_new_run(self):
+        # firings on day D and D-8 (7 quiet days between) are two episodes, so since is D; D and D-7 are one
+        tankers = next(t for t in tells.TELLS if t["id"] == "tankers")
+        d = dt.date.fromisoformat(TODAY)
+        real = tells.fires
+        try:
+            for gap, want in ((8, d), (7, d - dt.timedelta(days=7))):
+                on = {d.isoformat(), (d - dt.timedelta(days=gap)).isoformat()}
+                tells.fires = lambda tell, pts, day, on=on: (day in on, None)
+                self.assertEqual(tells._run_start(tankers, [], TODAY), want.isoformat())
+        finally:
+            tells.fires = real
+
 
 class Record(unittest.TestCase):
     def test_episodes_and_hits(self):
