@@ -3,14 +3,14 @@
   "error": "",
   "fails": 0,
   "group": "slow",
-  "gz_bytes": 43046,
+  "gz_bytes": 43045,
   "json_bytes": 425683,
-  "last_ok": "2026-12-19T06:38:09Z",
-  "last_stored": "2026-12-19T06:38:09Z",
-  "last_try": "2026-12-19T06:38:09Z",
+  "last_ok": "2026-12-20T06:20:06Z",
+  "last_stored": "2026-12-20T06:20:06Z",
+  "last_try": "2026-12-20T06:20:06Z",
   "rows": 10164,
   "state": "ok",
-  "stored": "acled-20261219T063809Z.json.gz"
+  "stored": "acled-20261220T062006Z.json.gz"
  },
  "conflictforecast": {
   "error": "",
@@ -18,24 +18,24 @@
   "group": "slow",
   "gz_bytes": 34547,
   "json_bytes": 105790,
-  "last_ok": "2026-12-19T06:36:52Z",
+  "last_ok": "2026-12-20T06:15:30Z",
   "last_stored": "2026-12-15T07:37:26Z",
-  "last_try": "2026-12-19T06:36:52Z",
+  "last_try": "2026-12-20T06:15:30Z",
   "rows": 1092,
   "state": "ok",
   "stored": "unchanged"
  },
  "dtm": {
-  "error": "",
-  "fails": 0,
+  "error": "<urlopen error timed out> @ https://dtmapi.iom.int/v3/displacement/country-list",
+  "fails": 1,
   "group": "slow",
   "gz_bytes": 79698,
   "json_bytes": 1982092,
   "last_ok": "2026-12-19T06:37:17Z",
   "last_stored": "2026-12-19T06:37:17Z",
-  "last_try": "2026-12-19T06:37:17Z",
+  "last_try": "2026-12-20T06:15:47Z",
   "rows": 5167,
-  "state": "ok",
+  "state": "down",
   "stored": "dtm-20261219T063717Z.json.gz"
  },
  "entsoe": {
@@ -135,12 +135,12 @@
   "group": "slow",
   "gz_bytes": 524928,
   "json_bytes": 3089151,
-  "last_ok": "2026-12-19T06:36:35Z",
+  "last_ok": "2026-12-20T06:15:11Z",
   "last_stored": "2026-12-19T06:36:35Z",
-  "last_try": "2026-12-19T06:36:35Z",
+  "last_try": "2026-12-20T06:15:11Z",
   "rows": 1638,
   "state": "ok",
-  "stored": "hdx_signals-20261219T063635Z.json.gz"
+  "stored": "unchanged"
  },
  "ioda": {
   "error": "",
@@ -161,9 +161,9 @@
   "group": "slow",
   "gz_bytes": 191,
   "json_bytes": 217,
-  "last_ok": "2026-12-19T06:36:58Z",
+  "last_ok": "2026-12-20T06:15:36Z",
   "last_stored": "2026-12-15T07:37:35Z",
-  "last_try": "2026-12-19T06:36:58Z",
+  "last_try": "2026-12-20T06:15:36Z",
   "rows": 1,
   "state": "ok",
   "stored": "unchanged"
@@ -185,14 +185,14 @@
   "error": "",
   "fails": 0,
   "group": "slow",
-  "gz_bytes": 20980,
-  "json_bytes": 129165,
-  "last_ok": "2026-12-19T06:37:00Z",
-  "last_stored": "2026-12-19T06:37:00Z",
-  "last_try": "2026-12-19T06:37:00Z",
-  "rows": 5488,
+  "gz_bytes": 20251,
+  "json_bytes": 124548,
+  "last_ok": "2026-12-20T06:15:37Z",
+  "last_stored": "2026-12-20T06:15:37Z",
+  "last_try": "2026-12-20T06:15:37Z",
+  "rows": 5292,
   "state": "ok",
-  "stored": "portwatch-20261219T063700Z.json.gz"
+  "stored": "portwatch-20261220T061537Z.json.gz"
  },
  "radar": {
   "error": "",
@@ -210,7 +210,7 @@
  "reliefweb": {
   "error": "RELIEFWEB_APPNAME is not set",
   "group": "slow",
-  "last_try": "2026-12-19T06:36:52Z",
+  "last_try": "2026-12-20T06:15:30Z",
   "state": "nokey"
  },
  "travel_ca": {
@@ -219,38 +219,38 @@
   "group": "slow",
   "gz_bytes": 21798,
   "json_bytes": 186061,
-  "last_ok": "2026-12-19T06:36:33Z",
+  "last_ok": "2026-12-20T06:15:10Z",
   "last_stored": "2026-12-12T04:26:40Z",
-  "last_try": "2026-12-19T06:36:33Z",
+  "last_try": "2026-12-20T06:15:10Z",
   "rows": 230,
   "state": "ok",
   "stored": "unchanged"
  },
  "travel_de": {
-  "error": "",
-  "fails": 0,
+  "error": "HTTP Error 400: Bad Request <!doctype html><html><head> <meta name=\"robots\" content=\"noindex\"> <title>Enodia Verification</title> <script nonce=\"7STTSN7J3KHFXQDB5K3YU2ENCW\" src=\"/.enodia/s @ https://www.auswaertiges-amt.de/opendata/travelwa",
+  "fails": 1,
   "group": "slow",
   "gz_bytes": 7543,
   "json_bytes": 56892,
   "last_ok": "2026-12-19T06:36:33Z",
   "last_stored": "2026-12-19T06:36:33Z",
-  "last_try": "2026-12-19T06:36:33Z",
+  "last_try": "2026-12-20T06:15:10Z",
   "rows": 200,
-  "state": "ok",
+  "state": "down",
   "stored": "travel_de-20261219T063633Z.json.gz"
  },
  "travel_uk": {
   "error": "",
   "fails": 0,
   "group": "slow",
-  "gz_bytes": 15439,
-  "json_bytes": 105672,
-  "last_ok": "2026-12-19T06:34:27Z",
-  "last_stored": "2026-12-19T06:34:27Z",
-  "last_try": "2026-12-19T06:34:27Z",
+  "gz_bytes": 172109,
+  "json_bytes": 697437,
+  "last_ok": "2026-12-20T06:13:23Z",
+  "last_stored": "2026-12-20T06:13:23Z",
+  "last_try": "2026-12-20T06:13:23Z",
   "rows": 226,
   "state": "ok",
-  "stored": "travel_uk-20261219T063427Z.json.gz"
+  "stored": "travel_uk-20261220T061323Z.json.gz"
  },
  "travel_us": {
   "error": "",
@@ -258,12 +258,12 @@
   "group": "slow",
   "gz_bytes": 104338,
   "json_bytes": 492836,
-  "last_ok": "2026-12-19T06:34:25Z",
+  "last_ok": "2026-12-20T06:13:23Z",
   "last_stored": "2026-12-19T06:34:25Z",
-  "last_try": "2026-12-19T06:34:25Z",
+  "last_try": "2026-12-20T06:13:23Z",
   "rows": 218,
   "state": "ok",
-  "stored": "travel_us-20261219T063425Z.json.gz"
+  "stored": "unchanged"
  },
  "ucdp_candidate": {
   "error": "",
@@ -271,9 +271,9 @@
   "group": "slow",
   "gz_bytes": 406500,
   "json_bytes": 3577165,
-  "last_ok": "2026-12-19T06:36:43Z",
+  "last_ok": "2026-12-20T06:15:21Z",
   "last_stored": "2026-12-12T04:26:55Z",
-  "last_try": "2026-12-19T06:36:43Z",
+  "last_try": "2026-12-20T06:15:21Z",
   "rows": 2418,
   "state": "ok",
   "stored": "unchanged"
@@ -297,9 +297,9 @@
   "group": "slow",
   "gz_bytes": 75992,
   "json_bytes": 1088062,
-  "last_ok": "2026-12-19T06:36:38Z",
+  "last_ok": "2026-12-20T06:15:16Z",
   "last_stored": "2026-12-12T04:26:48Z",
-  "last_try": "2026-12-19T06:36:38Z",
+  "last_try": "2026-12-20T06:15:16Z",
   "rows": 6876,
   "state": "ok",
   "stored": "unchanged"
@@ -308,13 +308,13 @@
   "error": "",
   "fails": 0,
   "group": "slow",
-  "gz_bytes": 23556,
-  "json_bytes": 87169,
-  "last_ok": "2026-12-19T06:34:24Z",
-  "last_stored": "2026-12-19T06:34:24Z",
-  "last_try": "2026-12-19T06:34:24Z",
+  "gz_bytes": 23798,
+  "json_bytes": 87838,
+  "last_ok": "2026-12-20T06:13:21Z",
+  "last_stored": "2026-12-20T06:13:21Z",
+  "last_try": "2026-12-20T06:13:21Z",
   "rows": 50,
   "state": "ok",
-  "stored": "who_don-20261219T063424Z.json.gz"
+  "stored": "who_don-20261220T061321Z.json.gz"
  }
 }
