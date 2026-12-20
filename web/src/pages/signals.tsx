@@ -471,7 +471,7 @@ export function SignalsView({
           </div>
         </div>
         <div id="sg-list" className="scroll-mt-[112px] px-3 pt-3">
-          <div className="mb-2 flex flex-col gap-2 [&_[data-filter]]:h-11">
+          <div className="mb-2 grid gap-2 [&_[data-filter]]:h-11">
             {filter}
             {placePick}
           </div>
