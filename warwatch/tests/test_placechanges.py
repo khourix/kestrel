@@ -156,6 +156,9 @@ class Changes(_BeforeTheSwitch):
         self.assertEqual(P.watch([dict(PLACES[2], lv="Elevated"), dict(PLACES[3], lv="Normal")]),
                          [{"kind": "country", "id": "irq", "name": "Iraq", "level": "Elevated", "in": ["iraq"], "inNames": {}}])
         self.assertEqual(P.watch(PLACES[:1] + [dict(PLACES[2], lv="Watch")])[0]["inNames"], {"iraq": "Iraq"})
+        # highest level first, then by name, so the board's cap keeps the highest
+        ranked = P.watch([dict(PLACES[2], lv="Watch"), dict(PLACES[3], lv="Critical")])
+        self.assertEqual([c["level"] for c in ranked], ["Critical", "Watch"])
         self.assertNotIn("_short", P.public(chs)[0])
 
 
