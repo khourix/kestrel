@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { short, levelWord, shortDate, parseGen, type Brief, type Level, type Route } from '../data/data'
+import { NAME } from '../data/brand'
 
 /* Following a theatre: the theatres a reader pins sit at the top of the board. The list, and whether to notify, are kept in this
    browser only ("ww-follow", "ww-notify"); with storage blocked they last this visit. Settings' Clear removes both.
@@ -119,7 +120,7 @@ export async function askPermission(): Promise<Permission> {
     return permission()
   }
 }
-export const WHERE = 'Works in desktop browsers while WarWatch is open in a tab.'
+export const WHERE = `Works in desktop browsers while ${NAME} is open in a tab.`
 export const permissionLine = (p: Permission, fail = false) =>
   fail
     ? 'This browser would not show a notification from the page, so this is off. Following still pins the theatre to the top of the board.'
@@ -128,7 +129,7 @@ export const permissionLine = (p: Permission, fail = false) =>
       : p === 'unsupported'
         ? 'This browser cannot show notifications, so following only pins the theatre to the top of the board.'
         : p === 'denied'
-          ? 'Notifications are blocked for WarWatch in this browser. Allow them in the site settings of the browser, then switch this on again.'
+          ? `Notifications are blocked for ${NAME} in this browser. Allow them in the site settings of the browser, then switch this on again.`
           : null
 
 /* ---------------------------------------------------------------- the events between two data runs */
@@ -151,7 +152,7 @@ export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
         key: `level|${t.id}|${t.level}|${next.generated}`,
         theatre: t.id,
         title: `${name} is at ${t.level}`,
-        body: `${name} rose from ${levelWord(p.level)} to ${t.level} in the WarWatch run of ${run}.`,
+        body: `${name} rose from ${levelWord(p.level)} to ${t.level} in the ${NAME} run of ${run}.`,
       })
     /* a tripwire that turned on: lit now and not lit in the data before (tellsLit, by tripwire id); older data has no ids */
     if (!p || !Array.isArray(p.tellsLit) || !Array.isArray(t.tellsLit)) continue
@@ -161,7 +162,7 @@ export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
         key: `tell|${t.id}|${id}|${next.generated}`,
         theatre: t.id,
         title: `Tripwire lit on ${name}`,
-        body: `${names[id] || id} turned on for ${name} in the WarWatch run of ${run}.`,
+        body: `${names[id] || id} turned on for ${name} in the ${NAME} run of ${run}.`,
       })
     }
   }

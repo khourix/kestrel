@@ -1,3 +1,4 @@
+import { NAME } from './brand'
 /* The app's terms, written once. Each says what the word or number means, then where it comes from; the explainers (ui.tsx,
    Explain) and the glossary page read them from here, and warwatch/pages.py names them in the glossary's link preview.
    Every sentence follows the pipeline file it cites: change the code, change the sentence. */
@@ -34,7 +35,7 @@ export const TERMS = {
   },
   evidence: {
     term: 'Evidence grade',
-    says: 'How much weight a news report carries, from its source alone: Official (an authority that answers for it, such as UKMTO), Corroborated (two or more outlets at the same place on the same day), One source, and Claim (state media of a party to the fighting). WarWatch checks none of them, and none is in the reading.',
+    says: `How much weight a news report carries, from its source alone: Official (an authority that answers for it, such as UKMTO), Corroborated (two or more outlets at the same place on the same day), One source, and Claim (state media of a party to the fighting). ${NAME} checks none of them, and none is in the reading.`,
     from: 'Graded from who reported it, not from what it says. A grade is not a judgement of whether the report is true.',
   },
   context: {
@@ -95,7 +96,7 @@ export const TERMS = {
   /* basewatch.py STATE_WHY and its counts */
   bright: {
     term: 'Bright objects',
-    says: "Metal things such as aircraft, vehicles and ships show as bright points on radar. WarWatch counts them on a base's aprons, harbour or grounds and compares the count with that base's own usual range.",
+    says: `Metal things such as aircraft, vehicles and ships show as bright points on radar. ${NAME} counts them on a base's aprons, harbour or grounds and compares the count with that base's own usual range.`,
     from: 'Sentinel-1 radar at 10 m, a pass every few days. Radar cannot tell what each object is, and aircraft in shelters do not show, so a change is a reason to look, not proof.',
   },
   /* firereview.py: dNBR 0.27 or more over the central kilometre; 1 hectare or more is a scar */
@@ -118,7 +119,7 @@ export const TERMS = {
   },
   forward: {
     term: 'Forward record',
-    says: "Every day WarWatch writes the model's chance for every theatre to a log before anything happens. Each line carries a fingerprint of the one before, so the log cannot be changed afterwards without it showing.",
+    says: `Every day ${NAME} writes the model's chance for every theatre to a log before anything happens. Each line carries a fingerprint of the one before, so the log cannot be changed afterwards without it showing.`,
     from: 'A forecast is scored once its horizon has passed (30 days; 7 for the strike-wave target) and the event list has caught up with it. It is the planned harder test, read in full after 365 counted days; today the model is switched on only if it passes its three checks at a monthly refit.',
   },
 } satisfies Record<string, Term>

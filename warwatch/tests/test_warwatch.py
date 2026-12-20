@@ -37,6 +37,9 @@ from test_countryrotate import *  # noqa: E402,F401,F403  feeds read a country a
 from test_sitecandidates import *  # noqa: E402,F401,F403  candidate sites for the watch list (sitecandidates.py, docs/SITES.md)
 from test_countrymodel import *  # noqa: E402,F401,F403  country chances in shadow (escalation.py, countrymodel.py, docs/COUNTRY_MODEL_PLAN.md)
 from test_theatremodel import *  # noqa: E402,F401,F403  theatre chances from their countries (theatresums.py, theatremodel.py, docs/THEATRE_ROUTES_PLAN.md)
+from test_countryfamilies import *  # noqa: E402,F401,F403  one list of country families (countryfamilies.py, KESTREL_SPEC.md 6.1)
+from test_lead import *  # noqa: E402,F401,F403  lead sentences (lead.py, KESTREL_SPEC.md 6.6 and 12.2)
+from test_contract import *  # noqa: E402,F401,F403  the place files and their schemas (contract.py, warwatch/schema/, KESTREL_SPEC.md 5)
 
 # shaped like the responses read from a GitHub runner on 2026-10-06
 COMEXT = {"id": ["freq", "reporter", "partner", "product", "flow", "indicators", "time"],

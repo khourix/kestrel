@@ -30,6 +30,7 @@ from scipy.stats import rankdata
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import countries as K  # noqa: E402
+import countryfamilies as CF  # noqa: E402
 import countrysignals as CS  # noqa: E402
 import escalation as E  # noqa: E402
 import stats  # noqa: E402
@@ -59,30 +60,9 @@ KEEP = 450                          # newest points a score may see, as in valid
 CHECK_CELLS = 2000
 
 # family: (sources, kind, warning direction, lag in days). kind: count (a read day with no row is 0), share, level.
-FAMILIES = {
-    "news_conflict": (("gdelt",), "count", "up", 1),
-    "news_preforce": (("gdelt",), "count", "up", 1),
-    "tr_conflict": (("gdelt_tr",), "count", "up", 1),
-    "tr_preforce": (("gdelt_tr",), "count", "up", 1),
-    "fires": (("firms_n20", "firms_n21"), "count", "up", 1),
-    "air_mil": (("adsb",), "count", "up", 1),
-    "air_badgps": (("gpsjam",), "share", "up", 1),
-    "net_blocked": (("ooni",), "share", "up", 1),
-    "airspace_warn": (("notam",), "count", "up", 1),
-    "news_headlines": (("gnews",), "level", "up", 1),
-    "sea_incidents": (("ukmto",), "count", "up", 1),
-    "wiki_en": (("wiki",), "level", "up", 1),
-    "wiki_local": (("wiki",), "level", "up", 1),
-    "air_aircraft": (("gpsjam",), "count", "down", 1),
-    "net_bgp": (("ioda",), "level", "down", 1),
-    "net_ping": (("ioda",), "level", "down", 1),
-    "web_traffic": (("radar",), "level", "down", 1),
-    "net_flows": (("radar",), "level", "down", 1),
-    "port_calls": (("portwatch",), "count", "down", 8),
-    "lights": (("lights",), "level", "down", 1),
-    "power_mean": (("entsoe",), "level", "down", 1),
-}
-SCALE = {"count": "count", "share": ("share", 1.0), "level": None}
+# A view of countryfamilies.FAMILIES (KESTREL_SPEC.md, section 6.1), so a refit reads the facts the page reads.
+FAMILIES = CF.tested_view()
+SCALE = CF.SCALE
 FIRES = {"firms_n20": "fires_n20", "firms_n21": "fires_n21"}
 FAMS = list(FAMILIES)
 HIST = ["esc_1y", "esc_3y", "since", "deaths_1y"]

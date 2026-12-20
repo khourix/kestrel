@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Search } from 'lucide-react'
 import { type Route } from '../data/data'
 import { Lnk } from '../components/ui'
+import { NAME } from '../data/brand'
 
 /* An address that does not exist says so (proposal 28): a mistyped or old link to a page, a theatre, a base or a signal gets one
    page that names what is missing and offers search, the nearest real list and World, instead of opening World in silence,
@@ -31,7 +32,7 @@ export function NotFound({
   useEffect(() => {
     const d = document.documentElement.dataset
     d.nf = '1'
-    document.title = 'Not found · WarWatch'
+    document.title = `Not found · ${NAME}`
     return () => {
       delete d.nf
     }
@@ -57,23 +58,23 @@ export function NotFound({
             ) : (
               ''
             )}{' '}
-            in WarWatch.
+            in {NAME}.
           </>
         )}
       </h1>
       <p className="mt-2 max-w-[56ch] font-serif text-md leading-normal text-fg2 [text-wrap:pretty]">
         {kind === 'page' && id ? (
           <>
-            <span className="font-mono text-xs">{id}</span> is not an address WarWatch knows.{' '}
+            <span className="font-mono text-xs">{id}</span> is not an address {NAME} knows.{' '}
           </>
         ) : null}
-        The link may be mistyped, or it may point at something WarWatch no longer watches. Search for it, or start from
-        a list.
+        The link may be mistyped, or it may point at something {NAME} no longer watches. Search for it, or start from a
+        list.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={openSearch} className={`${btn} bg-sel font-medium text-selink`}>
           <Search size={14} aria-hidden />
-          Search WarWatch
+          Search {NAME}
         </button>
         {kind !== 'theatre' && (
           <Lnk to={to} go={go} className={`${btn} border border-line2 text-fg hover:border-fg3`}>

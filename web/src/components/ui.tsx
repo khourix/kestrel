@@ -25,6 +25,7 @@ import { term, type TermKey } from '../data/glossary'
 import { usePrefs, fmtTime } from '../app/settings'
 import { EASE, T } from '../app/motion'
 import { Popover } from './popover'
+import { NAME } from '../data/brand'
 
 export function Mark({ size = 22, live = true }: { size?: number; live?: boolean }) {
   // The trace-W: a reading that dips, rises and dips again, ending in the live dot (a CSS pulse, so reduced motion stops it).
@@ -58,7 +59,7 @@ export function Wordmark({
         className={`font-semibold tracking-tighter ${compact ? 'max-[359px]:sr-only' : ''}`}
         style={{ fontSize: size }}
       >
-        WarWatch
+        {NAME}
       </span>
     </span>
   )
@@ -793,7 +794,7 @@ export class Boundary extends Component<BoundaryProps, { error: unknown }> {
     return { error }
   }
   componentDidCatch(error: unknown, info: ErrorInfo) {
-    console.warn(`WarWatch: ${this.props.what} failed`, error, info.componentStack?.split('\n').slice(0, 4).join('\n'))
+    console.warn(`${NAME}: ${this.props.what} failed`, error, info.componentStack?.split('\n').slice(0, 4).join('\n'))
   }
   render() {
     if (this.state.error == null) return this.props.children
@@ -803,7 +804,7 @@ export class Boundary extends Component<BoundaryProps, { error: unknown }> {
       <>
         <p className="text-xs leading-normal text-fg">
           {updated
-            ? `WarWatch was updated since this page was opened, so ${this.props.what} could not load.`
+            ? `${NAME} was updated since this page was opened, so ${this.props.what} could not load.`
             : `Something went wrong while showing ${this.props.what}.`}
         </p>
         <p className="mt-0.5 text-xs leading-normal text-fg2">

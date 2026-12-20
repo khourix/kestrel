@@ -18,6 +18,7 @@ import { useAge, ageWords, lateAfter } from '../app/health'
 import { sentence } from './watch'
 import { Mark, Boundary } from '../components/ui'
 import { latestWires, isWave } from '../app/replay'
+import { NAME } from '../data/brand'
 
 /* Wall: Watch on a spare screen, read from across a room (/wall/). Any tap, key or remote button shows a bar for four seconds (proposal
    29): Leave the wall, Full screen, and which theatre the globe shows. While it shows, a row opens its theatre. Escape returns to
@@ -229,7 +230,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
         <div className="flex items-center justify-between gap-[1em] text-fg2">
           <span className="flex items-center gap-[.5em] font-semibold text-fg" style={{ fontSize: '1.15em' }}>
             <Mark size={22} />
-            WarWatch
+            {NAME}
           </span>
           <span className="num text-right text-[.95em]">
             Updated {fmtTime(at, prefs.tz)}, {ageWords(age)}
@@ -240,7 +241,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
             role="status"
             className="mt-[1em] rounded-r2 border border-line2 bg-s2 px-[1em] py-[.6em] text-[1em] leading-snug"
           >
-            Late: this data is from {shortDate(brief.generated.slice(0, 10))}, {fmtTime(at, prefs.tz)}. WarWatch updates
+            Late: this data is from {shortDate(brief.generated.slice(0, 10))}, {fmtTime(at, prefs.tz)}. {NAME} updates
             every {brief.health?.everyMinutes ?? 30} minutes, so what is shown may be out of date.
           </p>
         )}

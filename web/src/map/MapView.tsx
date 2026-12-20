@@ -72,6 +72,7 @@ import { hoverTheatre, useHoveredTheatre } from '../components/ui'
 // the map's own styles load with the map, not with the first paint
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { EASE, T } from '../app/motion'
+import { NAME } from '../data/brand'
 
 /* The globe: MapLibre with the Natural Earth countries as a GeoJSON source, so it needs no tile server. Theatres are
    coloured by level through feature state; labels are HTML laid over the map with a collision pass (highest level wins).
@@ -585,7 +586,7 @@ export function MapView({
           else if (c)
             text =
               c.sees === 'poor' && m.getLayoutProperty('blind', 'visibility') !== 'none'
-                ? `${c.name} · WarWatch sees it poorly`
+                ? `${c.name} · ${NAME} sees it poorly`
                 : `Open ${c.name}`
         }
         m.getCanvas().style.cursor = text ? 'pointer' : ''
@@ -2130,7 +2131,7 @@ function PeekCard({
         })()}
         <p className={row}>
           Reported{x.src ? ` by ${x.src.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : ' in the news'}. Not checked
-          by WarWatch.
+          by {NAME}.
         </p>
         {x.u && (
           <a
@@ -2168,7 +2169,7 @@ function PeekCard({
           {a.at === 'country'
             ? `${a.source} names the country, not a place, so the mark sits on its capital.`
             : `Marked where ${a.source} places it.`}{' '}
-          The agency's own report, not a WarWatch judgement.
+          The agency's own report, not a {NAME} judgement.
         </p>
         {a.countries.length > 1 && (
           <p className={`${row} flex flex-wrap gap-x-2 gap-y-1`}>

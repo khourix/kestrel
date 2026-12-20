@@ -22,6 +22,7 @@ import {
   type Outlook,
   type CrisisWatchEntry,
 } from '../data/data'
+import { NAME } from '../data/brand'
 
 /* Countries (December 2026): every country on one list, and a page for each, built from the lake's newest files by
    countrydata.py. A country page opens with one sentence, then four governments' travel advice in their own words, the official
@@ -94,7 +95,7 @@ function opening(c: CountryFile) {
   const some = c.advice.filter(a => (a.level ?? 0) >= 2 && (a.level ?? 0) < 4).length
   const of = (k: number) => (k === t && t > 1 ? `All ${say(t)}` : `${cap(say(k))} of ${say(t)}`)
   const advice = !t
-    ? 'None of the four governments WarWatch reads publishes travel advice for it.'
+    ? `None of the four governments ${NAME} reads publishes travel advice for it.`
     : all
       ? `${of(all)} ${t === 1 ? 'government advises' : 'governments advise'} against all travel${some ? `, and ${say(some)} against some` : ''}.`
       : some
@@ -629,7 +630,7 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
             Advice is each government's own words, with its date and a link. The squares put it on the US scale of 1 to
             4 so the four can be compared; the UK's and Germany's own scales are worded differently. Alerts are the
             authorities' own: GDACS disasters at Orange or Red, WHO outbreak notices of the last 90 days, internet
-            outages IODA saw in the last 7 days, and earthquakes USGS reports. WarWatch adds no level here.
+            outages IODA saw in the last 7 days, and earthquakes USGS reports. {NAME} adds no level here.
           </>
         }
       />
@@ -695,7 +696,7 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
         >
           <SignalTiles signals={c.signals} name={c.name} span={span} />
           <p className="mt-2 text-2xs leading-snug text-fg3">
-            The same counts for every country, from the files WarWatch stores each day and, before those began, each
+            The same counts for every country, from the files {NAME} stores each day and, before those began, each
             source's own archive: GDELT's news events from 2013, OONI's internet tests from 2012, the aircraft GPSJam
             heard from 2022 and NASA's fire detections from 2018. A week or a month is drawn as its mean per day. They
             show what the feeds hold here, not a level; the theatres read many more signals.
@@ -703,10 +704,10 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
         </Part>
       )}
 
-      <Part title="How well WarWatch sees here">
+      <Part title={`How well ${NAME} sees here`}>
         <SightRows sees={c.sees} />
         <p className="mt-2 text-2xs leading-snug text-fg3">
-          Where WarWatch sees poorly, a quiet page is not a calm country.
+          Where {NAME} sees poorly, a quiet page is not a calm country.
         </p>
       </Part>
 
@@ -728,7 +729,7 @@ function CountryPage({ id, go, phone }: { id: string; go: Go; phone: boolean }) 
         </Part>
       )}
       <p className="mt-6 text-2xs leading-snug text-fg3">
-        From the files WarWatch stores of each feed
+        From the files {NAME} stores of each feed
         {lake.length ? `, the newest stored ${lake[lake.length - 1].slice(0, 16).replace('T', ' ')} UTC` : ''}. Codes
         from GeoNames (CC BY 4.0) and the governments' own lists.
       </p>
@@ -800,7 +801,7 @@ function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
       )}
       {poor.length > 0 && (
         <Part
-          title="Where governments warn but WarWatch sees poorly"
+          title={`Where governments warn but ${NAME} sees poorly`}
           aside={`${warned.length} of the ${poor.length} where the news, aircraft and internet tests are all thin`}
         >
           {list(warned, r => `advice level ${r.advice} of 4`)}

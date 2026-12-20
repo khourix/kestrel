@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { ROOT, short, type Route } from '../data/data'
 import { useFollow, forgetFollows, permission, askPermission, permissionLine, WHERE, type Permission } from './follow'
 import { EASE, T } from './motion'
+import { NAME } from '../data/brand'
 
 /* Settings: a small sheet, not a page (theme, time, units, motion, map, the board's order). Saved in this browser only; nothing
    here changes the data. With storage blocked (a private window) every choice still works, for this visit. */
@@ -330,7 +331,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
               <div className="min-w-0 flex-1">
                 <span className="block text-sm text-fg">Refresh</span>
                 <span className="mt-0.5 block text-2xs leading-normal text-fg2">
-                  Load the latest run now. WarWatch also checks every few minutes.
+                  Load the latest run now. {NAME} also checks every few minutes.
                 </span>
               </div>
               <button

@@ -25,6 +25,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import brand  # noqa: E402
 import store  # noqa: E402
 
 DAYS = 90            # kept on a country page
@@ -39,7 +40,7 @@ MIN_WEB = 50         # web tests before an interference share is given
 # "share" reads it as no value (too few to give one), and so does "level" (a reading such as a grid's load, not a count).
 METRICS = {
     "news_events": (("gdelt",), "News events", "events", "count",
-                    "Events of every kind GDELT coded in the country's news that day: how much news WarWatch can read",
+                    f"Events of every kind GDELT coded in the country's news that day: how much news {brand.NAME} can read",
                     "GDELT", "https://www.gdeltproject.org/"),
     "news_conflict": (("gdelt",), "Material conflict in the news", "events", "count",
                       "Events GDELT codes as material conflict (quad class 4): assaults, fighting, mass violence",

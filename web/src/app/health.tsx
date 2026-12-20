@@ -3,6 +3,7 @@ import { Popover, usePopover } from '../components/popover'
 import { useRecord, parseGen, type Brief, type Route } from '../data/data'
 import { usePrefs, fmtTime } from './settings'
 import { fmtAsOf } from '../components/ui'
+import { NAME } from '../data/brand'
 
 /* Data health in view: the top bar's readout says how old the data is and how many sources reported a problem; opening it lists
    the signals scoring, collecting and failed, each source's problem and how often each source updates. Read from brief.health
@@ -127,7 +128,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
             <section className="mt-2 border-t border-line pt-3">
               {sources.length > 0 && (
                 <p className="mb-1 text-2xs leading-normal text-fg2">
-                  Not all of these lost data: some fell back to another feed, and some are WarWatch's own caches.
+                  Not all of these lost data: some fell back to another feed, and some are {NAME}'s own caches.
                 </p>
               )}
               <h3 className="eyebrow mb-1 !text-fg2">

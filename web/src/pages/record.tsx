@@ -27,6 +27,7 @@ import { VList } from '../components/vlist'
 import { usePrefs, fmtTime } from '../app/settings'
 import { StatusBar, statusRows } from '../app/health'
 import { EASE, T } from '../app/motion'
+import { NAME } from '../data/brand'
 
 /* Record: how WarWatch knows what it shows and how it has done. The 30-day model's checks and its forward log, shown as a test in
    progress; past events and what the tripwires and readings did before them; the tripwire record; data health; the method and
@@ -91,8 +92,8 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   )
   const how = (
     <>
-      Record is how WarWatch knows what it shows and how it has done. The four questions at the top are answered from
-      this run's data; each opens the part that explains it. A lit tripwire is a reason to look closer, not a forecast.
+      Record is how {NAME} knows what it shows and how it has done. The four questions at the top are answered from this
+      run's data; each opens the part that explains it. A lit tripwire is a reason to look closer, not a forecast.
     </>
   )
   const tiles = (
@@ -295,7 +296,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               to={{ v: 'glossary' }}
               go={go}
               label="The Guide"
-              sub="How to read WarWatch, its words and its sources"
+              sub={`How to read ${NAME}, its words and its sources`}
             />
           </div>
         </div>
@@ -568,7 +569,7 @@ function ModelTest({
       lede={
         active
           ? 'The 30-day model passed its three checks at its last monthly refit, so it sets the levels. Its forecasts are also written to the forward log before anything happens, the harder test still to come.'
-          : `WarWatch has a model that gives each theatre a chance of a qualifying event in the next 30 days. It is switched on only if it passes its three checks at a monthly refit. ${g ? 'It has not passed them' : 'Its checks have not been run yet'}, so the app does not use it: no level, colour or headline comes from it. Here is where the test stands.`
+          : `${NAME} has a model that gives each theatre a chance of a qualifying event in the next 30 days. It is switched on only if it passes its three checks at a monthly refit. ${g ? 'It has not passed them' : 'Its checks have not been run yet'}, so the app does not use it: no level, colour or headline comes from it. Here is where the test stands.`
       }
     >
       {!g ? (
@@ -749,7 +750,7 @@ function Past({ brief, past, go }: { brief: Brief; past?: PastEvent[]; go: Go })
       }
       lede={
         <>
-          The newest events WarWatch is tested on, and what came before each in that theatre: the{' '}
+          The newest events {NAME} is tested on, and what came before each in that theatre: the{' '}
           <Explain k="tripwire">tripwires</Explain> that started firing in the 7 days before, and each{' '}
           <Explain k="group">signal group</Explain>'s highest reading that week.
         </>
@@ -1010,7 +1011,7 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
   return (
     <Part
       id="rec-health"
-      title="What WarWatch cannot see, and data health"
+      title={`What ${NAME} cannot see, and data health`}
       lede="What the data does not reach, then how the sources held up at the last run."
       aside={
         <>
@@ -1153,7 +1154,7 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
     [
       'Bases on satellite radar',
       <>
-        Sentinel-1 radar passes every few days at 10 m. WarWatch counts <Explain k="bright">bright objects</Explain> on
+        Sentinel-1 radar passes every few days at 10 m. {NAME} counts <Explain k="bright">bright objects</Explain> on
         each base and compares the count with that base's own usual range. One pass far outside it marks the base as
         changed.
       </>,

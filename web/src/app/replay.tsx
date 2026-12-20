@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo } from 'react'
 import { GROUPS, useBuildup, shortDate, type Brief, type FeedItem, type Group, type Level } from '../data/data'
+import { NAME } from '../data/brand'
 
 /* Replaying a day of the last 30 on Watch (the timeline, ?d=2026-11-04). Only what the data keeps per day is replayed:
    - each theatre's level at that day's first run: brief theatres[].levels (contract.day_levels, the forward record's level on the
@@ -56,7 +57,7 @@ export function ReplayProvider({
       return build()
     } catch (e) {
       /* data the replay cannot read: the day is shown with nothing kept, never today's data under the day's name */
-      console.warn('WarWatch: the replay could not read the data', e)
+      console.warn(`${NAME}: the replay could not read the data`, e)
       return day
         ? {
             day,

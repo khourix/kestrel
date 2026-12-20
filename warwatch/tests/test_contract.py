@@ -1,0 +1,150 @@
+"""The data contract's place files (KESTREL_SPEC.md, sections 5 and 15): the demo render's places.json and country files
+validate against warwatch/schema/, places.json holds every place exactly once, every PlaceRow.in names a real theatre, and
+the size budgets hold. Run with test_warwatch.py."""
+import csv
+import gzip
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("WARWATCH_HISTORY", tempfile.mkdtemp())
+import contract  # noqa: E402
+import countrydata  # noqa: E402
+import dashboard  # noqa: E402
+import demo  # noqa: E402
+import geo  # noqa: E402
+import run  # noqa: E402
+import theatres as TH  # noqa: E402
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLACES_GZ = 30_000      # bytes gzipped (section 14)
+COUNTRY_GZ = 100_000
+
+
+def _gz(obj):
+    return len(gzip.compress(json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")))
+
+
+class PlaceFiles(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.data = dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-12-12 04:30 UTC", True, demo.extras("buildup"), geo.load())
+        countrydata.write(cls.tmp.name, demo=True, topo=geo.load(), into=cls.data)
+        cls.files = contract.files(cls.data)
+        cls.places = cls.files["places.json"]
+        root = os.path.join(cls.tmp.name, "data", "v1", "country")
+        cls.countries = {}
+        for fn in sorted(os.listdir(root)):
+            with open(os.path.join(root, fn), encoding="utf-8") as f:
+                cls.countries[fn[:-5]] = json.load(f)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_places_validates_against_its_schema_and_the_shapes(self):
+        self.assertEqual(contract.schema_problems(self.places, contract.load_schema("places")), [])
+        self.assertEqual(contract.validate(self.places), [])
+
+    def test_places_holds_every_country_theatre_lane_and_site_exactly_once(self):
+        with open(os.path.join(HERE, "data", "countries.csv"), newline="", encoding="utf-8") as f:
+            iso3 = {r["iso3"].lower() for r in csv.DictReader(f)}
+        tm = TH.load()
+        with open(os.path.join(HERE, "data", "bases.json"), encoding="utf-8") as f:
+            sites = {b["id"] for b in json.load(f)}
+        rows = self.places["places"]
+        keys = [(r["k"], r["id"]) for r in rows]
+        self.assertEqual(len(keys), len(set(keys)), "a place is listed twice")
+        got = {k: {i for kk, i in keys if kk == k} for k in "ctls"}
+        self.assertEqual(got["c"], iso3)
+        self.assertEqual(got["t"], set(tm["theatres"]))
+        self.assertEqual(got["l"], set(tm["lanes"]))
+        self.assertEqual(got["s"], sites)
+
+    def test_places_are_sorted_theatres_countries_lanes_sites_each_by_name(self):
+        rows = self.places["places"]
+        order = "tcls"
+        kinds = [order.index(r["k"]) for r in rows]
+        self.assertEqual(kinds, sorted(kinds))
+        for k in order:
+            names = [r["n"].casefold() for r in rows if r["k"] == k]
+            self.assertEqual(names, sorted(names), k)
+
+    def test_every_in_names_a_real_theatre_and_provisional_theatres_are_marked(self):
+        tm = TH.load()
+        for r in self.places["places"]:
+            for t in r.get("in", []):
+                self.assertIn(t, tm["theatres"], f"{r['k']} {r['id']}")
+        prov = {t for t, m in tm["theatres"].items() if m.get("status") == "provisional"}
+        self.assertEqual({r["id"] for r in self.places["places"] if r.get("p")}, prov)
+        for r in self.places["places"]:   # no level or reading on a country until its reading is switched on (K2b)
+            if r["k"] == "c":
+                self.assertNotIn("lv", r)
+                self.assertNotIn("sc", r)
+
+    def test_country_files_validate_against_their_schema(self):
+        schema = contract.load_schema("country")
+        self.assertEqual(len(self.countries), 250)
+        bad = {c: p for c, obj in self.countries.items() for p in [contract.schema_problems(obj, schema)] if p}
+        self.assertEqual(bad, {})
+        bad = {c: p for c, obj in self.countries.items() for p in [contract.validate(obj)] if p}
+        self.assertEqual(bad, {})
+
+    def test_country_place_fields(self):
+        irq = self.countries["irq"]
+        self.assertEqual({(m["theatre"], m["role"]) for m in irq["members"]}, {("iraq", "core"), ("iran", "neighbour")})
+        self.assertIn({"kind": "lane", "id": "persian_gulf", "name": "Persian Gulf"}, irq["lanes"])
+        self.assertTrue(irq["lead"].startswith("Iraq"))
+        for c, obj in self.countries.items():
+            self.assertLessEqual(len(obj["lead"]), 160, c)
+            self.assertTrue(obj["lead"].startswith(obj["name"]), c)
+        som = self.countries["som"]   # a provisional theatre's member says so
+        self.assertTrue(any(m.get("provisional") for m in som["members"]))
+
+    def test_every_file_carries_the_contract_version(self):
+        self.assertEqual({v.get("contract") for v in self.files.values()}, {contract.CONTRACT})
+        self.assertEqual({v.get("contract") for v in self.countries.values()}, {contract.CONTRACT})
+
+    def test_size_budgets(self):
+        self.assertLessEqual(_gz(self.places), PLACES_GZ)
+        biggest = max(self.countries, key=lambda c: _gz(self.countries[c]))
+        self.assertLessEqual(_gz(self.countries[biggest]), COUNTRY_GZ, biggest)
+
+    def test_the_schema_checker_catches_what_it_should(self):
+        s = contract.load_schema("places")
+        bad = dict(self.places, places=[{"k": "x", "id": "Bad Id", "n": "", "zz": 1}], contract=2)
+        found = " ".join(contract.schema_problems(bad, s))
+        for want in ("$.contract", "not one of", "does not match", "unexpected key zz", "length 0"):
+            self.assertIn(want, found)
+        self.assertIn("missing places", " ".join(contract.schema_problems({"schema": "warwatch/v1"}, s)))
+
+
+class PlaceHelpers(unittest.TestCase):
+    def test_health_marks_a_family_late_after_its_delay_and_two_days(self):
+        h = contract.place_health([("fires", "2026-12-17"), ("fires", "2026-12-16"), ("port_calls", "2026-12-10"),
+                                   ("port_calls", "2026-12-09"), ("air_badgps", None)], "2026-12-20", "2026-12-20 08:00 UTC")
+        self.assertEqual([f["late"] for f in h["families"]], [False, True, False, True, False])
+        self.assertEqual(h["checked"], "2026-12-20 08:00 UTC")
+
+    def test_live_domains_skip_stale_sight_only_and_always_context_families(self):
+        sig = [{"id": "fires", "latest": 3.0, "day": "2026-12-18"}, {"id": "news_events", "latest": 9.0, "day": "2026-12-19"},
+               {"id": "deaths", "latest": 4.0, "day": "2026-12-19"}, {"id": "port_calls", "latest": 2.0, "day": "2026-12-01"},
+               {"id": "tr_conflict", "latest": None, "day": "2026-12-19"}]
+        self.assertEqual(contract.live_domains(sig, "2026-12-20"), ["geospatial"])
+
+    def test_members_lanes_and_a_site_country(self):
+        import countries as K
+        self.assertIn({"theatre": "horn", "name": "Horn of Africa", "role": "party", "provisional": True}, contract.members_of("SOM"))
+        self.assertEqual([x["id"] for x in contract.lanes_of("EGY")], ["red_sea", "suez"])
+        rows = K.load()
+        rings = countrydata.shapes(geo.load(), rows)
+        got = contract.site_countries(rows, rings, [{"id": "al_udeid", "lon": 51.315, "lat": 25.117}, {"id": "nowhere", "lon": -30.0, "lat": 0.0}])
+        self.assertEqual(got, {"al_udeid": "QA"})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -37,6 +37,7 @@ import { Skeleton } from '../components/ui'
 import { focusOnMap } from '../map/sat'
 import { gradeAll, GRADE_WORD } from '../data/grade'
 import { EASE, T } from './motion'
+import { NAME } from '../data/brand'
 
 /* The command menu (⌘K, Ctrl+K or /): pages and actions first, then what was picked lately, theatres, bases, signals and glossary
    terms. Typing ranks a name that starts with the words first, then a word inside it. Arrow keys move, Enter opens, Escape closes.
@@ -439,7 +440,7 @@ export default function CommandMenu({
             onClick={e => e.stopPropagation()}
             className="w-[min(640px,calc(100vw-24px))] overflow-hidden rounded-r3 border border-line2 bg-s1 shadow-[var(--shadow)] max-[899px]:h-[100dvh] max-[899px]:w-screen max-[899px]:rounded-none max-[899px]:border-0"
           >
-            <Command label="Search WarWatch" loop shouldFilter={false} value={sel} onValueChange={setSel}>
+            <Command label={`Search ${NAME}`} loop shouldFilter={false} value={sel} onValueChange={setSel}>
               <div className="flex items-center gap-3 border-b border-line px-4">
                 <Search size={16} className="shrink-0 text-fg2" aria-hidden />
                 <Command.Input

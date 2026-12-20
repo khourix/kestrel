@@ -41,6 +41,7 @@ import {
   type SheetTile,
 } from '../components/pane'
 import type { Tell, Level } from '../data/data'
+import { NAME } from '../data/brand'
 
 /* The component kit (audit D2): every shared component, in each of its states, live. Open any page with ?kit. The switch at the
    top shows the kit in the dark theme, the light theme, or both side by side (each in its own frame, as a theme is set on the
@@ -168,7 +169,7 @@ export default function Kit() {
               />
             )}
             <a href="./" className="lnk text-xs">
-              Back to WarWatch
+              Back to {NAME}
             </a>
           </span>
         </div>

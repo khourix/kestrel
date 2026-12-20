@@ -10,6 +10,7 @@ import math
 import os
 import statistics
 
+import brand
 import config as C
 import engine
 import extras
@@ -527,7 +528,7 @@ def feed_items(data, days=8):
     return out
 
 
-def feed_xml(data, site="https://khourix.github.io/warwatch/"):
+def feed_xml(data, site=brand.URL):
     """An RSS 2.0 feed of the This-week items, written next to the page so anyone can subscribe without a server. Each item links to
     its theatre's own address (/warwatch/iran/), not the old page's #iran (audit B3)."""
     from email.utils import format_datetime
@@ -542,7 +543,8 @@ def feed_xml(data, site="https://khourix.github.io/warwatch/"):
         f"<item><title>{escape(f['title'])}</title><link>{escape(site)}{escape(f['t'])}/</link><description>{escape(f['sub'])}</description>"
         f"<guid isPermaLink=\"false\">{escape(f['t'] + '|' + f['d'] + '|' + f['title'])}</guid><pubDate>{when(f['d'])}</pubDate></item>"
         for f in feed_items(data))
-    return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>WarWatch: this week</title>'
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+            f"<title>{escape(brand.NAME)}: this week</title>"
             f"<link>{escape(site)}</link><description>Tripwires, official steps and strong readings for 17 theatres in 6 regions. "
             f"Built {escape(data['generated'])}.</description>{items}</channel></rss>\n")
 
