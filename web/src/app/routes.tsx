@@ -1,0 +1,200 @@
+/* One table of routes (KESTREL_SPEC.md 7.1). App.tsx asks it, per kind of route, for the title, the Escape target, whether
+   World's map shows, whether the route is a dossier or a page, which theatre the board marks, and the view itself, where
+   these used to be seven chains of route checks. A new kind of place is one new row here. */
+import { lazy, type ReactNode } from 'react'
+import { TheatreView } from '../pages/views'
+import { BaseView } from '../pages/ground'
+import { NotFound } from '../pages/notfound'
+import type { Brief, CountryIndex, LiveMap, Route } from '../data/data'
+import { NAME } from '../data/brand'
+
+const SignalsView = lazy(() => import('../pages/signals').then(m => ({ default: m.SignalsView })))
+const RecordView = lazy(() => import('../pages/record').then(m => ({ default: m.RecordView })))
+const GroundView = lazy(() => import('../pages/groundpage').then(m => ({ default: m.GroundView })))
+const GlossaryView = lazy(() => import('../pages/glossarypage').then(m => ({ default: m.GlossaryView })))
+const CountryView = lazy(() => import('../pages/countrypage').then(m => ({ default: m.CountryView })))
+
+export const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
+export const TAB_WORD: Record<string, string> = { ground: 'Ground', signals: 'Signals', history: 'History' }
+
+/* what a row may read: the run, the live map once it is there, and the country list once it is asked for */
+export type RouteData = { brief: Brief; live?: LiveMap; countries?: CountryIndex }
+export type ViewProps = RouteData & { go: (r: Route) => void; phone: boolean }
+
+export type RouteSpec<R extends Route> = {
+  /* world: World itself (the home and the map address); dossier: a pane beside World's map; page: full width; wall: its own screen */
+  layout: 'world' | 'dossier' | 'page' | 'wall'
+  map: boolean // World's map stays mounted behind
+  live: boolean // asks for map/live.json at once, not after the board has painted
+  watch: boolean // a picked day (?d=) and the map layers (?l=) belong to it
+  nav: Route['v'] // the item of the rail and the bottom bar that is lit
+  title: (r: R, d: RouteData) => string // "Iran, Ground · WarWatch"
+  back: (r: R, d: RouteData) => Route | null // Escape: one level up; null does nothing
+  mark: (r: R, d: RouteData) => string | null // the theatre the board marks
+  key: (r: R) => string // a new key cross-fades the view; the same key keeps it (a theatre's tabs)
+  view: (r: R, p: ViewProps) => ReactNode
+}
+type Table = { [K in Route['v']]: RouteSpec<Extract<Route, { v: K }>> }
+
+const baseTheatre = (id: string, d: RouteData) => d.live?.bases.find(b => b.id === id)?.theatres[0] ?? null
+const page = (word: string) => () => `${word} · ${NAME}`
+const toWorld = (): Route => ({ v: 'brief' })
+const none = () => null
+const same = (r: Route) => JSON.stringify(r)
+
+export const ROUTES: Table = {
+  brief: {
+    layout: 'world',
+    map: true,
+    live: false,
+    watch: true,
+    nav: 'brief',
+    title: () => NAME,
+    back: none,
+    mark: none,
+    key: same,
+    view: () => null,
+  },
+  map: {
+    layout: 'world',
+    map: true,
+    live: true,
+    watch: true,
+    nav: 'brief',
+    title: page('Map'),
+    back: toWorld,
+    mark: none,
+    key: same,
+    view: () => null,
+  },
+  theatre: {
+    layout: 'dossier',
+    map: true,
+    live: false,
+    watch: true,
+    nav: 'brief',
+    title: (r, d) =>
+      `${d.brief.theatres.find(t => t.id === r.id)?.name || r.id}${r.tab && r.tab !== 'now' ? `, ${TAB_WORD[r.tab] || r.tab}` : ''} · ${NAME}`,
+    back: toWorld,
+    mark: r => r.id,
+    key: r => 'theatre/' + r.id,
+    view: (r, p) => (
+      <TheatreView key={r.id} id={r.id} tab={r.tab} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />
+    ),
+  },
+  base: {
+    layout: 'dossier',
+    map: true,
+    live: true,
+    watch: true,
+    nav: 'brief',
+    title: (r, d) => `${d.live?.bases.find(b => b.id === r.id)?.name.split(',')[0] || 'Base'} · ${NAME}`,
+    /* a base goes back to its theatre's Ground tab */
+    back: (r, d) => {
+      const th = baseTheatre(r.id, d)
+      return th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' }
+    },
+    mark: (r, d) => baseTheatre(r.id, d),
+    key: same,
+    view: (r, p) => <BaseView key={r.id} id={r.id} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />,
+  },
+  signals: {
+    layout: 'page',
+    map: false,
+    live: false,
+    watch: false,
+    nav: 'signals',
+    title: page('Signals'),
+    back: toWorld,
+    mark: none,
+    key: () => 'signals',
+    view: (r, p) => <SignalsView th={r.th} brief={p.brief} go={p.go} phone={p.phone} />,
+  },
+  signal: {
+    layout: 'page',
+    map: false,
+    live: false,
+    watch: false,
+    nav: 'signals',
+    title: page('Signal'),
+    back: () => ({ v: 'signals' }),
+    mark: none,
+    key: () => 'signals',
+    view: (r, p) => <SignalsView open={r.id} brief={p.brief} go={p.go} phone={p.phone} />,
+  },
+  ground: {
+    layout: 'page',
+    map: false,
+    live: true,
+    watch: false,
+    nav: 'ground',
+    title: page('Ground'),
+    back: toWorld,
+    mark: none,
+    key: same,
+    view: (_, p) => <GroundView brief={p.brief} live={p.live} go={p.go} phone={p.phone} />,
+  },
+  record: {
+    layout: 'page',
+    map: false,
+    live: false,
+    watch: false,
+    nav: 'record',
+    title: page('Record'),
+    back: toWorld,
+    mark: none,
+    key: same,
+    view: (_, p) => <RecordView brief={p.brief} go={p.go} phone={p.phone} />,
+  },
+  glossary: {
+    layout: 'page',
+    map: false,
+    live: false,
+    watch: false,
+    nav: 'glossary',
+    title: page('Guide'),
+    back: toWorld,
+    mark: none,
+    key: () => 'glossary',
+    view: (r, p) => <GlossaryView go={p.go} term={r.term} brief={p.brief} phone={p.phone} />,
+  },
+  wall: {
+    layout: 'wall',
+    map: true,
+    live: false,
+    watch: false,
+    nav: 'wall',
+    title: page('Wall'),
+    back: toWorld,
+    mark: none,
+    key: same,
+    view: () => null,
+  },
+  country: {
+    layout: 'page',
+    map: false,
+    live: false,
+    watch: false,
+    nav: 'country',
+    title: (r, d) => `${(r.id && d.countries?.countries.find(c => c.id === r.id)?.name) || 'Countries'} · ${NAME}`,
+    back: toWorld,
+    mark: none,
+    key: () => 'country',
+    view: (r, p) => <CountryView id={r.id} brief={p.brief} go={p.go} phone={p.phone} />,
+  },
+  notfound: {
+    layout: 'page',
+    map: false,
+    live: false,
+    watch: false,
+    nav: 'notfound',
+    title: page('Not found'),
+    back: toWorld,
+    mark: none,
+    key: same,
+    view: (r, p) => <NotFound kind={r.kind} id={r.id} go={p.go} phone={p.phone} />,
+  },
+}
+
+/* the row of a route, typed to it */
+export const spec = <R extends Route>(r: R) => ROUTES[r.v] as unknown as RouteSpec<R>
