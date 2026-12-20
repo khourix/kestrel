@@ -25,21 +25,37 @@ class CountryLead(unittest.TestCase):
         self.assertEqual(lead.country("Lebanon", True, shown=True, level="Watch", now=hand),
                          "Lebanon: Israeli strikes under way. Its signals read Watch.")
         self.assertEqual(lead.country("Lebanon", True, now=hand, signals=[NEWS]),
-                         "Lebanon: Israeli strikes under way. Its signals are near their usual.")
+                         "Lebanon: Israeli strikes under way. Its signals are near their usual.")   # scored, nothing at z 2
         self.assertEqual(lead.country("Lebanon", True, now=hand, signals=[FIRE, GPS, NEWS]),
                          "Lebanon: Israeli strikes under way. Aircraft with bad GPS and fire detections are furthest above their usual.")
-        self.assertEqual(lead.country("Ukraine", True, now={"tier": "war", "line": "War under way", "by": "hand"}),
+        self.assertEqual(lead.country("Ukraine", True, now={"tier": "war", "line": "War under way", "by": "hand"}, signals=[NEWS]),
                          "Ukraine: war under way. Its signals are near their usual.")
 
     def test_rule_now_with_a_level_at_watch_or_above(self):
         self.assertEqual(lead.country("Sudan", True, shown=True, level="Elevated", now={"tier": "war", "by": "rule"}, signals=[FIRE, NEWS]),
                          "Sudan, at war: its signals read Elevated, led by fire detections and material conflict in the news.")
 
-    def test_rule_now_steady_or_not_shown(self):
+    def test_rule_now_reading_shown_steady(self):
         self.assertEqual(lead.country("Myanmar", True, shown=True, level="Normal", now={"tier": "war", "by": "rule"}),
                          "Myanmar, at war: its signals are near their usual.")
-        self.assertEqual(lead.country("Myanmar", True, level="Critical", now={"tier": "tension", "by": "rule"}, signals=[FIRE]),
+
+    def test_rule_now_reading_not_shown(self):
+        self.assertEqual(lead.country("Sudan", True, signals=[("Fire detections", 4.1)], now={"tier": "war", "by": "rule"}),
+                         "Sudan, at war: fire detections are furthest above their usual.")
+        self.assertEqual(lead.country("Myanmar", True, level="Critical", now={"tier": "tension", "by": "rule"}, signals=[NEWS]),
                          "Myanmar, under tension: its signals are near their usual.")   # a level not shown is never said
+
+    def test_nothing_scored_yet(self):
+        have = ["information", "geospatial"]
+        self.assertEqual(lead.country("Sudan", True, have=have, now={"tier": "war", "by": "rule"}),
+                         f"Sudan, at war: {brand.NAME} watches the news and physical signals here.")
+        self.assertEqual(lead.country("Lebanon", True, have=have, now={"tier": "strikes", "line": "Israeli strikes under way", "by": "hand"}),
+                         f"Lebanon: Israeli strikes under way. {brand.NAME} watches the news and physical signals here.")
+        self.assertEqual(lead.country("Iraq", True, have=have + ["logistics"], signals=[("Fire detections", None)]),
+                         f"Iraq: {brand.NAME} watches the news, physical signals and logistics here.")
+        self.assertEqual(lead.country("Iraq", True), f"Iraq: {brand.NAME} has no live signal here.")
+        for out in (lead.country("Iraq", True, have=have), lead.country("Sudan", True, have=have, now={"tier": "war", "by": "rule"})):
+            self.assertNotIn("usual", out)    # never "near their usual" without a score
 
     def test_no_now_level_shown(self):
         self.assertEqual(lead.country("Iraq", True, shown=True, level="Watch", signals=[FIRE, GPS]),
@@ -55,6 +71,7 @@ class CountryLead(unittest.TestCase):
         self.assertEqual(lead.country("Iraq", True, signals=[FIRE, GPS]),
                          "Iraq: aircraft with bad GPS and fire detections are furthest above their usual.")
         self.assertEqual(lead.country("Iraq", True, signals=[NEWS, ("Port calls", None)]), "Iraq: its signals are near their usual.")
+        self.assertNotIn("usual", lead.country("Iraq", True, have=["information"], signals=[("Port calls", None)]))
 
     def test_added_sentences_in_order_while_they_fit(self):
         tw = {"short": "Tankers forward", "date": "2026-12-12"}

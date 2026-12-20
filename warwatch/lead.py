@@ -21,7 +21,7 @@ LEVEL_WORD = {"Normal": "Steady", "Watch": "Watch", "Elevated": "Elevated", "Cri
 RANK = {"Normal": 0, "Watch": 1, "Elevated": 2, "Critical": 3}
 NOW_PHRASE = {"war": "at war", "strikes": "with strikes under way", "tension": "under tension"}
 # what a country's live domain means in a sentence: "Kestrel watches only the news here"
-HAVE = {"information": "the news", "geospatial": "physical signals", "logistics": "its ports and power",
+HAVE = {"information": "the news", "geospatial": "physical signals", "logistics": "logistics",
         "financial": "its markets", "behavioral": "how people move"}
 ABOVE = 2.0       # a series this far above its usual (z in the warning direction) is named in a lead
 WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]   # as word() in web/src/data/data.ts
@@ -110,47 +110,57 @@ def _above(tops, verb_many, verb_one):
 
 
 def country(name, enough, have=(), shown=False, level=None, now=None, signals=(), tripwire=None, sees=None):
-    """One country's lead (section 12.2, the first matching row).
+    """One country's lead (section 12.2, the first matching row). A lead never says "near their usual" unless a scored
+    reading or a z says so.
 
     enough:   True when the country has two live domains, so a reading can be made (the engine's minimum)
-    have:     its live domains (config.DOMAINS ids), for "watches only the news here" when not enough
+    have:     its live domains (config.DOMAINS ids), for "watches only the news here"
     shown:    True once the reading is switched on (the country gate passed); level is then the engine's level
     now:      {"tier", "line", "by"} (CountryNow) or None
-    signals:  [(label, z)] for its live series, z in the warning direction
+    signals:  [(label, z)] for the live series in the reading (role 'reading', never a context number), z in the warning
+              direction, None when not scored; "scored" means at least one has a z
     tripwire: the newest tripwire on, {"short", "date"}, or None
     sees:     the sight word (countrydata.overall): 'poor' adds "Kestrel sees little here."
     """
     app = brand.NAME
     now = now or {}
     lv = level if shown and level in RANK else None
+    hand = _line(now["line"]) if now.get("by") == "hand" and now.get("line") else None
+    phrase = NOW_PHRASE.get(now.get("tier")) if not hand else None
+    scored = shown or any(isinstance(z, (int, float)) for _, z in signals)
+    tops = _tops(signals)
+    live = [HAVE[d] for d in have if d in HAVE]
     if not enough:
-        live = [HAVE[d] for d in have if d in HAVE]
         main = (f"{name}: not enough to read yet. {app} watches only {_and(live)} here." if live else
                 f"{name}: not enough to read yet. {app} has no live signal here.")
-    elif now.get("by") == "hand" and now.get("line"):
-        line = _line(now["line"])
-        tops = _tops(signals)
+    elif not scored:
+        watches = f"{app} watches {_and(live)} here." if live else f"{app} has no live signal here."
+        main = (_add(_fit(f"{name}: {hand}."), [watches]) if hand else
+                f"{name}, {phrase}: {watches}" if phrase else
+                f"{name}: {watches}")
+    elif hand:
         tail = (f"Its signals read {LEVEL_WORD[lv]}." if lv else
                 _cap(_above(tops, "are furthest above their usual.", "is furthest above its usual.")) if tops else
                 "Its signals are near their usual.")
-        main = _fit(f"{name}: {line}.")
+        main = _fit(f"{name}: {hand}.")
         main = _add(main, [tail]) if len(main) + 1 + len(tail) <= MAX else main
-    elif now.get("tier") in NOW_PHRASE:
-        phrase = NOW_PHRASE[now["tier"]]
+    elif phrase:
         if lv and RANK[lv] >= 1:
             led = _tops(signals, floor=0.0)
             main = (f"{name}, {phrase}: its signals read {LEVEL_WORD[lv]}, led by {_and(led)}." if led else
                     f"{name}, {phrase}: its signals read {LEVEL_WORD[lv]}.")
+        elif lv:
+            main = f"{name}, {phrase}: its signals are near their usual."
+        elif tops:
+            main = f"{name}, {phrase}: {_above(tops, 'are furthest above their usual.', 'is furthest above its usual.')}"
         else:
             main = f"{name}, {phrase}: its signals are near their usual."
     elif lv and RANK[lv] >= 1:
-        tops = _tops(signals)
         main = (f"{name} reads {LEVEL_WORD[lv]}: {_above(tops, 'are above their usual.', 'is above its usual.')}" if tops else
                 f"{name} reads {LEVEL_WORD[lv]}.")
     elif lv:
         main = f"{name} reads Steady: its signals are near their usual."
     else:
-        tops = _tops(signals)
         main = (f"{name}: {_above(tops, 'are furthest above their usual.', 'is furthest above its usual.')}" if tops else
                 f"{name}: its signals are near their usual.")
     main = _fit(main)
