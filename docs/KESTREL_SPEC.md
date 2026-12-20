@@ -731,7 +731,7 @@ Layers, bottom to top, in `web/src/map/layers.ts`:
 
 Rules:
 
-- Until the country gate passes, layer 2 keeps today's rule: a theatre's countries take the theatre's level. When it passes,
+- Until the country gate passes, layer 2 keeps today's rule: a theatre's level goes on its first country. When it passes,
   each country takes its own shown level, and a theatre's level appears only on its outline and its board row.
 - Hover on a country shows a tooltip, place first: "Iraq · Watch · Reading 58 · 1 tripwire on" (level and reading only when
   shown). It never moves the map. Click opens the country's dossier and fits its box with a 400 ms ease (reduced motion: a cut).

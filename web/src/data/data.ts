@@ -575,7 +575,7 @@ export type CountryRow = {
   /* tripwires on (KESTREL_SPEC.md 5.3, K7); absent where none is watched */
   tw?: number
   /* the country's level and reading, only once country levels are shown (K2b) */
-  level?: string
+  level?: string | null
   score?: number | null
   continent: string
   theatres: string[]

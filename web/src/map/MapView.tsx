@@ -2007,8 +2007,9 @@ const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
 /* a country under the pointer, place first (KESTREL_SPEC.md 9): "Iraq · Watch · Reading 58 · 1 tripwire on", the level and the
    reading only once they are shown, and a word where the map hatches it; a country with nothing to say offers to open */
 function countryTip(c: CountryRow, hatched: boolean) {
+  /* level undefined: not shown yet; null: shown, but too little to read */
   const bits = [
-    c.level && c.level !== 'Normal' ? levelWord(c.level) : '',
+    c.level ? levelWord(c.level) : c.level === null && !hatched ? 'Not enough to read' : '',
     c.score != null ? `Reading ${wholeScore(c.score)}` : '',
     c.tw ? `${c.tw} ${c.tw === 1 ? 'tripwire' : 'tripwires'} on` : '',
     hatched ? `${NAME} sees little here` : '',

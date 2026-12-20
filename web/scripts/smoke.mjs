@@ -235,13 +235,13 @@ const TINT_FIXTURE = { IRQ: 1, IRN: 3, SAU: 2 }
 const BRIEF = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/brief.json'), 'utf8'))
 const th0 = (BRIEF.theatres.find(t => t.id === 'iran') || BRIEF.theatres[0]).id
 const LIVE = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/map/live.json'), 'utf8'))
-/* under the theatre rule a country takes the highest level of the theatres it comes first in */
-const IRAN_RANK = Math.max(
-  0,
-  ...BRIEF.theatres
-    .filter(t => LIVE.theatres[t.id]?.countries?.[0] === 'Iran')
-    .map(t => ({ Normal: 0, Watch: 1, Elevated: 2, Critical: 3 })[t.level] || 0),
-)
+/* under the theatre rule a theatre's level goes on its first country, the highest where two share one */
+const THEATRE_TINT = {}
+for (const t of BRIEF.theatres) {
+  const c = LIVE.theatres[t.id]?.countries?.[0],
+    v = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }[t.level] || 0
+  if (c && v) THEATRE_TINT[c] = Math.max(THEATRE_TINT[c] || 0, v)
+}
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
 const exe = chrome()
@@ -342,31 +342,35 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
       if (name.startsWith('map-') && set.laptop) {
         const st = await page
           .waitForFunction(
-            () => {
+            names => {
               const m = window.__map
               if (!m || !m.getSource('outlines') || !m.isStyleLoaded()) return null
               const lv = n => m.getFeatureState({ source: 'countries', id: n })?.lv || 0
               const feats = m.getSource('outlines').serialize().data.features
               if (!feats.length) return null
               return {
-                lv: Object.fromEntries(['Iraq', 'Iran', 'Saudi Arabia', 'Israel'].map(n => [n, lv(n)])),
+                lv: Object.fromEntries(names.map(n => [n, lv(n)])),
                 outlines: feats.length,
                 shown: JSON.stringify(m.getFilter('outlines')),
               }
             },
-            null,
+            ['Iraq', 'Iran', 'Saudi Arabia', 'Israel', 'Dem. Rep. Congo', ...Object.keys(THEATRE_TINT)],
             { timeout: 15000 },
           )
           .then(h => h.jsonValue())
           .catch(() => null)
         if (!st) failures.push(`${id}: the map did not load its outlines`)
         else if (name === 'map-tint-country') {
-          const want = { Iraq: 1, Iran: 3, 'Saudi Arabia': 2, Israel: 0 }
-          if (JSON.stringify(st.lv) !== JSON.stringify(want))
+          const want = { Iraq: 1, Iran: 3, 'Saudi Arabia': 2, Israel: 0, 'Dem. Rep. Congo': 0 }
+          if (Object.entries(want).some(([n, v]) => st.lv[n] !== v))
             failures.push(`${id}: the tint by country reads ${JSON.stringify(st.lv)}, not ${JSON.stringify(want)}`)
         } else if (name === 'map-tint-theatre') {
-          if (st.lv.Iran !== IRAN_RANK)
-            failures.push(`${id}: Iran carries tint ${st.lv.Iran}, not its theatre's level (${IRAN_RANK})`)
+          /* every theatre above Normal tints its first country (the demo: Ukraine Critical, DR Congo Watch) */
+          const off = Object.entries(THEATRE_TINT).filter(([n, v]) => st.lv[n] !== v)
+          if (!Object.keys(THEATRE_TINT).length || off.length)
+            failures.push(
+              `${id}: under the theatre rule ${off.map(([n, v]) => `${n} carries ${st.lv[n]}, not ${v}`).join('; ') || 'no theatre is above Normal'}`,
+            )
         } else if (!st.shown.includes(`"${th0}"`))
           failures.push(`${id}: the open theatre's outline is not drawn (${st.shown})`)
       }
