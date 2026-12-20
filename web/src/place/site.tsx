@@ -147,7 +147,7 @@ export function SiteDossier({
     >
       {unwatched ? (
         <div className="px-5 py-4 max-[899px]:px-4">
-          <Absent why="not-watched" detail={{ what: 'Radar passes', source: 'the Sentinel-1 base watch', name }} />
+          <Absent why="not-watched" detail={{ what: 'The radar count', source: 'the Sentinel-1 base watch', name }} />
           {row?.ll && <p className="mt-3 text-2xs text-fg3">Coordinates {coords(row.ll)}</p>}
         </div>
       ) : tab === 'history' ? (

@@ -964,6 +964,8 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
     for c in index:
         if c["id"].upper() in nows:
             c["now"] = nows[c["id"].upper()]["tier"]
+        if tripwires and tripwires.get(("country", c["id"])):   # tripwires on (KESTREL_SPEC.md 5.3); absent where none is watched
+            c["tw"] = sum(1 for r in tripwires[("country", c["id"])] if r.get("on"))
     for cid, body in pages.items():
         cn = nows.get(body["iso3"])
         extras = contract.country_extras(body, sees_of.get(cid), today, generated, tm, sorted(in_country.get(body["iso2"], []), key=lambda x: x["name"]),

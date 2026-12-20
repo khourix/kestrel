@@ -5,7 +5,7 @@ import { lazy, type ReactNode } from 'react'
 import { ProvisionalTheatre, TheatreView } from '../place/theatre'
 import { SiteDossier } from '../place/site'
 import { NotFound } from '../pages/notfound'
-import type { Brief, CountryIndex, LiveMap, Route } from '../data/data'
+import type { Brief, CountryIndex, LiveMap, PlacesFile, Route } from '../data/data'
 import { NAME } from '../data/brand'
 
 const SignalsView = lazy(() => import('../pages/signals').then(m => ({ default: m.SignalsView })))
@@ -25,7 +25,7 @@ const COUNTRY_TAB_WORD: Record<string, string> = {
 }
 
 /* what a row may read: the run, the live map once it is there, and the country list once it is asked for */
-export type RouteData = { brief: Brief; live?: LiveMap; countries?: CountryIndex }
+export type RouteData = { brief: Brief; live?: LiveMap; countries?: CountryIndex; places?: PlacesFile }
 export type ViewProps = RouteData & { go: (r: Route, replace?: boolean) => void; phone: boolean }
 type Layout = 'world' | 'dossier' | 'page' | 'wall'
 /* a value, or one worked out from the route (a country is a dossier, the country list a page) */
@@ -46,7 +46,10 @@ export type RouteSpec<R extends Route> = {
 }
 type Table = { [K in Route['v']]: RouteSpec<Extract<Route, { v: K }>> }
 
-const baseTheatre = (id: string, d: RouteData) => d.live?.bases.find(b => b.id === id)?.theatres[0] ?? null
+/* a site's theatre and name: the live map's for a watched site, places.json's for one no run watches */
+const siteRow = (id: string, d: RouteData) => d.places?.places.find(p => p.k === 's' && p.id === id)
+const baseTheatre = (id: string, d: RouteData) =>
+  d.live?.bases.find(b => b.id === id)?.theatres[0] ?? siteRow(id, d)?.in?.[0] ?? null
 const page = (word: string) => () => `${word} · ${NAME}`
 const toWorld = (): Route => ({ v: 'brief' })
 const none = () => null
@@ -102,7 +105,8 @@ export const ROUTES: Table = {
     live: true,
     watch: true,
     nav: 'brief',
-    title: (r, d) => `${d.live?.bases.find(b => b.id === r.id)?.name.split(',')[0] || 'Site'} · ${NAME}`,
+    title: (r, d) =>
+      `${(d.live?.bases.find(b => b.id === r.id)?.name || siteRow(r.id, d)?.n || 'Site').split(',')[0]} · ${NAME}`,
     /* a site goes back to its theatre's Ground tab */
     back: (r, d) => {
       const th = baseTheatre(r.id, d)

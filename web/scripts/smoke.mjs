@@ -171,6 +171,7 @@ function routes() {
           ['places', 'places/'],
           ['places-filtered', 'places/?kind=country&cont=AS'],
           ['places-search', 'places/?q=cote'],
+          ['places-level', 'places/?kind=country&level=watch'],
           ['countries', 'country/'],
           ['theatre-provisional', 'horn/'],
           ['site-unwatched', `site/${unwatched}/`],
@@ -294,12 +295,18 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         steps: history.length,
         rows: [...document.querySelectorAll('[data-place-row]')].map(e => e.getAttribute('data-place-row')),
         head: document.querySelector('[data-head]')?.getAttribute('data-head') || null,
+        off: !!document.querySelector('[data-absent="switched-off"]'),
       }))
       if (name === 'places-filtered') {
         if (!at.path.endsWith('/places/?kind=country&cont=AS')) failures.push(`${id}: the address became ${at.path}`)
         if (!at.rows.length || at.rows.some(r => !r.startsWith('c:')))
           failures.push(`${id}: the filtered list shows ${at.rows.length} rows, not countries only`)
       }
+      /* while no country's level is shown, a level in the address says the reading is switched off, never "no place matches" */
+      if (name === 'places-level' && (!at.off || !at.rows.length))
+        failures.push(
+          `${id}: a level filter while readings are off shows ${at.rows.length} rows and no switched-off note`,
+        )
       if (name === 'places-search' && !at.rows.includes('c:civ'))
         failures.push(`${id}: "cote" does not find Côte d'Ivoire (${at.rows.slice(0, 5).join(', ')})`)
       if (name === 'countries' && !at.path.endsWith('/places/?kind=country'))

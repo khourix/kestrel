@@ -1254,6 +1254,10 @@ def places(data, index, tm=None, bases=None, site_country=None):
     rows = {r["iso3"]: r for r in K.load()}
     by_iso3 = {c["id"].upper(): c for c in index}
     caps = {i: [float(r["cap_lon"]), float(r["cap_lat"])] for i, r in rows.items() if r["cap_lat"] != ""}
+    # tripwires on at a country or site (tells.evaluate_places); a place with no rows, or a run whose place replay did not run,
+    # carries no tw, so the app's "–" keeps meaning not watched
+    trows = data.get("tells_rows") or {}
+    tw_of = lambda kind, pid: sum(1 for x in trows[(kind, pid)] if x.get("on")) if trows.get((kind, pid)) else None
     out_t, out_c, out_l, out_s = [], [], [], []
     for t, m in tm["theatres"].items():
         v = (data.get("theatres") or {}).get(t)
@@ -1290,6 +1294,8 @@ def places(data, index, tm=None, bases=None, site_country=None):
             row["lv"], row["sc"] = c["level"], None if c.get("score") is None else int(round(c["score"]))
         if c.get("sees"):
             row["se"] = c["sees"]
+        if tw_of("country", iso3.lower()) is not None:
+            row["tw"] = tw_of("country", iso3.lower())
         if iso3 in caps:
             row["ll"] = caps[iso3]
         out_c.append(row)
@@ -1310,6 +1316,8 @@ def places(data, index, tm=None, bases=None, site_country=None):
             row["in"] = list(b["theatres"])
         if b.get("lon") is not None:
             row["ll"] = [round(b["lon"], 3), round(b["lat"], 3)]
+        if tw_of("site", b["id"]) is not None:
+            row["tw"] = tw_of("site", b["id"])
         out_s.append(row)
     key = lambda x: x["n"].casefold()
     return _head("places", data["generated"], places=sorted(out_t, key=key) + sorted(out_c, key=key) + sorted(out_l, key=key) + sorted(out_s, key=key))

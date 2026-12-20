@@ -567,6 +567,8 @@ export type CountryRow = {
   id: string
   iso2: string
   name: string
+  /* tripwires on (KESTREL_SPEC.md 5.3, K7); absent where none is watched */
+  tw?: number
   continent: string
   theatres: string[]
   advice: number | null

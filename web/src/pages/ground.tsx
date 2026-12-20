@@ -11,6 +11,7 @@ import {
 import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   useBase,
+  usePlaces,
   asset,
   baseState,
   shortDate,
@@ -348,7 +349,11 @@ function BaseCell({ b, go }: { b: MapBase; go: Go }) {
 
 /* the bases of the open base's theatre, changed first, beside the map; ↑ ↓ step from base to base */
 export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; live?: LiveMap; go: Go }) {
-  const th = live?.bases.find(b => b.id === id)?.theatres[0]
+  const places = usePlaces()
+  /* a site no run watches lists its theatre's watched sites, from its places.json row */
+  const th =
+    live?.bases.find(b => b.id === id)?.theatres[0] ??
+    places.data?.places.find(p => p.k === 's' && p.id === id)?.in?.[0]
   const bases = useMemo(
     () =>
       live && th

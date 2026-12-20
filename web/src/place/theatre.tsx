@@ -37,7 +37,7 @@ import {
 } from '../data/data'
 import { GroundTab } from '../pages/ground'
 import { Crumbs, Tile, recordLine, zMark } from '../pages/views'
-import { Absent, MembersStrip } from './parts'
+import { MembersStrip } from './parts'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
 import { NotFound } from '../pages/notfound'
 import { NAME } from '../data/brand'
@@ -1572,7 +1572,7 @@ export function ProvisionalTheatre({ id, go, phone = false }: { id: string; go: 
           phone={phone}
           headRef={headRef}
           members={
-            <Lnk to={{ v: 'glossary' }} go={go} className="tap lnk text-2xs text-fg2">
+            <Lnk to={{ v: 'glossary', term: 'provisional' }} go={go} className="tap lnk text-2xs text-fg2">
               What provisional means
             </Lnk>
           }
@@ -1589,7 +1589,6 @@ export function ProvisionalTheatre({ id, go, phone = false }: { id: string; go: 
       phone={phone}
     >
       <div className="grid gap-3 px-5 py-3 max-[899px]:px-4">
-        <Absent why="provisional" />
         {members.length > 0 && (
           <section aria-label="Countries in this theatre" className="rounded-r3 border border-line px-4 py-2">
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

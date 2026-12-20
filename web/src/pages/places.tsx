@@ -20,6 +20,7 @@ import { Failed, LevelChip, NowMark, Opening, Shape, Tabs } from '../components/
 import { VList } from '../components/vlist'
 import { NAME } from '../data/brand'
 import { CONTINENT } from '../place/context'
+import { Absent } from '../place/parts'
 
 type Go = (r: Route, replace?: boolean) => void
 const KIND_WORD: Record<PlaceRow['k'], [string, string]> = {
@@ -68,15 +69,17 @@ export function placeRoute(p: PlaceRow): Route | null {
   if (p.k === 's') return { v: 'site', id: p.id }
   return null // a sea lane's page comes in K8
 }
-export function filterPlaces(rows: PlaceRow[], q: PlacesQuery = {}) {
-  const lv = LEVELS.find(l => l[0] === q.level)?.[2]
+/* levels: whether any country's level is shown yet; until then a level in the address is not applied (its menu is hidden, and the
+   page says the reading is switched off instead of answering "no place matches", which would read as calm) */
+export function filterPlaces(rows: PlaceRow[], q: PlacesQuery = {}, levels = true) {
+  const lv = levels ? LEVELS.find(l => l[0] === q.level)?.[2] : undefined
   return rows.filter(
     p =>
       (!q.kind || PLACE_KIND[p.k] === q.kind) &&
       (!q.cont || p.c === q.cont) &&
       (!lv || (p.lv != null && lv.includes(p.lv))) &&
       (!q.now || p.now === q.now) &&
-      (!q.sees || p.se === 'poor') &&
+      (!q.sees || p.se === 'poor' || p.se === 'unknown') &&
       (!q.q || placeMatches(p, q.q)),
   )
 }
@@ -95,7 +98,10 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
     go(Object.keys(next).length ? { v: 'places', q: next } : { v: 'places' }, true)
   }
   const theatreName = useMemo(() => new Map(rows.filter(p => p.k === 't').map(p => [p.id, p.n])), [rows])
-  const shown = useMemo(() => filterPlaces(rows, { ...q, q: find }), [rows, q, find])
+  /* the Level menu and the Level and Reading columns wait for the first country whose reading is shown (K2b); theatres alone do
+     not bring them */
+  const anyLevel = rows.some(p => p.k === 'c' && p.lv != null)
+  const shown = useMemo(() => filterPlaces(rows, { ...q, q: find }, anyLevel), [rows, q, find, anyLevel])
   const sorted = useMemo(() => {
     const [col, dir] = sort
     const key = (p: PlaceRow): number | string => {
@@ -118,7 +124,18 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
           return fold(p.n)
       }
     }
+    /* a place with nothing in the column (no Now, no level, no reading, not watched) sorts last whichever way the column runs */
+    const blank = (p: PlaceRow) =>
+      (col === 'now' && !p.now) ||
+      (col === 'level' && !p.lv) ||
+      (col === 'reading' && p.sc == null) ||
+      (col === 'tw' && p.tw == null) ||
+      (col === 'sees' && !p.se) ||
+      (col === 'in' && !p.in?.length)
     return [...shown].sort((a, b) => {
+      const ba = blank(a),
+        bb = blank(b)
+      if (ba !== bb) return ba ? 1 : -1
       const x = key(a),
         y = key(b)
       return (x < y ? -1 : x > y ? 1 : 0) * dir || fold(a.n).localeCompare(fold(b.n))
@@ -127,9 +144,8 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
   const counts = (['t', 'c', 'l', 's'] as const)
     .map(k => [k, rows.filter(p => p.k === k).length] as const)
     .filter(([, n]) => n)
-  /* the Level and Reading columns wait for the first country whose reading is shown (K2b); theatres alone do not bring them */
-  const anyLevel = rows.some(p => p.k === 'c' && p.lv != null)
-  const filtered = !!(q.kind || q.cont || q.level || q.now || q.sees || find.trim())
+  const filtered = !!(q.kind || q.cont || (anyLevel && q.level) || q.now || q.sees || find.trim())
+  const levelOff = !anyLevel && !!q.level && rows.length > 0
   const conts = Object.entries(CONTINENT).filter(([k]) => rows.some(p => p.c === k))
   const sel = (
     label: string,
@@ -166,13 +182,14 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
         tabs={KINDS}
       />
       {sel('Continent', q.cont, conts, v => set({ cont: v || undefined }), 'Every continent')}
-      {sel(
-        'Level',
-        q.level,
-        LEVELS.map(([k, w]) => [k, w]),
-        v => set({ level: (v || undefined) as PlacesQuery['level'] }),
-        'Any level',
-      )}
+      {anyLevel &&
+        sel(
+          'Level',
+          q.level,
+          LEVELS.map(([k, w]) => [k, w]),
+          v => set({ level: (v || undefined) as PlacesQuery['level'] }),
+          'Any level',
+        )}
       {sel('Now', q.now, NOWS, v => set({ now: (v || undefined) as PlacesQuery['now'] }), 'Any Now')}
       <button
         aria-pressed={!!q.sees}
@@ -265,12 +282,12 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
         return <span className="truncate text-fg2">{KIND_WORD[p.k][0]}</span>
       case 'in':
         return (
-          <span className="truncate text-fg2">
+          <span className={`truncate ${p.in?.length || p.p ? 'text-fg2' : 'text-fg3'}`}>
             {p.p
               ? 'Provisional, no level yet'
-              : p.k === 'c' && !p.in?.length
-                ? CONTINENT[p.c || ''] || ''
-                : (p.in || []).map(t => theatreName.get(t) || t).join(', ')}
+              : !p.in?.length
+                ? 'No theatre'
+                : p.in.map(t => theatreName.get(t) || t).join(', ')}
           </span>
         )
       case 'now':
@@ -283,8 +300,10 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
         return <span className={`num ${p.tw ? 'text-fg' : 'text-fg3'}`}>{p.tw ?? '–'}</span>
       case 'sees':
         return (
-          <span className={`inline-flex items-center gap-2 truncate ${p.se === 'poor' ? 'text-fg' : 'text-fg2'}`}>
-            {p.se === 'poor' && (
+          <span
+            className={`inline-flex items-center gap-2 truncate ${p.se === 'poor' || p.se === 'unknown' ? 'text-fg' : 'text-fg2'}`}
+          >
+            {(p.se === 'poor' || p.se === 'unknown') && (
               <i aria-hidden className="ww-hatch h-2.5 w-2.5 shrink-0 rounded-r1 border border-line2" />
             )}
             {p.se ? SEES[p.se] : '–'}
@@ -342,6 +361,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
           {plural(sorted.length, 'place', 'places')}
           {filtered && <> · {clear}</>}
         </p>
+        {levelOff && <Absent why="switched-off" className="mt-2" />}
         {state}
         {!state && !sorted.length && empty}
         {!state && sorted.length > 0 && (
@@ -386,6 +406,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
         {plural(sorted.length, 'place', 'places')}
         {filtered && sorted.length > 0 && <> · {clear}</>}
       </p>
+      {levelOff && <Absent why="switched-off" className="mt-2 shrink-0" />}
       {state}
       {!state && !sorted.length && empty}
       {!state && sorted.length > 0 && (

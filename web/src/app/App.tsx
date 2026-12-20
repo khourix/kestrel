@@ -33,6 +33,7 @@ import {
   useBrief,
   useLiveMap,
   useCountries,
+  usePlaces,
   currentRoute,
   legacyHash,
   hashIsLegacy,
@@ -230,6 +231,8 @@ function Shell({ brief }: { brief: Brief }) {
   }, [brief])
   const [route, setRoute] = useState<Route>(fromLocation)
   const countries = useCountries(route.v === 'country').data
+  /* a site no run watches takes its name and theatre from places.json */
+  const places = usePlaces(route.v === 'site').data
   const routeNowMap = useRef(route)
   routeNowMap.current = route
   const { prefs, set, theme } = usePrefs()
@@ -504,7 +507,7 @@ function Shell({ brief }: { brief: Brief }) {
         return
       }
       /* back one level (routes.tsx): a base to its theatre, a signal to Signals, a theatre or page to World */
-      const up = spec(route).back(route, { brief, live })
+      const up = spec(route).back(route, { brief, live, places })
       if (up) go(up)
     }
     addEventListener('keydown', k)
@@ -514,7 +517,7 @@ function Shell({ brief }: { brief: Brief }) {
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
       ? `Not found · ${NAME}`
-      : spec(route).title(route, { brief, live, countries })
+      : spec(route).title(route, { brief, live, countries, places })
   }, [route, brief, live, countries])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
@@ -523,7 +526,7 @@ function Shell({ brief }: { brief: Brief }) {
   const dossier = layoutOf(route) === 'dossier'
   const page = layoutOf(route) === 'page'
   /* the board marks the open theatre, or the theatre of the open base */
-  const sel = row.mark(route, { brief, live })
+  const sel = row.mark(route, { brief, live, places })
   const navActive = (k: string) => navOf(route) === k
   /* a theatre's tabs slide inside the dossier; changing theatre or page cross-fades here */
   const viewKey = row.key(route)

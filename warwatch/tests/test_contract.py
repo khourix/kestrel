@@ -132,6 +132,16 @@ class PlaceFiles(unittest.TestCase):
         self.assertIn("Al Udeid Air Base, Qatar", names)
         self.assertEqual(names, sorted(names, key=str.casefold))
 
+    def test_tripwires_on_reach_places_and_the_theatre_members(self):
+        data = dict(self.data, tells_rows={("country", "irn"): [{"id": "tankers", "on": True}, {"id": "airlines", "on": False}],
+                                           ("site", "al_udeid"): [{"id": "bases", "on": False}]})
+        rows = {(r["k"], r["id"]): r for r in contract.places(data, data["country_index"])["places"]}
+        self.assertEqual(rows[("c", "irn")]["tw"], 1)
+        self.assertEqual(rows[("s", "al_udeid")]["tw"], 0)
+        self.assertNotIn("tw", rows[("c", "irq")])      # no rows: not watched, so no count
+        members = {m["id"]: m for m in contract.theatre_places(data, "iran")["members"]}
+        self.assertEqual(members["irn"]["tw"], 1)
+
     def test_every_file_carries_the_contract_version(self):
         self.assertEqual({v.get("contract") for v in self.files.values()}, {contract.CONTRACT})
         self.assertEqual({v.get("contract") for v in self.countries.values()}, {contract.CONTRACT})
