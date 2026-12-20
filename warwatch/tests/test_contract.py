@@ -146,6 +146,18 @@ class PlaceFiles(unittest.TestCase):
         members = {m["id"]: m for m in contract.theatre_places(data, "iran")["members"]}
         self.assertEqual(members["irn"]["tw"], 1)
 
+    def test_the_map_says_what_it_sees_and_tints_by_country_only_once_levels_are_shown(self):
+        live = self.files["map/live.json"]
+        self.assertNotIn("tint", live)     # the demo has country levels switched off: the map keeps the theatre rule
+        self.assertTrue(set(live["sight"].values()) <= {"poor", "unknown"})
+        self.assertEqual(live["sight"], {c["id"].upper(): c["sees"] for c in self.data["country_index"] if c["sees"] in ("poor", "unknown")})
+        iran = next(o for o in live["outlines"] if o["id"] == "iran")
+        self.assertIn("IRN", iran["members"])
+        index = [dict(c) for c in self.data["country_index"][:4]]
+        index[0]["level"], index[1]["level"], index[2]["level"] = "Critical", "Watch", "Normal"
+        m = contract.map_countries(index)
+        self.assertEqual(m["tint"], {index[0]["id"].upper(): 3, index[1]["id"].upper(): 1})   # Steady and no level stay untinted
+
     def test_every_file_carries_the_contract_version(self):
         self.assertEqual({v.get("contract") for v in self.files.values()}, {contract.CONTRACT})
         self.assertEqual({v.get("contract") for v in self.countries.values()}, {contract.CONTRACT})

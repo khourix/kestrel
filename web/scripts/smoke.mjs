@@ -157,6 +157,11 @@ function routes() {
           ['base-old', `base/${base}/`],
         ]
       : []),
+    /* the map (K7, section 9): the tint by theatre while country levels are off, the tint by country from a fixture live.json
+       that carries tint, and the open theatre's outline; ?debug hands the map to the check */
+    ['map-tint-theatre', '?debug'],
+    ['map-tint-country', '?debug'],
+    ['map-outline', `${th}/?debug`],
     ['signals', 'signals/'],
     ...(signal ? [['signal', `signals/?s=${signal}`]] : []),
     ['ground', 'ground/'],
@@ -225,6 +230,18 @@ const NOISE = [
   /Failed to load resource: the server responded with a status of 404/,
 ]
 
+/* the map checks: a tint live.json would carry once country levels are shown, and what the demo's own data expects */
+const TINT_FIXTURE = { IRQ: 1, IRN: 3, SAU: 2 }
+const BRIEF = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/brief.json'), 'utf8'))
+const th0 = (BRIEF.theatres.find(t => t.id === 'iran') || BRIEF.theatres[0]).id
+const LIVE = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/map/live.json'), 'utf8'))
+/* under the theatre rule a theatre's level goes on its first country, the highest where two share one */
+const THEATRE_TINT = {}
+for (const t of BRIEF.theatres) {
+  const c = LIVE.theatres[t.id]?.countries?.[0],
+    v = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }[t.level] || 0
+  if (c && v) THEATRE_TINT[c] = Math.max(THEATRE_TINT[c] || 0, v)
+}
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
 const exe = chrome()
@@ -282,6 +299,11 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
     page.on('pageerror', e => errs.push('page error: ' + e.message.slice(0, 240)))
     const id = `${set.name}/${name}`,
       r = { errors: errs }
+    if (name === 'map-tint-country')
+      await page.route('**/data/v1/map/live.json', async rt => {
+        const res = await rt.fetch()
+        await rt.fulfill({ response: res, json: { ...(await res.json()), tint: TINT_FIXTURE } })
+      })
     try {
       const resp = await page.goto(BASE + rel, { waitUntil: 'load', timeout: 60000 })
       await page.waitForSelector('#root > *', { timeout: 30000 })
@@ -317,6 +339,41 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
       if (name === 'theatre-provisional' && at.head !== 'provisional')
         failures.push(`${id}: a provisional theatre's head reads ${at.head}`)
       /* a hidden reading shows no number, chip or bar, and its History draws the signals' strips, not the reading's trend */
+      if (name.startsWith('map-') && set.laptop) {
+        const st = await page
+          .waitForFunction(
+            names => {
+              const m = window.__map
+              if (!m || !m.getSource('outlines') || !m.isStyleLoaded()) return null
+              const lv = n => m.getFeatureState({ source: 'countries', id: n })?.lv || 0
+              const feats = m.getSource('outlines').serialize().data.features
+              if (!feats.length) return null
+              return {
+                lv: Object.fromEntries(names.map(n => [n, lv(n)])),
+                outlines: feats.length,
+                shown: JSON.stringify(m.getFilter('outlines')),
+              }
+            },
+            ['Iraq', 'Iran', 'Saudi Arabia', 'Israel', 'Dem. Rep. Congo', ...Object.keys(THEATRE_TINT)],
+            { timeout: 15000 },
+          )
+          .then(h => h.jsonValue())
+          .catch(() => null)
+        if (!st) failures.push(`${id}: the map did not load its outlines`)
+        else if (name === 'map-tint-country') {
+          const want = { Iraq: 1, Iran: 3, 'Saudi Arabia': 2, Israel: 0, 'Dem. Rep. Congo': 0 }
+          if (Object.entries(want).some(([n, v]) => st.lv[n] !== v))
+            failures.push(`${id}: the tint by country reads ${JSON.stringify(st.lv)}, not ${JSON.stringify(want)}`)
+        } else if (name === 'map-tint-theatre') {
+          /* every theatre above Normal tints its first country (the demo: Ukraine Critical, DR Congo Watch) */
+          const off = Object.entries(THEATRE_TINT).filter(([n, v]) => st.lv[n] !== v)
+          if (!Object.keys(THEATRE_TINT).length || off.length)
+            failures.push(
+              `${id}: under the theatre rule ${off.map(([n, v]) => `${n} carries ${st.lv[n]}, not ${v}`).join('; ') || 'no theatre is above Normal'}`,
+            )
+        } else if (!st.shown.includes(`"${th0}"`))
+          failures.push(`${id}: the open theatre's outline is not drawn (${st.shown})`)
+      }
       if (name.startsWith('country-hidden')) {
         const h = await page.evaluate(() => {
           const head = document.querySelector('[data-head]')
