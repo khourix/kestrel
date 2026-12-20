@@ -253,8 +253,13 @@ export type CountryNow = {
   tier: NowTier | null
   line: string | null            // the hand line, or the rule's: "UCDP counted 1,240 deaths in state-based fighting in 12 months"
   by: 'rule' | 'hand'
-  month: string                  // YYYY-MM the counts run to
-  counts: { deaths_state_12m: number; deaths_state_3m: number; acled_violence: number | null; acled_usual: number | null }
+  month: string | null           // YYYY-MM: UCDP's month the counts run to, or the month a hand word was set
+  basis: '' | 'war' | 'strikes_ucdp' | 'strikes_acled' | 'tension_ucdp' | 'tension_theatre' | 'hand' | 'hand_theatre'
+                                 // the part of the rule or the hand that gave the word; '' when there is none or it is withheld
+  theatre?: string               // with basis 'hand_theatre': the theatre whose word a core member takes
+  as_of?: string                 // YYYY-MM when UCDP's newest month is more than two months before today's
+  counts: { deaths_state_12m: number; deaths_state_3m: number; acled_violence: number | null; acled_usual: number | null;
+            ucdp_month: string | null; acled_month: string | null }   // each count runs to its own newest month
 }
 export type Tripwire = {
   id: string                     // tells.TELLS id

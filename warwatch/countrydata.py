@@ -905,11 +905,13 @@ def demo_snapshots():
     }
 
 
-def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None, into=None, signals=None, readings=None):
+def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None, into=None, signals=None, readings=None,
+          acled_rec=None):
     """Writes data/v1/countries.json, data/v1/alerts.json and data/v1/country/<id>.json under out_dir. -> files written.
     into: a dict (run.py's data) that gets "alert_feed", the alerts as rows for What changed (alert_feed), before the brief.
     signals: countrysignals.load()'s per-country daily values; the demo uses countrysignals.demo().
-    readings: countryreading.read_all()'s {iso3: {"reading", "signals"}}, or None when it could not be built."""
+    readings: countryreading.read_all()'s {iso3: {"reading", "signals"}}, or None when it could not be built.
+    acled_rec: countryacled.read()'s monthly sums, for each country's Now (countrynow.py); None in the demo."""
     now = now or dt.datetime.now(dt.timezone.utc)
     rows = K.load()
     if demo:
@@ -946,9 +948,19 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
     today = now.date().isoformat()
     if demo:   # the demo's signals end on a fixed day: read freshness and lateness from that day, not the clock
         today = max((sg.get("day") or "" for pg in pages.values() for sg in pg.get("signals") or []), default="") or today
+    nows = {}
+    try:   # what is already happening (countrynow.py): the hand word for core members, the rule's word once K3b turns it on
+        import countrynow as CN
+        nows = CN.all_countries(rows, signals or ({}, {}), acled_rec or {}, tm, today)
+    except Exception as e:      # noqa: BLE001
+        print("country pages: Now skipped:", str(e)[:200])
+    for c in index:
+        if c["id"].upper() in nows:
+            c["now"] = nows[c["id"].upper()]["tier"]
     for cid, body in pages.items():
+        cn = nows.get(body["iso3"])
         extras = contract.country_extras(body, sees_of.get(cid), today, generated, tm, sorted(in_country.get(body["iso2"], []), key=lambda x: x["name"]),
-                                         (readings or {}).get(body["iso3"]))
+                                         (readings or {}).get(body["iso3"]), CN.public(cn) if cn else None)
         files[f"country/{cid}.json"] = contract.country_file(generated, body, info, extras)
     root = os.path.join(out_dir, "data", "v1")
     for rel, obj in files.items():

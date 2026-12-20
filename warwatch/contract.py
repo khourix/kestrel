@@ -1111,16 +1111,19 @@ def live_domains(signals, today):
     return sorted(out, key=list(C.DOMAINS).index)
 
 
-def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None):
+def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None, now=None):
     """The place fields of data/v1/country/<iso3>.json (section 5.4): contract (in _head), members, health, lead, lanes, sites,
     and from K2 the reading. page: countrydata.build's body, whose signals gain role, test, group, z and direction;
     sees: its one sight word (countrydata.overall); sites: [PlaceRef] of the sites in it; reading: countryreading.read_all()'s
-    entry for the country ({"reading", "signals"}), or None (then the lead falls back to the live domains in the signals)."""
+    entry for the country ({"reading", "signals"}), or None (then the lead falls back to the live domains in the signals);
+    now: its CountryNow (countrynow.public), or None."""
     tm = tm or _theatre_map()
     iso3 = page["iso3"]
     sigs = page.get("signals") or []
     out = {"members": members_of(iso3, tm), "health": place_health([(sg["id"], sg.get("day")) for sg in sigs if sg.get("id")], today, checked),
            "lanes": lanes_of(iso3, tm), "sites": list(sites)}
+    if now is not None:
+        out["now"] = now
     if reading:
         rd, extra = reading["reading"], reading["signals"]
         for sg in sigs:
@@ -1128,11 +1131,11 @@ def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None):
         out["reading"] = {k: v for k, v in rd.items() if k != "zc"}
         enough, have = rd["score"] is not None, [p["id"] for p in rd["domains"]]
         named = [(sg.get("label") or sg["id"], sg.get("z")) for sg in sigs if sg.get("role") == "reading"]
-        out["lead"] = lead.country(page["name"], enough, have=have, shown=rd["shown"], level=rd["level"], signals=named, sees=sees)
+        out["lead"] = lead.country(page["name"], enough, have=have, shown=rd["shown"], level=rd["level"], now=now, signals=named, sees=sees)
     else:
         have = live_domains(sigs, today)
         named = [(sg.get("label") or sg.get("id"), sg.get("z")) for sg in sigs if CF.domain(sg.get("id", "")) and sg.get("id") not in CF.ALWAYS_CONTEXT]
-        out["lead"] = lead.country(page["name"], len(have) >= 2, have=have, signals=named, sees=sees)
+        out["lead"] = lead.country(page["name"], len(have) >= 2, have=have, now=now, signals=named, sees=sees)
     return out
 
 
@@ -1189,6 +1192,8 @@ def places(data, index, tm=None, bases=None, site_country=None):
         if iso3 in roles:
             row["in"] = [t for t, _ in roles[iso3]]
             row["r"] = min((x for _, x in roles[iso3]), key=ROLE_RANK.get)
+        if "now" in c:     # the hand word for core members, and the rule's word once it is switched on (countrynow.py)
+            row["now"] = c["now"]
         if "level" in c:   # countrydata adds level and score to the row only once the reading is switched on
             row["lv"], row["sc"] = c["level"], None if c.get("score") is None else int(round(c["score"]))
         if c.get("sees"):

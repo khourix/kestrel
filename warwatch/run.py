@@ -402,8 +402,15 @@ def main():
     except Exception as e:
         print("country readings skipped:", str(e)[:200])
     try:
+        acled_rec = None
+        if not a.demo:
+            try:
+                import countryacled
+                acled_rec = countryacled.read()
+            except Exception as e:
+                print("country Now: ACLED record skipped:", str(e)[:200])
         print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
-                                                  signals=signals, readings=readings), "files")
+                                                  signals=signals, readings=readings, acled_rec=acled_rec), "files")
     except Exception as e:
         print("country pages skipped:", str(e)[:200])
     try:   # data/v1/: the JSON the new app reads (contract.py). Like the card, it must never break the build.
