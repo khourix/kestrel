@@ -142,3 +142,29 @@ too, the level stays in shadow and a dated section here says what comes next.
 - A lane reading. Sea lanes show their signals and tripwires but no reading (KESTREL_SPEC.md, section 8.6).
 - Theatre readings built from their members. That is phase 5b's route B, logged in shadow since 19 December
   (THEATRE_ROUTES_PLAN.md). A theatre's page keeps today's reading until Anthony signs off phase 5b.
+
+## 20 December 2026: two changes after the first run
+
+Written after the first run and its fallback (both kept in `docs/COUNTRY_LINES.md` as they were), and before the checks run
+again.
+
+**The fallback's objective.** The section above names the fallback's fit window but not what the fit minimises. The first
+run chose it after check 1 had failed, so it is written down here. The pooled `(mu, kappa)` is the pair whose shares of calm
+country-days above the Watch, Elevated and Critical lines come closest to 10%, 5% and 1%, in squared relative error, found on
+a grid in steps of 0.1 and then 0.01 around the best pair. The reason: the lines are defined as the 90th, 95th and 99th
+percentiles of the calm world, so matching those shares on calm days is the lines' own definition, not a tuning toward the
+gate's 5% to 15%.
+
+**The live rule.** A family whose points in the window it is scored on hold one value all through is not live. For a count,
+that is a window of zeros: the source never saw anything there. Found in review, not prompted by any check's result (the
+fallback had already passed). Under the old rule a count family reads a read day with no row as 0, so a source that never
+sees a place scored z 0 every day and counted as a live domain: on the record of 20 December, 55 of 250 places had a reading
+only from such windows, among them Bouvet Island and Heard Island, where nobody lives, Tuvalu, and Malta, which the aircraft
+source does not cover. This plan's own words ("Not enough to read: only the news is watched here") and KESTREL_SPEC.md
+section 12.2 need places that cannot be read, and a source that never sees a place is not watching it. The rule applies in
+`countryreading.rows()`, so the build, the trend and the checks' `asof` scoring all use it.
+
+**What runs next.** Every country is scored again under the amended rule and check 1 runs again on the same days. If it
+fails, the same one fallback runs, with the same fit window and the objective above. If that fails too, the level stays in
+shadow and a dated section here says what comes next. Checks 2 and 3 are reported as before, check 3 also under the
+calibration when the build uses one.
