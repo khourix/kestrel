@@ -484,19 +484,32 @@ function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur:
   return at
 }
 
+const MAX_WATCH = 12 /* the board names at most this many; the rest are one link away, in Places */
 /* Places at Watch or above (KESTREL_SPEC.md 8.1, from K2b): the countries whose shown level is Watch or above, under their first
    theatre in the board's region order, then "Outside any theatre". Absent while none is, and always before the gate passed. On a
    laptop it stops at 160 px and scrolls, so a busy day never pushes the theatres off the board. */
 function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolean }) {
   const list = brief.places?.watch ?? []
   if (!list.length) return null
-  const name = Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))
+  const name: Record<string, string> = Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))
   const order = brief.regions.flatMap(r => r.theatres)
-  const home = (c: (typeof list)[number]) =>
-    [...(c.in ?? [])].filter(id => name[id]).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0] ?? ''
+  /* a country's first theatre on the board; one whose theatres are all provisional goes under the first of them */
+  const home = (c: (typeof list)[number]) => {
+    const on = (c.in ?? []).filter(id => name[id]).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0]
+    return on ?? (c.in ?? []).find(id => c.inNames?.[id]) ?? ''
+  }
+  const label = (tid: string) => name[tid] ?? list.map(c => c.inNames?.[tid]).find(Boolean) ?? 'Outside any theatre'
+  const shown = list.slice(0, MAX_WATCH)
   const groups = new Map<string, typeof list>()
-  for (const id of [...order, '']) groups.set(id, [])
-  for (const c of list) groups.get(home(c))?.push(c)
+  for (const id of order) groups.set(id, [])
+  for (const c of shown) {
+    const h = home(c)
+    if (!groups.has(h)) groups.set(h, [])
+    groups.get(h)!.push(c)
+  }
+  const none = groups.get('')
+  groups.delete('')
+  if (none) groups.set('', none)
   return (
     <section
       aria-label="Places at Watch or above"
@@ -508,7 +521,7 @@ function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolea
         ([tid, xs]) =>
           xs.length > 0 && (
             <p key={tid || 'none'} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-1">
-              <span className="text-2xs text-fg3">{tid ? name[tid] : 'Outside any theatre'}</span>
+              <span className="text-2xs text-fg3">{tid ? label(tid) : 'Outside any theatre'}</span>
               {xs.map(c => (
                 <Lnk
                   key={c.id}
@@ -522,6 +535,17 @@ function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolea
               ))}
             </p>
           ),
+      )}
+      {list.length > shown.length && (
+        <p className="px-4 py-1">
+          <Lnk
+            to={{ v: 'places', q: { kind: 'country', level: 'watch' } }}
+            go={go}
+            className="tap lnk inline-flex min-h-6 items-center text-2xs text-fg2 max-[899px]:min-h-11"
+          >
+            {list.length - shown.length} more in Places
+          </Lnk>
+        </p>
       )}
     </section>
   )

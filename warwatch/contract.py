@@ -942,6 +942,17 @@ def country_check1(doc=COUNTRY_CHECKS):
             "pass": "**Check 1 passes.**" in part, "tests": tests}
 
 
+def _read_through(esc):
+    """The day escalation.py read the record through when it wrote the weeks file (escalation.THROUGH beside it), or None."""
+    try:
+        with open(os.path.splitext(esc)[0] + "_through.txt", encoding="utf-8") as f:
+            d = f.read().strip()
+        dt.date.fromisoformat(d)
+        return d
+    except (OSError, ValueError):
+        return None
+
+
 def country_before(path=COUNTRY_FORWARD, esc=COUNTRY_ESC, weights=COUNTRY_WEIGHTS):
     """How often each shown level came before an escalation week (KESTREL_SPEC.md K2b, 8.10): over the forward record's days
     published with a level (active), per level, the days, the days judged (their horizon, 1 to `horizon` days after, falls
@@ -953,7 +964,9 @@ def country_before(path=COUNTRY_FORWARD, esc=COUNTRY_ESC, weights=COUNTRY_WEIGHT
     except (OSError, ValueError):
         w = {}
     horizon = int(w.get("horizon") or 30)
-    through = w.get("ucdp_through")
+    # the weeks file is a snapshot of the fit's labels (PER_COUNTRY.md), refreshed by hand with the fit; escalation.py writes the
+    # day its record was read through beside it, and until it has, the fit's own read-through date (ucdp_through) stands
+    through = _read_through(esc) or w.get("ucdp_through")
     starts = {}
     try:
         with open(esc, encoding="utf-8", newline="") as f:

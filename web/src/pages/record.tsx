@@ -1083,7 +1083,8 @@ function CountriesRecord({ rec }: { rec: RecordFile }) {
                 <caption className="pb-1 text-left text-fg3">
                   Country-days published at each level, and of those whose next {c.before.horizon} days are inside the
                   record of deaths{c.before.through ? ` (read to ${shortDate(c.before.through)})` : ''}, how many an
-                  escalation week followed.
+                  escalation week followed. The weeks are refreshed by hand with the country model's fit, so the judged
+                  days grow when it is refitted.
                 </caption>
                 <thead className="text-fg3">
                   <tr>

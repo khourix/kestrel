@@ -143,7 +143,8 @@ class Changes(unittest.TestCase):
         self.assertTrue(all(c["day"] == "2026-12-20" for c in chs))
         self.assertEqual(P.watch(PLACES), [])
         self.assertEqual(P.watch([dict(PLACES[2], lv="Elevated"), dict(PLACES[3], lv="Normal")]),
-                         [{"kind": "country", "id": "irq", "name": "Iraq", "level": "Elevated", "in": ["iraq"]}])
+                         [{"kind": "country", "id": "irq", "name": "Iraq", "level": "Elevated", "in": ["iraq"], "inNames": {}}])
+        self.assertEqual(P.watch(PLACES[:1] + [dict(PLACES[2], lv="Watch")])[0]["inNames"], {"iraq": "Iraq"})
         self.assertNotIn("_short", P.public(chs)[0])
 
 

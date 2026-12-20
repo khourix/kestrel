@@ -89,7 +89,7 @@ export type Brief = {
      shown level is Watch or above (empty until the country gate passes) */
   changes?: Change[]
   places?: {
-    watch: (PlaceRef & { level?: Level; in?: string[] })[]
+    watch: (PlaceRef & { level?: Level; in?: string[]; inNames?: Record<string, string> })[]
   } /* K2b: countries at Watch or above, with their theatres */
 }
 /* Added November 2026 (contract.health): signal statuses, the run's source problems with their reasons, and the run cadence the

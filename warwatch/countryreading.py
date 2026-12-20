@@ -131,10 +131,13 @@ def rows(record, iso3, continent, tests, iso2=None, today=None, end=None, asof=N
         roles[f] = role(tests, f, continent)
         stop = (dt.date.fromisoformat(asof) - dt.timedelta(days=CF.delay(f))).isoformat() if asof else end
         pts = points(record, f, iso2, stop)
-        # live: its newest point at most STALE_DAYS older than the newest it could have (today; for asof, asof minus its delay),
+        # live: its newest point at most STALE_DAYS older than the newest it could have (today or asof, minus its delay),
         # and not one value all through (COUNTRY_LINES_PLAN.md, 20 December 2026: a source that never sees a place is not watching it)
+        # review of K2b: live freshness is judged against today minus the family's delay, the rule the checks use, so a family
+        # that runs late by design (port calls, 8 days) reads live in the build as it did in check 1
+        ref = stop if asof else (dt.date.fromisoformat(today) - dt.timedelta(days=CF.delay(f))).isoformat()
         score = (stats.score_series(pts, "daily", scale=CF.SCALE[CF.kind(f)])
-                 if pts and _fresh(pts, stop if asof else today) and not flat(pts) else None)
+                 if pts and _fresh(pts, ref) and not flat(pts) else None)
         out.append({"id": f"{f}.{iso3.lower()}", "family": f, "theatre": iso3, "domain": CF.domain(f), "direction": CF.direction(f),
                     "lag": CF.lagging(f), "kind": "daily", "points": pts, "score": score, "scored": roles[f] == "reading"})
     return out, roles
