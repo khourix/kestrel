@@ -231,6 +231,8 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=0, help="score only the first N countries (a code check, never the report)")
     ap.add_argument("--cache", default="", help="a JSON file to keep the scores in, so the report can be rewritten without rescoring")
     a = ap.parse_args(argv)
+    if a.limit and a.out == OUT:
+        ap.error("--limit is a code check: give --out, so the report and its first run are not overwritten")
     rows = K.load()[:a.limit] if a.limit else K.load()
     with open(WEIGHTS) as f:
         ucdp_through = dt.date.fromisoformat(json.load(f)["ucdp_through"])
