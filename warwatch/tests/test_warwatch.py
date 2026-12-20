@@ -3102,8 +3102,8 @@ class Pages(unittest.TestCase):
         v1 = os.path.join(site, "data", "v1")
         for rel, obj in (("places.json", {"places": [{"k": "c", "id": "irq", "n": "Iraq"}, {"k": "l", "id": "red_sea", "n": "Red Sea"}]}),
                          ("countries.json", {"countries": [{"id": "irq", "name": "Iraq"}]}),
-                         ("country/irq.json", {"lead": "Iraq: not enough to read yet."}),
-                         ("lane/red_sea.json", {"lead": "Red Sea: 2 incidents in 30 days."})):
+                         ("country/irq.json", {"lead": "Iraq: not enough to read yet.", "signals": [{"id": "fires", "label": "Fire detections"}]}),
+                         ("lane/red_sea.json", {"lead": "Red Sea: 2 incidents in 30 days.", "signals": [{"id": "transits", "label": "Transits"}]})):
             os.makedirs(os.path.dirname(os.path.join(v1, rel)), exist_ok=True)
             with open(os.path.join(v1, rel), "w", encoding="utf-8") as f:
                 json.dump(obj, f)
@@ -3117,6 +3117,12 @@ class Pages(unittest.TestCase):
         locs = {e.text.split("/warwatch/", 1)[1] for e in ET.parse(os.path.join(site, "sitemap.xml")).getroot().findall("s:url/s:loc", ns)}
         self.assertTrue({"places/", "country/irq/", "lane/red_sea/"} <= locs)
         self.assertNotIn("country/irq/signals/", locs)
+        # each signal in a place's file has its page (8.7), out of the sitemap, without the inlined brief
+        ps = self._read(site, "signal", "fires.irq", "index.html")
+        self.assertIn("<title>Iraq: Fire detections · WarWatch</title>", ps)
+        self.assertNotIn('id="ww-brief"', ps)
+        self.assertIn("<title>Red Sea: Transits · WarWatch</title>", self._read(site, "signal", "transits.red_sea", "index.html"))
+        self.assertNotIn("signal/fires.irq/", locs)
 
     def test_old_page_is_gone_and_its_address_sends_links_on(self):
         """Audit S3 (retired 7 Dec 2026): no template, no renderer, and /warwatch/classic/#iran/signals lands on the app, which

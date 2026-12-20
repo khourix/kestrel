@@ -11,11 +11,17 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from 'react'
-import { Search, ExternalLink, X } from 'lucide-react'
+import { Search, ExternalLink, X, MapPin } from 'lucide-react'
 import {
   GROUPS,
   useSignals,
   useSeries,
+  useCountry,
+  useLane,
+  usePlaces,
+  fold,
+  type PlaceRow,
+  type CountrySignal,
   useBuildup,
   fmtZ,
   shortDate,
@@ -51,6 +57,7 @@ import { Drawer, Keys, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTo
 import { VList } from '../components/vlist'
 import { NotFound } from './notfound'
 import { Crumbs, zMark } from './views'
+import { PlaceSignalDetail } from './placesignal'
 
 /* Signals: the build-up wall (every theatre against the last 60 days), where the unusual readings sit (theatre by group), and
    every series in one virtual list (921 rows, about 25 in the DOM) with a detail panel. A signal also has a page of its own,
@@ -58,19 +65,23 @@ import { Crumbs, zMark } from './views'
    /signals/<theatre>/, so a reload keeps them and Back steps through them. */
 
 type Go = (r: Route, replace?: boolean) => void
+/* a row of the list: a theatre's signal, or with a place filter a place's own (ps: its CountrySignal; a lane's has none and opens
+   its page), each labelled with its place */
+type LRow = Omit<Signal, 'group'> & { group: Group | null; place?: string; ps?: CountrySignal }
 /* the pipeline's words (contract.py, share.py): a signal is scoring when its status is ok and it has a reading; strong at 3 or more
    from its usual (brief counts.strong), unusual at 2. For most series that is 3 SD; an action series ("step", travel-advisory level
    sums) reads 3 per level it moved in 14 days, a rating series ("event", CrisisWatch) 2.5 per point of its rating (stats.STEP_Z,
    stats.EVENT_Z), so those are not in SD */
-const scoring = (s: Signal) => s.status === 'ok' && s.z != null
-const isStrong = (s: Signal) => scoring(s) && Math.abs(s.z!) >= 3
-const isUnusual = (s: Signal) => scoring(s) && Math.abs(s.z!) >= 2
+const scoring = (s: Pick<Signal, 'status' | 'z'>) => s.status === 'ok' && s.z != null
+const isStrong = (s: Pick<Signal, 'status' | 'z'>) => scoring(s) && Math.abs(s.z!) >= 3
+const isUnusual = (s: Pick<Signal, 'status' | 'z'>) => scoring(s) && Math.abs(s.z!) >= 2
 const inSD = (s: Signal) => s.event !== 'step' && s.event !== 'event'
 const STATUS: Record<string, string> = {
   ok: 'scoring',
   collecting: 'collecting history',
   awaiting_key: 'needs a free key',
   error: 'failed this run',
+  place: 'not scored here',
 }
 type Only = 'all' | 'unusual' | 'strong' | 'off' | 'wires'
 const ONLY: [Only, string][] = [
@@ -126,12 +137,16 @@ function ledeOf(all: Signal[]): string {
    On a phone the page opens on the wall, with a switch for the grid and the list. */
 export function SignalsView({
   th,
+  place,
+  group,
   open: openId,
   brief,
   go,
   phone = false,
 }: {
   th?: string
+  place?: string
+  group?: string
   open?: string
   brief: Brief
   go: Go
@@ -141,8 +156,81 @@ export function SignalsView({
   const all = useMemo(() => sq.data?.signals || [], [sq.data])
   const [q, setQ] = useState(''),
     [only, setOnly] = useState<Only>(() => (takeIntent('only') as Only) || 'all'),
-    [g, setG] = useState<Group | null>(null)
-  const t = th || null // the theatre filter is the address: /signals/<theatre>/
+    [g, setG] = useState<Group | null>(() => GROUPS.find(x => x.toLowerCase() === group?.toLowerCase()) ?? null)
+  const t = place ? null : th || null // the theatre filter is the address: /signals/<theatre>/; a place filter replaces it
+  /* the place filter (section 8.8): ?place=<id>. A country lists its own signals (from its file) and the theatre signals of its
+     theatres; a lane its own and its theatres'; a theatre or a site the signals of its theatres. */
+  const pq = usePlaces()
+  const prow = place ? pq.data?.places.find(r => r.id === place) : undefined
+  const pk = prow?.k ?? (place?.length === 3 ? 'c' : undefined)
+  const cq = useCountry(place || '', pk === 'c')
+  const lq = useLane(place || '', pk === 'l')
+  const placeName = prow?.n ?? cq.data?.name ?? lq.data?.name ?? place
+  const placeRows = useMemo<LRow[] | null>(() => {
+    if (!place) return null
+    const th =
+      pk === 't'
+        ? [place]
+        : (prow?.in ??
+            (pk === 'c' ? cq.data?.theatres.map(x => x.id) : pk === 'l' ? lq.data?.theatres.map(x => x.id) : [])) ||
+          []
+    const own: LRow[] =
+      pk === 'c' && cq.data
+        ? (cq.data.signals || []).map(x => ({
+            id: `${x.id}.${cq.data!.id}`,
+            label: x.label,
+            group: x.group ?? null,
+            sub: '',
+            theatre: cq.data!.id,
+            z: x.z ?? null,
+            status: x.z != null ? 'ok' : 'place',
+            stale: '',
+            last: x.day ?? '',
+            lagging: false,
+            kind: 'daily',
+            why: x.says,
+            url: x.url,
+            event: null,
+            spark: x.points.slice(-60).map(p => p[1]),
+            place: `${cq.data!.name} (country)`,
+            ps: x,
+          }))
+        : pk === 'l' && lq.data
+          ? lq.data.signals.map(x => ({
+              id: `${x.id}.${lq.data!.id}`,
+              label: x.label,
+              group: 'Logistics' as Group,
+              sub: '',
+              theatre: lq.data!.id,
+              z: null,
+              status: 'place',
+              stale: '',
+              last: x.day ?? '',
+              lagging: false,
+              kind: 'daily',
+              why: '',
+              url: '',
+              event: null,
+              spark: [],
+              place: `${lq.data!.name} (sea lane)`,
+            }))
+          : []
+    return [
+      ...own,
+      ...all.filter(s => th.includes(s.theatre)).map(s => ({ ...s, place: `${where(brief, s.theatre)} (theatre)` })),
+    ]
+  }, [place, pk, prow, cq.data, lq.data, all, brief])
+  const base: LRow[] = placeRows ?? all
+  /* the group is in the address too (?group=news), so a filtered list can be sent on */
+  useEffect(() => {
+    if (openId) return
+    const u = new URL(location.href)
+    const want = g ? g.toLowerCase() : null
+    if (u.searchParams.get('group') === want) return
+    if (want) u.searchParams.set('group', want)
+    else u.searchParams.delete('group')
+    history.replaceState(history.state, '', u.href)
+  }, [g, openId])
   const dq = useDeferredValue(q) // typing stays quick; the list follows a frame later
   const [sel, setSel] = useState<string | null>(() => {
     if (openId) return openId
@@ -169,7 +257,7 @@ export function SignalsView({
   }, [sq.isPending])
   const list = useMemo(() => {
     const needle = dq.toLowerCase().trim()
-    return all
+    return base
       .filter(
         s =>
           (!g || s.group === g) &&
@@ -180,17 +268,19 @@ export function SignalsView({
             (only === 'strong' && isStrong(s)) ||
             (only === 'off' && !scoring(s))) &&
           (!needle ||
-            `${s.label} ${s.sub} ${s.id} ${s.group} ${where(brief, s.theatre)}`.toLowerCase().includes(needle)),
+            `${s.label} ${s.sub} ${s.id} ${s.group ?? ''} ${s.place ?? where(brief, s.theatre)}`
+              .toLowerCase()
+              .includes(needle)),
       )
       .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z)))
-  }, [all, dq, g, t, only, brief])
-  const open = all.find(s => s.id === sel)
+  }, [base, dq, g, t, only, brief])
+  const open: LRow | undefined = base.find(s => s.id === sel) ?? all.find(s => s.id === sel)
   const close0 = useCallback(() => setSel(null), [])
   const close = close0
   /* The open signal is in the address (?s=<id>) and takes one step in history, so Back closes it before it leaves Signals
      (proposal 26). /signal/<id>/ opens over /signals/: Back from it lands on the list. ↑ ↓ change the id in place. */
   const sansS = () => {
-    const u = new URL(openId ? routeHref({ v: 'signals', th }) : location.href)
+    const u = new URL(openId ? routeHref({ v: 'signals', th, ...(place ? { place } : {}) }) : location.href)
     u.searchParams.delete('s')
     return u.href
   }
@@ -284,6 +374,12 @@ export function SignalsView({
       />
     </label>
   )
+  const placePick = (
+    <PlacePick
+      places={pq.data?.places}
+      pick={id => go({ v: 'signals', place: id, ...(g ? { group: g.toLowerCase() } : {}) })}
+    />
+  )
   const onlySegs = <Tabs variant="seg" label="Show" value={only} onChange={setOnly} tabs={ONLY} />
   const matrix = <Matrix all={all} pending={sq.isPending} brief={brief} t={t} g={g} pick={pick} />
   const lst =
@@ -292,15 +388,20 @@ export function SignalsView({
     ) : (
       <SignalList
         list={list}
-        total={all.length}
-        pending={sq.isPending}
+        total={base.length}
+        pending={sq.isPending || (!!place && (pk === 'c' ? cq.isPending : pk === 'l' ? lq.isPending : false))}
         brief={brief}
         g={g}
         setG={pickG}
-        t={t}
+        scope={place ? placeName || place : t ? where(brief, t) : null}
         clearT={() => go({ v: 'signals' })}
         sel={open?.id}
-        select={setSel}
+        select={id => {
+          const r = base.find(x => x.id === id)
+          /* a lane's signal has no drawer: its page says what the lane file keeps */
+          if (r && r.id.includes('.') && !r.ps) go({ v: 'signal', id })
+          else setSel(id)
+        }}
         phone={phone}
       />
     )
@@ -308,7 +409,11 @@ export function SignalsView({
     <Drawer open={!!open} onClose={close} label="The selected signal" width={phone ? '100%' : 'min(520px, 40vw)'}>
       {open && (
         <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <SignalDetail key={open.id} s={open} brief={brief} go={go} onClose={close} />
+          {open.ps && cq.data ? (
+            <PlaceSignalDetail key={open.id} s={open.ps} c={cq.data} go={go} onClose={<CloseX onClose={close} />} />
+          ) : (
+            <SignalDetail key={open.id} s={open as Signal} brief={brief} go={go} onClose={close} />
+          )}
         </div>
       )}
       {open && (
@@ -366,7 +471,10 @@ export function SignalsView({
           </div>
         </div>
         <div id="sg-list" className="scroll-mt-[112px] px-3 pt-3">
-          <div className="mb-2 flex gap-2 [&_[data-filter]]:h-11">{filter}</div>
+          <div className="mb-2 flex flex-col gap-2 [&_[data-filter]]:h-11">
+            {filter}
+            {placePick}
+          </div>
           <div className="mb-2 [&_[role=radiogroup]]:w-full">{onlySegs}</div>
           {lst}
         </div>
@@ -386,8 +494,9 @@ export function SignalsView({
     <div className="relative flex h-full min-h-0 flex-col px-5 pb-4 pt-4 short:h-auto">
       <div className="flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2">
         <h1 className="text-xl font-semibold leading-none tracking-tighter">Signals</h1>
-        <div className="ml-auto flex min-w-[min(100%,520px)] items-center gap-2">
+        <div className="ml-auto flex min-w-[min(100%,720px)] items-center gap-2">
           {filter}
+          {placePick}
           {onlySegs}
         </div>
       </div>
@@ -1066,19 +1175,19 @@ function SignalList({
   brief,
   g,
   setG,
-  t,
+  scope,
   clearT,
   sel,
   select,
   phone,
 }: {
-  list: Signal[]
+  list: LRow[]
   total: number
   pending: boolean
   brief: Brief
   g: Group | null
   setG: (g: Group | null) => void
-  t: string | null
+  scope: string | null
   clearT: () => void
   sel?: string
   select: (id: string) => void
@@ -1119,13 +1228,13 @@ function SignalList({
               {x}
             </button>
           ))}
-          {t && (
+          {scope && (
             <button
               onClick={clearT}
               className={`${chip(true)} inline-flex items-center gap-1`}
-              aria-label={`Showing ${where(brief, t)} only. Show every theatre`}
+              aria-label={`Showing ${scope} only. Show every place`}
             >
-              {where(brief, t)}
+              {scope}
               <X size={12} aria-hidden />
             </button>
           )}
@@ -1162,7 +1271,7 @@ function SignalList({
                   <span className="min-w-0">
                     <span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere]">{s.label}</span>
                     <span className="mt-0.5 block truncate text-2xs leading-tight text-fg3">
-                      {where(brief, s.theatre)} · {s.group}
+                      {s.place ?? where(brief, s.theatre)} · {s.group ?? 'Sight only'}
                       {s.sub ? ` · ${s.sub}` : ''}
                       {s.untested ? ' · not tested' : ''}
                       {!scoring(s) ? ` · ${STATUS[s.status] || s.status}` : s.stale ? ' · last good copy' : ''}
@@ -1200,6 +1309,108 @@ function ZBar({ z }: { z: number | null }) {
       </span>
       <span className="num text-right text-xs font-medium text-fg">{fmtZ(z)}</span>
     </span>
+  )
+}
+
+/* the place filter's field (section 8.8): any place in places.json, by name or alias, accents ignored; up to 8 matches, the arrow
+   keys move through them, Enter picks, Escape empties the field */
+const KIND_WORD: Record<PlaceRow['k'], string> = { c: 'Country', t: 'Theatre', l: 'Sea lane', s: 'Site' }
+function PlacePick({ places, pick }: { places?: PlaceRow[]; pick: (id: string) => void }) {
+  const [v, setV] = useState(''),
+    [at, setAt] = useState(0)
+  const hits = useMemo(() => {
+    const n = fold(v.trim())
+    if (!n || !places) return []
+    const score = (r: PlaceRow) => {
+      const names = [r.n, ...(r.a || [])].map(fold)
+      return names.some(x => x.startsWith(n)) ? 0 : names.some(x => x.includes(n)) || r.id === n ? 1 : 2
+    }
+    return places
+      .map(r => [r, score(r)] as const)
+      .filter(([, k]) => k < 2)
+      .sort((a, b) => a[1] - b[1] || a[0].n.localeCompare(b[0].n))
+      .slice(0, 8)
+      .map(([r]) => r)
+  }, [v, places])
+  const take = (r: PlaceRow) => {
+    setV('')
+    pick(r.id)
+  }
+  return (
+    <div className="relative min-w-0 flex-1" data-place-pick>
+      <label
+        data-filter
+        className="flex h-9 min-w-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-3 focus-within:border-line2"
+      >
+        <MapPin size={14} className="shrink-0 text-fg3" aria-hidden />
+        <input
+          value={v}
+          role="combobox"
+          aria-expanded={hits.length > 0}
+          aria-controls="sg-place-list"
+          aria-autocomplete="list"
+          aria-activedescendant={hits.length ? `sg-place-${hits[Math.min(at, hits.length - 1)].id}` : undefined}
+          onChange={e => {
+            setV(e.target.value)
+            setAt(0)
+          }}
+          onKeyDown={e => {
+            if (e.key === 'ArrowDown' && hits.length) {
+              e.preventDefault()
+              setAt(i => Math.min(hits.length - 1, i + 1))
+            } else if (e.key === 'ArrowUp' && hits.length) {
+              e.preventDefault()
+              setAt(i => Math.max(0, i - 1))
+            } else if (e.key === 'Enter' && hits.length) {
+              e.preventDefault()
+              take(hits[Math.min(at, hits.length - 1)])
+            } else if (e.key === 'Escape' && v) {
+              e.preventDefault()
+              e.stopPropagation()
+              setV('')
+            }
+          }}
+          placeholder="Filter by place"
+          aria-label="Filter signals by place: a country, theatre, sea lane or site"
+          className="w-full bg-transparent text-sm outline-none placeholder:text-fg3"
+        />
+      </label>
+      {hits.length > 0 && (
+        <ul
+          id="sg-place-list"
+          role="listbox"
+          aria-label="Places"
+          className="absolute inset-x-0 top-full z-overlay mt-1 rounded-r2 border border-line bg-s1 py-1 shadow-lg"
+        >
+          {hits.map((r, i) => (
+            <li
+              key={`${r.k}:${r.id}`}
+              id={`sg-place-${r.id}`}
+              role="option"
+              aria-selected={i === at}
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => take(r)}
+              className={`flex min-h-8 cursor-pointer items-center justify-between gap-3 px-3 text-xs max-[899px]:min-h-11 ${i === at ? 'bg-s3 text-fg' : 'text-fg2'}`}
+            >
+              <span className="truncate">{r.n}</span>
+              <span className="shrink-0 text-2xs text-fg3">{KIND_WORD[r.k]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function CloseX({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      onClick={onClose}
+      aria-label="Close the signal"
+      className="-mr-2 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg"
+    >
+      <X size={15} />
+    </button>
   )
 }
 

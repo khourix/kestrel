@@ -192,6 +192,9 @@ function routes() {
           ['site-unwatched', `site/${unwatched}/`],
           /* a sea lane (K8, 8.6): the Bab el-Mandeb, where the demo puts one incident; ?debug hands the map to the check */
           ['lane', 'lane/bab_el_mandeb/?debug'],
+          /* a place's signal and the Signals place filter (K8, 8.7 and 8.8), on the fixture above */
+          ['place-signal', 'signal/fires.irq/'],
+          ['signals-place', 'signals/?place=irq&group=physical'],
           ['country', 'country/cod/'],
           /* the country dossier (KESTREL_SPEC.md 8.3): Iraq and its four other tabs, and Antarctica, which has too little to read */
           ['country-irq', 'country/irq/'],
@@ -244,6 +247,27 @@ const NOISE = [
 
 /* the map checks: a tint live.json would carry once country levels are shown, and what the demo's own data expects */
 const TINT_FIXTURE = { IRQ: 1, IRN: 3, SAU: 2 }
+/* a place signal (K8, 8.7): the demo reads no country, so Iraq's fire detections get a reading's fields and a usual with its SD,
+   and a series that climbs out of it */
+const placeSignalFixture = c => ({
+  ...c,
+  signals: (c.signals || []).map(s =>
+    s.id !== 'fires'
+      ? s
+      : {
+          ...s,
+          points: s.points.map((p, i) => [p[0], 10 + (i % 3) + Math.max(0, i - 12) * 3]),
+          latest: 31,
+          usual: 11,
+          role: 'reading',
+          test: { pass: true, where: 'AS' },
+          group: 'Physical',
+          z: 2.4,
+          live: true,
+          base: { median: 11, sd: 2.5, n: 300, how: 'vs prior year (latest 30 days left out), modified z' },
+        },
+  ),
+})
 const BRIEF = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/brief.json'), 'utf8'))
 const th0 = (BRIEF.theatres.find(t => t.id === 'iran') || BRIEF.theatres[0]).id
 const LIVE = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/map/live.json'), 'utf8'))
@@ -320,6 +344,11 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
       await page.addInitScript(o => {
         for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v)
       }, store)
+    if (name === 'place-signal' || name === 'signals-place')
+      await page.route('**/data/v1/country/irq.json', async rt => {
+        const res = await rt.fetch()
+        await rt.fulfill({ response: res, json: placeSignalFixture(await res.json()) })
+      })
     if (name === 'map-tint-country')
       await page.route('**/data/v1/map/live.json', async rt => {
         const res = await rt.fetch()
@@ -402,6 +431,33 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
           await page.keyboard.press('Escape')
           await page.waitForSelector('[data-more]', { state: 'detached', timeout: 5000 }).catch(() => null)
         }
+      }
+      if (name === 'place-signal') {
+        const ps = await page.evaluate(() => ({
+          h1: document.querySelector('h1')?.textContent || '',
+          bands: !!document.querySelector('[data-place-signal="fires.irq"] [data-bands]'),
+          join: document.querySelector('[data-join]')?.textContent || '',
+        }))
+        if (!ps.h1.startsWith('Iraq: fire detections'))
+          failures.push(`${id}: the head reads "${ps.h1}", not the place first`)
+        if (!ps.bands) failures.push(`${id}: the chart draws no SD bands`)
+        if (!ps.join.includes("In Iraq's reading: passed its test in Asia"))
+          failures.push(`${id}: the join note reads "${ps.join}"`)
+      }
+      if (name === 'signals-place') {
+        const sp = await page.evaluate(() => ({
+          path: location.pathname + location.search,
+          ids: [...document.querySelectorAll('[data-sid]')].map(e => e.getAttribute('data-sid')),
+          subs: [...document.querySelectorAll('[data-sid]')].map(e => e.textContent || ''),
+          group: document.querySelector('[aria-label="Signal group"] [aria-pressed="true"]')?.textContent || '',
+        }))
+        if (!sp.ids.includes('fires.irq'))
+          failures.push(`${id}: Iraq's own fire detections are not listed (${sp.ids.slice(0, 6)})`)
+        if (!sp.ids.some(x => !x.includes('.'))) failures.push(`${id}: no theatre signal of Iraq's theatres is listed`)
+        if (!sp.subs.every(t => /Iraq|Iran/.test(t))) failures.push(`${id}: a row is not labelled with its place`)
+        if (sp.group !== 'Physical') failures.push(`${id}: the group from the address is not chosen (${sp.group})`)
+        if (!sp.path.includes('place=irq') || !sp.path.includes('group=physical'))
+          failures.push(`${id}: the address lost its filter (${sp.path})`)
       }
       if (name === 'lane') {
         const l = await page.evaluate(() => ({

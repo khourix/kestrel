@@ -738,6 +738,8 @@ export type CountrySignal = {
   /* the series has a score here (fresh, and not one value all through); a reading-role series that is not live is not in today's
      reading and is tagged "Not live here" */
   live?: boolean
+  /* from K8 (countryreading.base): the usual of its 7-day means that z was read against, for the Signal page's SD bands */
+  base?: { median: number; sd: number; n: number; how: string } | null
 }
 /* KESTREL_SPEC.md section 5: the place fields, written by warwatch/contract.py (country_extras, place_tripwires, place_health)
    and countrynow.py. Every one may be absent in an older file; the page then shows the empty state (Absent). */

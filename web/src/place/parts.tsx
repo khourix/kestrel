@@ -210,6 +210,25 @@ export function roleHint(role: SignalRole, test?: { pass: boolean | null; where:
   if (!test || test.pass == null) return 'Not yet tested, so shown as a context number'
   return test.pass ? `Passed in ${where}` : `Failed in ${where}, so shown as context`
 }
+/* the join rule's result in words, with the place named first (section 8.7): "In Iraq's reading: passed its test in Asia." */
+export function joinWords(
+  place: string,
+  role: SignalRole,
+  test?: { pass: boolean | null; where: string },
+  live?: boolean,
+) {
+  const where = test?.where ? CONT[test.where] || test.where : ''
+  if (role === 'sight')
+    return `Not in ${place}'s reading: it tells how well the app sees here, and is never part of a reading.`
+  if (test?.where === 'always')
+    return `Not in ${place}'s reading: it counts what has already happened, so it is always a context number.`
+  if (role === 'reading' && live === false)
+    return `Passed its test in ${where}, but not live in ${place}: its source is late or has shown one value all through, so it is not in today's reading.`
+  if (!test || test.pass == null) return `Not in ${place}'s reading: not yet tested, so shown as a context number.`
+  return test.pass
+    ? `In ${place}'s reading: passed its test in ${where}.`
+    : `Not in ${place}'s reading: failed its test in ${where}, so shown as a context number.`
+}
 export function RoleTag({
   role,
   test,
@@ -231,7 +250,7 @@ export function RoleTag({
 
 /* ---------------------------------------------------------------- SignalRow */
 export type Span = 'days' | 'year' | 'all'
-const sigNum = (unit: string, v: number) =>
+export const sigNum = (unit: string, v: number) =>
   unit === 'percent'
     ? `${v.toFixed(v < 10 ? 1 : 0)}%`
     : v.toLocaleString('en-GB', { maximumFractionDigits: v < 100 && v % 1 ? 1 : 0 })
@@ -242,14 +261,36 @@ const SPAN_LINE: Record<Span, string> = {
 }
 /* name, the newest value against its own usual, how far it sits in SD, its line, and its role. A late signal says so; one with no
    value says so instead of showing a zero. */
-export function SignalRow({ s, span, place, late }: { s: CountrySignal; span: Span; place: string; late?: boolean }) {
+export function SignalRow({
+  s,
+  span,
+  place,
+  late,
+  to,
+  go,
+}: {
+  s: CountrySignal
+  span: Span
+  place: string
+  late?: boolean
+  to?: Route
+  go?: Go
+}) {
   const pts = span === 'all' ? (s.months ?? []) : span === 'year' ? (s.weeks ?? []) : s.points
   const v = pts.map(p => p[1])
   const role = s.role ?? 'sight'
   return (
     <li className="min-w-0 border-t border-line py-2" data-role={role}>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 truncate text-xs font-medium text-fg">{s.label}</p>
+        <p className="min-w-0 truncate text-xs font-medium text-fg">
+          {to && go ? (
+            <Lnk to={to} go={go} className="lnk inline-flex min-h-6 items-center max-[899px]:min-h-11">
+              {s.label}
+            </Lnk>
+          ) : (
+            s.label
+          )}
+        </p>
         <RoleTag role={role} test={s.test} live={s.live} />
       </div>
       <div className="mt-1 grid grid-cols-[minmax(0,1fr)_minmax(0,8rem)] items-center gap-4">

@@ -133,7 +133,7 @@ export function CountryDossier({
       }
     >
       {sub === 'now' && <OverviewTab c={c} go={go} />}
-      {sub === 'signals' && <SignalsTab c={c} />}
+      {sub === 'signals' && <SignalsTab c={c} go={go} />}
       {sub === 'ground' && <GroundTab c={c} go={go} live={live} />}
       {sub === 'history' && <HistoryTab c={c} phone={phone} />}
       {sub === 'context' && <ContextTab c={c} />}
@@ -215,7 +215,7 @@ function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {
 }
 
 /* ---------------------------------------------------------------- Signals */
-function SignalsTab({ c }: { c: CountryFile }) {
+function SignalsTab({ c, go }: { c: CountryFile; go: Go }) {
   const [span, setSpan] = useState<Span>('days')
   const late = new Set((c.health?.families || []).filter(f => f.late).map(f => f.id))
   const groups = useMemo(() => {
@@ -243,7 +243,15 @@ function SignalsTab({ c }: { c: CountryFile }) {
         <Part key={k} title={k === 'sight' ? 'Sight only' : k} aside={`${xs.length}`}>
           <ul>
             {xs.map(s => (
-              <SignalRow key={s.id} s={s} span={span} place={c.name} late={late.has(s.id)} />
+              <SignalRow
+                key={s.id}
+                s={s}
+                span={span}
+                place={c.name}
+                late={late.has(s.id)}
+                to={{ v: 'signal', id: `${s.id}.${c.id}` }}
+                go={go}
+              />
             ))}
           </ul>
         </Part>
