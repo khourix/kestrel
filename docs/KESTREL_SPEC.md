@@ -475,8 +475,8 @@ record: it is not hash-chained, and like other history it is appended by the bui
 As built in K8 (`warwatch/placechanges.py`, exposed as `contract.snapshot` and `contract.changes`): the snapshot takes
 countries.json's rows too, for the advice column. An empty value is one that was not read. It is skipped, so a move is read
 from the last read value to the next. Now is `none` when read with no word. A country's Now moves on or before
-`config.COUNTRY_NOW_SINCE` are left out (K3b sets it). A place with fewer than 7 days kept carries `changesFrom` (the oldest
-day read), and its page says "Nothing changed here since" that day. Official
+`config.COUNTRY_NOW_SINCE` and the day after are left out (K3b sets it; the day after covers a merge near midnight). A place
+with fewer than 7 days kept carries `changesFrom` (the day after the oldest row, which closes the day before it was watched), and its page says "Nothing changed here since" that day. Official
 alerts are already in the feed (`countrydata.alert_feed`), so the snapshot leaves them out. World's What changed shows the
 changes as feed items of kind `place` (where: the place's name). A theatre adds only its Now there, since its level and
 tripwires are already feed items. Each country and lane file gets its own `changes` once the build has read a snapshot. The
@@ -509,6 +509,13 @@ The app's health readout (section 8.12) lists late families for the open place.
 - The workflow draws cards (`og/<kind>-<id>.jpg`) only for countries with a shown level at Watch or above, a Now word, or a
   theatre role, and for every lane. Other places use the site's `og.jpg`. This keeps the screenshot step under 2 minutes;
   the PR records its time.
+
+As built in K8 (`share.carded`, `share.place_card_html`, `share.write_place_cards`): `write_cards` writes
+`og-card-country-<iso3>.html` and `og-card-lane-<id>.html` next to the theatre cards, and the workflow's existing card loop
+screenshots them into `og/country-<iso3>.jpg` and `og/lane-<id>.jpg`. A country's outline comes from `countrydata.shapes`,
+filled in its level's colour when shown; a lane's shape from `map/lanes.json`. `pages.py` uses a place's image on its page,
+its tabs and its signal pages when the file exists, else `og.jpg`. On the demo render 61 countries and 16 lanes get a card,
+and the 77 screenshots took 45 seconds on a 4-core container with one headless Chromium per card, as the workflow runs them.
 
 ### 6.11 Build time
 
@@ -705,6 +712,11 @@ As today, plus:
   once the level is shown, how often each level came before an escalation week (never the escalation weeks themselves,
   which are not published).
 - The tripwire record by place kind, from the `places` section of `tells_record.json`.
+
+As built in K8 (`contract.country_record`, `contract.place_wires`, `record.json`'s `countries` and `placeWires`): check 1's
+result is read from `docs/COUNTRY_LINES.md`, the check's one written record, and is not recomputed. The country record is
+published as counts only (days, countries, rows) until the level is shown. The Countries section is a Record tab of its own;
+the record by place kind sits under the Tripwires tab.
 
 ### 8.11 Guide (`/guide/`)
 
@@ -964,7 +976,10 @@ Accept when: the tests in section 15 pass; `forward-chain` verifies the new file
 
 **K2b. Switch the country level on.** Only if check 1 passed. Sets `reading_active` to 1 in `country_weights.json`. One
 line. Merges when Anthony says so. World's board section "Places at Watch or above" (8.1) reads `brief.places.watch`, which K8
-writes (empty until then). Its app part ships with this step or before it.
+writes (empty until then). Its app part ships with this step or before it. The Record's Countries tab says that, once the level
+is shown, how often each level came before an escalation week is counted as the record grows: that count
+(`record.countries.before`, per level, from `forward/country/reading.csv` against the labelled weeks) ships with this step,
+so the promise and the code arrive together.
 
 **K3. Country Now.** `countrynow.py` (6.3), `config.COUNTRY_CONTEXT`, `config.COUNTRY_NOW_RULE = False`,
 `tools/country-now-check.py` and the first `docs/COUNTRY_NOW.md`.

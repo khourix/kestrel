@@ -457,6 +457,31 @@ export type PastEvent = {
   tripwires: { watched: number; started: { id: string; name: string }[] }
   groups: Partial<Record<Group, number | null>>
 }
+export type CountryRecord = {
+  rows: number
+  days: number
+  countries: number
+  first: string | null
+  last: string | null
+  active: boolean
+  shown: boolean
+  check1: {
+    made: string | null
+    calm: number | null
+    pass: boolean
+    tests: { test: string; result: string; rule: string; pass: boolean }[]
+  } | null
+}
+export type PlaceWire = {
+  id: string
+  name: string
+  kind: 'country' | 'site'
+  places: number
+  firings: number
+  watched: number
+  followed: number
+  tested: number
+}
 export type RecordFile = {
   generated: string
   forward: Forward[] | null
@@ -468,6 +493,10 @@ export type RecordFile = {
     updates: { s: string; e: string; l: string }[]
   }
   past?: PastEvent[]
+  /* from K8 (section 8.10, contract.country_record and place_wires): the country reading's forward record in counts with check 1's
+     result, and the tripwire record by place kind. Levels and escalation weeks stay out until the level is shown. */
+  countries?: CountryRecord | null
+  placeWires?: { made: string | null; window: number; rows: PlaceWire[] } | null
 }
 
 export const GROUPS = ['Logistics', 'Markets', 'People', 'News', 'Physical'] as const

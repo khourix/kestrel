@@ -14,7 +14,8 @@ It reads what run.py wrote to site/ (data/v1/ from contract.py) and:
 - writes next/index.html, which sends the preview's links (/warwatch/next/#/theatre/iran) on to the root, where the app moves
   them to their path, and classic/index.html, the same for the old page's address (/warwatch/classic/#iran/signals). The old
   page itself retired on 7 Dec 2026 (audit S3).
-Each theatre's preview image is og/<theatre>.jpg when the workflow drew it from og-card-<theatre>.html, else the site's og.jpg.
+Each theatre's preview image is og/<theatre>.jpg when the workflow drew it from og-card-<theatre>.html, else the site's og.jpg;
+a country's or lane's is og/country-<id>.jpg or og/lane-<id>.jpg the same way (share.write_place_cards).
 If this fails, the workflow stops before the upload, so the last good site stays live.
 """
 import datetime as dt
@@ -175,6 +176,13 @@ def build(site, dist, today=None):
     head = brief.get("headline", "")
     site_img, site_alt = img("og.jpg"), f"{NAME}: " + head
 
+    def card(kind, pid, name, desc):
+        """A place's own share image, og/<kind>-<id>.jpg, when the workflow drew it from share.place_card_html (KESTREL_SPEC.md
+        6.10); else the site's card."""
+        if os.path.exists(os.path.join(site, "og", f"{kind}-{pid}.jpg")):
+            return img(f"og/{kind}-{pid}.jpg"), f"{NAME}: {desc}"   # the lead names the place
+        return site_img, site_alt
+
     pages = {"": page(shell, "", NAME, f"{head} {about}".strip(), site_img, site_alt)}
     for t in brief["theatres"]:
         h = share.theatre_headline(t["name"], t.get("level", "Normal"), t.get("tellsOn", 0))
@@ -244,11 +252,12 @@ def build(site, dist, today=None):
         if re.fullmatch(r"[a-z]{3}", cid) and name:
             f = _place(v1, "country", cid)
             desc = f.get("lead") or f"{name}: {COUNTRY}"   # the page's lead sentence (KESTREL_SPEC.md 6.6, 6.9)
-            pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", desc, site_img, site_alt)
+            c_img, c_alt = card("country", cid, name, desc)
+            pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", desc, c_img, c_alt)
             for tab, word in COUNTRY_TABS:   # the dossier's tabs (KESTREL_SPEC.md 8.3), out of the sitemap as theatre tabs are
                 pages[f"country/{cid}/{tab}/"] = page(shell, f"country/{cid}/{tab}/", f"{name}, {word} · {NAME}", desc,
-                                                      site_img, site_alt)
-            _place_signals(bare, pages, f, cid, name, desc, site_img, site_alt)
+                                                      c_img, c_alt)
+            _place_signals(bare, pages, f, cid, name, desc, c_img, c_alt)
     try:   # sea lanes (KESTREL_SPEC.md 8.6): one address each, described by its lead
         lanes = [p for p in json.loads(_read(os.path.join(v1, "places.json"))).get("places") or [] if p.get("k") == "l"]
     except (OSError, ValueError):
@@ -259,8 +268,9 @@ def build(site, dist, today=None):
             nm = ln.get("n") or lid
             f = _place(v1, "lane", lid)
             desc = f.get("lead") or f"{nm}: a sea lane {NAME} watches."
-            pages[f"lane/{lid}/"] = page(shell, f"lane/{lid}/", f"{nm} · {NAME}", desc, site_img, site_alt)
-            _place_signals(bare, pages, f, lid, nm, desc, site_img, site_alt)
+            l_img, l_alt = card("lane", lid, nm, desc)
+            pages[f"lane/{lid}/"] = page(shell, f"lane/{lid}/", f"{nm} · {NAME}", desc, l_img, l_alt)
+            _place_signals(bare, pages, f, lid, nm, desc, l_img, l_alt)
     pages["guide/"] = page(shell, "guide/", f"Guide · {NAME}", GLOSSARY, site_img, site_alt)
     pages["glossary/"] = pages["guide/"]  # the old address: same page, canonical /guide/, and the app swaps the address bar
     pages["wall/"] = page(shell, "wall/", f"Wall · {NAME}", WALL, site_img, site_alt)

@@ -43,8 +43,8 @@ const Flow = createContext(false)
 /* three tabs, as the proposal names them; the model's checks sit with the past events they are tested on, and how it works with
    what it cannot see. A tile that names one opens its tab at that part. */
 /* one row of tabs: the record used to nest a second row of parts inside two of its tabs */
-type RTab = 'past' | 'model' | 'wires' | 'unseen' | 'method'
-const RTABS: RTab[] = ['past', 'model', 'wires', 'unseen', 'method']
+type RTab = 'past' | 'model' | 'wires' | 'countries' | 'unseen' | 'method'
+const RTABS: RTab[] = ['past', 'model', 'wires', 'countries', 'unseen', 'method']
 export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go; phone?: boolean }) {
   const rq = useRecord()
   const tq = useTheatre(brief.theatres[0]?.id || '')
@@ -279,8 +279,13 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               </>
             )}
             <div id="rp-wires">
-              <TripwireRecord brief={brief} />
+              <TripwireRecord brief={brief} rec={rq.data} />
             </div>
+            {rq.data && (
+              <div id="rp-countries">
+                <CountriesRecord rec={rq.data} />
+              </div>
+            )}
             {rq.data && (
               <div id="rp-unseen">
                 <Unseen brief={brief} rec={rq.data} go={go} />
@@ -311,7 +316,9 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   ) : tab === 'model' ? (
     <ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} />
   ) : tab === 'wires' ? (
-    <TripwireRecord brief={brief} />
+    <TripwireRecord brief={brief} rec={rq.data} />
+  ) : tab === 'countries' ? (
+    <CountriesRecord rec={rq.data} />
   ) : tab === 'method' ? (
     <Method brief={brief} rec={rq.data} />
   ) : (
@@ -352,6 +359,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
                 ['past', 'Before past events', rq.data?.past?.length],
                 ['model', "The model's checks"],
                 ['wires', 'Tripwires', tells.length || undefined],
+                ['countries', 'Countries'],
                 ['unseen', 'What it cannot see'],
                 ['method', 'How it works'],
               ]}
@@ -884,7 +892,7 @@ function PastRow({ e, name, site, go }: { e: PastEvent; name: string; site: stri
 
 /* ---------------------------------------------------------------- tripwire record */
 /* the record is summed over every theatre a rule was replayed on (tells.py), the same in every theatre file: read it from one */
-function TripwireRecord({ brief }: { brief: Brief }) {
+function TripwireRecord({ brief, rec }: { brief: Brief; rec?: RecordFile }) {
   const q = useTheatre(brief.theatres[0]?.id || '')
   const tells = q.data?.tells || []
   const eps = tells.reduce((n, x) => n + (x.record?.episodes || 0), 0),
@@ -965,6 +973,157 @@ function TripwireRecord({ brief }: { brief: Brief }) {
               them, were followed by an event within 7 days.
             </p>
           )}
+        </div>
+      )}
+      <PlaceWires rec={rec} />
+    </Part>
+  )
+}
+
+/* the tripwire record by place kind (section 8.10, tells_record.json "places"): a tripwire replayed at each country or site that
+   has its series, the firings there, and of the firings at places whose events are watched, how many an event followed */
+function PlaceWires({ rec }: { rec?: RecordFile }) {
+  const pw = rec?.placeWires
+  if (!pw?.rows.length) return null
+  const KIND = { country: 'Countries', site: 'Sites' }
+  return (
+    <div className={`${card} mt-3 px-4 py-2`} data-place-wires>
+      <h3 className="text-sm font-semibold text-fg">At their own place</h3>
+      <p className="mt-1 text-2xs leading-normal text-fg2">
+        The same tripwires replayed at each country or site that has their series. Events are watched at fewer places
+        than fire, so the share counts only firings where an event could have been seen within {pw.window} days.
+      </p>
+      <table className="mt-2 w-full text-left text-2xs">
+        <thead className="text-fg3">
+          <tr>
+            <th className="py-1 font-normal">Tripwire</th>
+            <th className="py-1 font-normal">At</th>
+            <th className="num py-1 pl-3 text-right font-normal">Places</th>
+            <th className="num py-1 pl-3 text-right font-normal">Firings</th>
+            <th className="num py-1 pl-3 text-right font-normal">Followed by an event</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pw.rows.map(r => (
+            <tr key={`${r.kind}:${r.id}`} className="border-t border-line">
+              <td className="py-2 font-medium text-fg">{r.name}</td>
+              <td className="py-2 text-fg2">{KIND[r.kind] ?? r.kind}</td>
+              <td className="num py-2 pl-3 text-right text-fg2">{r.places}</td>
+              <td className="num py-2 pl-3 text-right text-fg2">{r.firings}</td>
+              <td className="num py-2 pl-3 text-right text-fg2">
+                {r.tested ? (
+                  <>
+                    <span className="text-fg">{r.followed}</span> of {r.tested}
+                  </>
+                ) : (
+                  'no events watched'
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {pw.made && <p className="mt-1 text-2xs text-fg3">Replayed {shortDate(pw.made)}.</p>}
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- Countries (section 8.10) */
+/* the country reading's forward record: every country's reading each day, hash-chained, with the gate's result. Its levels stay
+   out until the gate's switch is on, and the escalation weeks it will be judged on are never published. */
+function CountriesRecord({ rec }: { rec: RecordFile }) {
+  const c = rec.countries
+  return (
+    <Part
+      id="rec-countries"
+      title="The country record"
+      lede={
+        <>
+          Every country gets a reading from its own signals against its own history each day, written to a public record
+          that nobody can edit (each row carries the hash of the one before). The level is shown only after the gate
+          below has passed and the switch is turned on.
+        </>
+      }
+    >
+      {!c ? (
+        <p className="text-xs text-fg3">The country record is not in this data run.</p>
+      ) : (
+        <div className="grid gap-3 min-[900px]:grid-cols-2" data-country-record>
+          <div className={`${card} px-4 py-3`}>
+            <h3 className="text-sm font-semibold text-fg">The forward record</h3>
+            <dl className="mt-2 grid grid-cols-3 gap-3">
+              {(
+                [
+                  [c.days.toLocaleString('en-GB'), c.days === 1 ? 'day recorded' : 'days recorded'],
+                  [c.countries.toLocaleString('en-GB'), 'countries'],
+                  [c.rows.toLocaleString('en-GB'), 'rows'],
+                ] as [string, string][]
+              ).map(([v, k]) => (
+                <div key={k} className="flex flex-col-reverse">
+                  <dt className="text-2xs text-fg3">{k}</dt>
+                  <dd className="num text-md font-medium text-fg">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-2xs leading-normal text-fg2">
+              {c.first ? (
+                <>
+                  From {shortDate(c.first)}
+                  {c.last && c.last !== c.first ? ` to ${shortDate(c.last)}` : ''}, in{' '}
+                  <span className="font-mono">forward/country/reading.csv</span>.{' '}
+                </>
+              ) : null}
+              {c.shown
+                ? 'The level is shown. How often each level came before an escalation week is counted as the record grows.'
+                : 'The level is not shown yet, so the record publishes no level here, and how often each level came before an escalation week waits until it is.'}
+            </p>
+          </div>
+          <div className={`${card} px-4 py-3`}>
+            <h3 className="text-sm font-semibold text-fg">
+              The gate: how often a calm country reads Watch or above{' '}
+              {c.check1 && (
+                <span className={`ml-1 text-2xs font-medium ${c.check1.pass ? 'text-fg' : 'text-fg3'}`} data-gate>
+                  {c.check1.pass ? 'Passed' : 'Not passed'}
+                </span>
+              )}
+            </h3>
+            {c.check1 ? (
+              <>
+                <p className="mt-1 text-2xs leading-normal text-fg2">
+                  On {c.check1.calm?.toLocaleString('en-GB') ?? 'the'} calm country-days with a reading
+                  {c.check1.made ? `, checked ${shortDate(c.check1.made)}` : ''}:
+                </p>
+                <ul className="mt-1">
+                  {c.check1.tests.map(t => (
+                    <li key={t.test} className="flex items-start gap-2 border-t border-line py-2 text-2xs">
+                      {t.pass ? (
+                        <Check size={13} className="mt-px shrink-0 text-fg" aria-label="passes" />
+                      ) : (
+                        <CircleDashed size={13} className="mt-px shrink-0 text-fg3" aria-label="does not pass" />
+                      )}
+                      <span className="min-w-0 flex-1 text-fg2">{t.test}</span>
+                      <span className="num shrink-0 text-fg">{t.result}</span>
+                      <span className="shrink-0 text-fg3">{t.rule}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-2xs text-fg3">
+                  This gate tests false alarms on calm days, not whether a level comes before trouble. That is check 2
+                  (before escalation weeks), reported in <span className="font-mono">docs/COUNTRY_LINES.md</span> and
+                  not a gate.
+                </p>
+                <p className="mt-1 text-2xs text-fg3">
+                  {c.shown
+                    ? 'The switch is on: country pages show the level.'
+                    : c.check1.pass
+                      ? 'Passed; the level waits for the switch to be turned on by hand.'
+                      : 'Not passed, so country pages show no level.'}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-2xs text-fg3">The gate has not been run yet.</p>
+            )}
+          </div>
         </div>
       )}
     </Part>
