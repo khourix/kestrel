@@ -510,6 +510,13 @@ The app's health readout (section 8.12) lists late families for the open place.
   theatre role, and for every lane. Other places use the site's `og.jpg`. This keeps the screenshot step under 2 minutes;
   the PR records its time.
 
+As built in K8 (`share.carded`, `share.place_card_html`, `share.write_place_cards`): `write_cards` writes
+`og-card-country-<iso3>.html` and `og-card-lane-<id>.html` next to the theatre cards, and the workflow's existing card loop
+screenshots them into `og/country-<iso3>.jpg` and `og/lane-<id>.jpg`. A country's outline comes from `countrydata.shapes`,
+filled in its level's colour when shown; a lane's shape from `map/lanes.json`. `pages.py` uses a place's image on its page,
+its tabs and its signal pages when the file exists, else `og.jpg`. On the demo render 61 countries and 16 lanes get a card,
+and the 77 screenshots took 45 seconds on a 4-core container with one headless Chromium per card, as the workflow runs them.
+
 ### 6.11 Build time
 
 The new steps together (6.2 to 6.10) may add at most 4 minutes to a `warwatch.yml` build. Each PR that adds one records

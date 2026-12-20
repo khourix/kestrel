@@ -11,6 +11,7 @@ to a system font (Georgia, system-ui, monospace) and the card is still drawn.
 """
 import datetime as dt
 import html
+import json
 import math
 import os
 import re
@@ -24,7 +25,8 @@ import lead
 W, H = 1200, 630
 # The app's dark tokens. Colour is for data marks only (levels, tripwires, bases); text and numbers stay in the three inks.
 INK = {"bg": "#080b11", "fg": "#e8ecf2", "fg2": "#a3adbb", "fg3": "#7f8c9e", "line2": "rgba(160,190,230,.17)",
-       "ocean": "#06090e", "land": "#0f151e", "land2": "#18212e", "border": "#2a3545", "grat": "rgba(160,190,230,.04)"}
+       "ocean": "#06090e", "land": "#0f151e", "land2": "#18212e", "border": "#2a3545", "grat": "rgba(160,190,230,.04)",
+       "cool": "#9fb9d6"}
 LEVEL_FILL = {"Watch": "#f0b03c", "Elevated": "#ff7438", "Critical": "#ff4a45"}   # --z2, --z3, --crit
 LAND_MIX = {"Watch": .42, "Elevated": .5, "Critical": .55}   # how strongly a theatre's country takes its level colour (MapView.tsx)
 BASE_FILL = {"out": LEVEL_FILL["Elevated"], "in": LEVEL_FILL["Elevated"], "changed": LEVEL_FILL["Watch"]}   # as the app's base diamonds
@@ -176,9 +178,10 @@ def _mix(a, b, t):
     return "#" + "".join(f"{round(x * t + y * (1 - t)):02x}" for x, y in zip(pa, pb))
 
 
-def globe_svg(topo, data, cx=900, cy=330, r=520, lon0=40, lat0=24, focus=None, left=640):
+def globe_svg(topo, data, cx=900, cy=330, r=520, lon0=40, lat0=24, focus=None, left=640, outline=None, shape=None):
     """The globe, with the theatres labelled as the app labels them on its map. Nothing is marked left of `left`, where the text
-    sits on flat background. focus: a theatre id; its country is outlined and its label is the selected one."""
+    sits on flat background. focus: a theatre id; its country is outlined and its label is the selected one. From K8, a place's
+    card (place_card_html): outline, (rings, fill) of a country drawn as the focus; shape, a lane's rings in cool at 0.6."""
     pr = Ortho(lon0, lat0, r, cx, cy)
     mine = C.THEATRES.get(focus, {}).get("countries", []) if focus else []   # the first is the theatre itself, the rest are drawn in
     rank = lambda lv: list(LEVEL_FILL).index(lv) + 1 if lv in LEVEL_FILL else 0
@@ -207,6 +210,15 @@ def globe_svg(topo, data, cx=900, cy=330, r=520, lon0=40, lat0=24, focus=None, l
             land.append(f'<path d="{d}" fill="{col}" stroke="{INK["border"]}" stroke-width=".6"/>')
         else:
             land.append(f'<path d="{d}" fill="{INK["land"]}" stroke="{INK["border"]}" stroke-width=".6"/>')
+    if outline:
+        rings_, col = outline
+        d = "".join(_ring_path(pr, ring) for ring in rings_)
+        if d:
+            land.append(f'<path d="{d}" fill="{col}" stroke="{INK["fg"]}" stroke-opacity=".55" stroke-width="1.5"/>')
+    if shape:
+        d = "".join(_ring_path(pr, ring) for ring in shape)
+        if d:
+            land.append(f'<path d="{d}" fill="{INK["cool"]}" fill-opacity=".6" stroke="{INK["cool"]}" stroke-width="1"/>')
     grat = []
     for lon in range(-180, 180, 20):
         grat.append(_ring_path(pr, [(lon, la) for la in range(-80, 81, 2)], closed=False))
@@ -358,6 +370,104 @@ h1{{top:190px}}.name{{position:absolute;left:64px;top:126px;display:flex;align-i
 """
 
 
+# ---- one card per place, for /warwatch/country/<iso3>/ and /warwatch/lane/<id>/ (KESTREL_SPEC.md 6.10, from K8) ----
+
+CONT = {"AF": "Africa", "AS": "Asia", "EU": "Europe", "NA": "North America", "SA": "South America", "OC": "Oceania", "AN": "Antarctica"}
+NOW_WORD = {"war": "War", "strikes": "Strikes", "tension": "Tension"}
+SHOWN = ("Watch", "Elevated", "Critical")
+
+
+def carded(row):
+    """Whether a places.json row gets a card of its own (6.10): every lane, and a country with a shown level at Watch or above, a
+    Now word, or a theatre role. The rest share og.jpg, which keeps the screenshot step short."""
+    if row.get("k") == "l":
+        return True
+    return row.get("k") == "c" and bool(row.get("lv") in SHOWN or row.get("now") or row.get("r"))
+
+
+def _box(rings):
+    """(lon0, lat0, lon span, lat span) of a set of rings, the largest ring alone when the rest are far-flung islands."""
+    if not rings:
+        return None
+    big = max(rings, key=len)
+    lons, lats = [p[0] for p in big], [p[1] for p in big]
+    return (min(lons) + max(lons)) / 2, (min(lats) + max(lats)) / 2, max(lons) - min(lons), max(lats) - min(lats)
+
+
+def place_card_html(data, topo, place, rings=None, shape=None):
+    """A country's or a lane's card. place: {kind, id, name, cont, now, level (only when shown), lead}; rings: a country's outline;
+    shape: a lane's rings. The card names the place, its kind and continent, the Now word when there is one, the level with its
+    colour only when shown, and the lead sentence. No reading number (section 6.10)."""
+    box = _box(rings or shape) or (40, 24, 20, 20)
+    lon0, lat0, wlon, wlat = box
+    span = math.radians(max(wlon, wlat, 6)) * max(math.cos(math.radians(lat0)), .3)
+    r = min(3200, max(380, 420 / span))
+    lv = place.get("level") if place.get("level") in SHOWN else None
+    fill = _mix(LEVEL_FILL[lv], INK["land"], LAND_MIX[lv]) if lv else INK["land2"]
+    eb = "Sea lane" if place["kind"] == "lane" else f"Country · {CONT.get(place.get('cont') or '', place.get('cont') or '')}".rstrip(" ·")
+    tags = ""
+    if place.get("now") in NOW_WORD:
+        tags += f'<span class="tag">{NOW_WORD[place["now"]]}</span>'
+    if lv:
+        tags += f'<span class="tag" style="color:{LEVEL_FILL[lv]};border-color:{LEVEL_FILL[lv]}">{LEVEL_WORD[lv]}</span>'
+    name = place["name"]
+    size = 60 if len(name) <= 16 else 48 if len(name) <= 26 else 40
+    path = f"{'country' if place['kind'] == 'country' else 'lane'}/{place['id']}"
+    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>{brand.NAME} share card: {html.escape(name)}</title><style>{_style(46)}
+h1{{top:168px;font-size:{size}px}}.tags{{position:absolute;left:64px;top:{168 + size * 1.16 * (2 if len(name) > 26 else 1) + 18:.0f}px;display:flex;gap:10px}}
+.tag{{font-size:16px;font-weight:500;border:1px solid {INK["line2"]};border-radius:999px;padding:4px 14px;color:{INK["fg"]}}}
+.lead{{position:absolute;left:64px;top:{168 + size * 1.16 * (2 if len(name) > 26 else 1) + (76 if tags else 24):.0f}px;width:560px;margin:0;font-size:22px;line-height:1.4;color:{INK["fg2"]}}}
+</style></head><body>{globe_svg(topo, data, cx=900, cy=315, r=r, lon0=lon0, lat0=lat0, outline=(rings, fill) if rings else None, shape=shape)}
+<div class="wm">{MARK}{brand.NAME}</div><div class="eb">{html.escape(eb)}</div><h1>{html.escape(name)}</h1>
+{f'<div class="tags">{tags}</div>' if tags else ''}<p class="lead">{html.escape(place.get("lead") or "")}</p>
+<div class="foot"><span>{SITE}/{path}</span><span>{html.escape(_when(data))}</span></div></body></html>
+"""
+
+
+def write_place_cards(out_dir, data, topo):
+    """og-card-country-<iso3>.html and og-card-lane-<id>.html for the places that get one (carded), from places.json and each
+    place's file under out_dir/data/v1 (written by the contract first). -> cards written. A place whose card fails is skipped."""
+    v1 = os.path.join(out_dir, "data", "v1")
+    try:
+        with open(os.path.join(v1, "places.json"), encoding="utf-8") as f:
+            rows = [r for r in json.load(f).get("places") or [] if carded(r)]
+    except (OSError, ValueError):
+        return 0
+    try:
+        with open(os.path.join(v1, "map", "lanes.json"), encoding="utf-8") as f:
+            lane_shapes = {ft.get("id") or (ft.get("properties") or {}).get("id"): ft["geometry"] for ft in json.load(f).get("features") or []}
+    except (OSError, ValueError):
+        lane_shapes = {}
+    import countries as K
+    import countrydata
+    krows = K.load()
+    rings2 = countrydata.shapes(topo, krows)
+    iso2 = {r["iso3"].lower(): r["iso2"] for r in krows}
+    n = 0
+    for r in rows:
+        kind = "country" if r["k"] == "c" else "lane"
+        try:
+            with open(os.path.join(v1, kind, f"{r['id']}.json"), encoding="utf-8") as f:
+                lead_ = json.load(f).get("lead") or ""
+        except (OSError, ValueError):
+            lead_ = ""
+        place = {"kind": kind, "id": r["id"], "name": r["n"], "cont": r.get("c"), "now": r.get("now"), "level": r.get("lv"), "lead": lead_}
+        rings, shape = None, None
+        if kind == "country":
+            rings = rings2.get(iso2.get(r["id"]))
+        else:
+            g = lane_shapes.get(r["id"]) or {}
+            polys = g.get("coordinates") or []
+            shape = [ring for poly in (polys if g.get("type") == "MultiPolygon" else [polys]) for ring in poly]
+        try:
+            with open(os.path.join(out_dir, f"og-card-{kind}-{r['id']}.html"), "w", encoding="utf-8") as f:
+                f.write(place_card_html(data, topo, place, rings, shape))
+            n += 1
+        except Exception as e:
+            print(f"share card {kind} {r['id']} skipped:", str(e)[:200])
+    return n
+
+
 def copy_fonts(out_dir, font_dir=FONT_DIR):
     """Copy the card fonts found in font_dir into out_dir/og-fonts/. -> how many are in place. Never raises: a card whose fonts
     are missing is drawn in system fonts."""
@@ -392,4 +502,5 @@ def write_cards(out_dir, data, topo, font_dir=FONT_DIR):
             n += 1
         except Exception as e:
             print(f"share card {t} skipped:", str(e)[:200])
+    n += write_place_cards(out_dir, data, topo)
     return n

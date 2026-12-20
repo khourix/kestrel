@@ -1,5 +1,7 @@
 """KESTREL_SPEC.md 5.9 and 6.7: the daily place snapshot and What changed."""
 import os
+import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -217,3 +219,85 @@ class RecordPlaces(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlaceCards(unittest.TestCase):
+    """6.10: a share card per lane and per country that has something to say, and the page's og:image when the workflow drew it."""
+
+    @classmethod
+    def setUpClass(cls):
+        import dashboard
+        import demo
+        import geo
+        import run
+        cls.topo = geo.load()
+        cls.data = dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-12-20 06:00 UTC", True, None, cls.topo)
+
+    def test_which_places_get_a_card(self):
+        import share
+        self.assertTrue(share.carded({"k": "l", "id": "red_sea"}))
+        self.assertTrue(share.carded({"k": "c", "id": "irq", "now": "tension"}))
+        self.assertTrue(share.carded({"k": "c", "id": "irn", "lv": "Watch"}))
+        self.assertTrue(share.carded({"k": "c", "id": "isr", "r": "p"}))
+        self.assertFalse(share.carded({"k": "c", "id": "fra", "lv": "Normal"}))
+        self.assertFalse(share.carded({"k": "t", "id": "iraq", "lv": "Critical"}))   # theatres keep their own cards
+        self.assertFalse(share.carded({"k": "s", "id": "ain_asad"}))
+
+    def test_a_card_shows_the_level_only_when_shown_and_no_number(self):
+        import share
+        place = {"kind": "country", "id": "irq", "name": "Iraq", "cont": "AS", "now": "strikes", "level": "Normal", "lead": "Iraq: lead."}
+        card = share.place_card_html(self.data, self.topo, place)
+        self.assertIn("Country · Asia", card)
+        self.assertIn(">Strikes</span>", card)
+        self.assertNotIn(">Normal</span>", card)
+        self.assertIn("Iraq: lead.", card)
+        self.assertIn("/country/irq</span>", card)
+        card = share.place_card_html(self.data, self.topo, dict(place, level="Elevated", now=None))
+        self.assertIn(f">{share.LEVEL_WORD['Elevated']}</span>", card)
+        self.assertNotIn(">Strikes</span>", card)
+        lane = share.place_card_html(self.data, self.topo, {"kind": "lane", "id": "red_sea", "name": "Red Sea", "lead": "Red Sea: calm."},
+                                     shape=[[[32, 12], [44, 12], [44, 28], [32, 28], [32, 12]]])
+        self.assertIn(">Sea lane</div>", lane)
+        self.assertIn("/lane/red_sea</span>", lane)
+
+    def test_cards_are_written_from_the_place_files_and_used_by_their_pages(self):
+        import json
+        import pages
+        import share
+        with tempfile.TemporaryDirectory() as site:
+            v1 = os.path.join(site, "data", "v1")
+            for d in ("country", "lane", "map"):
+                os.makedirs(os.path.join(v1, d))
+            places = [{"k": "c", "id": "irq", "n": "Iraq", "c": "AS", "now": "tension"}, {"k": "c", "id": "jor", "n": "Jordan", "c": "AS"},
+                      {"k": "l", "id": "red_sea", "n": "Red Sea"}]
+            files = {"places.json": {"places": places}, "country/irq.json": {"lead": "Iraq is under tension."},
+                     "country/jor.json": {"lead": "Jordan: quiet."}, "lane/red_sea.json": {"lead": "Red Sea: 1 incident in 30 days."},
+                     "map/lanes.json": {"features": [{"id": "red_sea", "geometry": {"type": "Polygon", "coordinates": [[[32, 12], [44, 12], [44, 28], [32, 12]]]}}]},
+                     "countries.json": {"countries": [{"id": "irq", "name": "Iraq"}, {"id": "jor", "name": "Jordan"}]},
+                     "brief.json": {"generated": "2026-12-20T06:00:00Z", "headline": "H.", "theatres": [], "counts": {}}}
+            for name, doc in files.items():
+                with open(os.path.join(v1, name), "w") as f:
+                    json.dump(doc, f)
+            self.assertEqual(share.write_place_cards(site, self.data, self.topo), 2)
+            self.assertEqual(sorted(n for n in os.listdir(site) if n.startswith("og-card")), ["og-card-country-irq.html", "og-card-lane-red_sea.html"])
+            with open(os.path.join(site, "og-card-country-irq.html")) as f:
+                self.assertIn("Iraq is under tension.", f.read())
+            os.makedirs(os.path.join(site, "og"))
+            open(os.path.join(site, "og", "country-irq.jpg"), "wb").close()   # the workflow drew Iraq's card, not the lane's
+            dist = os.path.join(site, "..", os.path.basename(site) + "-dist")
+            os.makedirs(dist)
+            try:
+                with open(os.path.join(dist, "index.html"), "w") as f:
+                    f.write('<!doctype html><html><head><meta charset="utf-8"><title>WarWatch</title><meta name="description" content="x">'
+                            '</head><body><div id="root"></div></body></html>')
+                pages.build(site, dist)
+            finally:
+                shutil.rmtree(dist)
+
+            def og(*p):
+                with open(os.path.join(site, *p, "index.html")) as f:
+                    return re.search(r'<meta property="og:image" content="([^"]+)"', f.read()).group(1)
+            self.assertIn("/og/country-irq.jpg?v=", og("country", "irq"))
+            self.assertIn("/og/country-irq.jpg?v=", og("country", "irq", "signals"))
+            self.assertIn("/og.jpg?v=", og("country", "jor"))
+            self.assertIn("/og.jpg?v=", og("lane", "red_sea"))
