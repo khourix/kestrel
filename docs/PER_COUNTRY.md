@@ -233,7 +233,11 @@ again: `history/cache/firms_events.csv` reached a million rows for 1,869 days an
 0.7 MB a day, toward GitHub's 50 MB warning and 100 MB limit. Now only the newest window is asked again (7 calls a build),
 the file keeps one row per day and box, and the map's fire layer no longer asks for Suomi NPP, which stopped on 2 November
 (28 calls instead of 42). The lake's daily world files give the same 7 series exactly (each day of 11 to 18 December, cut
-by the same boxes from its 0.25-degree cells), so the series can read the lake instead and leave no call per box.
+by the same boxes from its 0.25-degree cells), so the series now read the lake instead: each NOAA-20 file the build reads
+for the country record is also cut by the boxes into the same daily cache (`osint.firms_from_lake`), and no series calls
+FIRMS. The newest day arrives when the lake stores it, usually between 12:15 and 14:15 UTC the next day, rather than shortly
+after midnight. The map's fire layer still asks FIRMS for each box, since it needs the last hours' detections themselves;
+it is a layer, not a series, and stops at its 6 minutes.
 
 ## Known gaps
 

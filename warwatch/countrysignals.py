@@ -557,6 +557,12 @@ def update(manifests, repo, rows, rings, get=None, now=None, base=None):
             else:
                 day, values = derive(src, payload, fips, locate, centre)
                 days = {day: values} if day else {}
+            if src == "firms_n20":    # the same day cut by the theatre boxes, for the build's firms_<theatre> series
+                try:
+                    import osint
+                    osint.firms_from_lake(payload)
+                except Exception as e:
+                    print("country signals:", r["asset"], "theatre boxes skipped:", str(e)[:120])
         except Exception as e:   # one bad file must not stop the rest; it is tried again next build
             print("country signals:", r["asset"], "skipped:", str(e)[:120])
             continue

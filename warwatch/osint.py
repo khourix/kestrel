@@ -780,6 +780,8 @@ def _fkey(theatre):
 
 def firms_counts(key, theatre, days=150, max_calls=None, today=None):
     """Daily detection counts for a theatre box, five days per call, newest first. Cached rows [date, theatre, n, mw].
+    No series calls it since 20 December 2026: the build fills the same rows from the lake's daily world file (firms_from_lake).
+    It stays for filling a gap by hand.
 
     The newest window (today and the four days before it) is asked again on every run, since a day's late passes arrive for some
     hours after it ends; an older day already cached is not. Until 20 December 2026 the cached days were looked up under the
@@ -831,6 +833,42 @@ def firms_counts(key, theatre, days=150, max_calls=None, today=None):
     if new or len(one) < len(rows):
         store.cache_rows_save("firms_events", sorted(one.values(), key=lambda r: (r[1], r[0])))
     return calls
+
+
+LAKE_MIN_CELLS = 1000   # a world day of NOAA-20 fills about 55,000 cells; a file with fewer is a broken read, not a quiet planet
+
+
+def firms_box_rows(payload):
+    """One lake file of NOAA-20's world day (lake.py firms_n20: 0.25-degree cells named by their south-west corner) -> cache rows
+    [day, theatre key, detections, FRP] for every FIRMS_BOX, each cell counted in the box that holds its centre. The boxes'
+    edges are whole degrees, so a cell is wholly in a box or out of it, and the counts are the area API's: every day of 11 to
+    18 December 2026 matched the build's own counts in all seven boxes. A file with fewer than LAKE_MIN_CELLS cells gives no
+    rows, like an empty window from a satellite that has stopped (firms_counts)."""
+    day, cells, f = payload.get("day"), payload.get("cells") or [], payload.get("fields") or []
+    if not day or len(cells) < LAKE_MIN_CELLS:
+        return []
+    half = float(payload.get("cell_deg") or 0.25) / 2
+    la, lo, pts, frp = f.index("lat"), f.index("lon"), f.index("points"), f.index("frp_sum")
+    out = []
+    for th, (s, n, w, e) in C.FIRMS_BOX.items():
+        inside = [c for c in cells if s <= c[la] + half < n and w <= c[lo] + half < e]
+        out.append([day, _fkey(th), str(int(sum(float(c[pts]) for c in inside))), f"{sum(float(c[frp]) for c in inside):.0f}"])
+    return out
+
+
+def firms_from_lake(payload):
+    """Write one lake file's box counts into the daily cache (firms_events), replacing the rows of the same day and box: the
+    lake can store a day twice, an early file and then the full one, and the build reads them in the order stored.
+    -> rows written."""
+    import store
+    new = firms_box_rows(payload)
+    if not new:
+        return 0
+    one = {(r[0], r[1]): r for r in store.cache_rows("firms_events") if len(r) == 4}
+    for r in new:
+        one[(r[0], r[1])] = r
+    store.cache_rows_save("firms_events", sorted(one.values(), key=lambda r: (r[1], r[0])))
+    return len(new)
 
 
 def firms_series(theatre):

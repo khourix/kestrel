@@ -260,6 +260,38 @@ class TestFireCls(unittest.TestCase):
         self.assertEqual(len(rows), 30)                                          # 29 days of iran, one of yemen
         self.assertEqual((rows[("2026-12-19", key)], rows[("2026-12-16", key)], rows[("2026-12-15", key)]), ("2", "0", "5"))
 
+    def test_the_lake_world_file_gives_the_theatre_box_counts_and_the_series_no_longer_call_firms(self):
+        """From 20 Dec 2026 the firms_<theatre> series read the daily cache that the build fills from the lake's world file,
+        instead of one area call per box. A cell counts in the box that holds its centre; the boxes' edges are whole degrees."""
+        import catalog
+        import config as C
+        import osint
+        import store
+        s_, n_, w_, e_ = C.FIRMS_BOX["iran"]
+        far = [[-80.0 + 0.25 * (i // 100), -170.0 + 0.25 * (i % 100), 1, 0, 0, 1.0, 1.0] for i in range(osint.LAKE_MIN_CELLS)]
+        mine = [[float(s_), float(w_), 3, 1, 0, 30.0, 12.0],                    # the box's south-west cell: in
+                [n_ - 0.25, e_ - 0.25, 2, 0, 1, 8.0, 5.0],                      # its north-east cell: in
+                [float(n_), float(w_), 50, 0, 0, 500.0, 50.0],                 # north of the edge: out
+                [s_ - 0.25, float(w_), 40, 0, 0, 400.0, 40.0]]                  # south of it: out
+        payload = {"day": "2026-12-19", "source": "VIIRS_NOAA20_NRT", "cell_deg": 0.25,
+                   "fields": ["lat", "lon", "points", "high_confidence", "night", "frp_sum", "frp_max"], "cells": far + mine}
+        rows = {r[1]: r for r in osint.firms_box_rows(payload)}
+        self.assertEqual(rows[osint._fkey("iran")], ["2026-12-19", osint._fkey("iran"), "5", "38"])
+        self.assertEqual(len(rows), len(C.FIRMS_BOX))
+        self.assertEqual(osint.firms_box_rows(dict(payload, cells=mine)), [])    # a broken read is not a day of zeros
+        key = osint._fkey("iran")
+        old = [["2026-12-19", key, "1", "1"], ["2026-12-18", key, "7", "70"]]
+        saved = []
+        with mock.patch.object(store, "cache_rows", return_value=old), \
+                mock.patch.object(store, "cache_rows_save", side_effect=lambda n, r: saved.extend(r)):
+            self.assertEqual(osint.firms_from_lake(payload), len(C.FIRMS_BOX))
+        got = {(r[0], r[1]): r[2] for r in saved}
+        self.assertEqual((got[("2026-12-19", key)], got[("2026-12-18", key)], len(saved)), ("5", "7", len(C.FIRMS_BOX) + 1))
+        for th in C.FIRMS_BOX:
+            sr = next(x for x in catalog.SERIES if x["id"] == f"firms_{th}")
+            self.assertEqual((sr["needs"], sr["local"]), ([], True))
+            self.assertNotIn("firms_counts", sr["fetch"].__code__.co_names)
+
     def test_daily_counts_and_anomaly_cache(self):
         today = dt.date(2026, 10, 15)
         pts = [dict(det(32.75, 51.86, date="2026-10-14"), c="anom", a=80, cid="iran_1_2_2026-10-14", box="iran", sat="SNPP"),
