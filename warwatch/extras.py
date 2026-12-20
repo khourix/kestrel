@@ -778,7 +778,7 @@ def hazard_layer(errors, today=None):
         return out
 
 
-FIRES_BUDGET_S = 6 * 60     # the FIRMS map layer: 42 calls, a few minutes on a normal day (osint.fetch_fires)
+FIRES_BUDGET_S = 6 * 60     # the FIRMS map layer: 28 calls, under a minute on a normal day (osint.fetch_fires)
 LAYER_LIMIT_S = 8 * 60      # any other map layer; past it the layer is left empty and the build goes on to deploy
 
 

@@ -961,7 +961,7 @@ class TestOsint(unittest.TestCase):
             self.assertEqual((calls, short), ([(2, 60), (1, 60), (1, 50)], ["a", "b"]))
             calls[:], clock[0] = [], 0.0
             osint.fetch_fires("k", {"a": (0, 1, 0, 1), "b": (2, 3, 2, 3)}, clock=lambda: clock[0])
-            self.assertEqual(calls, [(2, None)] * 12)        # no budget: every call, as before
+            self.assertEqual(calls, [(2, None)] * 8)         # no budget: every call (2 boxes, 2 satellites, 2 windows)
         finally:
             osint.S.get = old
         saved = (osint.fetch_fires, firecls.save_anoms, firecls.save_daily)
@@ -3259,7 +3259,9 @@ class Phase4GateTest(unittest.TestCase):
         ids = {i: h for i, h in calling}
         self.assertEqual(ids.pop("probe_ioda"), ["fetch_ioda"])
         self.assertFalse(whole)                       # no ACLED record in the test's history folder: its series still call HAPI
-        self.assertTrue(ids and all(i.startswith("acled_") and h == ["fetch_hapi_events"] for i, h in ids.items()), ids)
+        self.assertTrue(ids and all((i.startswith("acled_") and h == ["fetch_hapi_events"]) or (i.startswith("firms_") and h == ["firms_counts"])
+                                    for i, h in ids.items()), ids)
+        self.assertEqual(sorted(i for i in ids if i.startswith("firms_")), sorted(f"firms_{th}" for th in C.FIRMS_BOX))   # one call per box
         self.assertEqual(fallback, [])
         self.assertTrue(all(i.startswith("news_") for i, _ in news))
         self.assertFalse(any(i.startswith("ucdp_") for i in ids))     # one world download cut by box is not a call per place
