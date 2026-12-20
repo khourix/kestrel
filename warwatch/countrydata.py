@@ -925,6 +925,12 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
             manifests = lake._manifests()
         snaps, info = read_lake(latest(manifests), repo or os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"), get)
     index, pages = build(rows, snaps, info, now, topo, signals)
+    if not demo:
+        try:   # the leave tripwire's place series (placeseries.advice): the US level and UK updates per country, once a day
+            import placeseries
+            print("country pages: advisory series appended", placeseries.advice(pages, now), "rows")
+        except Exception as e:      # noqa: BLE001
+            print("country pages: advisory series skipped:", str(e)[:200])
     generated = now.strftime("%Y-%m-%d %H:%M UTC")
     marks = world_alerts(pages)
     files = {"countries.json": contract._head("countries", generated, countries=index, sources=info),

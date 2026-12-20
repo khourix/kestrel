@@ -2141,5 +2141,4639 @@
    }
   },
   "civil": {}
+ },
+ "places": {
+  "made": "2026-12-20",
+  "kinds": {
+   "airlines": {
+    "country": {
+     "places": 188,
+     "episodes": 794,
+     "hits": 4,
+     "without": 151,
+     "days": 10913,
+     "events_watched": 38
+    }
+   },
+   "tankers": {
+    "country": {
+     "places": 141,
+     "episodes": 89,
+     "hits": 0,
+     "without": 30,
+     "days": 508,
+     "events_watched": 34
+    }
+   },
+   "wave": {
+    "country": {
+     "places": 1,
+     "episodes": 34,
+     "hits": 4,
+     "without": 30,
+     "days": 421,
+     "events_watched": 1
+    }
+   },
+   "bases": {
+    "site": {
+     "places": 113,
+     "episodes": 167,
+     "hits": 9,
+     "without": 158,
+     "days": 1069,
+     "events_watched": 113
+    }
+   }
+  },
+  "per_place": {
+   "airlines": {
+    "and": {
+     "episodes": 7,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "are": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-14"
+    },
+    "afg": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "alb": {
+     "episodes": 4,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "arm": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ago": {
+     "episodes": 6,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ata": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "arg": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "aut": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "aus": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "abw": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "aze": {
+     "episodes": 7,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bih": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bgd": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bel": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bfa": {
+     "episodes": 7,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bgr": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bhr": {
+     "episodes": 27,
+     "hits": 0,
+     "without": 27,
+     "first": "2022-04-14"
+    },
+    "ben": {
+     "episodes": 7,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "brn": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bol": {
+     "episodes": 18,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bra": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bhs": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "btn": {
+     "episodes": 17,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "bwa": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "blr": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-14"
+    },
+    "blz": {
+     "episodes": 7,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "can": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "cod": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-04-14"
+    },
+    "caf": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "cog": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "che": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "civ": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "chl": {
+     "episodes": 4,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "cmr": {
+     "episodes": 6,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "chn": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-14"
+    },
+    "col": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "cri": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "cub": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "cpv": {
+     "episodes": 8,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "cuw": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "cyp": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "cze": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "deu": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "dji": {
+     "episodes": 4,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "dnk": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "dma": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "dom": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "dza": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ecu": {
+     "episodes": 15,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "est": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-14"
+    },
+    "egy": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "esh": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "eri": {
+     "episodes": 4,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "esp": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "eth": {
+     "episodes": 14,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "fin": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "fji": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "flk": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "fro": {
+     "episodes": 12,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "fra": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "gab": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "gbr": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "geo": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "gha": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "grl": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "gmb": {
+     "episodes": 4,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "gin": {
+     "episodes": 8,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "gnq": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "grc": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-04-14"
+    },
+    "gtm": {
+     "episodes": 7,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "gnb": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "guy": {
+     "episodes": 8,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "hkg": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "hnd": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "hrv": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "hti": {
+     "episodes": 4,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "hun": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "idn": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "irl": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "isr": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-04-14"
+    },
+    "ind": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "irq": {
+     "episodes": 11,
+     "hits": 0,
+     "without": 11,
+     "first": "2022-04-14"
+    },
+    "irn": {
+     "episodes": 8,
+     "hits": 1,
+     "without": 7,
+     "first": "2022-04-14"
+    },
+    "isl": {
+     "episodes": 4,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ita": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "jey": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "jam": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "jor": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-04-14"
+    },
+    "jpn": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "ken": {
+     "episodes": 10,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "kgz": {
+     "episodes": 16,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "khm": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "com": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "prk": {
+     "episodes": 6,
+     "hits": 0,
+     "without": 6,
+     "first": "2022-04-14"
+    },
+    "kor": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "kwt": {
+     "episodes": 4,
+     "hits": 0,
+     "without": 4,
+     "first": "2022-04-14"
+    },
+    "cym": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "kaz": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "lao": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "lbn": {
+     "episodes": 12,
+     "hits": 1,
+     "without": 11,
+     "first": "2022-04-14"
+    },
+    "lka": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "lbr": {
+     "episodes": 12,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "lso": {
+     "episodes": 12,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ltu": {
+     "episodes": 5,
+     "hits": 0,
+     "without": 5,
+     "first": "2022-04-14"
+    },
+    "lux": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "lva": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-14"
+    },
+    "lby": {
+     "episodes": 27,
+     "hits": 1,
+     "without": 26,
+     "first": "2022-04-14"
+    },
+    "mar": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mda": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mne": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mdg": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mkd": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mli": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mmr": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mng": {
+     "episodes": 22,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mrt": {
+     "episodes": 13,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mwi": {
+     "episodes": 8,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mex": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "mys": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "moz": {
+     "episodes": 23,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "nam": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ncl": {
+     "episodes": 6,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ner": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "nga": {
+     "episodes": 6,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "nic": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "nld": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "nor": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "npl": {
+     "episodes": 11,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "nzl": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "omn": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-14"
+    },
+    "pan": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "per": {
+     "episodes": 8,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "pyf": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "png": {
+     "episodes": 10,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "phl": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "pak": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-04-14"
+    },
+    "pol": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "pri": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "pse": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-04-14"
+    },
+    "prt": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "pry": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "qat": {
+     "episodes": 5,
+     "hits": 0,
+     "without": 5,
+     "first": "2022-04-14"
+    },
+    "rou": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "srb": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "rus": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-14"
+    },
+    "rwa": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "sau": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-14"
+    },
+    "slb": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "sdn": {
+     "episodes": 8,
+     "hits": 0,
+     "without": 8,
+     "first": "2022-04-14"
+    },
+    "swe": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "svn": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "svk": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "sle": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "sen": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "som": {
+     "episodes": 15,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "sur": {
+     "episodes": 6,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ssd": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "slv": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "syr": {
+     "episodes": 7,
+     "hits": 0,
+     "without": 7,
+     "first": "2022-04-14"
+    },
+    "swz": {
+     "episodes": 16,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "tcd": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "atf": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "tgo": {
+     "episodes": 12,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "tha": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "tjk": {
+     "episodes": 15,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "tls": {
+     "episodes": 13,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "tkm": {
+     "episodes": 23,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "tun": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "tur": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "tto": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "twn": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "tza": {
+     "episodes": 7,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ukr": {
+     "episodes": 3,
+     "hits": 1,
+     "without": 2,
+     "first": "2022-04-14"
+    },
+    "uga": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "usa": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ury": {
+     "episodes": 3,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "uzb": {
+     "episodes": 8,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "ven": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-14"
+    },
+    "vgb": {
+     "episodes": 8,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "vnm": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "vut": {
+     "episodes": 4,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "wsm": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "xkx": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "yem": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-14"
+    },
+    "zaf": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "zmb": {
+     "episodes": 17,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    },
+    "zwe": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2022-04-14"
+    }
+   },
+   "tankers": {
+    "and": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "are": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2024-06-19"
+    },
+    "atg": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "alb": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "arm": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "ago": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "arg": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "aut": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "aus": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "aze": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "bih": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "brb": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "bgd": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "bel": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "bgr": {
+     "episodes": 6,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "bhr": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "ben": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "brn": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "bol": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "bra": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "bhs": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "bwa": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "blr": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "blz": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "can": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "che": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "chl": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "cmr": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "chn": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "col": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "cri": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "cub": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "cpv": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "cyp": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "cze": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "deu": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2024-06-19"
+    },
+    "dnk": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "dma": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "dom": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "dza": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "est": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "egy": {
+     "episodes": 2,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "esh": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "esp": {
+     "episodes": 7,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "fin": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "fro": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "fra": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "gbr": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "geo": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "ggy": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "grl": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "gmb": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "gin": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "grc": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2024-06-19"
+    },
+    "gtm": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "guy": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "hkg": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "hrv": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "hun": {
+     "episodes": 9,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "idn": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "irl": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "isr": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2024-06-19"
+    },
+    "imn": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "ind": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "irq": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "irn": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "isl": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "ita": {
+     "episodes": 5,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "jey": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "jam": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "jor": {
+     "episodes": 4,
+     "hits": 0,
+     "without": 4,
+     "first": "2024-06-19"
+    },
+    "jpn": {
+     "episodes": 14,
+     "hits": 0,
+     "without": 14,
+     "first": "2024-06-19"
+    },
+    "ken": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "khm": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "kna": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "kor": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "kwt": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "cym": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "kaz": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "lao": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "lbn": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "lie": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "ltu": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "lux": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "lva": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "lby": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "mar": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "mco": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "mda": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "mne": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "mkd": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "mmr": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "mrt": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "mlt": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "mex": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "mys": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "ncl": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "nga": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "nld": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "nor": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "nzl": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "omn": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2024-06-19"
+    },
+    "per": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "pyf": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "phl": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "pak": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "pol": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2024-06-19"
+    },
+    "pri": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "pse": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2024-06-19"
+    },
+    "prt": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "pry": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "qat": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "rou": {
+     "episodes": 9,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "srb": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "rus": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "sau": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "syc": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "sdn": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "swe": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2024-06-19"
+    },
+    "sgp": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "svn": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "svk": {
+     "episodes": 6,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "smr": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "sen": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "sxm": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "syr": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "tca": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "tha": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "tun": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "tur": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "tto": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "tza": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "ukr": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "usa": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "ury": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "uzb": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "ven": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2024-06-19"
+    },
+    "vir": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "vnm": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "xkx": {
+     "episodes": 0,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    },
+    "zaf": {
+     "episodes": 1,
+     "hits": null,
+     "without": null,
+     "first": "2024-06-19"
+    }
+   },
+   "wave": {
+    "isr": {
+     "episodes": 34,
+     "hits": 4,
+     "without": 30,
+     "first": "2014-09-28"
+    }
+   },
+   "bases": {
+    "al_udeid": {
+     "episodes": 5,
+     "hits": 2,
+     "without": 3,
+     "first": "2022-04-30"
+    },
+    "al_dhafra": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-09"
+    },
+    "prince_sultan": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-05"
+    },
+    "ali_al_salem": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-01"
+    },
+    "muwaffaq_salti": {
+     "episodes": 2,
+     "hits": 1,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "nsa_bahrain": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-30"
+    },
+    "akrotiri": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-01"
+    },
+    "incirlik": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "lemonnier": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-30"
+    },
+    "souda": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-29"
+    },
+    "nevatim": {
+     "episodes": 2,
+     "hits": 1,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "ramon": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "hatzerim": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "bandar_abbas": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-30"
+    },
+    "isfahan_8tab": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-30"
+    },
+    "hamadan_3tab": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-01"
+    },
+    "tabriz_2tab": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "dezful_4tab": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "bushehr_6tab": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "jask": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "ain_al_asad": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "hmeimim": {
+     "episodes": 9,
+     "hits": 0,
+     "without": 9,
+     "first": "2022-04-29"
+    },
+    "hodeidah": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-03"
+    },
+    "engels": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-04-29"
+    },
+    "olenya": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "shaykovka": {
+     "episodes": 7,
+     "hits": 0,
+     "without": 7,
+     "first": "2022-05-04"
+    },
+    "mozdok": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-29"
+    },
+    "novorossiysk": {
+     "episodes": 9,
+     "hits": 0,
+     "without": 9,
+     "first": "2022-04-29"
+    },
+    "longtian": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-04"
+    },
+    "huian": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-04"
+    },
+    "zhangzhou": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-15"
+    },
+    "shuimen": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-17"
+    },
+    "ningbo_zhuangqiao": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-04"
+    },
+    "hsinchu": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-17"
+    },
+    "ching_chuan_kang": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-17"
+    },
+    "chiayi": {
+     "episodes": 5,
+     "hits": 0,
+     "without": 5,
+     "first": "2022-05-17"
+    },
+    "hualien": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-17"
+    },
+    "chihhang": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-17"
+    },
+    "zuoying": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-17"
+    },
+    "kadena": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2025-10-09"
+    },
+    "andersen": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2025-10-19"
+    },
+    "yulin": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-28"
+    },
+    "zhanjiang": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-30"
+    },
+    "basa": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-14"
+    },
+    "bautista": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-05"
+    },
+    "cam_ranh": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "sunan": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2026-04-17"
+    },
+    "wonsan_kalma": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-07-03"
+    },
+    "sinpo": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-07-03"
+    },
+    "osan": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-09"
+    },
+    "kunsan": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-09"
+    },
+    "jinhae": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-04"
+    },
+    "rzeszow": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "powidz": {
+     "episodes": 5,
+     "hits": 1,
+     "without": 4,
+     "first": "2022-04-29"
+    },
+    "kogalniceanu": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "siauliai": {
+     "episodes": 5,
+     "hits": 0,
+     "without": 5,
+     "first": "2022-04-29"
+    },
+    "amari": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "belbek": {
+     "episodes": 4,
+     "hits": 0,
+     "without": 4,
+     "first": "2022-04-29"
+    },
+    "saky": {
+     "episodes": 12,
+     "hits": 0,
+     "without": 12,
+     "first": "2022-04-29"
+    },
+    "sevastopol": {
+     "episodes": 5,
+     "hits": 0,
+     "without": 5,
+     "first": "2022-04-29"
+    },
+    "baltiysk": {
+     "episodes": 5,
+     "hits": 0,
+     "without": 5,
+     "first": "2022-04-29"
+    },
+    "chkalovsk": {
+     "episodes": 5,
+     "hits": 1,
+     "without": 4,
+     "first": "2022-04-29"
+    },
+    "soltsy": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "severomorsk": {
+     "episodes": 4,
+     "hits": 2,
+     "without": 2,
+     "first": "2022-04-29"
+    },
+    "morozovsk": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-05-09"
+    },
+    "millerovo": {
+     "episodes": 5,
+     "hits": 0,
+     "without": 5,
+     "first": "2022-04-29"
+    },
+    "yeysk": {
+     "episodes": 4,
+     "hits": 0,
+     "without": 4,
+     "first": "2022-04-29"
+    },
+    "lipetsk": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "baltimor": {
+     "episodes": 6,
+     "hits": 0,
+     "without": 6,
+     "first": "2022-04-29"
+    },
+    "khalino": {
+     "episodes": 6,
+     "hits": 0,
+     "without": 6,
+     "first": "2022-04-30"
+    },
+    "savasleyka": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "belaya": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2026-01-01"
+    },
+    "ukrainka": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2025-12-11"
+    },
+    "machulishchy": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "starokostiantyniv": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "myrhorod": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "vasylkiv": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "kulbakino": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "libertador": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-14"
+    },
+    "la_carlota": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-14"
+    },
+    "puerto_cabello": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-14"
+    },
+    "roosevelt_roads": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-09"
+    },
+    "nur_khan": {
+     "episodes": 4,
+     "hits": 0,
+     "without": 4,
+     "first": "2022-04-29"
+    },
+    "sargodha": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-30"
+    },
+    "jacobabad": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "masroor": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-30"
+    },
+    "ambala": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-05-01"
+    },
+    "adampur": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-09"
+    },
+    "pathankot": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-09"
+    },
+    "bhuj": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-04"
+    },
+    "al_khadim": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "al_jufra": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2025-09-14"
+    },
+    "al_watiya": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-30"
+    },
+    "misrata": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "wadi_seidna": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2025-09-25"
+    },
+    "merowe": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2025-09-06"
+    },
+    "port_sudan": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-04"
+    },
+    "nyala": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-06-27"
+    },
+    "tiyas": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "tartus": {
+     "episodes": 6,
+     "hits": 0,
+     "without": 6,
+     "first": "2022-04-29"
+    },
+    "erbil": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-04-29"
+    },
+    "tel_nof": {
+     "episodes": 10,
+     "hits": 1,
+     "without": 9,
+     "first": "2022-04-29"
+    },
+    "ramat_david": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "palmachim": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "haifa_naval": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-29"
+    },
+    "sanaa_dulaimi": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-01"
+    },
+    "shiraz_7tab": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-05-01"
+    },
+    "mashhad_14tab": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-04-29"
+    },
+    "omidiyeh_5tab": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-04-30"
+    },
+    "konarak": {
+     "episodes": 3,
+     "hits": 0,
+     "without": 3,
+     "first": "2022-04-29"
+    },
+    "duqm": {
+     "episodes": 1,
+     "hits": 0,
+     "without": 1,
+     "first": "2022-05-04"
+    },
+    "berbera": {
+     "episodes": 2,
+     "hits": 0,
+     "without": 2,
+     "first": "2022-05-07"
+    },
+    "assab": {
+     "episodes": 0,
+     "hits": 0,
+     "without": 0,
+     "first": "2022-05-02"
+    }
+   }
+  },
+  "rollup": {
+   "departure": {
+    "ukraine": {
+     "box": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "europe_east": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "iran": {
+     "box": {
+      "episodes": 6,
+      "hits": 1,
+      "without": 5,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "iraq": {
+     "box": {
+      "episodes": 6,
+      "hits": 0,
+      "without": 6,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "gulf": {
+     "box": {
+      "episodes": 2,
+      "hits": 1,
+      "without": 1,
+      "first": "2018-07-02",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "lebanon": {
+     "box": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "syria": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "yemen": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "taiwan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "korea": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "southasia": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "sudan": {
+     "box": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "drc": {
+     "box": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "first": "2018-07-02",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "venezuela": {
+     "box": {
+      "episodes": 2,
+      "hits": 1,
+      "without": 1,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    }
+   },
+   "leave": {
+    "ukraine": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "europe_east": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "iran": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "iraq": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "gulf": {
+     "box": {
+      "episodes": 3,
+      "hits": 1,
+      "without": 2,
+      "first": "2018-07-02",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "lebanon": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "syria": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "yemen": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "israel": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-08-14",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "taiwan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "scs": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-08-14",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "korea": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "southasia": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "libya": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-08-14",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "sudan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "drc": {
+     "box": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "first": "2018-07-02",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "venezuela": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2018-03-11",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    }
+   },
+   "airlines": {
+    "ukraine": {
+     "box": {
+      "episodes": 10,
+      "hits": 1,
+      "without": 9,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 1,
+      "hits": 1,
+      "without": 0,
+      "days": 6,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 1
+    },
+    "europe_east": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 7,
+      "hits": 0,
+      "without": 7,
+      "days": 51,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 6
+    },
+    "iran": {
+     "box": {
+      "episodes": 13,
+      "hits": 1,
+      "without": 12,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 6,
+      "hits": 1,
+      "without": 5,
+      "days": 113,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 1
+    },
+    "iraq": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 5,
+      "hits": 0,
+      "without": 5,
+      "days": 119,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "gulf": {
+     "box": {
+      "episodes": 7,
+      "hits": 0,
+      "without": 7,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 17,
+      "hits": 1,
+      "without": 16,
+      "days": 204,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 6
+    },
+    "lebanon": {
+     "box": {
+      "episodes": 13,
+      "hits": 0,
+      "without": 13,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 6,
+      "hits": 0,
+      "without": 6,
+      "days": 100,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 1
+    },
+    "syria": {
+     "box": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "days": 53,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 1
+    },
+    "yemen": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "israel": {
+     "box": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "days": 56,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 2
+    },
+    "taiwan": {
+     "box": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 1
+    },
+    "scs": {
+     "box": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 2
+    },
+    "korea": {
+     "box": {
+      "episodes": 6,
+      "hits": 0,
+      "without": 6,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 5,
+      "hits": 0,
+      "without": 5,
+      "days": 20,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 2
+    },
+    "southasia": {
+     "box": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "days": 23,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 2
+    },
+    "libya": {
+     "box": {
+      "episodes": 9,
+      "hits": 1,
+      "without": 8,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 11,
+      "hits": 0,
+      "without": 11,
+      "days": 101,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 1
+    },
+    "sudan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 8,
+      "hits": 0,
+      "without": 8,
+      "days": 93,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 2
+    },
+    "drc": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "days": 7,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "venezuela": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 5,
+      "hits": 0,
+      "without": 5,
+      "days": 83,
+      "first": "2024-06-19",
+      "last": "2026-12-03"
+     },
+     "watched": 2
+    },
+    "horn": {
+     "box": null,
+     "places": {
+      "episodes": 14,
+      "hits": 0,
+      "without": 14,
+      "days": 138,
+      "first": "2022-04-14",
+      "last": "2026-12-17"
+     },
+     "watched": 1
+    },
+    "lake_chad": {
+     "box": null,
+     "places": {
+      "episodes": 11,
+      "hits": 0,
+      "without": 11,
+      "days": 187,
+      "first": "2022-04-14",
+      "last": "2026-12-17"
+     },
+     "watched": 3
+    },
+    "sahel": {
+     "box": null,
+     "places": {
+      "episodes": 6,
+      "hits": 0,
+      "without": 6,
+      "days": 120,
+      "first": "2022-04-14",
+      "last": "2026-12-17"
+     },
+     "watched": 3
+    },
+    "car": {
+     "box": null,
+     "places": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "days": 36,
+      "first": "2022-04-14",
+      "last": "2026-12-17"
+     },
+     "watched": 1
+    },
+    "mozambique": {
+     "box": null,
+     "places": {
+      "episodes": 23,
+      "hits": 0,
+      "without": 23,
+      "days": 181,
+      "first": "2022-04-14",
+      "last": "2026-12-17"
+     },
+     "watched": 1
+    },
+    "myanmar": {
+     "box": null,
+     "places": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "days": 20,
+      "first": "2022-04-14",
+      "last": "2026-12-17"
+     },
+     "watched": 1
+    },
+    "afpak": {
+     "box": null,
+     "places": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "days": 91,
+      "first": "2022-04-14",
+      "last": "2026-12-17"
+     },
+     "watched": 2
+    },
+    "thai_cambodia": {
+     "box": null,
+     "places": {
+      "episodes": 5,
+      "hits": 0,
+      "without": 5,
+      "days": 72,
+      "first": "2022-04-14",
+      "last": "2026-12-17"
+     },
+     "watched": 2
+    }
+   },
+   "tankers": {
+    "ukraine": {
+     "box": {
+      "episodes": 7,
+      "hits": 0,
+      "without": 7,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "europe_east": {
+     "box": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 9,
+      "hits": 1,
+      "without": 8,
+      "days": 33,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 6
+    },
+    "iran": {
+     "box": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "iraq": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "gulf": {
+     "box": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "days": 54,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 6
+    },
+    "lebanon": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "syria": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "yemen": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "israel": {
+     "box": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "days": 79,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 2
+    },
+    "taiwan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "scs": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 2
+    },
+    "korea": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "southasia": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 2
+    },
+    "libya": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "sudan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 1
+    },
+    "drc": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "venezuela": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "watched": 2
+    },
+    "lake_chad": {
+     "box": null,
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-18"
+     },
+     "watched": 2
+    },
+    "myanmar": {
+     "box": null,
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-18"
+     },
+     "watched": 1
+    },
+    "afpak": {
+     "box": null,
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-18"
+     },
+     "watched": 1
+    },
+    "thai_cambodia": {
+     "box": null,
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-18"
+     },
+     "watched": 2
+    }
+   },
+   "bases": {
+    "ukraine": {
+     "box": {
+      "episodes": 36,
+      "hits": 1,
+      "without": 35,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 36,
+      "hits": 1,
+      "without": 35,
+      "days": 351,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 27
+    },
+    "europe_east": {
+     "box": {
+      "episodes": 21,
+      "hits": 1,
+      "without": 20,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 21,
+      "hits": 1,
+      "without": 20,
+      "days": 79,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 10
+    },
+    "iran": {
+     "box": {
+      "episodes": 28,
+      "hits": 5,
+      "without": 23,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 28,
+      "hits": 5,
+      "without": 23,
+      "days": 161,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 24
+    },
+    "iraq": {
+     "box": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "days": 13,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 5
+    },
+    "gulf": {
+     "box": {
+      "episodes": 12,
+      "hits": 1,
+      "without": 11,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 12,
+      "hits": 1,
+      "without": 11,
+      "days": 85,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 10
+    },
+    "lebanon": {
+     "box": {
+      "episodes": 5,
+      "hits": 0,
+      "without": 5,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 5,
+      "hits": 0,
+      "without": 5,
+      "days": 25,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 5
+    },
+    "syria": {
+     "box": {
+      "episodes": 14,
+      "hits": 0,
+      "without": 14,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 14,
+      "hits": 0,
+      "without": 14,
+      "days": 86,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 6
+    },
+    "yemen": {
+     "box": {
+      "episodes": 4,
+      "hits": 0,
+      "without": 4,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 4,
+      "hits": 0,
+      "without": 4,
+      "days": 89,
+      "first": "2022-04-30",
+      "last": "2026-12-02"
+     },
+     "watched": 8
+    },
+    "israel": {
+     "box": {
+      "episodes": 15,
+      "hits": 0,
+      "without": 15,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 15,
+      "hits": 0,
+      "without": 15,
+      "days": 72,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 11
+    },
+    "taiwan": {
+     "box": {
+      "episodes": 8,
+      "hits": 0,
+      "without": 8,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 8,
+      "hits": 0,
+      "without": 8,
+      "days": 78,
+      "first": "2022-05-04",
+      "last": "2026-12-02"
+     },
+     "watched": 14
+    },
+    "scs": {
+     "box": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 3,
+      "hits": 0,
+      "without": 3,
+      "days": 20,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 5
+    },
+    "korea": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "days": 6,
+      "first": "2022-05-04",
+      "last": "2026-12-02"
+     },
+     "watched": 7
+    },
+    "southasia": {
+     "box": {
+      "episodes": 6,
+      "hits": 0,
+      "without": 6,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 6,
+      "hits": 0,
+      "without": 6,
+      "days": 61,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 8
+    },
+    "libya": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2022-04-29",
+      "last": "2026-12-02"
+     },
+     "watched": 4
+    },
+    "sudan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2022-05-03",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "days": 0,
+      "first": "2022-05-04",
+      "last": "2026-12-02"
+     },
+     "watched": 4
+    },
+    "venezuela": {
+     "box": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "first": "2022-05-09",
+      "last": "2026-12-02"
+     },
+     "places": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "days": 27,
+      "first": "2022-05-09",
+      "last": "2026-12-02"
+     },
+     "watched": 4
+    }
+   },
+   "diverted": {
+    "ukraine": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "europe_east": {
+     "box": {
+      "episodes": 25,
+      "hits": 1,
+      "without": 24,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "iran": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "iraq": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "gulf": {
+     "box": {
+      "episodes": 9,
+      "hits": 0,
+      "without": 9,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "lebanon": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "syria": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "yemen": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "israel": {
+     "box": {
+      "episodes": 14,
+      "hits": 2,
+      "without": 12,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "taiwan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "scs": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "korea": {
+     "box": {
+      "episodes": 2,
+      "hits": 0,
+      "without": 2,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "southasia": {
+     "box": {
+      "episodes": 4,
+      "hits": 0,
+      "without": 4,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "libya": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "sudan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "drc": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "venezuela": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    }
+   },
+   "bizjets": {
+    "ukraine": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "europe_east": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "iran": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "iraq": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "gulf": {
+     "box": {
+      "episodes": 10,
+      "hits": 0,
+      "without": 10,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "lebanon": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "syria": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "yemen": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "israel": {
+     "box": {
+      "episodes": 13,
+      "hits": 0,
+      "without": 13,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "taiwan": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "scs": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "korea": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "southasia": {
+     "box": {
+      "episodes": 1,
+      "hits": 0,
+      "without": 1,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "libya": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "sudan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "drc": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "venezuela": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2024-06-19",
+      "last": "2026-12-01"
+     },
+     "places": null,
+     "watched": 0
+    }
+   },
+   "dark": {
+    "ukraine": {
+     "box": {
+      "episodes": 30,
+      "hits": 1,
+      "without": 29,
+      "first": "2023-11-06",
+      "last": "2026-11-28"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "iran": {
+     "box": {
+      "episodes": 27,
+      "hits": 3,
+      "without": 24,
+      "first": "2023-12-03",
+      "last": "2026-11-28"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "yemen": {
+     "box": {
+      "episodes": 38,
+      "hits": 2,
+      "without": 36,
+      "first": "2024-01-26",
+      "last": "2026-11-28"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "israel": {
+     "box": {
+      "episodes": 54,
+      "hits": 1,
+      "without": 53,
+      "first": "2023-11-22",
+      "last": "2026-11-28"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "taiwan": {
+     "box": {
+      "episodes": 43,
+      "hits": 1,
+      "without": 42,
+      "first": "2024-02-03",
+      "last": "2026-11-27"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "scs": {
+     "box": {
+      "episodes": 47,
+      "hits": 2,
+      "without": 45,
+      "first": "2023-11-23",
+      "last": "2026-11-28"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "korea": {
+     "box": {
+      "episodes": 73,
+      "hits": 1,
+      "without": 72,
+      "first": "2024-02-12",
+      "last": "2026-11-28"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "venezuela": {
+     "box": {
+      "episodes": 46,
+      "hits": 3,
+      "without": 43,
+      "first": "2023-12-12",
+      "last": "2026-11-28"
+     },
+     "places": null,
+     "watched": 0
+    }
+   },
+   "wave": {
+    "israel": {
+     "box": {
+      "episodes": 34,
+      "hits": 5,
+      "without": 29,
+      "first": "2014-09-28",
+      "last": "2026-12-03"
+     },
+     "places": {
+      "episodes": 34,
+      "hits": 5,
+      "without": 29,
+      "days": 421,
+      "first": "2014-09-28",
+      "last": "2026-12-03"
+     },
+     "watched": 1
+    }
+   },
+   "sea": {
+    "taiwan": {
+     "box": {
+      "episodes": 15,
+      "hits": 0,
+      "without": 15,
+      "first": "2020-08-29",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "scs": {
+     "box": {
+      "episodes": 11,
+      "hits": 1,
+      "without": 10,
+      "first": "2020-08-29",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "korea": {
+     "box": {
+      "episodes": 14,
+      "hits": 0,
+      "without": 14,
+      "first": "2020-08-29",
+      "last": "2026-12-03"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "sudan": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-30",
+      "last": "2024-05-10"
+     },
+     "places": null,
+     "watched": 0
+    },
+    "drc": {
+     "box": {
+      "episodes": 0,
+      "hits": 0,
+      "without": 0,
+      "first": "2018-03-30",
+      "last": "2024-05-10"
+     },
+     "places": null,
+     "watched": 0
+    }
+   }
+  }
  }
 }

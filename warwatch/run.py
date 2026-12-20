@@ -402,6 +402,25 @@ def main():
     except Exception as e:
         print("country readings skipped:", str(e)[:200])
     try:
+        try:   # tripwires at their own place (TRIPWIRES_BY_PLACE_PLAN.md): each theatre's roll-up beside today's rows, not shown
+            import placeseries
+            import theatres as TH
+            pts = {s["id"]: [(d[:10], v) for d, v in s.get("points") or []] for s in res["series"]}
+            get = placeseries.lookup(record=signals[:2] if signals else None, store_get=lambda k: pts.get(k, []),
+                                     sites=None if a.demo else placeseries._site_series())
+            places = tells.place_ids()
+            prow = tells.evaluate_places(get, places)
+            tm, bases = TH.load(), contract._bases()
+            import countries as _K
+            names = {**{r["iso3"].lower(): r["name"] for r in _K.load()}, **{b["id"]: b["name"] for b in bases}}
+            data["tells_places"] = {t: tells.rollup(t, prow, [c.lower() for c in m["core"]], m.get("lanes", []),
+                                                    [b["id"] for b in bases if t in (b.get("theatres") or [])], names)
+                                    for t, m in tm["theatres"].items()}
+            print(f"tripwires by place: {sum(1 for v in prow.values() for r in v if r['on'])} on at {len(prow)} places")
+            if not a.demo:
+                print("tripwires by place record: appended", tells.forward_place_append(prow), "rows")
+        except Exception as e:
+            print("tripwires by place skipped:", str(e)[:200])
         acled_rec = None
         if not a.demo:
             try:
