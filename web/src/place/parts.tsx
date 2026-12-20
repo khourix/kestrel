@@ -491,16 +491,15 @@ export function NeighboursRow({ neighbours, go, more }: { neighbours: Neighbour[
 }
 
 /* ---------------------------------------------------------------- ChangeList */
-export function ChangeList({ changes, name }: { changes: Change[]; name: string }) {
+/* a place's own changes, newest first; each sentence already names the place first (placechanges._words) */
+export function ChangeList({ changes }: { changes: Change[] }) {
   if (!changes.length) return <p className="text-2xs text-fg3">Nothing changed here in 7 days.</p>
   return (
-    <ul className="grid gap-1">
+    <ul className="grid gap-1" data-changes>
       {changes.map((c, i) => (
-        <li key={i} className="flex gap-3 border-t border-line pt-1 text-2xs">
-          <span className="num w-12 shrink-0 text-fg3">{shortDate(c.date)}</span>
-          <span className="min-w-0 text-fg2">
-            <b className="font-medium text-fg">{name}</b> {c.text}
-          </span>
+        <li key={i} className="flex gap-3 border-t border-line pt-1 text-2xs" data-what={c.what}>
+          <span className="num w-12 shrink-0 text-fg3">{shortDate(c.day)}</span>
+          <span className="min-w-0 text-fg2">{c.text}</span>
         </li>
       ))}
     </ul>

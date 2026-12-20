@@ -432,6 +432,25 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
           await page.waitForSelector('[data-more]', { state: 'detached', timeout: 5000 }).catch(() => null)
         }
       }
+      /* What changed for places (K8, 5.9): the demo moves a few places today. World's What changed names the United Arab
+         Emirates' new Now under its own name; DR Congo's page lists its travel advice change, place first */
+      if (name === 'world' && !set.mobile) {
+        const feed = await page.evaluate(() => document.querySelector('#feed')?.textContent || '')
+        if (!feed.includes('United Arab Emirates'))
+          failures.push(`${id}: What changed does not name a place that changed today`)
+      }
+      if (name === 'country') {
+        const ch = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-changes] li')].map(e => [
+            e.getAttribute('data-what'),
+            e.textContent || '',
+          ]),
+        )
+        if (
+          !ch.some(([w, t]) => w === 'advice' && t.includes("Democratic Republic of the Congo's travel advice moved"))
+        )
+          failures.push(`${id}: the page does not list its travel advice change (${JSON.stringify(ch)})`)
+      }
       if (name === 'place-signal') {
         const ps = await page.evaluate(() => ({
           h1: document.querySelector('h1')?.textContent || '',

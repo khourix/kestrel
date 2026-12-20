@@ -37,6 +37,7 @@ import config as C
 import countryfamilies as CF
 import geo
 import lead
+import placechanges
 import share
 from tells import SHORT as _TELL_SHORT
 
@@ -570,8 +571,10 @@ def feed(data):
             add(item)
     for item in data.get("alert_feed") or []:   # official alerts (countrydata.alert_feed), when the country pages were built first
         add(item)
+    for item in data.get("place_feed") or []:   # from K8: what changed for countries, lanes and sites, and a theatre's Now (files())
+        add(item)
     for f in out:
-        f["tier"] = tier(f)
+        f["tier"] = f.get("tier") or tier(f)   # a place change (placechanges.feed_items) brings its own
     return sorted(out, key=lambda f: f["date"], reverse=True)
 
 
@@ -696,6 +699,7 @@ def brief(data):
                  headline=head, counts=dict(counts, strong=sum(x["strong"] for x in ths), basesWatched=len((data.get("map") or {}).get("bases") or [])), **{"global": {"level": g.get("level"), "score": g.get("score"), "lead": g.get("lead")}},
                  regions=[{"id": r["id"], "name": r["name"], "theatres": r["kids"], "level": r["level"], "lead": r.get("lead")} for r in data.get("regions") or []],
                  theatres=ths, feed=feed(data)[:400],
+                 changes=(data.get("place_changes") or [])[:placechanges.WORLD_MAX], places={"watch": data.get("place_watch") or []},
                  model={"version": mo.get("v"), "fitted": mo.get("fitted"), "active": bool(mo.get("active")), "gates": mo.get("gates")},
                  health=_safe("health", health, data), replay=_safe("replay", replay_keep, data))
 
@@ -1341,8 +1345,30 @@ def places(data, index, tm=None, bases=None, site_country=None):
     return _head("places", data["generated"], places=sorted(out_t, key=key) + sorted(out_c, key=key) + sorted(out_l, key=key) + sorted(out_s, key=key))
 
 
+snapshot, load_snapshots = placechanges.snapshot, placechanges.load   # section 6.7's contract.snapshot
+
+
+def changes(data, p):
+    """Section 5.9, from K8: what changed for every place in the last 7 days, from the daily snapshot (data["place_snaps"], read
+    by run.py from history/places/; the demo makes its own) against today's places.json rows p. Sets data["place_changes"] (the
+    Change list, newest first), data["place_feed"] (World's feed items) and data["place_watch"]; -> the Change list."""
+    rows, index = p["places"], data.get("country_index") or []
+    snaps = data.get("place_snaps")
+    if snaps is None and data.get("demo"):
+        snaps = placechanges.demo(rows, index, data["generated"][:10])
+    chs = placechanges.changes(snaps or {}, rows, index, data["generated"][:10])
+    data["place_feed"] = placechanges.feed_items(chs, rows)
+    data["place_changes"] = placechanges.public(chs)
+    data["place_watch"] = placechanges.watch(rows)
+    data["place_snapped"] = bool(snaps)
+    return data["place_changes"]
+
+
 def files(data):
-    """-> {relative path: object} for the whole contract."""
+    """-> {relative path: object} for the whole contract. places.json comes first, so the brief can carry what changed (5.9)."""
+    p = _safe("places", places, data, data["country_index"]) if data.get("country_index") else None
+    if p:
+        _safe("place changes", changes, data, p)
     out = {"brief.json": brief(data), "signals/index.json": signals(data), "signals/buildup.json": buildup(data), "map/live.json": live_map(data),
            "record.json": record(data), "events.json": events(data)}
     for t in data["theatres"]:
@@ -1357,7 +1383,6 @@ def files(data):
         out[f"site/{b['id']}.json"] = s
         out[f"bases/{b['id']}.json"] = s   # the old name, identical, until 90 days after K7 merges (section 5.7)
     if data.get("country_index"):   # countrydata.write ran first and left its country list (KESTREL_SPEC.md, section 5.2)
-        p = _safe("places", places, data, data["country_index"])
         if p:
             out["places.json"] = p
         out["map/live.json"].update(_safe("map countries", map_countries, data["country_index"]) or {})
@@ -1377,6 +1402,34 @@ def write(out_dir, data):
         if obj.get("kind") == "status":     # its badge beside it: data/v1/status/<id>.svg
             with open(p[:-5] + ".svg", "w", encoding="utf-8") as f:
                 f.write(badge(obj))
+    _safe("place file changes", place_file_changes, root, data)
+    return n
+
+
+def place_file_changes(root, data):
+    """Each country's and lane's own changes into its file (5.4's changes), written by countrydata.write and lanes.write before
+    the snapshot was read. Only when the build read a snapshot: then every file gets its list, empty or not, so the page can say
+    "Nothing changed here in 7 days." -> files rewritten."""
+    if not data.get("place_snapped"):
+        return 0
+    own = {}
+    for c in data.get("place_changes") or []:
+        own.setdefault((c["place"]["kind"], c["place"]["id"]), []).append(c)
+    n = 0
+    for kind in ("country", "lane"):
+        d = os.path.join(root, kind)
+        if not os.path.isdir(d):
+            continue
+        for name in sorted(os.listdir(d)):
+            if not name.endswith(".json"):
+                continue
+            path = os.path.join(d, name)
+            with open(path, encoding="utf-8") as f:
+                obj = json.load(f)
+            obj["changes"] = own.get((kind, name[:-5]), [])
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(obj, f, separators=(",", ":"), ensure_ascii=False)
+            n += 1
     return n
 
 

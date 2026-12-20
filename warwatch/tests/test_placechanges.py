@@ -1,0 +1,123 @@
+"""KESTREL_SPEC.md 5.9 and 6.7: the daily place snapshot and What changed."""
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import placechanges as P  # noqa: E402
+
+PLACES = [{"k": "t", "id": "iraq", "n": "Iraq", "lv": "Watch", "now": "strikes", "tw": 2},
+          {"k": "t", "id": "sahel", "n": "Sahel", "p": 1},
+          {"k": "c", "id": "irq", "n": "Iraq", "in": ["iraq"], "now": "tension", "tw": 1},
+          {"k": "c", "id": "jor", "n": "Jordan", "in": ["iraq"]},
+          {"k": "l", "id": "red_sea", "n": "Red Sea"},
+          {"k": "s", "id": "ain_asad", "n": "Ain al-Asad", "in": ["iraq"], "tw": 0}]
+INDEX = [{"id": "irq", "advice": 4}, {"id": "jor", "advice": None}]
+
+
+def day(snap, d, **moved):
+    """A day's rows: today's, with some values moved ({(kind, id): {col: value}})."""
+    rows = {(r["kind"], r["id"]): dict(r, day=d) for r in P.rows_of(PLACES, INDEX)}
+    for k, v in moved.items():
+        kind, pid = k.split(":")
+        rows[(kind, pid)].update(v)
+    snap[d] = rows
+
+
+class Snapshot(unittest.TestCase):
+    def test_rows_leave_out_provisional_theatres_and_read_advice_for_countries_only(self):
+        rows = {(r["kind"], r["id"]): r for r in P.rows_of(PLACES, INDEX)}
+        self.assertNotIn(("theatre", "sahel"), rows)
+        self.assertEqual(rows[("country", "irq")]["advice"], "4")
+        self.assertEqual(rows[("country", "jor")]["advice"], "")
+        self.assertEqual(rows[("site", "ain_asad")]["tw"], "0")
+        self.assertEqual(rows[("lane", "red_sea")]["tw"], "")
+
+    def test_appends_once_a_day_and_reads_the_last_seven_days_across_new_year(self):
+        with tempfile.TemporaryDirectory() as root:
+            self.assertEqual(P.snapshot(PLACES, INDEX, "2026-12-30", root), 5)
+            self.assertEqual(P.snapshot(PLACES, INDEX, "2026-12-30", root), 0)   # the day is there: the next run adds nothing
+            self.assertEqual(P.snapshot(PLACES, INDEX, "2027-01-02", root), 5)
+            with open(os.path.join(root, "2026.csv")) as f:
+                lines = f.read().splitlines()
+            self.assertEqual(lines[0], ",".join(P.COLS))
+            self.assertEqual(len(lines), 6)
+            got = P.load("2027-01-03", root=root)
+            self.assertEqual(sorted(got), ["2026-12-30", "2027-01-02"])
+            self.assertEqual(got["2026-12-30"][("country", "irq")]["now"], "tension")
+            self.assertEqual(P.load("2027-01-30", root=root), {})
+
+
+class Changes(unittest.TestCase):
+    def test_one_change_per_place_and_kind_the_last_move_newest_first(self):
+        snap = {}
+        day(snap, "2026-12-14", **{"country:irq": {"now": "", "advice": "3"}})
+        day(snap, "2026-12-16", **{"country:irq": {"now": "war"}, "site:ain_asad": {"tw": "1"}})
+        day(snap, "2026-12-18")
+        chs = P.changes(snap, PLACES, INDEX, "2026-12-20")
+        got = {(c["place"]["id"], c["what"]): c for c in chs}
+        # Now went "" -> war (16th) -> tension (18th): the last move is written, once
+        self.assertEqual(got[("irq", "now")]["day"], "2026-12-18")
+        self.assertEqual(got[("irq", "now")]["text"], "Iraq moved from War to Tension.")
+        self.assertEqual(got[("irq", "advice")]["text"], "Iraq's travel advice moved from level 3 to level 4.")
+        self.assertEqual(got[("ain_asad", "tripwire")]["text"], "Ain al-Asad: 0 tripwires on, down from 1.")
+        self.assertEqual([c["day"] for c in chs], sorted((c["day"] for c in chs), reverse=True))
+        self.assertEqual(len(chs), 3)
+
+    def test_a_level_is_a_change_only_while_shown_and_a_missing_day_is_skipped(self):
+        snap = {}
+        day(snap, "2026-12-17", **{"country:jor": {"level": ""}, "theatre:iraq": {"level": "Normal"}})
+        day(snap, "2026-12-19", **{"country:irq": {"tw": ""}})
+        snap["2026-12-19"].pop(("theatre", "iraq"))   # no row that day: not read as a change
+        places = [dict(r, lv="Watch") if r["id"] == "jor" else r for r in PLACES]
+        chs = P.changes(snap, places, INDEX, "2026-12-20")
+        got = {(c["place"]["id"], c["what"]): c for c in chs}
+        self.assertNotIn(("jor", "level"), got)         # shown only from today: the gate passing is not a change
+        self.assertNotIn(("irq", "tripwire"), got)      # not read on the 19th
+        self.assertEqual(got[("iraq", "level")]["text"], "Iraq moved from Steady to Watch.")
+        self.assertEqual(got[("iraq", "level")]["day"], "2026-12-20")
+
+    def test_feed_items_skip_a_theatres_level_and_tripwires_and_link_each_place(self):
+        snap = {}
+        day(snap, "2026-12-18", **{"theatre:iraq": {"level": "Normal", "now": "tension", "tw": "1"}, "country:irq": {"now": ""}})
+        items = P.feed_items(P.changes(snap, PLACES, INDEX, "2026-12-20"), PLACES)
+        self.assertEqual({(i["where"], i["title"]) for i in items},
+                         {("Iraq", "Moved from Tension to Strikes"), ("Iraq", "Is now under tension")})
+        country = next(i for i in items if i["to"]["view"] == "country")
+        self.assertEqual((country["theatre"], country["tier"], country["kind"]), ("iraq", "key", "place"))
+
+    def test_demo_shows_each_kind_once_and_watch_lists_shown_countries(self):
+        chs = P.changes(P.demo(PLACES, INDEX, "2026-12-20"), PLACES, INDEX, "2026-12-20")
+        self.assertEqual({c["what"] for c in chs}, {"now", "tripwire", "advice"})
+        self.assertTrue(all(c["day"] == "2026-12-20" for c in chs))
+        self.assertEqual(P.watch(PLACES), [])
+        self.assertEqual(P.watch([dict(PLACES[2], lv="Elevated")]), [{"kind": "country", "id": "irq", "name": "Iraq"}])
+        self.assertNotIn("_short", P.public(chs)[0])
+
+
+class Contract(unittest.TestCase):
+    def test_the_brief_feed_and_each_place_file_carry_the_changes(self):
+        import json
+        import contract
+        snap = {}
+        day(snap, "2026-12-18", **{"country:irq": {"now": ""}})
+        data = {"generated": "2026-12-20T06:00:00Z", "country_index": INDEX, "place_snaps": snap}
+        chs = contract.changes(data, {"places": PLACES})
+        self.assertEqual([c["text"] for c in chs], ["Iraq is now under tension."])
+        self.assertEqual(data["place_feed"][0]["where"], "Iraq")
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "country"))
+            for iso in ("irq", "jor"):
+                with open(os.path.join(root, "country", f"{iso}.json"), "w") as f:
+                    json.dump({"id": iso}, f)
+            self.assertEqual(contract.place_file_changes(root, data), 2)
+            with open(os.path.join(root, "country", "irq.json")) as f:
+                self.assertEqual(json.load(f)["changes"][0]["what"], "now")
+            with open(os.path.join(root, "country", "jor.json")) as f:
+                self.assertEqual(json.load(f)["changes"], [])   # read, and nothing changed: the page says so
+            self.assertEqual(contract.place_file_changes(root, dict(data, place_snapped=False)), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -187,13 +187,26 @@ export function PlaceKit({ part, h }: { part: string; h: string }) {
         </section>
         <section className={part} aria-label="What changed here">
           <h2 className={h}>P9 · Change list</h2>
-          <ChangeList changes={[]} name="Iraq" />
+          <ChangeList changes={[]} />
           <ChangeList
             changes={[
-              { date: '2026-12-11', kind: 'tripwire', text: 'Tankers forward came on.' },
-              { date: '2026-12-09', kind: 'advice', text: 'The UK raised its travel advice.' },
+              {
+                day: '2026-12-11',
+                place: { kind: 'country', id: 'irq', name: 'Iraq' },
+                what: 'tripwire',
+                from: '0',
+                to: '1',
+                text: 'Iraq: 1 tripwire on, up from 0.',
+              },
+              {
+                day: '2026-12-09',
+                place: { kind: 'country', id: 'irq', name: 'Iraq' },
+                what: 'advice',
+                from: '3',
+                to: '4',
+                text: "Iraq's travel advice moved from level 3 to level 4.",
+              },
             ]}
-            name="Iraq"
           />
         </section>
         <section className={part} aria-label="Absent">

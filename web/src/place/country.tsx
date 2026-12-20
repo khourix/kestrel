@@ -181,7 +181,7 @@ function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {
       </Part>
       {c.changes && (
         <Part title="What changed here" aside="the last 7 days">
-          <ChangeList changes={c.changes} name={c.name} />
+          <ChangeList changes={c.changes} />
         </Part>
       )}
       <Part title="Neighbours" aside="by name">

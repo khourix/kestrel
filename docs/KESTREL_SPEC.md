@@ -470,6 +470,13 @@ per template branch.
 build after 00:00 UTC). `contract.changes(snapshots, today)` writes the changes. The snapshot is history, not a forward
 record: it is not hash-chained, and like other history it is appended by the build and never edited.
 
+As built in K8 (`warwatch/placechanges.py`, exposed as `contract.snapshot` and `contract.changes`): the snapshot takes
+countries.json's rows too, for the advice column. A change needs both days read, except Now, which may start or end. Official
+alerts are already in the feed (`countrydata.alert_feed`), so the snapshot leaves them out. World's What changed shows the
+changes as feed items of kind `place` (where: the place's name). A theatre adds only its Now there, since its level and
+tripwires are already feed items. Each country and lane file gets its own `changes` once the build has read a snapshot. The
+demo makes its own last 7 days, in which a few places moved today.
+
 ### 6.8 Data health per place
 
 `contract.place_health(place)` (`contract.health` already builds the brief's data health) lists each family the place reads with its newest day, and `late` when the newest day is older

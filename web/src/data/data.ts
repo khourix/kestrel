@@ -11,10 +11,11 @@ export { parsePath, legacyHash } from '../app/address'
    none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a build-up level change.
    kind 'alert' (added December 2026, countrydata.alert_feed) is an official alert: GDACS, USGS, WHO or IODA. It names a place
    (where: one country, a few, or "16 countries"), a hazard for its glyph, and the authority's own level; its theatre is '' when
-   none of its countries is in one, and it links to a country page. */
+   none of its countries is in one, and it links to a country page. kind 'place' (from K8, placechanges.feed_items) is what changed for
+   a country, sea lane or site, or a theatre's Now, from the daily snapshot: it names its place (where) and links to it. */
 export type FeedItem = {
   date: string
-  kind: 'tell' | 'base' | 'fire' | 'official' | 'level' | 'alert'
+  kind: 'tell' | 'base' | 'fire' | 'official' | 'level' | 'alert' | 'place'
   theatre: string
   title: string
   detail: string
@@ -84,6 +85,10 @@ export type Brief = {
   health?: Health
   /* Added November 2026 (contract.replay_keep): the first day heat is kept (fewer days than the feed), and tripwire id to name */
   replay?: { heatFrom: string; tripwires: Record<string, string> } | null
+  /* from K8 (section 5.9): what changed for every place in the last 7 days, newest first (at most 60), and the countries whose
+     shown level is Watch or above (empty until the country gate passes) */
+  changes?: Change[]
+  places?: { watch: PlaceRef[] }
 }
 /* Added November 2026 (contract.health): signal statuses, the run's source problems with their reasons, and the run cadence the
    top bar judges the data's age by. Older data has none: the readout then shows the age alone. */
@@ -564,6 +569,7 @@ export type LaneFile = {
   incidents: { day: string; ll: LonLat; text: string; src: string; url: string }[]
   lead: string
   health?: PlaceHealth
+  changes?: Change[]
 }
 export const useLane = (id: string, on = true) =>
   useQuery({ queryKey: ['lane', id], queryFn: () => get<LaneFile>(`lane/${id}.json`), enabled: on && !!id, retry: 1 })
@@ -805,8 +811,15 @@ export type Tripwire = {
   place?: PlaceRef
 }
 export type PlaceHealth = { checked: string; families: { id: string; day: string | null; late: boolean }[] }
-/* What changed for a place (section 5.9; written from K8) */
-export type Change = { date: string; kind: string; text: string }
+/* What changed for a place (section 5.9, placechanges.py): one per place and kind in the last 7 days; text names the place first */
+export type Change = {
+  day: string
+  place: PlaceRef
+  what: 'level' | 'now' | 'tripwire' | 'advice' | 'alert'
+  from: string | null
+  to: string | null
+  text: string
+}
 export type PlaceEvent = { date: string; text: string; theatre: string }
 export type CountryFile = {
   generated: string
