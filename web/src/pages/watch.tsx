@@ -25,7 +25,7 @@ import {
 import { usePrefs, fmtTime } from '../app/settings'
 import { toRoute } from './views'
 import { feedKey, type Since } from '../app/since'
-import { Tabs, Explain, NowMark, Spark, hoverTheatre, useHoveredTheatre } from '../components/ui'
+import { Tabs, Explain, NowMark, Spark, hoverTheatre, useHoveredTheatre, LevelChip, Lnk } from '../components/ui'
 import { Glyph } from '../components/glyph'
 import { ChartTable } from '../components/charttable'
 import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, ArrowLeft } from 'lucide-react'
@@ -484,6 +484,49 @@ function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur:
   return at
 }
 
+/* Places at Watch or above (KESTREL_SPEC.md 8.1, from K2b): the countries whose shown level is Watch or above, under their first
+   theatre in the board's region order, then "Outside any theatre". Absent while none is, and always before the gate passed. On a
+   laptop it stops at 160 px and scrolls, so a busy day never pushes the theatres off the board. */
+function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolean }) {
+  const list = brief.places?.watch ?? []
+  if (!list.length) return null
+  const name = Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))
+  const order = brief.regions.flatMap(r => r.theatres)
+  const home = (c: (typeof list)[number]) =>
+    [...(c.in ?? [])].filter(id => name[id]).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0] ?? ''
+  const groups = new Map<string, typeof list>()
+  for (const id of [...order, '']) groups.set(id, [])
+  for (const c of list) groups.get(home(c))?.push(c)
+  return (
+    <section
+      aria-label="Places at Watch or above"
+      data-places-watch
+      className={`shrink-0 border-b border-line pb-1 pt-2 ${flow ? '' : 'scroll-thin max-h-40 overflow-y-auto'}`}
+    >
+      <h2 className="px-4 pb-1 text-sm font-semibold tracking-tight">Places at Watch or above</h2>
+      {[...groups].map(
+        ([tid, xs]) =>
+          xs.length > 0 && (
+            <p key={tid || 'none'} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-1">
+              <span className="text-2xs text-fg3">{tid ? name[tid] : 'Outside any theatre'}</span>
+              {xs.map(c => (
+                <Lnk
+                  key={c.id}
+                  to={{ v: 'country', id: c.id }}
+                  go={go}
+                  className="tap lnk inline-flex min-h-6 items-baseline gap-2 text-xs text-fg max-[899px]:min-h-11"
+                >
+                  {c.name}
+                  {c.level && <LevelChip level={c.level} />}
+                </Lnk>
+              ))}
+            </p>
+          ),
+      )}
+    </section>
+  )
+}
+
 /* The board: every theatre on one line, so all 17 fit. "Steady" is said once, in the heading; a row names its level only when it
    is not steady. Each row: what is happening now (the mark), the name and its lit tripwires, the five group bars, the last 30 days of
    the reading, the reading on its bar, the number and its change over 7 days. The rows scroll inside the board when followed theatres
@@ -549,6 +592,7 @@ export function Board({
       data-tour="board"
       className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}
     >
+      {!rp && <PlacesAtWatch brief={brief} go={go} flow={flow} />}
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-2">
         <h2 className="text-sm font-semibold tracking-tight">
           Theatres{rp && <span className="font-normal text-fg2"> {shortDate(rp.day)}</span>}

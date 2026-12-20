@@ -980,6 +980,11 @@ writes (empty until then). Its app part ships with this step or before it. The R
 is shown, how often each level came before an escalation week is counted as the record grows: that count
 (`record.countries.before`, per level, from `forward/country/reading.csv` against the labelled weeks) ships with this step,
 so the promise and the code arrive together.
+As built (K2b): `reading_active` is 1, check 1 having passed (docs/COUNTRY_LINES.md). `brief.places.watch` rows carry
+`level` and `in`; the board's "Places at Watch or above" sits above Theatres, grouped under each country's first theatre in
+region order, and scrolls past 160 px on a laptop. `contract.country_before` gives `record.countries.before`: per level, the
+days published with it, the days judged (their 30 days inside `ucdp_through`), and the days an escalation week followed.
+Smoke keeps the hidden reading and the theatre tint rule as fixtures, and checks Iran's shown head.
 
 **K3. Country Now.** `countrynow.py` (6.3), `config.COUNTRY_CONTEXT`, `config.COUNTRY_NOW_RULE = False`,
 `tools/country-now-check.py` and the first `docs/COUNTRY_NOW.md`.

@@ -142,7 +142,8 @@ class Changes(unittest.TestCase):
         self.assertEqual({c["what"] for c in chs}, {"now", "tripwire", "advice"})
         self.assertTrue(all(c["day"] == "2026-12-20" for c in chs))
         self.assertEqual(P.watch(PLACES), [])
-        self.assertEqual(P.watch([dict(PLACES[2], lv="Elevated")]), [{"kind": "country", "id": "irq", "name": "Iraq"}])
+        self.assertEqual(P.watch([dict(PLACES[2], lv="Elevated"), dict(PLACES[3], lv="Normal")]),
+                         [{"kind": "country", "id": "irq", "name": "Iraq", "level": "Elevated", "in": ["iraq"]}])
         self.assertNotIn("_short", P.public(chs)[0])
 
 
@@ -213,6 +214,28 @@ class RecordPlaces(unittest.TestCase):
             self.assertEqual((c["made"], c["calm"], c["pass"]), ("2026-12-20", 24346, True))
             self.assertEqual([t["pass"] for t in c["tests"]], [True, False])   # check 2's table is not check 1's
             self.assertIsNone(contract.country_check1(os.path.join(d, "missing.md")))
+
+    def test_country_before_counts_published_days_per_level_against_escalation_weeks(self):
+        """K2b: only days published with a level (active) count; a day is judged when its 30 days fall inside the UCDP read; an
+        escalation week starting 1 to 30 days after it counts as followed. Counts only."""
+        import json
+        import contract
+        with tempfile.TemporaryDirectory() as d:
+            fw, esc, w = (os.path.join(d, x) for x in ("r.csv", "e.csv", "w.json"))
+            with open(fw, "w") as f:
+                f.write("day,iso3,reading,level,zc,live,active,prev_hash,hash\n"
+                        "2026-09-01,IRQ,60,Watch,0,2,1,a,b\n"      # judged, a week starts on the 14th: followed
+                        "2026-09-01,JOR,10,Normal,0,2,1,b,c\n"     # judged, no week for Jordan
+                        "2026-08-01,IRQ,60,Watch,0,2,0,c,d\n"      # not published (active 0): left out
+                        "2026-10-15,IRQ,90,Critical,0,2,1,d,e\n")  # its 30 days pass the UCDP read: counted, not judged
+            with open(esc, "w") as f:
+                f.write("iso3,week,deaths,median52\nIRQ,2026-09-14,40,5\nIRQ,2026-01-05,40,5\n")
+            with open(w, "w") as f:
+                json.dump({"reading_active": 1, "horizon": 30, "ucdp_through": "2026-10-31"}, f)
+            b = contract.country_before(fw, esc, w)
+            got = {x["level"]: (x["days"], x["judged"], x["followed"]) for x in b["levels"]}
+            self.assertEqual(got, {"Normal": (1, 1, 0), "Watch": (1, 1, 1), "Elevated": (0, 0, 0), "Critical": (1, 0, 0)})
+            self.assertNotIn("2026-09-14", json.dumps(b))   # the weeks themselves stay unpublished
 
     def test_place_wires_reads_each_kind_and_counts_only_tested_firings(self):
         import contract

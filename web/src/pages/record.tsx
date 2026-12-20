@@ -10,6 +10,7 @@ import {
   wireName,
   short,
   shortDate,
+  levelWord,
   parseGen,
   groupTone,
   stepFixed,
@@ -1077,6 +1078,37 @@ function CountriesRecord({ rec }: { rec: RecordFile }) {
                 ? 'The level is shown. How often each level came before an escalation week is counted as the record grows.'
                 : 'The level is not shown yet, so the record publishes no level here, and how often each level came before an escalation week waits until it is.'}
             </p>
+            {c.shown && c.before && (
+              <table className="mt-2 w-full text-left text-2xs" data-country-before>
+                <caption className="pb-1 text-left text-fg3">
+                  Country-days published at each level, and of those whose next {c.before.horizon} days are inside the
+                  record of deaths{c.before.through ? ` (read to ${shortDate(c.before.through)})` : ''}, how many an
+                  escalation week followed.
+                </caption>
+                <thead className="text-fg3">
+                  <tr>
+                    <th className="py-1 font-normal">Level</th>
+                    <th className="num py-1 pl-3 text-right font-normal">Days</th>
+                    <th className="num py-1 pl-3 text-right font-normal">Judged</th>
+                    <th className="num py-1 pl-3 text-right font-normal">Followed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {c.before.levels.map(l => (
+                    <tr key={l.level} className="border-t border-line">
+                      <td className="py-2 text-fg">{levelWord(l.level)}</td>
+                      <td className="num py-2 pl-3 text-right text-fg2">{l.days.toLocaleString('en-GB')}</td>
+                      <td className="num py-2 pl-3 text-right text-fg2">{l.judged.toLocaleString('en-GB')}</td>
+                      <td className="num py-2 pl-3 text-right text-fg2">
+                        {l.judged
+                          ? `${l.followed.toLocaleString('en-GB')} (${Math.round((100 * l.followed) / l.judged)}%)`
+                          : 'not yet'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
           <div className={`${card} px-4 py-3`}>
             <h3 className="text-sm font-semibold text-fg">

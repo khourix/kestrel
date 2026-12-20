@@ -100,7 +100,7 @@ class Reading(unittest.TestCase):
             self.assertTrue(CR._weights_active(f.name))
         finally:
             os.unlink(f.name)
-        self.assertFalse(CR._weights_active())   # the committed file: switched off until the gate PR
+        self.assertTrue(CR._weights_active())   # the committed file: switched on by the gate PR (K2b), check 1 having passed
 
     def test_a_window_of_zeros_is_not_live(self):
         # Tuvalu-like: the news is watched, fires never seen there (zero every day) -> one live domain, no reading
