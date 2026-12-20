@@ -683,10 +683,11 @@ def forward_place_verify(path=None):
 
 
 def place_ids():
-    """[(kind, id)] for every country and watched site (sea lanes join in K5)."""
+    """[(kind, id)] for every country, sea lane and watched site."""
     import countries as K
     import contract
-    return [("country", r["iso3"].lower()) for r in K.load()] + [("site", b["id"]) for b in contract._bases()]
+    return ([("country", r["iso3"].lower()) for r in K.load()] + [("lane", lid) for lid in contract._theatre_map()["lanes"]] +
+            [("site", b["id"]) for b in contract._bases()])
 
 
 if __name__ == "__main__":

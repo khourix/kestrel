@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "warwatch/v1/lane",
+  "title": "data/v1/lane/<id>.json: a sea lane as a place (KESTREL_SPEC.md, section 5.6), written by lanes.py from K5.",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "generated",
+    "contract",
+    "id",
+    "name",
+    "box",
+    "shores",
+    "theatres",
+    "signals",
+    "tripwires",
+    "incidents",
+    "lead",
+    "health",
+    "sources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "enum": [
+        "warwatch/v1"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "lane"
+      ]
+    },
+    "generated": {
+      "type": "string"
+    },
+    "contract": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z_]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "box": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "lat": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "lon": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "shores": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ref"
+      }
+    },
+    "theatres": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ref"
+      }
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "latest",
+          "day",
+          "src"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "transits",
+              "hours",
+              "sea_incidents"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "latest": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "day": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "src": {
+            "type": "string"
+          },
+          "usual_share": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "window": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tripwires": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "incidents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "day",
+          "ll",
+          "text",
+          "src",
+          "url"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "ll": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "text": {
+            "type": "string"
+          },
+          "src": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "lead": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "health": {
+      "type": "object"
+    },
+    "sources": {
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "ref": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "country",
+            "theatre",
+            "lane",
+            "site"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "Normal",
+            "Watch",
+            "Elevated",
+            "Critical",
+            null
+          ]
+        },
+        "now": {
+          "enum": [
+            "war",
+            "strikes",
+            "tension",
+            null
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

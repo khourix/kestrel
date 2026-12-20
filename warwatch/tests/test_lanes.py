@@ -1,0 +1,148 @@
+"""Sea lanes as places (lanes.py, tools/lanes-build.py's lanes.geojson; KESTREL_SPEC.md sections 5.6, 6.5 and K5): every
+lane has a shape, all 16 lane files of the demo render validate, an incident inside a shape counts and one outside does
+not, and map/lanes.json keeps its budget. Run with test_warwatch.py."""
+import datetime as dt
+import gzip
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("WARWATCH_HISTORY", tempfile.mkdtemp())
+import contract  # noqa: E402
+import countrydata  # noqa: E402
+import dashboard  # noqa: E402
+import demo  # noqa: E402
+import geo  # noqa: E402
+import lanes  # noqa: E402
+import run  # noqa: E402
+import theatres as TH  # noqa: E402
+
+MAP_GZ = 20_000      # map/lanes.json, bytes gzipped (section 14)
+SQUARE = {"type": "Polygon", "coordinates": [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]]]}
+
+
+class Shapes(unittest.TestCase):
+    def test_every_lane_in_theatres_json_has_a_shape(self):
+        self.assertEqual(set(lanes.load_shapes()), set(TH.load()["lanes"]))
+
+    def test_inside_outside_and_a_hole(self):
+        self.assertTrue(lanes.contains(SQUARE, 2, 2))
+        self.assertFalse(lanes.contains(SQUARE, 12, 2))
+        self.assertFalse(lanes.contains(SQUARE, 5, 5))        # in the hole
+
+    def test_a_fixture_incident_inside_counts_and_one_outside_does_not(self):
+        shape = lanes.load_shapes()["red_sea"]
+        today = "2026-12-11"
+        inc = [("2026-12-10", 20.0, 38.5),       # mid Red Sea
+               ("2026-12-09", 30.0, 50.0),       # inland Iran
+               ("2026-08-01", 20.0, 38.5)]       # inside, but older than 90 days
+        self.assertEqual(lanes.incidents_in(shape, inc, today), [("2026-12-10", 20.0, 38.5)])
+
+
+class LaneFiles(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.data = dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-12-12 04:30 UTC", True, demo.extras("buildup"), geo.load())
+        countrydata.write(cls.tmp.name, demo=True, topo=geo.load(), into=cls.data)
+        cls.n = lanes.write(cls.tmp.name, cls.data, now=dt.datetime(2026, 12, 12, 4, 30, tzinfo=dt.timezone.utc), demo=True)
+        root = os.path.join(cls.tmp.name, "data", "v1")
+        cls.lanes = {}
+        for fn in sorted(os.listdir(os.path.join(root, "lane"))):
+            with open(os.path.join(root, "lane", fn), encoding="utf-8") as f:
+                cls.lanes[fn[:-5]] = json.load(f)
+        with open(os.path.join(root, "map", "lanes.json"), "rb") as f:
+            cls.map_bytes = f.read()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_all_16_lane_files_validate(self):
+        self.assertEqual(len(self.lanes), 16)
+        self.assertEqual(self.n, 17)
+        schema = contract.load_schema("lane")
+        bad = {k: p for k, v in self.lanes.items() for p in [contract.schema_problems(v, schema) + contract.validate(v)] if p}
+        self.assertEqual(bad, {})
+
+    def test_shores_theatres_and_tripwires(self):
+        red = self.lanes["red_sea"]
+        self.assertIn("yem", [s["id"] for s in red["shores"]])
+        self.assertIn("yemen", [t["id"] for t in red["theatres"]])
+        self.assertEqual(sorted(r["id"] for r in red["tripwires"]), [] if not red["tripwires"] else ["dark", "sea"])
+        bab = self.lanes["bab_el_mandeb"]
+        self.assertEqual(len(bab["incidents"]), 1)            # the demo's incident in the strait; the Gulf of Aden one is not in it
+        self.assertEqual(len(self.lanes["gulf_of_aden"]["incidents"]), 1)
+        self.assertTrue(bab["lead"].startswith("Bab el-Mandeb: 1 incident in 30 days"))
+
+    def test_the_map_file_keeps_its_budget(self):
+        self.assertLessEqual(len(gzip.compress(self.map_bytes)), MAP_GZ)
+
+
+def _series(sid, end, days, value=lambda i: 10.0):
+    e = dt.date.fromisoformat(end)
+    return {"id": sid, "points": [((e - dt.timedelta(days=days - 1 - i)).isoformat(), value(i)) for i in range(days)]}
+
+
+class Sources(unittest.TestCase):
+    """The review of K5: PortWatch transits come first; GFW's vessel-hours stand in, labelled as hours and kept out of the
+    lead; a stalled UKMTO list never reads as a calm lane."""
+    TODAY = "2026-12-12"
+
+    def _file(self, lid, series=(), ukmto_day="2026-12-11"):
+        tm = TH.load()
+        return lanes.lane_file(lid, tm["lanes"][lid], lanes.load_shapes().get(lid), "2026-12-12 04:30 UTC", self.TODAY, tm, [],
+                               list(series), [], ukmto_day=ukmto_day)
+
+    def test_portwatch_transits_come_first(self):
+        f = self._file("suez", [_series("choke_suez", "2026-12-11", 120), _series("portwatch_suez", "2026-12-11", 120)])
+        tr = [s for s in f["signals"] if s["id"] in ("transits", "hours")]
+        self.assertEqual([(s["id"], s["src"], s["label"]) for s in tr], [("transits", "portwatch_suez", "Ships through the canal")])
+        self.assertIn("transits at 100% of their usual", f["lead"])
+
+    def test_gfw_hours_alone_are_labelled_and_kept_out_of_the_lead(self):
+        f = self._file("hormuz", [_series("choke_hormuz", "2026-12-11", 120)])
+        self.assertEqual([s["id"] for s in f["signals"] if s["id"] in ("transits", "hours")], ["hours"])
+        self.assertNotIn("transits", f["lead"])
+
+    def test_stale_transits_leave_the_lead(self):
+        f = self._file("hormuz", [_series("portwatch_hormuz", "2026-11-20", 120)])   # 22 days old: past 8 days and the grace
+        self.assertTrue(next(x for x in f["health"]["families"] if x["id"] == "transits")["late"])
+        self.assertNotIn("transits", f["lead"])
+
+    def test_a_stalled_ukmto_list_is_not_a_calm_lane(self):
+        fresh, stalled, never = (self._file("red_sea", ukmto_day=d) for d in ("2026-12-11", "2026-11-01", None))
+        inc = lambda f: next(s for s in f["signals"] if s["id"] == "sea_incidents")
+        self.assertEqual(inc(fresh)["day"], "2026-12-11")
+        self.assertIn("0 incidents in 30 days", fresh["lead"])
+        for f in (stalled, never):
+            self.assertNotIn("incidents", f["lead"])
+        self.assertTrue(next(x for x in stalled["health"]["families"] if x["id"] == "sea_incidents")["late"])
+
+    def test_the_ukmto_day_is_the_last_fetch_that_answered(self):
+        stamps = {"ukmto_feed": "2026-11-01T06:00", "ukmto_iran": "2026-10-30T06:00"}
+        self.assertEqual(lanes.ukmto_day(stamps.get), "2026-11-01")
+        self.assertIsNone(lanes.ukmto_day({}.get))
+        # a real (not demo) write with a stalled feed: every lane's lead leaves incidents out, though the cached list has days
+        with tempfile.TemporaryDirectory() as tmp:
+            lanes.write(tmp, {"generated": "2026-12-12 04:30 UTC"}, now=dt.datetime(2026, 12, 12, 4, 30, tzinfo=dt.timezone.utc),
+                        ok_last=stamps.get)
+            with open(os.path.join(tmp, "data", "v1", "lane", "red_sea.json"), encoding="utf-8") as f:
+                red = json.load(f)
+        self.assertNotIn("incidents", red["lead"])
+        self.assertEqual(next(s for s in red["signals"] if s["id"] == "sea_incidents")["day"], "2026-11-01")
+        self.assertTrue(next(x for x in red["health"]["families"] if x["id"] == "sea_incidents")["late"])
+
+    def test_the_share_uses_calendar_windows(self):
+        # a gap of 40 missing days inside the base: the 90 days before the newest 7 are still counted by date, not by row
+        pts = [p for p in _series("x", "2026-12-11", 200, lambda i: 20.0 if i >= 193 else 10.0)["points"]
+               if not ("2026-10-01" <= p[0] < "2026-11-10")]
+        self.assertAlmostEqual(lanes.share(pts), 2.0)
+        self.assertIsNone(lanes.share([]))
+
+
+if __name__ == "__main__":
+    unittest.main()

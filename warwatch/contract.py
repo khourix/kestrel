@@ -63,6 +63,10 @@ SHAPES = {
     # country pages (countrydata.py, added December 2026): every country, and one file per country
     "countries": {"countries[]": list, "sources": dict},
     "places": {"places[]": list},
+    # sea lanes as places (lanes.py, KESTREL_SPEC.md 5.6): one file per lane, and their shapes for the map
+    "lane": {"id": str, "name": str, "shores[]": list, "theatres[]": list, "signals[]": list, "tripwires[]": list, "incidents[]": list,
+             "lead": str, "health": dict, "sources": dict},
+    "lanes": {"type": str, "features[]": list},
     "alerts": {"alerts[]": list, "sources": dict},
     "country": {"id": str, "iso2": str, "name": str, "continent": str, "capital": (str, type(None)), "ll": (list, type(None)),
                 "box": (list, type(None)), "neighbours[]": list, "theatres[]": list, "advice[]": list, "alerts[]": list, "sees[]": list,
@@ -1077,16 +1081,18 @@ def site_countries(rows, rings, bases=None):
     return out
 
 
-def place_health(fam_days, today, checked):
+def place_health(fam_days, today, checked, delays=None):
     """Health (section 6.8): each family the place reads with its newest day, late when that day is older than today minus the
-    family's usual delay (countryfamilies.FAMILIES) minus LATE_GRACE days. fam_days: [(family, newest day or None)]."""
+    family's usual delay (countryfamilies.FAMILIES, or `delays` for a series that is no country family) minus LATE_GRACE days.
+    fam_days: [(family, newest day or None)]."""
     t = dt.date.fromisoformat(today) if isinstance(today, str) else today
     out = []
     for f, day in fam_days:
         late = False
         if day:
             try:
-                late = dt.date.fromisoformat(day[:10]) < t - dt.timedelta(days=CF.delay(f) + LATE_GRACE) if f in CF.FAMILIES else False
+                d = (delays or {}).get(f, CF.delay(f) if f in CF.FAMILIES else None)
+                late = d is not None and dt.date.fromisoformat(day[:10]) < t - dt.timedelta(days=d + LATE_GRACE)
             except ValueError:
                 late = False
         out.append({"id": f, "day": day, "late": late})
