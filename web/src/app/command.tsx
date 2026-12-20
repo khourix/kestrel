@@ -264,7 +264,14 @@ export default function CommandMenu({
       ].map(x => ({ hay: `${x.name} ${x.kind}`.toLowerCase(), x: x as Place })),
     [live],
   )
-  const places = useMemo(() => (dq.length >= 2 ? search(placeIndex, dq, 8) : []), [placeIndex, dq])
+  /* a chokepoint whose sea lane is already listed under Sea lanes is left out here, so "hormuz" lists the strait once */
+  const places = useMemo(() => {
+    if (dq.length < 2) return []
+    const lanes = placeL.map(l => fold(l.n))
+    return search(placeIndex, dq, 8).filter(
+      p => p.kind !== 'Chokepoint' || !lanes.some(n => n.includes(fold(p.name)) || fold(p.name).includes(n)),
+    )
+  }, [placeIndex, dq, placeL])
   /* a place leads to the theatre that holds it: "hormuz" lists Iran under Theatres as well as the strait under Places */
   const theatres = useMemo(() => {
     const ids = new Set(named.map(t => t.id))

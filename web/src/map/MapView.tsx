@@ -201,6 +201,7 @@ function paints() {
     fg2: css('--fg2'),
     line2: css('--line2'),
     cool: css('--cool'),
+    bg: css('--bg'),
     happened: css('--happened'),
     fg3: css('--fg3'),
   }
@@ -600,7 +601,7 @@ export function MapView({
         paint: {
           'circle-radius': 4,
           'circle-color': paints().happened,
-          'circle-stroke-color': '#000',
+          'circle-stroke-color': paints().bg,
           'circle-stroke-width': 1,
         },
       })
@@ -768,6 +769,7 @@ export function MapView({
     m.setPaintProperty('lane-fill', 'fill-color', p.cool)
     m.setPaintProperty('lane-line', 'line-color', p.line2)
     m.setPaintProperty('lane-incidents', 'circle-color', p.happened)
+    m.setPaintProperty('lane-incidents', 'circle-stroke-color', p.bg)
     addHatch(m, p.fg3)
     paintLive(m)
     if (basemap) paintBasemap(m)

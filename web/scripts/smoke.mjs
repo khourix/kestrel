@@ -408,11 +408,15 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
           head: document.querySelector('[data-lane-reading]')?.textContent || '',
           incidents: document.querySelectorAll('[data-lane-incidents] li').length,
           tripwires: document.querySelectorAll('[data-on]').length,
+          transitsLate: !!document.querySelector('[data-signal="transits"][data-late]'),
+          share: document.querySelector('[data-signal="transits"]')?.textContent?.includes('of usual') ?? false,
         }))
         if (!l.head.includes('Sea lanes have no reading yet'))
           failures.push(`${id}: the lane's head does not say it has no reading`)
         if (l.incidents !== 1) failures.push(`${id}: the lane lists ${l.incidents} incidents, not the demo's one`)
         if (!l.tripwires) failures.push(`${id}: the lane shows no tripwires`)
+        /* the demo's transits end on 5 Oct, which the lane's health marks late: the row says so and gives no share of usual */
+        if (!l.transitsLate || l.share) failures.push(`${id}: the late transits row reads as current`)
         if (set.laptop) {
           const drawn = await page
             .waitForFunction(

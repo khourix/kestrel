@@ -76,6 +76,11 @@ export function LaneDossier({ id, go, phone = false }: { id: string; go: Go; pho
 }
 
 function LaneOverview({ l, go }: { l: LaneFile; go: Go }) {
+  /* a family the lane's health marks late (or never read) shows no value as if current: the row says late, and the incident
+     count and its empty state give way to the late note, so a stalled feed never reads as a calm lane (K5) */
+  const fam = new Map((l.health?.families || []).map(f => [f.id, f]))
+  const late = (id: string) => !!fam.get(id)?.late
+  const incLate = late('sea_incidents')
   return (
     <div className="flex flex-col gap-5 px-5 py-4 max-[899px]:px-4">
       <Part title="Shores">
@@ -92,7 +97,7 @@ function LaneOverview({ l, go }: { l: LaneFile; go: Go }) {
             ))}
           </ul>
         ) : (
-          <Absent why="not-enough" detail={{ have: 'no shore country' }} />
+          <p className="text-2xs text-fg2">No shore country is listed for this lane.</p>
         )}
       </Part>
       <Part title="Tripwires">
@@ -102,7 +107,7 @@ function LaneOverview({ l, go }: { l: LaneFile; go: Go }) {
         {l.signals.length ? (
           <ul>
             {l.signals.map(s => (
-              <LaneSignalRow key={s.id} s={s} />
+              <LaneSignalRow key={s.id} s={s} late={late(s.id)} />
             ))}
           </ul>
         ) : (
@@ -110,7 +115,9 @@ function LaneOverview({ l, go }: { l: LaneFile; go: Go }) {
         )}
       </Part>
       <Part title="Incidents, last 90 days" aside={<span className="text-2xs text-fg3">reported to UKMTO</span>}>
-        {l.incidents.length ? (
+        {incLate ? (
+          <Absent why="late" detail={{ source: 'UKMTO', date: fam.get('sea_incidents')?.day ?? undefined }} />
+        ) : l.incidents.length ? (
           <ul className="text-xs text-fg2" data-lane-incidents>
             {l.incidents.map((x, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3 border-t border-line py-2">
@@ -127,32 +134,36 @@ function LaneOverview({ l, go }: { l: LaneFile; go: Go }) {
             ))}
           </ul>
         ) : (
-          <p className="text-2xs text-fg2">
-            {l.signals.some(s => s.id === 'sea_incidents' && s.day)
-              ? 'None reported in the lane in the last 90 days.'
-              : 'The UKMTO list has not answered lately, so no count is shown.'}
-          </p>
+          <p className="text-2xs text-fg2">None reported in the lane in the last 90 days.</p>
         )}
       </Part>
     </div>
   )
 }
 
-/* a lane signal: its newest value and, for transits, its share of the usual; a value missing says so, never a zero */
-function LaneSignalRow({ s }: { s: LaneSignal }) {
+/* a lane signal: its newest value and, for transits, its share of the usual; a value missing says so, never a zero. A late one
+   says late and keeps its day, with no share of the usual and no incident count, which would read as now */
+function LaneSignalRow({ s, late }: { s: LaneSignal; late: boolean }) {
   const value =
-    s.latest == null
-      ? 'No data'
-      : s.id === 'sea_incidents'
-        ? `${s.latest} in ${s.window ?? 30} days`
-        : Math.round(s.latest).toLocaleString('en-GB')
+    late && s.id === 'sea_incidents'
+      ? 'No count'
+      : s.latest == null
+        ? 'No data'
+        : s.id === 'sea_incidents'
+          ? `${s.latest} in ${s.window ?? 30} days`
+          : Math.round(s.latest).toLocaleString('en-GB')
   return (
-    <li className="flex items-baseline justify-between gap-3 border-t border-line py-2" data-signal={s.id}>
+    <li
+      className="flex items-baseline justify-between gap-3 border-t border-line py-2"
+      data-signal={s.id}
+      data-late={late || undefined}
+    >
       <span className="min-w-0 truncate text-xs font-medium text-fg">{s.label}</span>
       <span className="flex shrink-0 items-baseline gap-2 text-2xs text-fg2">
         <span className="num text-sm font-semibold text-fg">{value}</span>
-        {s.usual_share != null && <span>{Math.round(s.usual_share * 100)}% of usual</span>}
+        {!late && s.usual_share != null && <span>{Math.round(s.usual_share * 100)}% of usual</span>}
         {s.day && <span className="text-fg3">{shortDate(s.day)}</span>}
+        {late && <span className="text-fg">late</span>}
       </span>
     </li>
   )
