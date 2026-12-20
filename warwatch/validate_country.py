@@ -663,6 +663,15 @@ def final(tb, S, conts, n_ctry, res):
              "joint": {"theta": pack(*out["joint"][:3]), "boot": [pack(out["joint"][0], out["joint"][1], bt) for bt in out["joint"][3]]},
              "acts": {"theta": pack(*out["acts"][:3]), "boot": [pack(out["acts"][0], out["acts"][1], bt) for bt in out["acts"][3]]},
              "gates": {t: {k: v for k, v in res[t]["gates"].items()} for t in ("hit", "esc", "acts")}, "pass": res["pass"], "active": False}
+    try:   # the country gate's switch (countryreading.py, KESTREL_SPEC.md K2b) is set by hand in its own PR, and the reading's
+        # pooled calibration comes from tools/country-lines-check.py (COUNTRY_LINES_PLAN.md): a refit keeps both
+        with open(WEIGHTS) as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        old = {}
+    model["reading_active"] = old.get("reading_active", 0)
+    if old.get("reading_calib"):
+        model["reading_calib"] = old["reading_calib"]
     with open(WEIGHTS, "w") as f:
         json.dump(model, f, indent=1)
     with open(TESTS, "w") as f:

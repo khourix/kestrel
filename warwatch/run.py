@@ -371,7 +371,8 @@ def main():
             print("country signals: UKMTO,", countrysignals.ukmto_record(countrysignals.ukmto_incidents(),
                                                                           countrysignals.shore_locator(rows, rings),
                                                                           dt.datetime.now(dt.timezone.utc).date()), "days")
-            signals = countrysignals.load() + (countrysignals.monthly(),)
+            import countryreading
+            signals = countrysignals.load(days=countryreading.RECORD_DAYS) + (countrysignals.monthly(),)
         except Exception as e:
             print("country signals skipped:", str(e)[:200])
         per = {}
@@ -385,9 +386,24 @@ def main():
             print("theatre routes shadow record: appended", theatremodel.shadow(per=per or None), "rows")
         except Exception as e:
             print("theatre routes skipped:", str(e)[:200])
+    readings = None
+    try:   # every country's reading against its own usual, in shadow until the country gate passes (countryreading.py)
+        import countryreading
+        t0 = time.time()
+        if a.demo:
+            readings = countryreading.read_all(countryreading.demo(), today=countryreading.DEMO_DAY)
+        elif signals:
+            day = dt.datetime.now(dt.timezone.utc).date().isoformat()
+            readings = countryreading.read_all(signals[:2], today=day)
+            print("country reading record: appended", countryreading.append_forward(readings, day), "rows")
+        if readings:
+            print(f"country readings: {sum(1 for r in readings.values() if r['reading']['score'] is not None)} of {len(readings)} "
+                  f"countries read in {time.time() - t0:.0f} s")
+    except Exception as e:
+        print("country readings skipped:", str(e)[:200])
     try:
         print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
-                                                  signals=signals), "files")
+                                                  signals=signals, readings=readings), "files")
     except Exception as e:
         print("country pages skipped:", str(e)[:200])
     try:   # data/v1/: the JSON the new app reads (contract.py). Like the card, it must never break the build.

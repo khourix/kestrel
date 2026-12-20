@@ -123,6 +123,30 @@ class PlaceFiles(unittest.TestCase):
         self.assertIn("missing places", " ".join(contract.schema_problems({"schema": "warwatch/v1"}, s)))
 
 
+class CountryReadingInTheFile(unittest.TestCase):
+    """K2: the reading and the signals' join-rule fields in the country file, from the demo record, still validate."""
+
+    def test_country_files_with_readings_validate(self):
+        import countryreading as CR
+        data = dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-12-12 04:30 UTC", True, demo.extras("buildup"), geo.load())
+        readings = CR.read_all(CR.demo(), today=CR.DEMO_DAY, with_trend=False)
+        with tempfile.TemporaryDirectory() as d:
+            countrydata.write(d, demo=True, topo=geo.load(), into=data, readings=readings)
+            with open(os.path.join(d, "data", "v1", "country", "irn.json"), encoding="utf-8") as f:
+                irn = json.load(f)
+            with open(os.path.join(d, "data", "v1", "countries.json"), encoding="utf-8") as f:
+                rows = json.load(f)["countries"]
+        self.assertEqual(contract.schema_problems(irn, contract.load_schema("country")), [])
+        self.assertFalse(irn["reading"]["shown"])
+        self.assertIn(irn["reading"]["level"], ("Watch", "Elevated", "Critical"))
+        roles = {s["id"]: s["role"] for s in irn["signals"]}
+        self.assertEqual(roles["deaths"], "context")
+        self.assertEqual(roles["news_events"], "sight")
+        self.assertTrue(irn["lead"].startswith("Iran:"))      # the level is not said while the reading is switched off
+        self.assertNotIn("Watch", irn["lead"])
+        self.assertFalse(any("level" in r or "score" in r for r in rows))   # not in countries.json until switched on
+
+
 class PlaceHelpers(unittest.TestCase):
     def test_health_marks_a_family_late_after_its_delay_and_two_days(self):
         h = contract.place_health([("fires", "2026-12-17"), ("fires", "2026-12-16"), ("port_calls", "2026-12-10"),

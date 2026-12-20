@@ -16035,5 +16035,10 @@
   }
  },
  "pass": false,
- "active": false
+ "active": false,
+ "reading_active": 0,
+ "reading_calib": [
+  -0.7,
+  1.22
+ ]
 }
