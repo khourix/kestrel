@@ -142,7 +142,7 @@ function LaneOverview({ l, go }: { l: LaneFile; go: Go }) {
       </Part>
       {l.changes && (
         <Part title="What changed here" aside="the last 7 days">
-          <ChangeList changes={l.changes} />
+          <ChangeList changes={l.changes} from={l.changesFrom} />
         </Part>
       )}
     </div>

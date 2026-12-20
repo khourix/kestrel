@@ -357,7 +357,8 @@ export type Change = {
 ```
 
 The build keeps a daily snapshot of every place (`history/places/<year>.csv`: `day,kind,id,level,now,tw,advice`), append
-only, merged by union like the other history files. `contract.changes()` compares today with each of the last 7 days and
+only, merged by union like the other history files. Each row is labelled with the day it closes: the first build after 00:00
+UTC writes yesterday's row, then reads the last 7 days. `contract.changes()` compares today with each of the last 7 days and
 writes one change per place and kind, newest first, at most 60 on World and the place's own on its page (`changes` in
 5.4). A level change is written only when the level is shown.
 
@@ -466,12 +467,16 @@ per template branch.
 
 ### 6.7 What changed and the daily snapshot
 
-`contract.snapshot(places, day)` appends today's row per place to `history/places/<year>.csv` (5.9) once a day (the first
-build after 00:00 UTC). `contract.changes(snapshots, today)` writes the changes. The snapshot is history, not a forward
+`contract.snapshot(places, index, day)` appends a row per place to `history/places/<year>.csv` (5.9), labelled with the day
+it closes (yesterday), once a day (the first build after 00:00 UTC), before the build reads the last 7 days. A change then
+keeps the day it was first seen on. `contract.changes(snapshots, today)` writes the changes. The snapshot is history, not a forward
 record: it is not hash-chained, and like other history it is appended by the build and never edited.
 
 As built in K8 (`warwatch/placechanges.py`, exposed as `contract.snapshot` and `contract.changes`): the snapshot takes
-countries.json's rows too, for the advice column. A change needs both days read, except Now, which may start or end. Official
+countries.json's rows too, for the advice column. An empty value is one that was not read. It is skipped, so a move is read
+from the last read value to the next. Now is `none` when read with no word. A country's Now moves on or before
+`config.COUNTRY_NOW_SINCE` are left out (K3b sets it). A place with fewer than 7 days kept carries `changesFrom` (the oldest
+day read), and its page says "Nothing changed here since" that day. Official
 alerts are already in the feed (`countrydata.alert_feed`), so the snapshot leaves them out. World's What changed shows the
 changes as feed items of kind `place` (where: the place's name). A theatre adds only its Now there, since its level and
 tripwires are already feed items. Each country and lane file gets its own `changes` once the build has read a snapshot. The
@@ -958,12 +963,14 @@ Accept when: the tests in section 15 pass; `forward-chain` verifies the new file
 `COUNTRY_LINES_PLAN.md` defines them, on the stated days; the build time added is in the PR; smoke unchanged.
 
 **K2b. Switch the country level on.** Only if check 1 passed. Sets `reading_active` to 1 in `country_weights.json`. One
-line. Merges when Anthony says so.
+line. Merges when Anthony says so. World's board section "Places at Watch or above" (8.1) reads `brief.places.watch`, which K8
+writes (empty until then). Its app part ships with this step or before it.
 
 **K3. Country Now.** `countrynow.py` (6.3), `config.COUNTRY_CONTEXT`, `config.COUNTRY_NOW_RULE = False`,
 `tools/country-now-check.py` and the first `docs/COUNTRY_NOW.md`.
 Accept when: one test per rule branch passes; the report lists every core member's rule word beside its hand word; smoke
-unchanged. **K3b** sets `COUNTRY_NOW_RULE = True` after Anthony has read the list.
+unchanged. **K3b** sets `COUNTRY_NOW_RULE = True` after Anthony has read the list. In the same PR it sets
+`config.COUNTRY_NOW_SINCE` to the day the rule comes on, so the switch is not read as 250 Now changes.
 
 **K4. Tripwires by place, first part.** `tells.py` place fields, `evaluate_places`, `rollup` (written beside today's rows,
 not shown), `forward/tells_place.csv`, the record's `places` section and `docs/TELLS.md` tables, for the tripwires whose

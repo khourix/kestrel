@@ -570,6 +570,7 @@ export type LaneFile = {
   lead: string
   health?: PlaceHealth
   changes?: Change[]
+  changesFrom?: string /* the oldest day read, while fewer than 7 days are kept */
 }
 export const useLane = (id: string, on = true) =>
   useQuery({ queryKey: ['lane', id], queryFn: () => get<LaneFile>(`lane/${id}.json`), enabled: on && !!id, retry: 1 })
@@ -852,6 +853,7 @@ export type CountryFile = {
   tripwires?: Tripwire[]
   events?: PlaceEvent[]
   changes?: Change[]
+  changesFrom?: string /* the oldest day read, while fewer than 7 days are kept */
 }
 export const useCountries = (on = true) =>
   useQuery({ queryKey: ['countries'], queryFn: () => get<CountryIndex>('countries.json'), enabled: on, retry: 1 })

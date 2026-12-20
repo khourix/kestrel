@@ -33,6 +33,10 @@ class Snapshot(unittest.TestCase):
         self.assertEqual(rows[("country", "jor")]["advice"], "")
         self.assertEqual(rows[("site", "ain_asad")]["tw"], "0")
         self.assertEqual(rows[("lane", "red_sea")]["tw"], "")
+        # Now: a word, read with none (null in places.json), and not read (left out of places.json)
+        self.assertEqual(rows[("country", "irq")]["now"], "tension")
+        self.assertEqual(rows[("country", "jor")]["now"], "")
+        self.assertEqual(P.rows_of([{"k": "c", "id": "x", "n": "X", "now": None}])[0]["now"], "none")
 
     def test_appends_once_a_day_and_reads_the_last_seven_days_across_new_year(self):
         with tempfile.TemporaryDirectory() as root:
@@ -52,7 +56,7 @@ class Snapshot(unittest.TestCase):
 class Changes(unittest.TestCase):
     def test_one_change_per_place_and_kind_the_last_move_newest_first(self):
         snap = {}
-        day(snap, "2026-12-14", **{"country:irq": {"now": "", "advice": "3"}})
+        day(snap, "2026-12-14", **{"country:irq": {"now": "none", "advice": "3"}})
         day(snap, "2026-12-16", **{"country:irq": {"now": "war"}, "site:ain_asad": {"tw": "1"}})
         day(snap, "2026-12-18")
         chs = P.changes(snap, PLACES, INDEX, "2026-12-20")
@@ -78,9 +82,48 @@ class Changes(unittest.TestCase):
         self.assertEqual(got[("iraq", "level")]["text"], "Iraq moved from Steady to Watch.")
         self.assertEqual(got[("iraq", "level")]["day"], "2026-12-20")
 
+    def test_an_unread_value_is_skipped_so_a_move_across_it_still_counts(self):
+        snap = {}
+        day(snap, "2026-12-14", **{"country:irq": {"advice": "3"}})
+        day(snap, "2026-12-16", **{"country:irq": {"advice": "", "now": ""}})   # the feeds were down at midnight
+        day(snap, "2026-12-18")
+        got = {(c["place"]["id"], c["what"]): c for c in P.changes(snap, PLACES, INDEX, "2026-12-20")}
+        self.assertEqual((got[("irq", "advice")]["day"], got[("irq", "advice")]["from"]), ("2026-12-18", "3"))
+        self.assertNotIn(("irq", "now"), got)   # Now not read one day neither ends nor starts again
+
+    def test_country_now_moves_up_to_the_rules_switch_day_are_left_out(self):
+        from unittest import mock
+        snap = {}
+        day(snap, "2026-12-17", **{"country:irq": {"now": "none"}, "theatre:iraq": {"now": "none"}})
+        day(snap, "2026-12-18")   # the day the rule came on: Iraq's word appears with it
+        with mock.patch.object(P.C, "COUNTRY_NOW_SINCE", "2026-12-18", create=True):
+            got = {(c["place"]["id"], c["what"]) for c in P.changes(snap, PLACES, INDEX, "2026-12-20")}
+        self.assertNotIn(("irq", "now"), got)
+        self.assertIn(("iraq", "now"), got)   # a theatre's Now is set by hand, as before
+
+    def test_a_change_keeps_the_day_it_was_first_seen_on_build_after_build(self):
+        """Review of K8c: the first build of a day writes the day that closed, then reads; a change seen at 16:00 on the 18th is
+        dated the 18th by every build for 7 days, then leaves the window."""
+        import contract
+        before = [dict(r, now="none") if r["id"] == "irq" else r for r in PLACES]
+        with tempfile.TemporaryDirectory() as root:
+            def build(when, places):
+                data = {"generated": when, "country_index": INDEX, "place_history": root}
+                return [(c["day"], c["text"]) for c in contract.changes(data, {"places": places}) if c["place"]["id"] == "irq"]
+            build("2026-12-17T00:30:00Z", before)
+            self.assertEqual(build("2026-12-18T00:30:00Z", before), [])
+            seen = [("2026-12-18", "Iraq is now under tension.")]
+            self.assertEqual(build("2026-12-18T16:00:00Z", PLACES), seen)
+            for when in ("2026-12-19T00:30:00Z", "2026-12-19T12:00:00Z", "2026-12-20T12:00:00Z", "2026-12-24T23:00:00Z"):
+                self.assertEqual(build(when, PLACES), seen, when)
+            self.assertEqual(build("2026-12-25T00:30:00Z", PLACES), [])
+            data = {"generated": "2026-12-25T01:00:00Z", "country_index": INDEX, "place_history": root}
+            contract.changes(data, {"places": PLACES})
+            self.assertEqual(data["place_kept"], {})   # 7 days kept: no "since" any more
+
     def test_feed_items_skip_a_theatres_level_and_tripwires_and_link_each_place(self):
         snap = {}
-        day(snap, "2026-12-18", **{"theatre:iraq": {"level": "Normal", "now": "tension", "tw": "1"}, "country:irq": {"now": ""}})
+        day(snap, "2026-12-18", **{"theatre:iraq": {"level": "Normal", "now": "tension", "tw": "1"}, "country:irq": {"now": "none"}})
         items = P.feed_items(P.changes(snap, PLACES, INDEX, "2026-12-20"), PLACES)
         self.assertEqual({(i["where"], i["title"]) for i in items},
                          {("Iraq", "Moved from Tension to Strikes"), ("Iraq", "Is now under tension")})
@@ -101,7 +144,7 @@ class Contract(unittest.TestCase):
         import json
         import contract
         snap = {}
-        day(snap, "2026-12-18", **{"country:irq": {"now": ""}})
+        day(snap, "2026-12-18", **{"country:irq": {"now": "none"}})
         data = {"generated": "2026-12-20T06:00:00Z", "country_index": INDEX, "place_snaps": snap}
         chs = contract.changes(data, {"places": PLACES})
         self.assertEqual([c["text"] for c in chs], ["Iraq is now under tension."])
@@ -117,6 +160,21 @@ class Contract(unittest.TestCase):
             with open(os.path.join(root, "country", "jor.json")) as f:
                 self.assertEqual(json.load(f)["changes"], [])   # read, and nothing changed: the page says so
             self.assertEqual(contract.place_file_changes(root, dict(data, place_snapped=False)), 0)
+
+    def test_a_place_with_fewer_than_7_days_kept_says_since_when(self):
+        import json
+        import contract
+        snap = {}
+        day(snap, "2026-12-19")
+        data = {"generated": "2026-12-20T06:00:00Z", "country_index": INDEX, "place_snaps": snap}
+        contract.changes(data, {"places": PLACES})
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "country"))
+            with open(os.path.join(root, "country", "irq.json"), "w") as f:
+                json.dump({"id": "irq"}, f)
+            contract.place_file_changes(root, data)
+            with open(os.path.join(root, "country", "irq.json")) as f:
+                self.assertEqual(json.load(f)["changesFrom"], "2026-12-19")
 
 
 if __name__ == "__main__":

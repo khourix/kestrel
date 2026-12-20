@@ -1,18 +1,23 @@
 """What changed for every place (KESTREL_SPEC.md 5.9, 6.7), from a daily snapshot. Standard library only.
 
-The build keeps one row per place a day in history/places/<year>.csv (day,kind,id,level,now,tw,advice): append only, written by
-the first build after 00:00 UTC, merged by union like the other history files (.gitattributes). It is history, not a forward
-record: not hash-chained, never edited. changes() compares today's places with each of the last 7 days and gives one change per
-place and kind, newest first. contract.py exposes these as contract.snapshot and contract.changes.
+The build keeps one row per place a day in history/places/<year>.csv (day,kind,id,level,now,tw,advice): append only, merged by
+union like the other history files (.gitattributes). The first build after 00:00 UTC writes it, labelled with the day it closes
+(yesterday), and only then reads the last 7 days, so yesterday's close is always among them and a change keeps the day it was
+first seen on (review of K8c). It is history, not a forward record: not hash-chained, never edited. changes() compares today's
+places with each of the last 7 days and gives one change per place and kind, newest first. contract.py exposes these as
+contract.snapshot and contract.changes.
 
-A level change is written only while the level is shown (both days carry one), so the day the country gate passes is not 250
-changes. A tripwire count or travel advice that was not read on one of the two days is not a change either. Official alerts are
-in the feed already (countrydata.alert_feed) and are not snapshotted.
+"" is a value that was not read; it is skipped, never a change, so a feed down at midnight neither ends nor delays a move. Now is
+"none" when read with no word. A level is read only while it is shown, so the day the country gate passes is not 250 changes,
+and a country's Now move on or before config.COUNTRY_NOW_SINCE (the day K3b switches the rule on) is left out for the same
+reason. Official alerts are in the feed already (countrydata.alert_feed) and are not snapshotted.
 """
 import csv
 import datetime as dt
 import io
 import os
+
+import config as C
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(os.environ.get("WARWATCH_HISTORY", os.path.join(HERE, "history")), "places")
@@ -39,7 +44,9 @@ def rows_of(places, index=None):
             continue
         kind = KIND[r["k"]]
         a = adv.get(r["id"]) if kind == "country" else None
-        out.append({"kind": kind, "id": r["id"], "level": r.get("lv") or "", "now": r.get("now") or "",
+        # places.json leaves now out when it was not read (Now skipped) and writes null for read with no word
+        now = (r.get("now") or "none") if "now" in r else ""
+        out.append({"kind": kind, "id": r["id"], "level": r.get("lv") or "", "now": now,
                     "tw": "" if r.get("tw") is None else str(r["tw"]), "advice": "" if a is None else str(a)})
     return out
 
@@ -59,8 +66,8 @@ def _has_day(path, day):
 
 
 def snapshot(places, index, day, root=ROOT):
-    """Appends today's row per place to history/places/<year>.csv, once a day (the first build after 00:00 UTC). -> rows appended
-    (0 when the day is there already)."""
+    """Appends a row per place to history/places/<year>.csv for `day`, the day the rows close (contract.changes passes yesterday),
+    once (the first build after 00:00 UTC). -> rows appended (0 when the day is there already)."""
     path = _path(root, day[:4])
     if _has_day(path, day):
         return 0
@@ -102,9 +109,9 @@ def demo(places, index, today):
     out = {}
     first = lambda pred: next((k for k, r in sorted(now.items()) if pred(k, r)), None)
     moved = {}
-    k = first(lambda k, r: k[0] == "country" and r["now"])
+    k = first(lambda k, r: k[0] == "country" and r["now"] not in ("", "none"))
     if k:
-        moved.setdefault(k, {}).update({"now": ""})
+        moved.setdefault(k, {}).update({"now": "none"})
     k = first(lambda k, r: k[0] == "site" and r["tw"] not in ("", "0")) or first(lambda k, r: r["tw"] not in ("", "0"))
     if k:
         moved.setdefault(k, {}).update({"tw": str(int(now[k]["tw"]) - 1)})
@@ -126,9 +133,9 @@ def _words(name, what, frm, to):
         short = f"moved from {LEVEL_WORD.get(frm, frm)} to {LEVEL_WORD.get(to, to)}"
         return f"{name} {short}.", short[0].upper() + short[1:]
     if what == "now":
-        if not to:
+        if to == "none":
             short = NOW_END.get(frm, f"is no longer {frm}")
-        elif not frm:
+        elif frm == "none":
             short = NOW_START.get(to, f"is now {to}")
         else:
             short = f"moved from {NOW_WORD.get(frm, frm)} to {NOW_WORD.get(to, to)}"
@@ -145,34 +152,44 @@ COL = {"level": "level", "now": "now", "tripwire": "tw", "advice": "advice"}
 
 
 def _counts(what, frm, to):
-    """Whether a move between two days' values is a change: both days read (Now may start or end: no Now is a value)."""
-    if frm == to:
-        return False
-    return what == "now" or (frm != "" and to != "")
+    """Whether a move between two read values is a change (an unread value never reaches here)."""
+    return frm != to
 
 
-def changes(snaps, places, index, today):
+def _now_quiet(key, day):
+    """A country's Now move on or before the day the rule was switched on (config.COUNTRY_NOW_SINCE, set by K3b) is the switch,
+    not a change."""
+    since = getattr(C, "COUNTRY_NOW_SINCE", None)
+    return key[0] == "country" and bool(since) and day <= since
+
+
+def changes(snaps, places, index, today, kept=None):
     """-> [Change] (section 5.9), newest first: for each place and kind, the last day in the 7 before today and today where the
-    value moved, with the value before and after. A day with no row for the place (a run that did not snapshot) is skipped, never
-    read as a change."""
+    value moved, with the value before and after. A day with no row for the place (a run that did not snapshot), and a value not
+    read that day, are skipped: the move is read from the last read value to the next. kept: a dict to fill with each place's
+    oldest day read, for "Nothing changed here since" while fewer than 7 days are kept."""
     names = {(KIND[r["k"]], r["id"]): r.get("n") or r["id"] for r in places if r.get("k") in KIND}
     now = {(r["kind"], r["id"]): r for r in rows_of(places, index)}
     days = sorted(d for d in snaps if d < today)
     out = []
     for key, cur in now.items():
         series = [(d, snaps[d][key]) for d in days if key in snaps[d]] + [(today, cur)]
+        if kept is not None:
+            kept[key] = series[0][0]
         for what in WHAT:
             col, last, prev = COL[what], None, None
             for d, r in series:
                 v = r.get(col) or ""
-                if prev is not None and _counts(what, prev, v):
+                if not v:
+                    continue
+                if prev is not None and _counts(what, prev, v) and not (what == "now" and _now_quiet(key, d)):
                     last = (d, prev, v)
                 prev = v
             if last:
                 d, frm, to = last
                 text, short = _words(names.get(key, key[1]), what, frm, to)
                 out.append({"day": d, "place": {"kind": key[0], "id": key[1], "name": names.get(key, key[1])}, "what": what,
-                            "from": frm or None, "to": to or None, "text": text, "_short": short})
+                            "from": None if frm == "none" else frm, "to": None if to == "none" else to, "text": text, "_short": short})
     out.sort(key=lambda c: (c["day"], -WHAT.index(c["what"])), reverse=True)
     return out
 
@@ -206,7 +223,7 @@ def feed_items(chs, places):
         if p["kind"] == "theatre" and c["what"] != "now":
             continue
         out.append({"date": c["day"], "kind": "place", "theatre": p["id"] if p["kind"] == "theatre" else ins.get((p["kind"], p["id"]), ""),
-                    "where": p["name"], "title": c["_short"], "detail": f"{p['kind'].capitalize()}, {word[c['what']].lower()}",
+                    "where": p["name"], "title": c["_short"], "detail": f"{p['kind'].capitalize()} · {word[c['what']]}",
                     "to": {"view": VIEW[p["kind"]], "id": p["id"]}, "tier": "key" if up(c) and c["what"] != "advice" else "routine"})
     return out
 

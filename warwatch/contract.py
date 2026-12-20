@@ -1349,14 +1349,27 @@ snapshot, load_snapshots = placechanges.snapshot, placechanges.load   # section 
 
 
 def changes(data, p):
-    """Section 5.9, from K8: what changed for every place in the last 7 days, from the daily snapshot (data["place_snaps"], read
-    by run.py from history/places/; the demo makes its own) against today's places.json rows p. Sets data["place_changes"] (the
-    Change list, newest first), data["place_feed"] (World's feed items) and data["place_watch"]; -> the Change list."""
+    """Section 5.9, from K8: what changed for every place in the last 7 days, against today's places.json rows p. A live build
+    (data["place_history"], set by run.py) first writes the snapshot of the day that closed (yesterday, once a day), then reads the
+    last 7 days from history/places/; the demo makes its own; data["place_snaps"] may be given directly (tests). Sets
+    data["place_changes"] (the Change list, newest first), data["place_feed"] (World's feed items), data["place_watch"] and
+    data["place_kept"] (each place's oldest day read); -> the Change list."""
     rows, index = p["places"], data.get("country_index") or []
+    today = data["generated"][:10]
     snaps = data.get("place_snaps")
+    if snaps is None and data.get("place_history"):
+        root = data["place_history"] if isinstance(data["place_history"], str) else placechanges.ROOT
+        yesterday = (dt.date.fromisoformat(today) - dt.timedelta(days=1)).isoformat()
+        try:   # a snapshot that cannot be written must not lose the days already kept
+            print("place snapshot: appended", placechanges.snapshot(rows, index, yesterday, root), "rows for", yesterday)
+        except OSError as e:
+            print("place snapshot skipped:", str(e)[:200])
+        snaps = placechanges.load(today, root=root)
     if snaps is None and data.get("demo"):
-        snaps = placechanges.demo(rows, index, data["generated"][:10])
-    chs = placechanges.changes(snaps or {}, rows, index, data["generated"][:10])
+        snaps = placechanges.demo(rows, index, today)
+    kept = {}
+    chs = placechanges.changes(snaps or {}, rows, index, today, kept)
+    data["place_kept"] = {k: d for k, d in kept.items() if d > (dt.date.fromisoformat(today) - dt.timedelta(days=placechanges.DAYS)).isoformat()}
     data["place_feed"] = placechanges.feed_items(chs, rows)
     data["place_changes"] = placechanges.public(chs)
     data["place_watch"] = placechanges.watch(rows)
@@ -1427,6 +1440,9 @@ def place_file_changes(root, data):
             with open(path, encoding="utf-8") as f:
                 obj = json.load(f)
             obj["changes"] = own.get((kind, name[:-5]), [])
+            since = (data.get("place_kept") or {}).get((kind, name[:-5]))
+            if since:      # fewer than 7 days kept for this place: the page says since when it has looked
+                obj["changesFrom"] = since
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(obj, f, separators=(",", ":"), ensure_ascii=False)
             n += 1

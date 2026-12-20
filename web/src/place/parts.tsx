@@ -492,8 +492,13 @@ export function NeighboursRow({ neighbours, go, more }: { neighbours: Neighbour[
 
 /* ---------------------------------------------------------------- ChangeList */
 /* a place's own changes, newest first; each sentence already names the place first (placechanges._words) */
-export function ChangeList({ changes }: { changes: Change[] }) {
-  if (!changes.length) return <p className="text-2xs text-fg3">Nothing changed here in 7 days.</p>
+export function ChangeList({ changes, from }: { changes: Change[]; from?: string }) {
+  if (!changes.length)
+    return (
+      <p className="text-2xs text-fg3">
+        {from ? `Nothing changed here since ${shortDate(from)}.` : 'Nothing changed here in 7 days.'}
+      </p>
+    )
   return (
     <ul className="grid gap-1" data-changes>
       {changes.map((c, i) => (
