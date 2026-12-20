@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "warwatch/v1/country",
-  "title": "data/v1/country/<iso3>.json: the place fields (KESTREL_SPEC.md, section 5.4); reading and the signals' join-rule fields from K2. The older fields are checked by contract.SHAPES.",
+  "title": "data/v1/country/<iso3>.json: the place fields (KESTREL_SPEC.md, section 5.4); reading and the signals' join-rule fields from K2; now from K3. The older fields are checked by contract.SHAPES.",
   "type": "object",
   "required": [
     "schema",
@@ -308,6 +308,112 @@
               "up",
               "down"
             ]
+          }
+        }
+      }
+    },
+    "now": {
+      "type": "object",
+      "required": [
+        "tier",
+        "line",
+        "by",
+        "month",
+        "basis",
+        "counts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tier": {
+          "enum": [
+            "war",
+            "strikes",
+            "tension",
+            null
+          ]
+        },
+        "line": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "by": {
+          "enum": [
+            "rule",
+            "hand"
+          ]
+        },
+        "month": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "basis": {
+          "enum": [
+            "",
+            "war",
+            "strikes_ucdp",
+            "strikes_acled",
+            "tension_ucdp",
+            "tension_theatre",
+            "hand",
+            "hand_theatre"
+          ]
+        },
+        "theatre": {
+          "type": "string"
+        },
+        "as_of": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}$"
+        },
+        "counts": {
+          "type": "object",
+          "required": [
+            "deaths_state_12m",
+            "deaths_state_3m",
+            "acled_violence",
+            "acled_usual",
+            "ucdp_month",
+            "acled_month"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "deaths_state_12m": {
+              "type": "number"
+            },
+            "deaths_state_3m": {
+              "type": "number"
+            },
+            "acled_violence": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "acled_usual": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ucdp_month": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9]{4}-[0-9]{2}$"
+            },
+            "acled_month": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[0-9]{4}-[0-9]{2}$"
+            }
           }
         }
       }

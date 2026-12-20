@@ -74,6 +74,12 @@ CONTEXT = {
     "drc": ("Conflict under way", "2026-12", "war"),
 }
 NOW_TIERS = ("war", "strikes", "tension")
+# Country Now (countrynow.py, docs/COUNTRY_NOW_PLAN.md): iso3 -> (line, month it was set, tier), set by hand like CONTEXT and
+# empty at first. It wins over the rule and over a theatre's word; an entry more than two months old is ignored.
+COUNTRY_CONTEXT = {}
+# The rule's word shows on country pages only once Anthony has read its first list (docs/COUNTRY_NOW.md) and signed it off
+# (KESTREL_SPEC.md, K3b). Until then a core member shows its theatre's hand word and every other country shows none.
+COUNTRY_NOW_RULE = False
 # theatre -> (the question the theatre page opens with, the series that answer it, in order of preference, and how to word the
 # answer). Set by hand like CONTEXT. contract.question answers from the first series that has data, and only says what the series
 # says: "flow" compares the last 7 days with the series' usual level, "count" says how many there were in the last 7 days.
