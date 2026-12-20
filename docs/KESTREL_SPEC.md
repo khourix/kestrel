@@ -291,6 +291,9 @@ export type Health = {
   group: 'Logistics' | 'Markets' | 'People' | 'Physical' | 'News' | null   // the domain's reader name; null for sight
   z: number | null               // today's z in the warning direction, as the engine read it
   direction: 'up' | 'down'
+  live: boolean                  // it has a score here: fresh, and not one value all through
+  base: { median: number; sd: number; n: number; how: string } | null   // from K8: the usual of its 7-day means that z was
+                                 // read against, for the Signal page's SD bands; null with no score
 ```
 
 `neighbours` gains `level?`, `score?` and `now?` for the neighbours row. Budget for one country file: 100 KB gzipped;
@@ -476,7 +479,8 @@ The app's health readout (section 8.12) lists late families for the open place.
 ### 6.9 `pages.py`: addresses, sitemap, previews
 
 - Writes the app shell at `/places/`, `/country/<iso3>/` and its four tabs for all 250 countries, `/lane/<id>/` for the 16
-  lanes, `/site/<id>/` for every site with a file, and keeps `/base/<id>/`.
+  lanes, `/site/<id>/` for every site with a file, and keeps `/base/<id>/`. From K8, `/signal/<family>.<place>/` for each
+  signal in a country or lane file (about 3,000), written from the shell without the inlined brief (3 KB a page, not 34).
 - Each gets its own `<title>` ("Iraq · WarWatch", then "Iraq · Kestrel" after K10), og title, og description (the lead
   sentence), og image (the place's card when drawn, else the site's), and canonical URL. Tab pages carry the tab:
   "Iraq, Signals · Kestrel".

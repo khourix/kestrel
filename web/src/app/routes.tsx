@@ -10,6 +10,7 @@ import type { Brief, CountryIndex, LiveMap, PlacesFile, Route } from '../data/da
 import { NAME } from '../data/brand'
 
 const SignalsView = lazy(() => import('../pages/signals').then(m => ({ default: m.SignalsView })))
+const PlaceSignalView = lazy(() => import('../pages/placesignal').then(m => ({ default: m.PlaceSignalView })))
 const RecordView = lazy(() => import('../pages/record').then(m => ({ default: m.RecordView })))
 const GroundView = lazy(() => import('../pages/groundpage').then(m => ({ default: m.GroundView })))
 const GlossaryView = lazy(() => import('../pages/glossarypage').then(m => ({ default: m.GlossaryView })))
@@ -156,7 +157,7 @@ export const ROUTES: Table = {
     back: toWorld,
     mark: none,
     key: () => 'signals',
-    view: (r, p) => <SignalsView th={r.th} brief={p.brief} go={p.go} phone={p.phone} />,
+    view: (r, p) => <SignalsView th={r.th} place={r.place} group={r.group} brief={p.brief} go={p.go} phone={p.phone} />,
   },
   signal: {
     layout: 'page',
@@ -165,10 +166,20 @@ export const ROUTES: Table = {
     watch: false,
     nav: 'signals',
     title: page('Signal'),
-    back: () => ({ v: 'signals' }),
+    /* a place's signal goes back to its place's signals; a theatre's, to the list */
+    back: r => {
+      const pl = r.id.includes('.') ? r.id.slice(r.id.indexOf('.') + 1) : ''
+      return !pl ? { v: 'signals' } : pl.length === 3 ? { v: 'country', id: pl, tab: 'signals' } : { v: 'lane', id: pl }
+    },
     mark: none,
     key: () => 'signals',
-    view: (r, p) => <SignalsView open={r.id} brief={p.brief} go={p.go} phone={p.phone} />,
+    /* a place's signal (fires.irq, section 8.7) is a page of its own, read from the place's file */
+    view: (r, p) =>
+      r.id.includes('.') ? (
+        <PlaceSignalView id={r.id} go={p.go} />
+      ) : (
+        <SignalsView open={r.id} brief={p.brief} go={p.go} phone={p.phone} />
+      ),
   },
   ground: {
     layout: 'page',

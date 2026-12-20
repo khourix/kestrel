@@ -221,8 +221,8 @@ def trend(record, iso3, continent, tests, days=TREND_DAYS, iso2=None, today=None
 
 
 def signal_fields(rs, roles, tests, continent):
-    """{family: the CountrySignal additions of section 5.4}: role, test, group, z (in the warning direction), direction and
-    live (the series has a score here: fresh and not one value all through). A family that is context by rule (UCDP deaths)
+    """{family: the CountrySignal additions of section 5.4}: role, test, group, z (in the warning direction), direction,
+    live (the series has a score here: fresh and not one value all through) and base (the usual it was read against). A family that is context by rule (UCDP deaths)
     gets test {pass: None, where: 'always'}, so the app can say why it is never tested."""
     out = {}
     for r in rs:
@@ -230,11 +230,20 @@ def signal_fields(rs, roles, tests, continent):
         t = {"pass": None, "where": "always"} if f in CF.ALWAYS_CONTEXT else test_of(tests, f, continent)
         z = directed(r)
         out[f] = {"role": roles[f], "test": t, "group": CF.group(f), "z": None if z is None else round(z, 2), "direction": CF.direction(f),
-                  "live": r["score"] is not None}
+                  "live": r["score"] is not None, "base": base(r["score"])}
     for f in CF.FAMILIES:
         if f not in out:
-            out[f] = {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": CF.direction(f), "live": False}
+            out[f] = {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": CF.direction(f), "live": False,
+                      "base": None}
     return out
+
+
+def base(score):
+    """The usual the z was read against, for the Signal page's bands (KESTREL_SPEC.md 8.7): {median, sd, n, how} of the 7-day
+    means in its baseline (stats._score_daily), or None when the series has no score or no baseline here."""
+    if not score or score.get("base_sd") is None:
+        return None
+    return {"median": round(score["base_med"], 3), "sd": round(score["base_sd"], 3), "n": score["base_n"], "how": score["method"]}
 
 
 def _iso2(iso3):

@@ -8,7 +8,7 @@ It reads what run.py wrote to site/ (data/v1/ from contract.py) and:
   places/, each site/<id>/ (base/<id>/ its old address), each country/<iso3>/ and its tabs, each lane/<id>/, and country/;
   glossary/ is the Guide's old address) with its own title, description (a place's lead sentence) and og/twitter tags, and <base href> at the root so data, images and routes resolve from any depth;
 - writes a page for each theatre's tabs (/warwatch/iran/ground/), each theatre's signals (/warwatch/signals/iran/) and each
-  signal (/warwatch/signal/<id>/), so these addresses answer 200 to link previews and office networks, not 404 (proposal 28);
+  signal (/warwatch/signal/<id>/, and each signal in a country or lane file at /warwatch/signal/<family>.<place>/), so these addresses answer 200 to link previews and office networks, not 404 (proposal 28);
 - writes 404.html, the same page: GitHub Pages serves it for any other address and the app reads the path, showing its own
   Not found page for one it does not know;
 - writes next/index.html, which sends the preview's links (/warwatch/next/#/theatre/iran) on to the root, where the app moves
@@ -125,12 +125,29 @@ def robots():
     return f"User-agent: *\nDisallow: {ROOT}classic/\nDisallow: {ROOT}next/\n\nSitemap: {URL}sitemap.xml\n"
 
 
+def _place(v1, kind, pid):
+    """A place file (data/v1/<kind>/<id>.json), or {} when it is missing or does not parse."""
+    try:
+        return json.loads(_read(os.path.join(v1, kind, f"{pid}.json"))) or {}
+    except (OSError, ValueError):
+        return {}
+
+
 def _lead(v1, kind, pid):
     """A place file's lead sentence (lead.py), or None when the file or its lead is missing."""
-    try:
-        return json.loads(_read(os.path.join(v1, kind, f"{pid}.json"))).get("lead") or None
-    except (OSError, ValueError):
-        return None
+    return _place(v1, kind, pid).get("lead") or None
+
+
+def _place_signals(shell, pages, f, pid, name, desc, img, alt):
+    """One page per signal in a place's file, at signal/<family>.<place id>/ (KESTREL_SPEC.md 4.3, 8.7), so a link from the
+    place's Signals tab answers 200 as a theatre signal's does. Out of the sitemap, as every signal page is. shell is the app's
+    page without the inlined brief (about 3 KB, not 34): there are some 3,000 of these, and the page needs the place's file first."""
+    for sg in f.get("signals") or []:
+        fam = sg.get("id", "")
+        if re.fullmatch(r"[a-z_]+", fam):
+            label = sg.get("label") or fam
+            path = f"signal/{fam}.{pid}/"
+            pages[path] = page(shell, path, f"{name}: {label} · {NAME}", f"{name}: {label}, against its own usual there. {desc}", img, alt)
 
 
 def sitemap(paths, day):
@@ -149,7 +166,8 @@ def build(site, dist, today=None):
         bases = json.loads(_read(os.path.join(v1, "map", "live.json"))).get("bases") or []
     except (OSError, ValueError):
         bases = []
-    shell = inline_brief(_read(os.path.join(dist, "index.html")), brief)
+    bare = _read(os.path.join(dist, "index.html"))   # without the brief: a place signal's page reads the place's file, not the board
+    shell = inline_brief(bare, brief)
     stamp = "".join(c for c in brief.get("generated", "") if c.isdigit())
     img = lambda name: f"{URL}{name}?v={stamp}"
     c = brief.get("counts") or {}
@@ -224,11 +242,13 @@ def build(site, dist, today=None):
     for ct in countries:
         cid, name = ct.get("id", ""), ct.get("name") or ""
         if re.fullmatch(r"[a-z]{3}", cid) and name:
-            desc = _lead(v1, "country", cid) or f"{name}: {COUNTRY}"   # the page's lead sentence (KESTREL_SPEC.md 6.6, 6.9)
+            f = _place(v1, "country", cid)
+            desc = f.get("lead") or f"{name}: {COUNTRY}"   # the page's lead sentence (KESTREL_SPEC.md 6.6, 6.9)
             pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", desc, site_img, site_alt)
             for tab, word in COUNTRY_TABS:   # the dossier's tabs (KESTREL_SPEC.md 8.3), out of the sitemap as theatre tabs are
                 pages[f"country/{cid}/{tab}/"] = page(shell, f"country/{cid}/{tab}/", f"{name}, {word} · {NAME}", desc,
                                                       site_img, site_alt)
+            _place_signals(bare, pages, f, cid, name, desc, site_img, site_alt)
     try:   # sea lanes (KESTREL_SPEC.md 8.6): one address each, described by its lead
         lanes = [p for p in json.loads(_read(os.path.join(v1, "places.json"))).get("places") or [] if p.get("k") == "l"]
     except (OSError, ValueError):
@@ -237,8 +257,10 @@ def build(site, dist, today=None):
         lid = ln.get("id", "")
         if re.fullmatch(r"[a-z0-9_]+", lid):
             nm = ln.get("n") or lid
-            pages[f"lane/{lid}/"] = page(shell, f"lane/{lid}/", f"{nm} · {NAME}", _lead(v1, "lane", lid) or f"{nm}: a sea lane {NAME} watches.",
-                                         site_img, site_alt)
+            f = _place(v1, "lane", lid)
+            desc = f.get("lead") or f"{nm}: a sea lane {NAME} watches."
+            pages[f"lane/{lid}/"] = page(shell, f"lane/{lid}/", f"{nm} · {NAME}", desc, site_img, site_alt)
+            _place_signals(bare, pages, f, lid, nm, desc, site_img, site_alt)
     pages["guide/"] = page(shell, "guide/", f"Guide · {NAME}", GLOSSARY, site_img, site_alt)
     pages["glossary/"] = pages["guide/"]  # the old address: same page, canonical /guide/, and the app swaps the address bar
     pages["wall/"] = page(shell, "wall/", f"Wall · {NAME}", WALL, site_img, site_alt)

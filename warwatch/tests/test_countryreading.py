@@ -154,6 +154,11 @@ class Reading(unittest.TestCase):
         self.assertEqual(sf["news_events"]["role"], "sight")
         self.assertEqual(sf["air_aircraft"]["direction"], "down")
         self.assertTrue(sf["fires"]["live"])
+        b = sf["fires"]["base"]
+        self.assertGreater(b["sd"], 0)
+        self.assertGreater(b["n"], 0)
+        self.assertIn("modified z", b["how"])
+        self.assertIsNone(sf["news_events"]["base"])
         self.assertFalse(sf["news_events"]["live"])
         dead = next(iter(CR.CF.ALWAYS_CONTEXT))
         self.assertEqual(sf[dead]["role"], "context")
