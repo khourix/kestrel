@@ -3259,9 +3259,8 @@ class Phase4GateTest(unittest.TestCase):
         ids = {i: h for i, h in calling}
         self.assertEqual(ids.pop("probe_ioda"), ["fetch_ioda"])
         self.assertFalse(whole)                       # no ACLED record in the test's history folder: its series still call HAPI
-        self.assertTrue(ids and all((i.startswith("acled_") and h == ["fetch_hapi_events"]) or (i.startswith("firms_") and h == ["firms_counts"])
-                                    for i, h in ids.items()), ids)
-        self.assertEqual(sorted(i for i in ids if i.startswith("firms_")), sorted(f"firms_{th}" for th in C.FIRMS_BOX))   # one call per box
+        self.assertTrue(ids and all(i.startswith("acled_") and h == ["fetch_hapi_events"] for i, h in ids.items()), ids)
+        self.assertFalse(any(i.startswith("firms_") for i in ids))     # the FIRMS box counts come from the lake's world file
         self.assertEqual(fallback, [])
         self.assertTrue(all(i.startswith("news_") for i, _ in news))
         self.assertFalse(any(i.startswith("ucdp_") for i in ids))     # one world download cut by box is not a call per place

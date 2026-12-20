@@ -2,13 +2,11 @@
 
 Written by `tools/phase4-gate.py`; the test is in its docstring, written down before the first run. Two parts: no call per place left in the build, and seven whole days inside every budget.
 
-**Verdict: does not pass yet.** Part 1 fails; part 2 is waiting for days (0 of 7 days inside every budget, the ledger starts 2026-12-20).
+**Verdict: does not pass yet.** Part 1 passes; part 2 is waiting for days (0 of 7 days inside every budget, the ledger starts 2026-12-20).
 
 ## 1. Calls per place in the build
 
-| Calls | Series |
-|---|---|
-| firms_counts | 7: firms_ukraine, firms_europe_east, firms_iran... |
+None. ACLED's series read the country record (it runs whole from January 1997).
 
 29 ACLED series call HDX HAPI only until the record is whole; it is whole now.
 

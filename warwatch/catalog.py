@@ -658,12 +658,11 @@ for sid, sym, label, th, why, direction in (
 
 # ============ Satellite thermal detections (NASA FIRMS, free key) ============
 def _fires(th):
+    """The theatre box's daily NOAA-20 detections: the standard archive to 2018, then the daily cache, which the build fills
+    from the lake's world file (osint.firms_from_lake, in countrysignals.update). Until 20 December 2026 each series asked
+    FIRMS's area API for its own box; the lake's file gives the same counts without a call per box."""
     def go():
-        key = _key("FIRMS_MAP_KEY")
-        if not key:
-            raise RuntimeError("needs FIRMS_MAP_KEY")
         import osint
-        osint.firms_counts(key, th, days=150)
         pts = osint.firms_series(th)
         if not pts:
             raise C.Pending("NOAA-20 refresh pending (Suomi NPP stopped on 2 Nov 2026; the history fills over a few runs)")
@@ -679,7 +678,7 @@ def _fires(th):
 for th in C.FIRMS_BOX:
     add(f"firms_{th}", f"Satellite thermal detections per day, {TH[th]} (NASA FIRMS)", "geospatial", th, "daily", False,
         "Infrared satellites see shelling, strikes, burning depots and refinery fires within hours. A sustained rise inside a war-risk box is an early read on kinetic activity.",
-        _fires(th), needs=["FIRMS_MAP_KEY"], url="https://firms.modaps.eosdis.nasa.gov/map/", sub="Satellite")
+        _fires(th), url="https://firms.modaps.eosdis.nasa.gov/map/", sub="Satellite")
 
 def _fires_anom(th):
     def go():
@@ -1103,10 +1102,11 @@ for _s in SERIES:
 # ============ Not tested yet: new families added in October 2026 (docs/FLIGHTS.md, docs/SHIPS.md) ============
 # Shown on the page and the map and read by the timing tells, but outside the composite and the model until a test written
 # down before it is run, on the labelled event list, shows they lead events (docs/METHODOLOGY.md). Remove a prefix to give it weight.
-# Series that only read files already in the repository (the adsb.lol daily archives, and indices derived from them). They make
-# no network call, so a source being down this run says nothing about them: run.collect never skips them for it, and their
-# failures never count toward a source being down.
-LOCAL = ("flights_", "bizjet_", "package_", "adsb_")
+# Series that only read files already in the repository (the adsb.lol daily archives, and indices derived from them; the FIRMS
+# box counts the build cuts from the lake's daily file, and the unusual-fire counts the map layer keeps). They make no network
+# call, so a source being down this run says nothing about them: run.collect never skips them for it, and their failures never
+# count toward a source being down. They are judged by their newest day (LOCAL_STALE_H), not by a fetch that cannot fail.
+LOCAL = ("flights_", "bizjet_", "package_", "adsb_", "firms_")
 for _s in SERIES:
     _s["local"] = _s["id"].startswith(LOCAL)
     _s["cached"] = _s["local"] or bool(getattr(_s["fetch"], "cached", False))

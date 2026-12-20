@@ -770,6 +770,22 @@ class CountrySignals(unittest.TestCase):
         vals, read = CS.load(base, now)
         self.assertEqual((vals["net_tests"]["IR"], read), ({"2026-12-11": 3.0}, {"ooni": ["2026-12-11"]}))
 
+    def test_a_noaa20_lake_file_also_fills_the_theatre_box_counts(self):
+        import osint
+        from unittest import mock
+        d = tempfile.mkdtemp()
+        now = dt.datetime(2026, 12, 20, 13, 0, tzinfo=dt.timezone.utc)
+        body = {"day": "2026-12-19", "cell_deg": 0.25, "fields": ["lat", "lon", "points", "high_confidence", "night", "frp_sum", "frp_max"],
+                "cells": [[32.0, 52.0, 4, 0, 0, 9.0, 3.0]]}
+        man = os.path.join(d, "manifest-2026.csv")
+        with open(man, "w") as f:
+            f.write("stored_at,source,release,asset,rows,json_bytes,gz_bytes,sha256\n")
+            f.write(f"2026-12-20T12:26:00Z,firms_n20,lake-firms_n20-2026-12,firms_n20-x.json.gz,1,0,0,{hashlib.sha256(json.dumps(body).encode()).hexdigest()}\n")
+        seen = []
+        with mock.patch.object(osint, "firms_from_lake", side_effect=lambda p: seen.append(p["day"]) or 7):
+            self.assertEqual(CS.update([man], "khourix/warwatch", ROWS, {}, lambda url: _gz(body), now, os.path.join(d, "country")), 1)
+        self.assertEqual(seen, ["2026-12-19"])
+
     def test_ucdp_events_go_to_ucdps_country_unless_it_did_not_list_the_one_on_the_map(self):
         named = CS.ucdp_namer(ROWS)
         def at(where):
