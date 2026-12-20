@@ -1,15 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Search } from 'lucide-react'
-import { Lnk, Opening, Failed, Shape } from '../components/ui'
 import { Glyph } from '../components/glyph'
 import {
-  useCountries,
-  routeHref,
   shortDate,
   dayYear,
-  type Brief,
-  type Route,
-  type CountryRow,
   type CountryFile,
   type Advice,
   type OfficialAlert,
@@ -19,12 +11,10 @@ import {
 } from '../data/data'
 import { NAME } from '../data/brand'
 
-/* Countries (December 2026): every country on one list, and a page for each, built from the lake's newest files by
-   countrydata.py. A country page opens with one sentence, then four governments' travel advice in their own words, the official
-   alerts open there (GDACS, WHO, IODA, USGS) and how well WarWatch can see it. None of it is WarWatch's own judgement, so none of
-   it takes a level colour: marks are ink, and a hazard is told by its glyph and its word (DESIGN.md). Wide: the list on the left,
-   the country on the right, as in the Guide. Phone: the list, or the country with a way back. */
-type Go = (r: Route) => void
+/* A country's context (December 2026, from pages/countrypage.tsx, whose list Places took over in K7): four governments' travel
+   advice in their own words, the official alerts open there (GDACS, WHO, IODA, USGS) and the outside outlook, as the country
+   dossier's Context tab shows them (place/country.tsx). None of it is the app's own judgement, so none of it takes a level colour:
+   marks are ink, and a hazard is told by its glyph and its word (DESIGN.md). */
 export const CONTINENT: Record<string, string> = {
   AF: 'Africa',
   AS: 'Asia',
@@ -34,7 +24,6 @@ export const CONTINENT: Record<string, string> = {
   OC: 'Oceania',
   AN: 'Antarctica',
 }
-const ORDER = ['AF', 'AS', 'EU', 'NA', 'SA', 'OC', 'AN']
 const GOV: Record<Advice['gov'], string> = { us: 'United States', uk: 'United Kingdom', ca: 'Canada', de: 'Germany' }
 export const SOURCE: Record<string, string> = {
   travel_us: 'US advice',
@@ -446,183 +435,5 @@ export function AlertRows({ alerts }: { alerts: OfficialAlert[] }) {
         </li>
       ))}
     </ul>
-  )
-}
-
-function Part({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="mt-6">
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h2 className="eyebrow">{title}</h2>
-        {aside && <span className="text-2xs text-fg3">{aside}</span>}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-/* no country picked (wide): where the alerts and the strongest advice are now */
-function Overview({ rows, go }: { rows: CountryRow[]; go: Go }) {
-  const alerts = [...rows].filter(r => r.alerts).sort((a, b) => b.alerts - a.alerts || a.name.localeCompare(b.name))
-  const top = rows.filter(r => r.advice === 4).sort((a, b) => a.name.localeCompare(b.name))
-  const fc = rows
-    .filter(r => (r.expected ?? 0) >= 1)
-    .sort((a, b) => (b.expected ?? 0) - (a.expected ?? 0))
-    .slice(0, 12)
-  /* a blind spot matters most where a government warns: WarWatch sees these poorly (thin news, few aircraft heard, few internet
-     tests, no theatre; countrydata.overall)
-     though at least one of the four governments advises reconsidering travel or more */
-  const poor = rows.filter(r => r.sees === 'poor'),
-    warned = poor
-      .filter(r => (r.advice ?? 0) >= 3)
-      .sort((a, b) => (b.advice ?? 0) - (a.advice ?? 0) || a.name.localeCompare(b.name))
-  /* two columns when there is room, read down each column; a row never splits */
-  const list = (xs: CountryRow[], side: (r: CountryRow) => ReactNode) =>
-    xs.length ? (
-      <ul className="gap-x-6 @[640px]:columns-2">
-        {xs.map(r => (
-          <li key={r.id} className="break-inside-avoid border-t border-line">
-            <Lnk
-              to={{ v: 'country', id: r.id }}
-              go={go}
-              className="flex min-h-10 items-center justify-between gap-3 px-1 py-2 text-sm text-fg hover:bg-s2"
-            >
-              <span className="min-w-0 truncate">{r.name}</span>
-              <span className="shrink-0 text-2xs text-fg2">{side(r)}</span>
-            </Lnk>
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <p className="border-t border-line px-1 py-2 text-sm text-fg2">None.</p>
-    )
-  return (
-    <div className="max-w-[920px]">
-      <Part title="Where official alerts are open" aside={plural(alerts.length, 'country', 'countries')}>
-        {alerts.length ? (
-          list(alerts, r => plural(r.alerts, 'alert'))
-        ) : (
-          <p className="text-sm text-fg2">None open anywhere.</p>
-        )}
-      </Part>
-      <Part title="Where a government advises against all travel" aside={plural(top.length, 'country', 'countries')}>
-        {list(top, r => (r.theatres.length ? 'in a theatre' : ''))}
-      </Part>
-      {fc.length > 0 && (
-        <Part title="Where VIEWS expects the most conflict deaths" aside="this month, as VIEWS forecasts it">
-          {list(fc, r => `about ${deaths(r.expected ?? 0)}`)}
-        </Part>
-      )}
-      {poor.length > 0 && (
-        <Part
-          title={`Where governments warn but ${NAME} sees poorly`}
-          aside={`${warned.length} of the ${poor.length} where the news, aircraft and internet tests are all thin`}
-        >
-          {list(warned, r => `advice level ${r.advice} of 4`)}
-        </Part>
-      )}
-    </div>
-  )
-}
-
-function Heading({ id, className }: { id?: string; className: string }) {
-  return id ? <h2 className={className}>Countries</h2> : <h1 className={className}>Countries</h1>
-}
-
-export function CountryView({ id, go, phone = false }: { id?: string; brief?: Brief; go: Go; phone?: boolean }) {
-  const q = useCountries()
-  const [find, setFind] = useState('')
-  useEffect(() => {
-    if (phone) document.querySelector('[data-phone-scroll]')?.scrollTo({ top: 0 })
-  }, [id, phone])
-  const rows = useMemo(() => q.data?.countries || [], [q.data])
-  const shown = useMemo(() => {
-    const f = find.trim().toLowerCase()
-    return f
-      ? rows.filter(r => `${r.name} ${r.iso2} ${r.id} ${CONTINENT[r.continent] || ''}`.toLowerCase().includes(f))
-      : rows
-  }, [rows, find])
-  const groups = useMemo(
-    () =>
-      ORDER.map(
-        k => [k, shown.filter(r => r.continent === k).sort((a, b) => a.name.localeCompare(b.name))] as const,
-      ).filter(([, xs]) => xs.length),
-    [shown],
-  )
-  const withAlerts = rows.filter(r => r.alerts).length
-  const nav = (
-    <nav aria-label="Countries" className="flex h-full min-h-0 flex-col">
-      {/* one h1 a page: with a country open beside it, the list's heading steps down */}
-      <Heading id={id} className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`} />
-      <Opening
-        className="mt-2"
-        sentence={
-          rows.length
-            ? `${rows.length} countries and territories. Official alerts are open in ${plural(withAlerts, 'of them', 'of them')}.`
-            : 'Every country: travel advice from four governments and the official alerts open there.'
-        }
-        how="The squares beside a name are the strongest travel advice of the four governments, on the US scale of 1 to 4. The number is how many official alerts are open there."
-      />
-      <label className="mt-3 flex h-9 max-[899px]:h-11 shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-3 focus-within:border-line2">
-        <Search size={14} className="text-fg3" aria-hidden />
-        <input
-          value={find}
-          onChange={e => setFind(e.target.value)}
-          placeholder="Find a country"
-          aria-label="Find a country"
-          className="w-full bg-transparent text-sm outline-none placeholder:text-fg3"
-        />
-      </label>
-      <div className="scroll-thin mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
-        {q.isPending && <Shape kind="rows" n={10} />}
-        {q.error && <Failed what="the country list" error={q.error} retry={() => q.refetch()} className="" />}
-        {groups.map(([k, xs]) => (
-          <div key={k} className="mb-3">
-            <p className="eyebrow mb-1 px-3">{CONTINENT[k]}</p>
-            <ul>
-              {xs.map(r => (
-                <li key={r.id}>
-                  <a
-                    href={routeHref({ v: 'country', id: r.id })}
-                    onClick={e => {
-                      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-                      e.preventDefault()
-                      go({ v: 'country', id: r.id })
-                    }}
-                    aria-current={id === r.id ? 'page' : undefined}
-                    className={`flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 items-center justify-between gap-2 rounded-r2 px-3 py-1 text-sm transition-colors duration-hover ${id === r.id ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
-                  >
-                    <span className="min-w-0 truncate">{r.name}</span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      {r.alerts > 0 && (
-                        <span className="num text-2xs text-fg2" aria-label={plural(r.alerts, 'official alert')}>
-                          {r.alerts}
-                        </span>
-                      )}
-                      <Squares
-                        level={r.advice}
-                        label={r.advice ? `strongest advice: level ${r.advice} of 4` : 'no advice'}
-                      />
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        {!q.isPending && !groups.length && rows.length > 0 && (
-          <p className="px-3 text-sm text-fg2">No country matches.</p>
-        )}
-      </div>
-    </nav>
-  )
-  /* a country itself opens as a dossier beside the map (place/country.tsx); this page is the list and where things stand */
-  const page = <Overview rows={rows} go={go} />
-  if (phone) return <div className="flex flex-col px-3 pb-4 pt-3">{nav}</div>
-  return (
-    <div className="grid h-full min-h-0 grid-cols-[clamp(240px,22vw,320px)_minmax(0,1fr)]">
-      <div className="min-h-0 border-r border-line px-4 pb-3 pt-5">{nav}</div>
-      <div className="@container scroll-thin min-h-0 overflow-y-auto px-8 pb-4 pt-5">{page}</div>
-    </div>
   )
 }

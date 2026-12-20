@@ -10,6 +10,7 @@ import {
   NeighboursRow,
   ReadingBar,
   RoleTag,
+  MembersStrip,
   SightBlock,
   SignalRow,
   TripwirePanel,
@@ -181,7 +182,7 @@ export function PlaceKit({ part, h }: { part: string; h: string }) {
               name: id.toUpperCase(),
             }))}
             go={go}
-            more={{ v: 'country' }}
+            more={{ v: 'places', q: { kind: 'country' } }}
           />
         </section>
         <section className={part} aria-label="What changed here">
@@ -237,6 +238,76 @@ export function PlaceKit({ part, h }: { part: string; h: string }) {
               />
             </div>
           ))}
+        </section>
+        <section className={part} aria-label="Members strip">
+          <h2 className={h}>P12 · MembersStrip: before phase 5b (no shares), and after (shares)</h2>
+          <MembersStrip
+            go={go}
+            members={[
+              {
+                kind: 'country',
+                id: 'irn',
+                name: 'Iran',
+                role: 'core',
+                level: null,
+                score: null,
+                now: 'strikes',
+                tw: 1,
+              },
+              { kind: 'country', id: 'isr', name: 'Israel', role: 'party', level: null, score: null, now: null, tw: 0 },
+              {
+                kind: 'country',
+                id: 'usa',
+                name: 'United States',
+                role: 'party',
+                level: null,
+                score: null,
+                now: null,
+                tw: 0,
+              },
+              {
+                kind: 'country',
+                id: 'irq',
+                name: 'Iraq',
+                role: 'neighbour',
+                level: null,
+                score: null,
+                now: null,
+                tw: 0,
+              },
+            ]}
+          />
+          <MembersStrip
+            go={go}
+            members={[
+              {
+                kind: 'country',
+                id: 'irn',
+                name: 'Iran',
+                role: 'core',
+                level: 'Watch',
+                score: 58,
+                now: 'strikes',
+                tw: 2,
+                share: 0.7,
+              },
+              {
+                kind: 'country',
+                id: 'irq',
+                name: 'Iraq',
+                role: 'core',
+                level: 'Normal',
+                score: 21,
+                now: null,
+                tw: 0,
+                share: 0.3,
+              },
+            ]}
+          />
+        </section>
+        <section className={part} aria-label="Site head">
+          <h2 className={h}>P13 · PlaceHead for a site: no reading line</h2>
+          <PlaceHead kind="site" where="Qatar" name="Al Udeid Air Base" state="none" />
         </section>
       </div>
     </>

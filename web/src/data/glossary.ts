@@ -28,6 +28,12 @@ export const TERMS = {
     says: 'What is happening in a theatre today, set by hand: War (fighting under way), Strikes (strikes or attacks, not a war) or Tension (a stand-off with no fighting). A dash means none of these.',
     from: "Checked every month with the theatre's context line. It never changes the build-up level, and the build-up level never changes it.",
   },
+  /* theatres.json status "provisional" (PER_COUNTRY.md, KESTREL_SPEC.md 8.4): the eight theatres listed before their record exists */
+  provisional: {
+    term: 'Provisional theatre',
+    says: `A theatre ${NAME} lists, with its countries, before it has a labelled history: the past events its signals are checked against. Until then it has no level, because a level without that history would mean little.`,
+    from: 'Eight theatres are provisional today, such as the Horn of Africa and the Sahel. Each gets a level once its history is labelled and signed off; its countries are read on their own pages meanwhile.',
+  },
   buildup: {
     term: 'Build-up',
     says: "Whether a theatre's signals are building: Steady, Watch, Elevated or Critical, from the reading against its lines.",
@@ -130,6 +136,7 @@ export const term = (k: TermKey): Term => TERMS[k]
 export const ORDER: TermKey[] = [
   'now',
   'buildup',
+  'provisional',
   'unusual',
   'lines',
   'quiet',

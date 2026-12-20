@@ -44,10 +44,11 @@ def _write(path, text):
         f.write(text)
 
 
-def page(shell, path, title, desc, image, alt, noindex=False):
-    """The app's index.html for one address. path is relative to the root ('' or 'iran/')."""
+def page(shell, path, title, desc, image, alt, noindex=False, canonical=None):
+    """The app's index.html for one address. path is relative to the root ('' or 'iran/'); canonical, when an old address
+    opens a page that now lives at another (base/<id>/ at site/<id>/)."""
     e = lambda s: html.escape(s, quote=True)
-    tags = (f'\n<base href="{ROOT}">\n<link rel="canonical" href="{URL}{path}">\n'
+    tags = (f'\n<base href="{ROOT}">\n<link rel="canonical" href="{URL}{canonical if canonical is not None else path}">\n'
             + ('<meta name="robots" content="noindex">\n' if noindex else "")
             + f'<link rel="alternate" type="application/rss+xml" title="{NAME}: this week" href="feed.xml">\n'
             + '<link rel="manifest" href="site.webmanifest">\n'
@@ -100,6 +101,8 @@ WALL = (f"{NAME} on a spare screen: the theatres closest to Watch, the week's tr
 # the country list's and each country page's link preview
 COUNTRIES = ("Every country on one list: travel advice from four governments, the official alerts open there (disasters, "
              f"outbreaks, internet outages, earthquakes) and how well {NAME} can see it.")
+PLACES = (f"Every place {NAME} watches on one list: countries, war theatres, sea lanes and sites, each with what is already "
+          "happening there, its tripwires on and how well it is seen.")
 COUNTRY = ("travel advice from the US, UK, Canada and Germany in their own words, the official alerts open there, and how well "
            f"{NAME} can see it.")
 
@@ -161,7 +164,13 @@ def build(site, dist, today=None):
             continue
         name = b.get("name", "").split(",")[0] or b["id"]
         why = b.get("why") or "A base watched on free satellite radar."
-        pages[f"base/{b['id']}/"] = page(shell, f"base/{b['id']}/", f"{name} · {NAME}", why, site_img, site_alt)
+        try:   # the site's lead (contract.site, KESTREL_SPEC.md 5.7) when its file is there
+            why = json.loads(_read(os.path.join(v1, "site", f"{b['id']}.json"))).get("lead") or why
+        except (OSError, ValueError):
+            pass
+        pages[f"site/{b['id']}/"] = page(shell, f"site/{b['id']}/", f"{name} · {NAME}", why, site_img, site_alt)
+        # the old address opens the same site, and the app swaps the address bar to site/<id>/ (section 4.5)
+        pages[f"base/{b['id']}/"] = page(shell, f"base/{b['id']}/", f"{name} · {NAME}", why, site_img, site_alt, canonical=f"site/{b['id']}/")
     for path, title in (("signals/", "Signals"), ("record/", "Record"), ("map/", "Map")):
         pages[path] = page(shell, path, f"{title} · {NAME}", f"{head} {about}".strip(), site_img, site_alt)
     try:
@@ -178,8 +187,32 @@ def build(site, dist, today=None):
         countries = json.loads(_read(os.path.join(v1, "countries.json"))).get("countries") or []
     except (OSError, ValueError):
         countries = []
+    try:   # every site places.json lists opens its dossier, which says when no run watches it (KESTREL_SPEC.md 8.5)
+        listed_sites = [p for p in json.loads(_read(os.path.join(v1, "places.json"))).get("places") or [] if p.get("k") == "s"]
+    except (OSError, ValueError):
+        listed_sites = []
+    thin = set()   # sites no run watches and provisional theatres: their pages open, but stay out of the sitemap
+    try:
+        prov = [p for p in json.loads(_read(os.path.join(v1, "places.json"))).get("places") or [] if p.get("k") == "t" and p.get("p")]
+    except (OSError, ValueError):
+        prov = []
+    for p in prov:   # a provisional theatre opens its own dossier (KESTREL_SPEC.md 8.4), though the run reads no file for it
+        tid = p.get("id", "")
+        if re.fullmatch(r"[a-z_]+", tid) and f"{tid}/" not in pages:
+            pages[f"{tid}/"] = page(shell, f"{tid}/", f"{p.get('n') or tid} · {NAME}",
+                                    f"{p.get('n') or tid}: a provisional theatre with no labelled history yet, so it carries no level.", site_img, site_alt)
+            thin.add(f"{tid}/")
+    for p in listed_sites:
+        sid = p.get("id", "")
+        if re.fullmatch(r"[a-z0-9_]+", sid) and f"site/{sid}/" not in pages:
+            nm = (p.get("n") or sid).split(",")[0]
+            pages[f"site/{sid}/"] = page(shell, f"site/{sid}/", f"{nm} · {NAME}", f"{nm}: a site {NAME} lists; no run watches it on radar yet.",
+                                         site_img, site_alt)
+            thin.add(f"site/{sid}/")
     if countries:
-        pages["country/"] = page(shell, "country/", f"Countries · {NAME}", COUNTRIES, site_img, site_alt)
+        pages["places/"] = page(shell, "places/", f"Places · {NAME}", PLACES, site_img, site_alt)
+        # the old list's address opens Places filtered to countries, and the app swaps the address bar (section 4.5)
+        pages["country/"] = page(shell, "country/", f"Countries · {NAME}", COUNTRIES, site_img, site_alt, canonical="places/")
     for ct in countries:
         cid, name = ct.get("id", ""), ct.get("name") or ""
         if re.fullmatch(r"[a-z]{3}", cid) and name:
@@ -207,7 +240,8 @@ def build(site, dist, today=None):
         _write(os.path.join(site, path, "index.html"), text)
     _write(os.path.join(site, "404.html"), not_found)
     _write(os.path.join(site, "robots.txt"), robots())
-    listed = [p for p in pages if not p.startswith(("signal/", "wall/", "glossary/")) and not re.fullmatch(r"country/[a-z]{3}/\w+/", p)]
+    listed = [p for p in pages if not p.startswith(("signal/", "wall/", "glossary/", "base/")) and p != "country/" and p not in thin
+              and not re.fullmatch(r"country/[a-z]{3}/\w+/", p)]
     _write(os.path.join(site, "sitemap.xml"), sitemap(listed, (brief.get("generated") or "")[:10] or today.isoformat()))
     _write(os.path.join(site, "next", "index.html"), NEXT)
     _write(os.path.join(site, "classic", "index.html"), NEXT)   # the old page's address: its hash links move to their path

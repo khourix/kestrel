@@ -2,17 +2,17 @@
    World's map shows, whether the route is a dossier or a page, which theatre the board marks, and the view itself, where
    these used to be seven chains of route checks. A new kind of place is one new row here. */
 import { lazy, type ReactNode } from 'react'
-import { TheatreView } from '../pages/views'
-import { BaseView } from '../pages/ground'
+import { ProvisionalTheatre, TheatreView } from '../place/theatre'
+import { SiteDossier } from '../place/site'
 import { NotFound } from '../pages/notfound'
-import type { Brief, CountryIndex, LiveMap, Route } from '../data/data'
+import type { Brief, CountryIndex, LiveMap, PlacesFile, Route } from '../data/data'
 import { NAME } from '../data/brand'
 
 const SignalsView = lazy(() => import('../pages/signals').then(m => ({ default: m.SignalsView })))
 const RecordView = lazy(() => import('../pages/record').then(m => ({ default: m.RecordView })))
 const GroundView = lazy(() => import('../pages/groundpage').then(m => ({ default: m.GroundView })))
 const GlossaryView = lazy(() => import('../pages/glossarypage').then(m => ({ default: m.GlossaryView })))
-const CountryView = lazy(() => import('../pages/countrypage').then(m => ({ default: m.CountryView })))
+const PlacesView = lazy(() => import('../pages/places').then(m => ({ default: m.PlacesView })))
 const CountryDossier = lazy(() => import('../place/country').then(m => ({ default: m.CountryDossier })))
 
 export const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
@@ -25,7 +25,7 @@ const COUNTRY_TAB_WORD: Record<string, string> = {
 }
 
 /* what a row may read: the run, the live map once it is there, and the country list once it is asked for */
-export type RouteData = { brief: Brief; live?: LiveMap; countries?: CountryIndex }
+export type RouteData = { brief: Brief; live?: LiveMap; countries?: CountryIndex; places?: PlacesFile }
 export type ViewProps = RouteData & { go: (r: Route, replace?: boolean) => void; phone: boolean }
 type Layout = 'world' | 'dossier' | 'page' | 'wall'
 /* a value, or one worked out from the route (a country is a dossier, the country list a page) */
@@ -46,7 +46,10 @@ export type RouteSpec<R extends Route> = {
 }
 type Table = { [K in Route['v']]: RouteSpec<Extract<Route, { v: K }>> }
 
-const baseTheatre = (id: string, d: RouteData) => d.live?.bases.find(b => b.id === id)?.theatres[0] ?? null
+/* a site's theatre and name: the live map's for a watched site, places.json's for one no run watches */
+const siteRow = (id: string, d: RouteData) => d.places?.places.find(p => p.k === 's' && p.id === id)
+const baseTheatre = (id: string, d: RouteData) =>
+  d.live?.bases.find(b => b.id === id)?.theatres[0] ?? siteRow(id, d)?.in?.[0] ?? null
 const page = (word: string) => () => `${word} · ${NAME}`
 const toWorld = (): Route => ({ v: 'brief' })
 const none = () => null
@@ -88,25 +91,43 @@ export const ROUTES: Table = {
     back: toWorld,
     mark: r => r.id,
     key: r => 'theatre/' + r.id,
-    view: (r, p) => (
-      <TheatreView key={r.id} id={r.id} tab={r.tab} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />
-    ),
+    /* a theatre the run reads, or one of the provisional theatres places.json names (KESTREL_SPEC.md 8.4) */
+    view: (r, p) =>
+      p.brief.theatres.some(t => t.id === r.id) ? (
+        <TheatreView key={r.id} id={r.id} tab={r.tab} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />
+      ) : (
+        <ProvisionalTheatre key={r.id} id={r.id} go={p.go} phone={p.phone} />
+      ),
   },
-  base: {
+  site: {
     layout: 'dossier',
     map: true,
     live: true,
     watch: true,
     nav: 'brief',
-    title: (r, d) => `${d.live?.bases.find(b => b.id === r.id)?.name.split(',')[0] || 'Base'} · ${NAME}`,
-    /* a base goes back to its theatre's Ground tab */
+    title: (r, d) =>
+      `${(d.live?.bases.find(b => b.id === r.id)?.name || siteRow(r.id, d)?.n || 'Site').split(',')[0]} · ${NAME}`,
+    /* a site goes back to its theatre's Ground tab */
     back: (r, d) => {
       const th = baseTheatre(r.id, d)
       return th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' }
     },
     mark: (r, d) => baseTheatre(r.id, d),
     key: same,
-    view: (r, p) => <BaseView key={r.id} id={r.id} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />,
+    view: (r, p) => <SiteDossier key={r.id} id={r.id} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />,
+  },
+  /* every place on one list, its filters in the address (KESTREL_SPEC.md 8.2) */
+  places: {
+    layout: 'page',
+    map: false,
+    live: false,
+    watch: false,
+    nav: 'places',
+    title: page('Places'),
+    back: toWorld,
+    mark: none,
+    key: () => 'places',
+    view: (r, p) => <PlacesView q={r.q} go={p.go} phone={p.phone} />,
   },
   signals: {
     layout: 'page',
@@ -180,25 +201,19 @@ export const ROUTES: Table = {
     key: same,
     view: () => null,
   },
-  /* a country opens as a dossier beside World's map, fitted to its box (KESTREL_SPEC.md 7.2); the list without one is a page
-     until Places takes it over (K7) */
+  /* a country opens as a dossier beside World's map, fitted to its box (KESTREL_SPEC.md 7.2); the list is Places */
   country: {
-    layout: r => (r.id ? 'dossier' : 'page'),
-    map: r => !!r.id,
+    layout: 'dossier',
+    map: true,
     live: false,
     watch: false,
-    nav: r => (r.id ? 'brief' : 'country'),
+    nav: 'brief',
     title: (r, d) =>
-      `${(r.id && (d.countries?.countries.find(c => c.id === r.id)?.name || r.id.toUpperCase())) || 'Countries'}${r.id && r.tab && r.tab !== 'now' ? `, ${COUNTRY_TAB_WORD[r.tab] || r.tab}` : ''} · ${NAME}`,
+      `${d.countries?.countries.find(c => c.id === r.id)?.name || r.id.toUpperCase()}${r.tab && r.tab !== 'now' ? `, ${COUNTRY_TAB_WORD[r.tab] || r.tab}` : ''} · ${NAME}`,
     back: toWorld,
     mark: none,
-    key: r => (r.id ? 'country/' + r.id : 'country'),
-    view: (r, p) =>
-      r.id ? (
-        <CountryDossier key={r.id} id={r.id} tab={r.tab} go={p.go} live={p.live} phone={p.phone} />
-      ) : (
-        <CountryView brief={p.brief} go={p.go} phone={p.phone} />
-      ),
+    key: r => 'country/' + r.id,
+    view: (r, p) => <CountryDossier key={r.id} id={r.id} tab={r.tab} go={p.go} live={p.live} phone={p.phone} />,
   },
   notfound: {
     layout: 'page',

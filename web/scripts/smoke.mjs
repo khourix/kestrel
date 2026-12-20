@@ -135,13 +135,28 @@ function routes() {
   const guide = fs.existsSync(path.join(site, 'guide/index.html')) ? 'guide/' : 'glossary/'
   /* the country pages (countrydata.py): the list, and the Democratic Republic of the Congo, which the demo gives advice and an alert */
   const country = fs.existsSync(path.join(site, 'country/cod/index.html'))
+  let unwatched = ''
+  try {
+    const watched = new Set(JSON.parse(fs.readFileSync(path.join(v1, 'map/live.json'), 'utf8')).bases.map(b => b.id))
+    unwatched = JSON.parse(fs.readFileSync(path.join(v1, 'places.json'), 'utf8')).places.find(
+      p => p.k === 's' && !watched.has(p.id),
+    ).id
+  } catch {
+    /* every site is watched */
+  }
   return [
     ['world', ''],
     ['theatre', `${th}/`],
     ['theatre-ground', `${th}/ground/`],
     ['theatre-signals', `${th}/signals/`],
     ['theatre-history', `${th}/history/`],
-    ...(base ? [['base', `base/${base}/`]] : []),
+    /* a site (K7): its dossier, its History tab is in the page, and its old address, which swaps to site/<id>/ */
+    ...(base
+      ? [
+          ['site', `site/${base}/`],
+          ['base-old', `base/${base}/`],
+        ]
+      : []),
     ['signals', 'signals/'],
     ...(signal ? [['signal', `signals/?s=${signal}`]] : []),
     ['ground', 'ground/'],
@@ -151,7 +166,15 @@ function routes() {
     ['wall', 'wall/'],
     ...(country
       ? [
+          /* Places (K7, 8.2): every place, a filtered list from the address, the old country list's address, a provisional
+             theatre and a site no run watches */
+          ['places', 'places/'],
+          ['places-filtered', 'places/?kind=country&cont=AS'],
+          ['places-search', 'places/?q=cote'],
+          ['places-level', 'places/?kind=country&level=watch'],
           ['countries', 'country/'],
+          ['theatre-provisional', 'horn/'],
+          ['site-unwatched', `site/${unwatched}/`],
           ['country', 'country/cod/'],
           /* the country dossier (KESTREL_SPEC.md 8.3): Iraq and its four other tabs, and Antarctica, which has too little to read */
           ['country-irq', 'country/irq/'],
@@ -265,6 +288,34 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
       await page.waitForTimeout(1500)
       r.status = resp?.status()
       if (out) await page.screenshot({ path: path.join(out, `${set.name}-${name}.png`) })
+      /* Places and the old addresses (K7): the filters survive a reload through the address, search ignores accents, and an old
+         address swaps to its new one in place, so Back leaves it in one step */
+      const at = await page.evaluate(() => ({
+        path: location.pathname + location.search,
+        steps: history.length,
+        rows: [...document.querySelectorAll('[data-place-row]')].map(e => e.getAttribute('data-place-row')),
+        head: document.querySelector('[data-head]')?.getAttribute('data-head') || null,
+        off: !!document.querySelector('[data-absent="switched-off"]'),
+      }))
+      if (name === 'places-filtered') {
+        if (!at.path.endsWith('/places/?kind=country&cont=AS')) failures.push(`${id}: the address became ${at.path}`)
+        if (!at.rows.length || at.rows.some(r => !r.startsWith('c:')))
+          failures.push(`${id}: the filtered list shows ${at.rows.length} rows, not countries only`)
+      }
+      /* while no country's level is shown, a level in the address says the reading is switched off, never "no place matches" */
+      if (name === 'places-level' && (!at.off || !at.rows.length))
+        failures.push(
+          `${id}: a level filter while readings are off shows ${at.rows.length} rows and no switched-off note`,
+        )
+      if (name === 'places-search' && !at.rows.includes('c:civ'))
+        failures.push(`${id}: "cote" does not find Côte d'Ivoire (${at.rows.slice(0, 5).join(', ')})`)
+      if (name === 'countries' && !at.path.endsWith('/places/?kind=country'))
+        failures.push(`${id}: /country/ became ${at.path}, not /places/?kind=country`)
+      /* a fresh page has two steps (the blank page it opened over, then this one): a third would mean the swap pushed one */
+      if (name === 'base-old' && (!at.path.endsWith(`/site/${rel.split('/')[1]}/`) || at.steps !== 2))
+        failures.push(`${id}: /base/ became ${at.path} in ${at.steps} history steps`)
+      if (name === 'theatre-provisional' && at.head !== 'provisional')
+        failures.push(`${id}: a provisional theatre's head reads ${at.head}`)
       /* a hidden reading shows no number, chip or bar, and its History draws the signals' strips, not the reading's trend */
       if (name.startsWith('country-hidden')) {
         const h = await page.evaluate(() => {

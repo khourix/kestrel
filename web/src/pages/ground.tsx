@@ -11,6 +11,7 @@ import {
 import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   useBase,
+  usePlaces,
   asset,
   baseState,
   shortDate,
@@ -20,24 +21,26 @@ import {
   type LiveMap,
   type Route,
   type BasePart,
-  type BaseFile,
   type Pic,
   type MapBase,
   type Theatre,
   type AirKey,
   type MapAirport,
 } from '../data/data'
-import { Tabs, Spark, Lnk, Tag, Skeleton, Failed, useWidth, Explain, Shape, Door } from '../components/ui'
-import { Crumbs, Tile } from './views'
+import { Spark, Lnk, Tag, Skeleton, useWidth, Explain, Shape } from '../components/ui'
+import { Tile } from './views'
 import { Pager, Keys, usePager, useArrowKeys, useGrow, More, useNoShrink } from '../components/pane'
-import { NotFound } from './notfound'
 import { NAME } from '../data/brand'
 
 /* What is physically happening in a theatre (its Ground tab), and the base dossier. Everything here reads map/live.json,
    theatres/<id>.json (aircraft48h) and bases/<id>.json. */
 
 type Go = (r: Route, replace?: boolean) => void
-const PART_TITLE: Record<string, string> = { apron: 'Aircraft', harbour: 'Ships', ground: 'Vehicles and equipment' }
+export const PART_TITLE: Record<string, string> = {
+  apron: 'Aircraft',
+  harbour: 'Ships',
+  ground: 'Vehicles and equipment',
+}
 /* basewatch's own words (STATE_WHY): radar counts bright objects; whether they are aircraft, ships or vehicles it cannot tell */
 export const baseWord = (state: string, _part?: string) => baseState(state)[0]
 /* a base's state as a data mark (a dot or the end of its sparkline); the words stay ink */
@@ -299,7 +302,7 @@ function NewsItem({
 function BaseCell({ b, go }: { b: MapBase; go: Go }) {
   const mark = baseMark(b.state)
   return (
-    <Lnk to={{ v: 'base', id: b.id }} go={go} className="group @container block">
+    <Lnk to={{ v: 'site', id: b.id }} go={go} className="group @container block">
       <span
         className="block aspect-[2/1] overflow-hidden rounded-r1 bg-s3"
         style={{ boxShadow: mark ? `0 0 0 1.5px ${mark}` : undefined }}
@@ -346,7 +349,11 @@ function BaseCell({ b, go }: { b: MapBase; go: Go }) {
 
 /* the bases of the open base's theatre, changed first, beside the map; ↑ ↓ step from base to base */
 export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; live?: LiveMap; go: Go }) {
-  const th = live?.bases.find(b => b.id === id)?.theatres[0]
+  const places = usePlaces()
+  /* a site no run watches lists its theatre's watched sites, from its places.json row */
+  const th =
+    live?.bases.find(b => b.id === id)?.theatres[0] ??
+    places.data?.places.find(p => p.k === 's' && p.id === id)?.in?.[0]
   const bases = useMemo(
     () =>
       live && th
@@ -359,8 +366,8 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
   const at = bases.findIndex(b => b.id === id)
   useArrowKeys(
     bases.length > 1,
-    () => at > 0 && go({ v: 'base', id: bases[at - 1].id }, true),
-    () => at < bases.length - 1 && go({ v: 'base', id: bases[at + 1].id }, true),
+    () => at > 0 && go({ v: 'site', id: bases[at - 1].id }, true),
+    () => at < bases.length - 1 && go({ v: 'site', id: bases[at + 1].id }, true),
     'y',
   )
   const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || th) : ''
@@ -383,7 +390,7 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
           return (
             <li key={b.id} data-row={b.id} className="border-b border-line">
               <button
-                onClick={() => go({ v: 'base', id: b.id }, true)}
+                onClick={() => go({ v: 'site', id: b.id }, true)}
                 aria-current={on ? 'true' : undefined}
                 ref={el => {
                   if (on && el) el.scrollIntoView({ block: 'nearest' })
@@ -539,395 +546,10 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
   )
 }
 
-/* ---------------------------------------------------------------- Base dossier */
-/* One screen (proposal 5): the breadcrumb World / region / theatre / base, the name with its tags and why it is marked; then the
-   before-and-after slider on the radar image beside the count on each pass against its usual range, why it is watched and the way
-   on. The theatre's other bases are listed beside the map (BaseList); ↑ ↓ step through them. */
-export function BaseView({
-  id,
-  brief,
-  live,
-  go,
-  phone = false,
-}: {
-  id: string
-  brief: Brief
-  live?: LiveMap
-  go: Go
-  phone?: boolean
-}) {
-  const q = useBase(id)
-  const mb = live?.bases.find(b => b.id === id)
-  const th = (q.data?.theatres || mb?.theatres || [])[0]
-  const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || th) : null
-  const region = th ? brief.regions.find(r => r.theatres.includes(th))?.name : undefined
-  const back: Route = th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' }
-  const name = (q.data?.name || mb?.name || 'Base').split(',')[0]
-  const crumbs = (
-    <Crumbs
-      back={back}
-      items={[
-        ['World', { v: 'brief' }],
-        ...(region ? [[region] as [string]] : []),
-        ...(th && thName ? [[thName, { v: 'theatre', id: th, tab: 'ground' }] as [string, Route]] : []),
-        [name],
-      ]}
-      go={go}
-    />
-  )
-  if (q.isPending)
-    return (
-      <div className="flex h-full min-h-0 flex-col">
-        {crumbs}
-        <h1 className="px-5 pt-2 text-lg font-semibold tracking-tighter">{mb?.name || 'Base'}</h1>
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] max-[899px]:grid-cols-1">
-          <Shape kind="block" />
-          <Shape kind="rows" n={5} />
-        </div>
-      </div>
-    )
-  /* a base the map does not list and whose file is not there was never watched: say so (proposal 28), not "could not load" */
-  if (q.isError && !mb && live && /HTTP 404/.test(String(q.error)))
-    return <NotFound kind="base" id={id} go={go} phone={phone} />
-  if (q.isError && !mb && !live)
-    return (
-      <div className="flex h-full min-h-0 flex-col">
-        {crumbs}
-        <Shape kind="block" />
-      </div>
-    )
-  if (q.isError && !mb)
-    return (
-      <>
-        {crumbs}
-        <h1 className="px-5 pt-2 text-lg font-semibold tracking-tighter">Base</h1>
-        <Failed
-          what="this base"
-          error={q.error}
-          retry={() => q.refetch()}
-          back={[th && thName ? `Back to ${thName}` : 'Back to World', () => go(back)]}
-        />
-      </>
-    )
-  /* the phone's page ends with the next base of the same theatre, changed first (proposal 21) */
-  const peers =
-    live && th
-      ? live.bases
-          .filter(b => b.theatres.includes(th))
-          .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
-      : []
-  const nextB = peers.length > 1 ? peers[(peers.findIndex(b => b.id === id) + 1) % peers.length] : undefined
-  return q.data ? (
-    <BaseFull b={q.data} mb={mb} crumbs={crumbs} th={th} thName={thName} go={go} phone={phone} next={nextB} />
-  ) : (
-    <BaseLite b={mb!} crumbs={crumbs} />
-  )
-}
-
-function BaseHead({
-  name,
-  state,
-  part,
-  kind,
-  side,
-  why,
-  phone,
-}: {
-  name: string
-  state: string
-  part?: string
-  kind: string
-  side: string
-  why: string
-  phone?: boolean
-}) {
-  return (
-    <div className={`shrink-0 ${phone ? 'px-4 pb-2 pt-1' : 'px-5 pb-3 pt-1'}`}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h1 className={`font-semibold leading-tight tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>{name}</h1>
-        <span className="flex flex-wrap gap-2">
-          <Tag mark={baseMark(state)}>{baseWord(state, part)}</Tag>
-          <Tag>{KIND[kind] || kind || 'Site'}</Tag>
-          {side && <Tag>{side}</Tag>}
-        </span>
-      </div>
-      <p className={`mt-2 font-serif leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-md' : 'text-md'}`}>
-        {why ? whyText(why) : 'No radar reading for this base yet.'}
-      </p>
-    </div>
-  )
-}
 /* ISO dates in the pipeline's sentences read as "10 Nov"; the "not yet checked" clause moves to the closing note */
 export const plainDates = (s: string) => s.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (_, d) => shortDate(d))
-const whyText = (s: string) => plainDates(s.split(/ Not yet checked/)[0])
-const coords = (ll: [number, number]) => (
-  <span className="font-mono">
-    {ll[1].toFixed(3)}, {ll[0].toFixed(3)}
-  </span>
-)
-
-/* a base whose own file is missing: what the map knows */
-function BaseLite({ b, crumbs }: { b: MapBase; crumbs: ReactNode }) {
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      {crumbs}
-      <BaseHead name={b.name} state={b.state} part={b.part} kind={b.kind} side={b.side} why={b.why} />
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 px-5 pb-3">
-        {b.thumb ? (
-          <div className="aspect-square overflow-hidden rounded-r2 bg-black">
-            <img
-              loading="lazy"
-              decoding="async"
-              src={asset(b.thumb)}
-              alt={`Latest radar image of ${b.name}`}
-              className="block h-full w-full object-cover"
-            />
-          </div>
-        ) : (
-          <span />
-        )}
-        {b.radar.length > 1 && (
-          <Tile title="Radar on each pass" aside="band is the usual range">
-            <Spark
-              v={b.radar}
-              w="fill"
-              h={60}
-              variant="line"
-              band={[-1, 1]}
-              dot={baseMark(b.state) || 'var(--fg)'}
-              label={`Radar reading against this base's usual on the last ${b.radar.length} passes; latest ${b.radar[b.radar.length - 1]?.toFixed(1)} standard deviations`}
-            />
-          </Tile>
-        )}
-      </div>
-      <p className="px-5 pb-3 text-2xs text-fg3">
-        A change on radar is a reason to look, not proof. Coordinates {coords(b.ll)}.
-      </p>
-    </div>
-  )
-}
-function BaseFull({
-  b,
-  mb,
-  crumbs,
-  th,
-  thName,
-  go,
-  phone,
-  next,
-}: {
-  b: BaseFile
-  mb?: MapBase
-  crumbs: ReactNode
-  th?: string
-  thName: string | null
-  go: Go
-  phone: boolean
-  next?: MapBase
-}) {
-  const main = Math.max(
-    0,
-    b.parts.findIndex(p => p.part === b.mainPart),
-  )
-  const [sel, setSel] = useState(main)
-  const [optical, setOptical] = useState(false)
-  const p: BasePart | undefined = b.parts[sel]
-  const radarPair: [Pic, Pic] | null = p?.images.marked
-    ? [p.images.before, p.images.marked]
-    : b.images.radar
-      ? [b.images.radarBefore, b.images.radar]
-      : null
-  const optPair: [Pic, Pic] | null = b.images.optical ? [b.images.opticalBefore, b.images.optical] : null
-  const showOpt = (optical && !!optPair) || (!radarPair && !!optPair)
-  const pair = showOpt ? optPair : radarPair
-  const hot = baseMark(p?.state || b.state)
-  const caveat = (
-    <p className="mt-1 shrink-0 text-2xs leading-normal text-fg3">
-      A change on radar is a reason to look, not proof. Bright points are metal objects; shelters hide them.
-      {p && !p.tested ? ' This count is not yet tested against past events.' : ''} Contains modified Copernicus Sentinel
-      data.
-    </p>
-  )
-  const parts = b.parts.length > 1 && (
-    <ul aria-label="Parts of the base" className="mt-2 shrink-0 rounded-r2 border border-line px-3 py-1">
-      {b.parts.map((q, i) => {
-        const m = baseMark(q.state)
-        return (
-          <li key={q.part}>
-            <button
-              aria-pressed={i === sel}
-              onClick={() => {
-                setSel(i)
-                setOptical(false)
-              }}
-              className={`flex w-full flex-wrap items-baseline justify-between gap-x-3 rounded-r1 py-1 text-left text-2xs ${i === sel ? 'text-fg' : 'text-fg2 hover:text-fg'}`}
-            >
-              {/* the state goes under a long part name instead of squeezing it to a word a line */}
-              <span>
-                <b className={i === sel ? 'font-medium' : 'font-normal'}>{PART_TITLE[q.part] || q.what}</b>{' '}
-                <span className="text-fg3">{q.where}</span>
-              </span>
-              <span className="ml-auto flex shrink-0 items-center gap-2">
-                {m && <i aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m }} />}
-                {baseWord(q.state, q.part)}
-                {q.now != null && q.usual != null ? (
-                  <span className="num text-fg3">
-                    {' '}
-                    · {Math.round(q.now)} of {Math.round(q.usual)}
-                  </span>
-                ) : null}
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ul>
-  )
-  const picture = (
-    <div className="flex min-h-0 min-w-0 flex-col">
-      <div className="mb-1 flex shrink-0 items-center justify-between gap-2">
-        {radarPair && optPair ? (
-          <Tabs
-            variant="seg"
-            size="sm"
-            label="Kind of image"
-            value={showOpt ? 'opt' : 'radar'}
-            onChange={k => setOptical(k === 'opt')}
-            tabs={[
-              ['radar', 'Radar'],
-              ['opt', 'Optical'],
-            ]}
-          />
-        ) : (
-          <span />
-        )}
-        <span className="min-w-0 text-right text-2xs text-fg3">
-          {!showOpt && p ? (
-            <>
-              {PART_TITLE[p.part] || p.what} {p.where} ·{' '}
-            </>
-          ) : null}
-          drag to compare
-        </span>
-      </div>
-      {pair ? (
-        <Compare
-          before={pair[0]}
-          after={pair[1]}
-          what={showOpt ? 'Sentinel-2 optical image' : 'Sentinel-1 radar image'}
-          name={b.name.split(',')[0]}
-          className={`min-h-0 ${phone ? '[&>img:first-child]:aspect-[16/10]' : '[&>img:first-child]:aspect-square'} [&>img:first-child]:object-cover`}
-          fitHeight={!phone}
-        />
-      ) : mb?.thumb ? (
-        <div className="overflow-hidden rounded-r2 bg-black">
-          <img
-            loading="lazy"
-            decoding="async"
-            src={asset(mb.thumb)}
-            alt={`Latest radar image of ${b.name}`}
-            className={`block ${phone ? 'aspect-[16/10]' : 'aspect-square'} w-full object-cover`}
-          />
-        </div>
-      ) : (
-        <p className="text-xs text-fg3">No image of this base yet. Images arrive with the next imagery run.</p>
-      )}
-      {!phone && parts}
-      {!phone && caveat}
-    </div>
-  )
-  const pass = p ? (
-    <PassTile p={p} hot={hot} />
-  ) : (
-    b.radar.length > 1 && (
-      <Tile title="Radar on each pass" aside="band is the usual range">
-        <Spark
-          v={b.radar}
-          w="fill"
-          h={60}
-          variant="line"
-          band={[-1, 1]}
-          dot={baseMark(b.state) || 'var(--fg)'}
-          label={`Radar reading against this base's usual on the last ${b.radar.length} passes; latest ${b.radar[b.radar.length - 1]?.toFixed(1)} standard deviations`}
-        />
-      </Tile>
-    )
-  )
-  const why = (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      {(b.about || b.note) && (
-        <Tile title="Why it is watched">
-          <p className="text-xs leading-normal text-fg2">{b.about || plainDates(b.note!)}</p>
-        </Tile>
-      )}
-      <div className="grid gap-2">
-        {th && thName && (
-          <Lnk
-            to={{ v: 'theatre', id: th, tab: 'ground' }}
-            go={go}
-            className="grid h-9 pointer-coarse:h-11 place-items-center rounded-r2 bg-sel text-xs font-medium text-selink"
-          >
-            Open {thName}
-          </Lnk>
-        )}
-        <a
-          href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${b.ll[1]}&lng=${b.ll[0]}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-2 rounded-r2 border border-line text-xs text-fg2 hover:bg-s2"
-        >
-          Copernicus Browser <ExternalLink size={12} aria-hidden />
-        </a>
-      </div>
-      {phone && caveat}
-      <p className="mt-auto text-2xs text-fg3">Coordinates {coords(b.ll)}</p>
-    </div>
-  )
-  const side = (
-    <div className="flex min-h-0 min-w-0 flex-col gap-3">
-      {pass}
-      {why}
-    </div>
-  )
-  /* the phone: one page, the picture full width, then the count, the parts, why it is watched and the way on (proposal 21) */
-  if (phone)
-    return (
-      <div className="pb-4">
-        {crumbs}
-        <BaseHead name={b.name} state={b.state} part={b.mainPart} kind={b.type} side={b.side} why={b.why} phone />
-        <div className="grid gap-3 px-4 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
-          {picture}
-          {pass}
-          {parts}
-          {why}
-          {next && (
-            <Door
-              to={{ v: 'base', id: next.id }}
-              go={go}
-              label={next.name.split(',')[0]}
-              sub={`Next base in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`}
-              className="!mt-1 @min-[600px]:col-span-2"
-            />
-          )}
-        </div>
-      </div>
-    )
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      {crumbs}
-      <BaseHead name={b.name} state={b.state} part={b.mainPart} kind={b.type} side={b.side} why={b.why} phone={phone} />
-      {
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-3 overflow-hidden px-5 pb-3">
-          {picture}
-          {side}
-        </div>
-      }
-    </div>
-  )
-}
-
-/* the count on each pass drawn against its usual range, with the latest, the usual and the range */
-function PassTile({ p, hot }: { p: BasePart; hot?: string }) {
+export const whyText = (s: string) => plainDates(s.split(/ Not yet checked/)[0])
+export function PassTile({ p, hot }: { p: BasePart; hot?: string }) {
   const r = (v: number | null) => (v == null ? '–' : Math.round(v))
   return (
     <Tile title={`${PART_TITLE[p.part] || p.what} per pass`} aside={p.tested ? undefined : 'not yet tested'}>
@@ -955,7 +577,7 @@ function PassTile({ p, hot }: { p: BasePart; hot?: string }) {
    Dots and bars, not a line and a band: passes alternate between orbits that see the apron differently, and joining them drew a
    sawtooth that hid the level (04-charts 2). A dot inside its bar is a usual pass. */
 /* marked: how many of the last passes made the state (basewatch.state: two for fewer or more than usual, one for changed) */
-function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: number }) {
+export function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: number }) {
   const [ref, w] = useWidth<HTMLDivElement>()
   const h = useMemo(() => p.history.filter(x => x[1] != null), [p])
   const hh = 112,
@@ -1414,7 +1036,7 @@ export function BasePeek({
       </p>
       <div className="mt-2 flex shrink-0 flex-wrap items-center gap-2">
         <Lnk
-          to={{ v: 'base', id }}
+          to={{ v: 'site', id }}
           go={go}
           className="inline-flex h-8 items-center rounded-r2 bg-sel px-3 text-xs font-medium text-selink"
         >

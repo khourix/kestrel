@@ -722,7 +722,37 @@ def theatre(data, t):
                  aircraft48h=(data.get("adsb") or {}).get(t, {}),
                  events=[{"date": e[0], "kind": e[3], "text": e[4]} for e in ev if t in (e[1], e[2])][-60:],
                  activity=v.get("act"), now=now_tier(t), trend=_safe("trend", trend, data, t) or [], shares=_safe("shares", shares, data, t),
-                 question=_safe("question", question, data, t), situation=_safe("situation", situation, data, t) or [])
+                 question=_safe("question", question, data, t), situation=_safe("situation", situation, data, t) or [],
+                 **(_safe("members", theatre_places, data, t) or {}))
+
+
+def theatre_places(data, t, tm=None, bases=None):
+    """A theatre's places (section 5.5): members (core, then parties, then neighbours, each by name, with each country's level
+    and reading only once shown, its Now and its tripwires on), lanes and sites (every site bases.json puts in the theatre, by
+    name). {} when the country pages did not run, so the theatre file is as before."""
+    index = data.get("country_index")
+    if index is None:
+        return {}
+    tm = tm or _theatre_map()
+    m = tm["theatres"].get(t)
+    if not m:
+        return {}
+    by = {c["id"]: c for c in index}
+    rows = data.get("tells_rows") or {}
+    members = []
+    for role in ("core", "party", "spillover"):
+        ms = []
+        for iso3 in m[role]:
+            c = by.get(iso3.lower())
+            if not c:
+                continue
+            ms.append({"kind": "country", "id": c["id"], "name": c["name"], "role": ROLE[role], "level": c.get("level"), "score": c.get("score"),
+                       "now": c.get("now"), "tw": sum(1 for r in rows.get(("country", c["id"]), []) if r.get("on"))})
+        members += sorted(ms, key=lambda x: x["name"].casefold())
+    lanes = [{"kind": "lane", "id": lid, "name": tm["lanes"][lid]["name"]} for lid in m.get("lanes", []) if lid in tm["lanes"]]
+    sites = sorted(({"kind": "site", "id": b["id"], "name": b["name"]} for b in (_bases() if bases is None else bases) if t in (b.get("theatres") or [])),
+                   key=lambda x: x["name"].casefold())
+    return {"members": members, "lanes": lanes, "sites": sites}
 
 
 def signals(data):
@@ -830,6 +860,23 @@ def base(data, b):
                  radar=b.get("pts") or [], why=b.get("why", ""), about=b.get("wy", ""), note=b.get("note", ""), mainPart=b.get("mp", ""), bounds=b.get("bb"),
                  images={"radar": _pic(img, "r"), "radarBefore": _pic(img, "rb"), "optical": _pic(img, "a"), "opticalBefore": _pic(img, "b")},
                  parts=parts)
+
+
+SITE_READ = {"out": "fewer", "in": "more", "normal": "usual", "changed": "changed", "optical": "optical"}   # a base's state -> how its last radar pass read against its usual
+
+
+def site(data, b):
+    """data/v1/site/<id>.json (section 5.7): the base file with the site's country (a PlaceRef, from its point; null when the
+    map puts it in none), the bases tripwire at this site (tells.evaluate_places; [] when the place replay did not run) and its
+    lead. Written beside bases/<id>.json, identical, until 90 days after K7 merges."""
+    import lead
+    out = base(data, b)
+    country = (data.get("site_country") or {}).get(b["id"])
+    port = b.get("mp") == "harbour" or b.get("k") == "naval"
+    out["country"] = country
+    out["tripwires"] = place_tripwires(((data.get("tells_rows") or {}).get(("site", b["id"])) or []))
+    out["lead"] = lead.site(b["n"].split(",")[0] if country else b["n"], country["name"] if country else None, b.get("last") or None, SITE_READ.get(b.get("st", "")), port)
+    return out
 
 
 def record(data, tell_record=None):
@@ -1207,6 +1254,11 @@ def places(data, index, tm=None, bases=None, site_country=None):
     rows = {r["iso3"]: r for r in K.load()}
     by_iso3 = {c["id"].upper(): c for c in index}
     caps = {i: [float(r["cap_lon"]), float(r["cap_lat"])] for i, r in rows.items() if r["cap_lat"] != ""}
+    # tripwires on at a country or site (tells.evaluate_places): a place that watches none of them (every row on None), or a run
+    # whose place replay did not run, carries no tw, so the app's "–" keeps meaning not watched
+    trows = data.get("tells_rows") or {}
+    tw_of = lambda kind, pid: (sum(1 for x in trows[(kind, pid)] if x.get("on"))
+                               if any(x.get("on") is not None for x in trows.get((kind, pid)) or []) else None)
     out_t, out_c, out_l, out_s = [], [], [], []
     for t, m in tm["theatres"].items():
         v = (data.get("theatres") or {}).get(t)
@@ -1243,6 +1295,8 @@ def places(data, index, tm=None, bases=None, site_country=None):
             row["lv"], row["sc"] = c["level"], None if c.get("score") is None else int(round(c["score"]))
         if c.get("sees"):
             row["se"] = c["sees"]
+        if tw_of("country", iso3.lower()) is not None:
+            row["tw"] = tw_of("country", iso3.lower())
         if iso3 in caps:
             row["ll"] = caps[iso3]
         out_c.append(row)
@@ -1263,6 +1317,8 @@ def places(data, index, tm=None, bases=None, site_country=None):
             row["in"] = list(b["theatres"])
         if b.get("lon") is not None:
             row["ll"] = [round(b["lon"], 3), round(b["lat"], 3)]
+        if tw_of("site", b["id"]) is not None:
+            row["tw"] = tw_of("site", b["id"])
         out_s.append(row)
     key = lambda x: x["n"].casefold()
     return _head("places", data["generated"], places=sorted(out_t, key=key) + sorted(out_c, key=key) + sorted(out_l, key=key) + sorted(out_s, key=key))
@@ -1280,7 +1336,9 @@ def files(data):
         if s.get("pts"):
             out[f"signals/series/{s['id']}.json"] = series(data, s)
     for b in (data.get("map") or {}).get("bases") or []:
-        out[f"bases/{b['id']}.json"] = base(data, b)
+        s = _safe("site", site, data, b) or base(data, b)
+        out[f"site/{b['id']}.json"] = s
+        out[f"bases/{b['id']}.json"] = s   # the old name, identical, until 90 days after K7 merges (section 5.7)
     if data.get("country_index"):   # countrydata.write ran first and left its country list (KESTREL_SPEC.md, section 5.2)
         p = _safe("places", places, data, data["country_index"])
         if p:

@@ -8,16 +8,16 @@ test('each page has its address', () => {
   assert.deepEqual(parsePath('index.html'), { v: 'brief' })
   assert.deepEqual(parsePath('signals/'), { v: 'signals', th: undefined })
   assert.deepEqual(parsePath('signals/iran/'), { v: 'signals', th: 'iran' })
-  assert.deepEqual(parsePath('country/'), { v: 'country' })
+  assert.deepEqual(parsePath('country/'), { v: 'places', q: { kind: 'country' } })
   assert.deepEqual(parsePath('country/cod/'), { v: 'country', id: 'cod' })
   assert.deepEqual(parsePath('country/COD/'), { v: 'notfound', kind: 'country', id: 'COD' })
   assert.equal(pathFor({ v: 'country', id: 'cod' }), 'country/cod/')
-  assert.equal(pathFor({ v: 'country' }), 'country/')
   assert.deepEqual(parsePath('record/'), { v: 'record' })
   assert.deepEqual(parsePath('ground/'), { v: 'ground' })
   assert.deepEqual(parsePath('map/'), { v: 'map' })
   assert.deepEqual(parsePath('wall/'), { v: 'wall' })
-  assert.deepEqual(parsePath('base/al_udeid/'), { v: 'base', id: 'al_udeid' })
+  assert.deepEqual(parsePath('site/al_udeid/'), { v: 'site', id: 'al_udeid' })
+  assert.deepEqual(parsePath('places/'), { v: 'places' })
   assert.deepEqual(parsePath('signal/us_boots_awards/'), { v: 'signal', id: 'us_boots_awards' })
 })
 
@@ -30,7 +30,7 @@ test('a theatre and its tabs', () => {
 
 test('the query and the anchor are not part of the path', () => {
   assert.deepEqual(parsePath('signals/?s=x#y'), { v: 'signals', th: undefined })
-  assert.deepEqual(parsePath('base/a%20b/'), { v: 'base', id: 'a b' })
+  assert.deepEqual(parsePath('site/al_udeid/?d=2026-11-10#x'), { v: 'site', id: 'al_udeid' })
 })
 
 test('every route goes back to the address it came from', () => {
@@ -44,7 +44,9 @@ test('every route goes back to the address it came from', () => {
     { v: 'ground' },
     { v: 'map' },
     { v: 'wall' },
-    { v: 'base', id: 'nsa_bahrain' },
+    { v: 'site', id: 'nsa_bahrain' },
+    { v: 'places' },
+    { v: 'places', q: { kind: 'country', cont: 'AF', level: 'watch' } },
     { v: 'signal', id: 'us_boots_awards' },
     { v: 'glossary' },
   ]
@@ -53,7 +55,7 @@ test('every route goes back to the address it came from', () => {
     assert.deepEqual(JSON.parse(JSON.stringify(back)), JSON.parse(JSON.stringify(r)), pathFor(r))
   }
   assert.equal(pathFor({ v: 'theatre', id: 'iran', tab: 'now' }), 'iran/')
-  assert.equal(pathFor({ v: 'base', id: 'a b' }), 'base/a%20b/')
+  assert.equal(pathFor({ v: 'site', id: 'al_udeid' }), 'site/al_udeid/')
 })
 
 test('the Guide lives at guide/, and its old address glossary/ still opens it', () => {
@@ -120,4 +122,36 @@ test('bad ids open Not found for their kind', () => {
   assert.deepEqual(parsePath('country/irq/now/'), { v: 'notfound', kind: 'page', id: '/country/irq/now/' })
   assert.deepEqual(parsePath('country/irq/maps/'), { v: 'notfound', kind: 'page', id: '/country/irq/maps/' })
   assert.deepEqual(parsePath('country/irq/signals/x/'), { v: 'notfound', kind: 'page', id: '/country/irq/signals/x/' })
+})
+
+test('Places keeps its filters in the address, in a fixed order (KESTREL_SPEC.md 4.4)', () => {
+  const rows: [string, Route][] = [
+    ['places/', { v: 'places' }],
+    ['places/?kind=country', { v: 'places', q: { kind: 'country' } }],
+    ['places/?kind=country&cont=AF&level=watch', { v: 'places', q: { kind: 'country', cont: 'AF', level: 'watch' } }],
+    ['places/?now=war&sees=poor&q=c%C3%B4te', { v: 'places', q: { now: 'war', sees: 'poor', q: 'côte' } }],
+    ['site/al_udeid/', { v: 'site', id: 'al_udeid' }],
+  ]
+  for (const [path, r] of rows) {
+    const got = parsePath(path)
+    assert.deepEqual(JSON.parse(JSON.stringify(got)), JSON.parse(JSON.stringify(r)), path)
+    assert.equal(pathFor(got), path, path)
+  }
+  /* keys come out in their order whatever order they went in, and a value a key does not allow is dropped */
+  assert.equal(pathFor(parsePath('places/?level=critical&kind=theatre')), 'places/?kind=theatre&level=critical')
+  assert.deepEqual(parsePath('places/?kind=planet&level=high'), { v: 'places' })
+})
+
+test('old addresses open their new page (KESTREL_SPEC.md 4.5)', () => {
+  assert.deepEqual(parsePath('base/al_udeid/'), { v: 'site', id: 'al_udeid' })
+  assert.equal(pathFor(parsePath('base/al_udeid/')), 'site/al_udeid/')
+  assert.equal(pathFor(parsePath('country/')), 'places/?kind=country')
+  assert.equal(pathFor(parsePath('glossary/')), 'guide/')
+})
+
+test('lane and site ids that break their rule open Not found', () => {
+  assert.deepEqual(parsePath('site/..%2Fx/'), { v: 'notfound', kind: 'site', id: '../x' })
+  assert.deepEqual(parsePath('base/a%20b/'), { v: 'notfound', kind: 'site', id: 'a b' })
+  assert.deepEqual(parsePath('lane/Red Sea/'), { v: 'notfound', kind: 'page', id: '/lane/Red Sea/' })
+  assert.deepEqual(parsePath('places/x/'), { v: 'notfound', kind: 'page', id: '/places/x/' })
 })

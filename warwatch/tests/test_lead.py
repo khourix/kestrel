@@ -141,6 +141,10 @@ class OtherLeads(unittest.TestCase):
         self.assertEqual(lead.site("Tartus", "Syria", "2026-12-03", "usual", port=True),
                          "Tartus, Syria: the last radar pass, on 3 Dec, read about the usual number of ships.")
         self.assertEqual(lead.site("Somewhere", None, None, None), "Somewhere: no radar pass has been read here yet.")
+        self.assertEqual(lead.site("NSA Bahrain", "Bahrain", "2026-12-10", "changed", port=True),
+                         "NSA Bahrain, Bahrain: the last radar pass, on 10 Dec, differed from usual; the next pass will confirm it or not.")
+        self.assertEqual(lead.site("Diego Garcia", None, "2026-12-10", "optical"),
+                         f"Diego Garcia: no radar covers it, so {brand.NAME} reads optical images only.")
 
 
 if __name__ == "__main__":

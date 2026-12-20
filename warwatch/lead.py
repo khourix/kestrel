@@ -205,10 +205,15 @@ def lane(name, incidents=None, transits=None):
 
 
 def site(name, country_name=None, date=None, read=None, port=False):
-    """A site's lead. read: 'fewer', 'more' or 'usual' for its last radar pass against its usual; port counts ships.
+    """A site's lead. read: 'fewer', 'more' or 'usual' for its last radar pass against its usual, 'changed' for one pass that
+    differed and waits for the next to confirm, 'optical' for a site no radar covers; port counts ships.
     'Al Udeid, Qatar: the last radar pass, on 12 Dec, read fewer aircraft than usual.'"""
     where = f"{name}, {country_name}" if country_name else name
     what = "ships" if port else "aircraft"
+    if read == "optical":
+        return _fit(f"{where}: no radar covers it, so {brand.NAME} reads optical images only.")
+    if read == "changed" and date:
+        return _fit(f"{where}: the last radar pass, on {human(date)}, differed from usual; the next pass will confirm it or not.")
     if not date or read not in ("fewer", "more", "usual"):
         return _fit(f"{where}: no radar pass has been read here yet.")
     said = {"fewer": f"fewer {what} than usual", "more": f"more {what} than usual", "usual": f"about the usual number of {what}"}[read]

@@ -105,6 +105,47 @@ class PlaceFiles(unittest.TestCase):
         som = self.countries["som"]   # a provisional theatre's member says so
         self.assertTrue(any(m.get("provisional") for m in som["members"]))
 
+    def test_site_files_validate_and_match_the_old_name(self):
+        schema = contract.load_schema("site")
+        sites = {k[5:-5]: v for k, v in self.files.items() if k.startswith("site/")}
+        self.assertTrue(sites)
+        for sid, obj in sites.items():
+            self.assertEqual(contract.schema_problems(obj, schema), [], sid)
+            self.assertEqual(contract.validate(obj), [], sid)
+            self.assertEqual(self.files[f"bases/{sid}.json"], obj, sid)   # identical until bases/ stops (section 5.7)
+        ud = sites["al_udeid"]
+        self.assertEqual(ud["country"], {"kind": "country", "id": "qat", "name": "Qatar"})
+        self.assertTrue(ud["lead"].startswith("Al Udeid Air Base, Qatar: the last radar pass, on "), ud["lead"])
+        self.assertIn("fewer aircraft than usual", ud["lead"])
+        self.assertIn("differed from usual", sites["nsa_bahrain"]["lead"])
+        self.assertIn("about the usual number of aircraft", sites["isfahan_8tab"]["lead"])
+        self.assertIn("optical images only", sites["diego_garcia"]["lead"])
+
+    def test_theatre_members_lanes_and_sites(self):
+        iran = self.files["theatres/iran.json"]
+        self.assertEqual([(m["id"], m["role"]) for m in iran["members"]], [("irn", "core"), ("isr", "party"), ("usa", "party"), ("irq", "neighbour")])
+        for m in iran["members"]:
+            self.assertEqual(set(m), {"kind", "id", "name", "role", "level", "score", "now", "tw"})
+            self.assertIsNone(m["level"])          # not shown until the country gate passes (K2b)
+        self.assertEqual([x["id"] for x in iran["lanes"]], ["hormuz", "persian_gulf", "gulf_of_oman"])
+        names = [x["name"] for x in iran["sites"]]
+        self.assertIn("Al Udeid Air Base, Qatar", names)
+        self.assertEqual(names, sorted(names, key=str.casefold))
+
+    def test_tripwires_on_reach_places_and_the_theatre_members(self):
+        data = dict(self.data, tells_rows={("country", "irn"): [{"id": "tankers", "on": True}, {"id": "airlines", "on": False}],
+                                           ("site", "al_udeid"): [{"id": "bases", "on": False}],
+                                           ("site", "nevatim"): [{"id": "bases", "on": None}],
+                                           ("country", "ata"): [{"id": "tankers", "on": None}, {"id": "airlines", "on": None}]})
+        rows = {(r["k"], r["id"]): r for r in contract.places(data, data["country_index"])["places"]}
+        self.assertEqual(rows[("c", "irn")]["tw"], 1)
+        self.assertEqual(rows[("s", "al_udeid")]["tw"], 0)
+        self.assertNotIn("tw", rows[("c", "irq")])      # no rows: not watched, so no count
+        self.assertNotIn("tw", rows[("c", "ata")])      # rows, but none watched: no count either, never a calm 0
+        self.assertNotIn("tw", rows[("s", "nevatim")])
+        members = {m["id"]: m for m in contract.theatre_places(data, "iran")["members"]}
+        self.assertEqual(members["irn"]["tw"], 1)
+
     def test_every_file_carries_the_contract_version(self):
         self.assertEqual({v.get("contract") for v in self.files.values()}, {contract.CONTRACT})
         self.assertEqual({v.get("contract") for v in self.countries.values()}, {contract.CONTRACT})

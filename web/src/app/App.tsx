@@ -12,6 +12,7 @@ import {
   BookOpen,
   X,
   Map as MapIcon,
+  MapPin,
 } from 'lucide-react'
 import { usePrefs, SettingsSheet } from './settings'
 import { BaseList } from '../pages/ground'
@@ -32,6 +33,7 @@ import {
   useBrief,
   useLiveMap,
   useCountries,
+  usePlaces,
   currentRoute,
   legacyHash,
   hashIsLegacy,
@@ -103,6 +105,7 @@ function GroundIcon({
 type Nav = [Route['v'], string, (p: { size?: number; strokeWidth?: number }) => React.ReactNode][]
 const NAV: Nav = [
   ['brief', 'World', Globe],
+  ['places', 'Places', MapPin],
   ['signals', 'Signals', Activity],
   ['ground', 'Ground', GroundIcon],
   ['record', 'Record', ClipboardCheck],
@@ -211,23 +214,25 @@ function Shell({ brief }: { brief: Brief }) {
       r = { v: 'brief' } // the old preview's address
     else if (r.v === 'theatre' && !known(r.id)) {
       if (old) r = { v: 'brief' }
-      else return { v: 'notfound', kind: 'theatre', id: r.id }
+      /* a provisional theatre (theatres.json) has no file but opens its own dossier, which says Not found for any other id */
+      else if (!/^[a-z_]+$/.test(r.id) || r.tab) return { v: 'notfound', kind: 'theatre', id: r.id }
     } else if (r.v === 'theatre' && r.tab && !THEATRE_TABS.includes(r.tab))
       return { v: 'notfound', kind: 'page', id: '/' + rel }
     else if (r.v === 'signals' && r.th && !known(r.th)) return { v: 'notfound', kind: 'theatre', id: r.th }
     if (r.v === 'wall' && innerWidth < 900) r = { v: 'brief' }
     const sp = new URLSearchParams(location.search)
     if (r.v === 'brief') sp.delete('s')
-    if (old || new URL(routeHref(r)).pathname !== location.pathname)
-      history.replaceState(
-        history.state,
-        '',
-        new URL(routeHref(r)).pathname + location.search + new URL(routeHref(r)).hash,
-      )
+    /* Places' filters are its own query, so an old /country/ becomes /places/?kind=country (KESTREL_SPEC.md 4.5) */
+    const to = new URL(routeHref(r)),
+      search = r.v === 'places' ? to.search : location.search
+    if (old || to.pathname !== location.pathname || (r.v === 'places' && search !== location.search))
+      history.replaceState(history.state, '', to.pathname + search + to.hash)
     return r
   }, [brief])
   const [route, setRoute] = useState<Route>(fromLocation)
   const countries = useCountries(route.v === 'country').data
+  /* a site no run watches takes its name and theatre from places.json */
+  const places = usePlaces(route.v === 'site').data
   const routeNowMap = useRef(route)
   routeNowMap.current = route
   const { prefs, set, theme } = usePrefs()
@@ -298,7 +303,7 @@ function Shell({ brief }: { brief: Brief }) {
     if (r.v !== 'signals') sp.delete('s')
     const qs = sp.toString(),
       u = new URL(routeHref(r))
-    u.search = qs ? '?' + qs : ''
+    if (r.v !== 'places') u.search = qs ? '?' + qs : '' // Places' query is its filters, written by routeHref
     const href = u.href // a glossary term stays the anchor, after the query
     /* from inside something open (search, a signal, a sheet), the new page takes that open thing's step in history, so Back
        returns to the page it was opened over, not to the open thing (proposal 26) */
@@ -502,18 +507,18 @@ function Shell({ brief }: { brief: Brief }) {
         return
       }
       /* back one level (routes.tsx): a base to its theatre, a signal to Signals, a theatre or page to World */
-      const up = spec(route).back(route, { brief, live })
+      const up = spec(route).back(route, { brief, live, places })
       if (up) go(up)
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
-  }, [cmd, route, go, day, newOnly, live, brief, prefs.keys])
+  }, [cmd, route, go, day, newOnly, live, brief, places, prefs.keys])
   /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · WarWatch" (audit B2) */
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
       ? `Not found · ${NAME}`
-      : spec(route).title(route, { brief, live, countries })
-  }, [route, brief, live, countries])
+      : spec(route).title(route, { brief, live, countries, places })
+  }, [route, brief, live, countries, places])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
@@ -521,7 +526,7 @@ function Shell({ brief }: { brief: Brief }) {
   const dossier = layoutOf(route) === 'dossier'
   const page = layoutOf(route) === 'page'
   /* the board marks the open theatre, or the theatre of the open base */
-  const sel = row.mark(route, { brief, live })
+  const sel = row.mark(route, { brief, live, places })
   const navActive = (k: string) => navOf(route) === k
   /* a theatre's tabs slide inside the dossier; changing theatre or page cross-fades here */
   const viewKey = row.key(route)
@@ -1027,7 +1032,7 @@ function Shell({ brief }: { brief: Brief }) {
                 >
                   {dossier ? (
                     switcher &&
-                    (route.v === 'base' ? (
+                    (route.v === 'site' ? (
                       <BaseList id={route.id} brief={brief} live={live} go={go} />
                     ) : (
                       <Switcher brief={brief} sel={sel} go={go} keys={route.v === 'theatre'} />

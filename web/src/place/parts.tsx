@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react'
 import { Lnk, LevelChip, NowMark, Spark, Tag } from '../components/ui'
 import {
+  type TheatreMember,
   DOMAIN_GROUP,
   levelWord,
   shortDate,
@@ -128,6 +129,55 @@ export function MembershipChips({ members, go }: { members: Membership[]; go: Go
         </li>
       ))}
     </ul>
+  )
+}
+
+/* ---------------------------------------------------------------- MembersStrip */
+/* A theatre's countries (KESTREL_SPEC.md 5.5 and 7.5): core, then parties, then neighbours, each with its Now, its level once
+   shown, and its tripwires on. Each name opens the country. After the phase 5b sign-off a share bar in fg3 joins each core member. */
+const MEMBER_ROLE: Record<TheatreMember['role'], [string, string]> = {
+  core: ['Core', 'Core members'],
+  party: ['Party', 'Parties'],
+  neighbour: ['Neighbour', 'Neighbours'],
+}
+export function MembersStrip({ members, go }: { members: TheatreMember[]; go: Go }) {
+  if (!members.length) return null
+  const groups = (['core', 'party', 'neighbour'] as const)
+    .map(r => [r, members.filter(m => m.role === r)] as const)
+    .filter(([, xs]) => xs.length)
+  return (
+    <section
+      aria-label="Countries in this theatre"
+      data-members
+      className="flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-r3 border border-line px-4 py-2"
+    >
+      {groups.map(([r, xs]) => (
+        <p key={r} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="text-2xs text-fg3">{MEMBER_ROLE[r][xs.length === 1 ? 0 : 1]}</span>
+          {xs.map(m => (
+            <Lnk
+              key={m.id}
+              to={{ v: 'country', id: m.id }}
+              go={go}
+              className="tap lnk inline-flex items-baseline gap-2 text-xs text-fg"
+            >
+              {m.name}
+              {m.now && <NowMark now={m.now} word={false} />}
+              {m.level && <LevelChip level={m.level} />}
+              {m.tw > 0 && <span className="text-2xs text-fg2">{plural(m.tw, 'tripwire')} on</span>}
+              {m.share != null && (
+                <span
+                  aria-label={`${Math.round(m.share * 100)}% of the theatre's reading`}
+                  className="text-2xs text-fg3"
+                >
+                  {Math.round(m.share * 100)}%
+                </span>
+              )}
+            </Lnk>
+          ))}
+        </p>
+      ))}
+    </section>
   )
 }
 
@@ -287,11 +337,15 @@ export function TripwirePanel({ rows, scope }: { rows: Tripwire[]; scope: PlaceK
             </b>{' '}
             watched here on{watched < rows.length ? ` · ${rows.length - watched} not watched here` : ''}
           </>
+        ) : rows.length === 1 ? (
+          'Its one tripwire is not watched here yet.'
         ) : (
           `None of the ${rows.length} tripwires is watched here yet.`
         )}
       </p>
-      <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-r2 border border-line bg-line @[520px]:grid-cols-3">
+      <ul
+        className={`grid gap-px overflow-hidden rounded-r2 border border-line bg-line ${rows.length === 1 ? 'grid-cols-1' : 'grid-cols-2 @[520px]:grid-cols-3'}`}
+      >
         {rows.map(t => (
           <li
             key={t.id}

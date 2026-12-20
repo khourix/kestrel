@@ -1,0 +1,441 @@
+/* Places (KESTREL_SPEC.md 8.2, K7): every place on one list, from places.json. The header counts each kind; the filter bar picks a
+   kind, a continent, a level, what is already happening (Now) and places seen poorly, and a search box filters by name and other
+   names, accents and case aside. Every choice is in the address (address.ts, PlacesQuery), so a filtered list can be shared and
+   survives a reload. On a laptop the list is a table in its own scrolling pane, sortable by any column; on a phone it is a card a
+   place, and the filters fold into one "Filters" disclosure. A row opens the place. The Level and Reading columns appear only once
+   some place's reading is shown. Took over the country list from pages/countrypage.tsx. */
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, Search, SlidersHorizontal } from 'lucide-react'
+import {
+  PLACE_KIND,
+  usePlaces,
+  routeHref,
+  type Level,
+  type PlaceRow,
+  type PlacesQuery,
+  type Route,
+  type Sees,
+} from '../data/data'
+import { Failed, LevelChip, NowMark, Opening, Shape, Tabs } from '../components/ui'
+import { VList } from '../components/vlist'
+import { NAME } from '../data/brand'
+import { CONTINENT } from '../place/context'
+import { Absent } from '../place/parts'
+
+type Go = (r: Route, replace?: boolean) => void
+const KIND_WORD: Record<PlaceRow['k'], [string, string]> = {
+  c: ['Country', 'countries'],
+  t: ['Theatre', 'theatres'],
+  l: ['Sea lane', 'sea lanes'],
+  s: ['Site', 'sites'],
+}
+const KINDS = [
+  ['all', 'All'],
+  ['country', 'Countries'],
+  ['theatre', 'Theatres'],
+  ['lane', 'Sea lanes'],
+  ['site', 'Sites'],
+] as const
+const LEVELS: [NonNullable<PlacesQuery['level']>, string, Level[]][] = [
+  ['watch', 'Watch or above', ['Watch', 'Elevated', 'Critical']],
+  ['elevated', 'Elevated or above', ['Elevated', 'Critical']],
+  ['critical', 'Critical', ['Critical']],
+]
+const NOWS: [NonNullable<PlacesQuery['now']>, string][] = [
+  ['war', 'War'],
+  ['strikes', 'Strikes'],
+  ['tension', 'Tension'],
+]
+const SEES: Record<Sees, string> = { good: 'Sees well', fair: 'Sees fairly', poor: 'Sees little', unknown: 'Not known' }
+/* level sorts Critical, Elevated, Watch, Steady, none */
+const LEVEL_RANK: Record<string, number> = { Critical: 0, Elevated: 1, Watch: 2, Normal: 3 }
+type Col = 'name' | 'kind' | 'in' | 'now' | 'level' | 'reading' | 'tw' | 'sees'
+const NOW_RANK: Record<string, number> = { war: 0, strikes: 1, tension: 2 }
+const SEES_RANK: Record<string, number> = { poor: 0, unknown: 1, fair: 2, good: 3 }
+
+/* accent and case insensitive: "cote" finds Côte d'Ivoire */
+export const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+export const placeMatches = (p: PlaceRow, q: string) => {
+  const f = fold(q.trim())
+  return !f || fold(p.n).includes(f) || (p.a || []).some(a => fold(a).includes(f)) || p.id === f
+}
+export function placeRoute(p: PlaceRow): Route | null {
+  if (p.k === 'c') return { v: 'country', id: p.id }
+  if (p.k === 't') return { v: 'theatre', id: p.id }
+  if (p.k === 's') return { v: 'site', id: p.id }
+  return null // a sea lane's page comes in K8
+}
+/* levels: whether any country's level is shown yet; until then a level in the address is not applied (its menu is hidden, and the
+   page says the reading is switched off instead of answering "no place matches", which would read as calm) */
+export function filterPlaces(rows: PlaceRow[], q: PlacesQuery = {}, levels = true) {
+  const lv = levels ? LEVELS.find(l => l[0] === q.level)?.[2] : undefined
+  return rows.filter(
+    p =>
+      (!q.kind || PLACE_KIND[p.k] === q.kind) &&
+      (!q.cont || p.c === q.cont) &&
+      (!lv || (p.lv != null && lv.includes(p.lv))) &&
+      (!q.now || p.now === q.now) &&
+      (!q.sees || p.se === 'poor' || p.se === 'unknown') &&
+      (!q.q || placeMatches(p, q.q)),
+  )
+}
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
+
+export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go: Go; phone?: boolean }) {
+  const places = usePlaces()
+  const rows = useMemo(() => places.data?.places || [], [places.data])
+  const [sort, setSort] = useState<[Col, 1 | -1]>(['name', 1])
+  /* the search box answers each key at once; the address follows it in place, never as a new step in history */
+  const [find, setFind] = useState(q.q || '')
+  useEffect(() => setFind(q.q || ''), [q.q])
+  const set = (patch: Partial<PlacesQuery>) => {
+    const next: PlacesQuery = { ...q, ...patch }
+    for (const k of Object.keys(next) as (keyof PlacesQuery)[]) if (!next[k]) delete next[k]
+    go(Object.keys(next).length ? { v: 'places', q: next } : { v: 'places' }, true)
+  }
+  const theatreName = useMemo(() => new Map(rows.filter(p => p.k === 't').map(p => [p.id, p.n])), [rows])
+  /* the Level menu and the Level and Reading columns wait for the first country whose reading is shown (K2b); theatres alone do
+     not bring them */
+  const anyLevel = rows.some(p => p.k === 'c' && p.lv != null)
+  const shown = useMemo(() => filterPlaces(rows, { ...q, q: find }, anyLevel), [rows, q, find, anyLevel])
+  const sorted = useMemo(() => {
+    const [col, dir] = sort
+    const key = (p: PlaceRow): number | string => {
+      switch (col) {
+        case 'kind':
+          return 'tcls'.indexOf(p.k)
+        case 'in':
+          return (p.in || []).map(t => theatreName.get(t) || t).join(', ') || '~'
+        case 'now':
+          return p.now ? NOW_RANK[p.now] : 9
+        case 'level':
+          return p.lv ? LEVEL_RANK[p.lv] : 9
+        case 'reading':
+          return p.sc == null ? Infinity : -p.sc
+        case 'tw':
+          return -(p.tw || 0)
+        case 'sees':
+          return p.se ? SEES_RANK[p.se] : 9
+        default:
+          return fold(p.n)
+      }
+    }
+    /* a place with nothing in the column (no Now, no level, no reading, not watched) sorts last whichever way the column runs */
+    const blank = (p: PlaceRow) =>
+      (col === 'now' && !p.now) ||
+      (col === 'level' && !p.lv) ||
+      (col === 'reading' && p.sc == null) ||
+      (col === 'tw' && p.tw == null) ||
+      (col === 'sees' && !p.se) ||
+      (col === 'in' && !p.in?.length)
+    return [...shown].sort((a, b) => {
+      const ba = blank(a),
+        bb = blank(b)
+      if (ba !== bb) return ba ? 1 : -1
+      const x = key(a),
+        y = key(b)
+      return (x < y ? -1 : x > y ? 1 : 0) * dir || fold(a.n).localeCompare(fold(b.n))
+    })
+  }, [shown, sort, theatreName])
+  const counts = (['t', 'c', 'l', 's'] as const)
+    .map(k => [k, rows.filter(p => p.k === k).length] as const)
+    .filter(([, n]) => n)
+  const filtered = !!(q.kind || q.cont || (anyLevel && q.level) || q.now || q.sees || find.trim())
+  const levelOff = !anyLevel && !!q.level && rows.length > 0
+  const conts = Object.entries(CONTINENT).filter(([k]) => rows.some(p => p.c === k))
+  const sel = (
+    label: string,
+    value: string | undefined,
+    opts: [string, string][],
+    on: (v: string) => void,
+    all: string,
+  ) => (
+    <label className="flex items-center gap-2 text-2xs text-fg2">
+      <span className="sr-only">{label}</span>
+      <select
+        aria-label={label}
+        value={value || ''}
+        onChange={e => on(e.target.value)}
+        className={`h-8 rounded-r2 border bg-s1 px-2 text-xs max-[899px]:h-11 ${value ? 'border-fg3 text-fg' : 'border-line text-fg2'}`}
+      >
+        <option value="">{all}</option>
+        {opts.map(([k, w]) => (
+          <option key={k} value={k}>
+            {w}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+  const filters = (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
+      <Tabs
+        variant="seg"
+        size="sm"
+        label="Kind of place"
+        value={q.kind || 'all'}
+        onChange={k => set({ kind: k === 'all' ? undefined : k })}
+        tabs={KINDS}
+      />
+      {sel('Continent', q.cont, conts, v => set({ cont: v || undefined }), 'Every continent')}
+      {anyLevel &&
+        sel(
+          'Level',
+          q.level,
+          LEVELS.map(([k, w]) => [k, w]),
+          v => set({ level: (v || undefined) as PlacesQuery['level'] }),
+          'Any level',
+        )}
+      {sel('Now', q.now, NOWS, v => set({ now: (v || undefined) as PlacesQuery['now'] }), 'Any Now')}
+      <button
+        aria-pressed={!!q.sees}
+        onClick={() => set({ sees: q.sees ? undefined : 'poor' })}
+        className={`inline-flex h-8 items-center gap-2 rounded-r2 border px-3 text-xs max-[899px]:h-11 ${q.sees ? 'border-fg3 bg-s3 text-fg' : 'border-line text-fg2 hover:text-fg'}`}
+      >
+        <i aria-hidden className="ww-hatch h-3 w-3 rounded-r1 border border-line2" />
+        Sees little
+      </button>
+    </div>
+  )
+  const search = (
+    <label className="flex h-8 min-w-[200px] flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-3 focus-within:border-line2 max-[899px]:h-11">
+      <Search size={14} className="text-fg3" aria-hidden />
+      <input
+        value={find}
+        onChange={e => {
+          setFind(e.target.value)
+          set({ q: e.target.value.trim() ? e.target.value.slice(0, 60) : undefined })
+        }}
+        placeholder="Find a place by name"
+        aria-label="Find a place by name"
+        className="w-full bg-transparent text-sm outline-none placeholder:text-fg3"
+      />
+    </label>
+  )
+  const clear = (
+    <button
+      onClick={() => {
+        setFind('')
+        go({ v: 'places' }, true)
+      }}
+      className="tap lnk text-xs text-fg"
+    >
+      Clear filters
+    </button>
+  )
+  const empty = (
+    <div className="px-1 py-6 text-sm text-fg2" data-empty>
+      <p>No place matches these filters.</p>
+      <p className="mt-2">{clear}</p>
+    </div>
+  )
+  const head = (
+    <header className="shrink-0">
+      <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Places</h1>
+      <Opening
+        className="mt-2"
+        sentence={
+          counts.length
+            ? `${counts.map(([k, n]) => plural(n, KIND_WORD[k][0].toLowerCase(), KIND_WORD[k][1])).join(', ')}.`
+            : `Every place ${NAME} watches: countries, theatres, sea lanes and sites.`
+        }
+        how="Now is what is already happening there, in words from the record. Tripwires on counts the place's own rules that are on today. Sight says how well the public data sees it."
+      />
+    </header>
+  )
+  const cols: [Col, string, string][] = [
+    ['name', 'Name', 'minmax(0,1.6fr)'],
+    ['kind', 'Kind', '6.5rem'],
+    ['in', 'Theatres', 'minmax(0,1.3fr)'],
+    ['now', 'Now', '6rem'],
+    ...(anyLevel
+      ? ([
+          ['level', 'Level', '6.5rem'],
+          ['reading', 'Reading', '4.5rem'],
+        ] as [Col, string, string][])
+      : []),
+    ['tw', 'Tripwires on', '6rem'],
+    ['sees', 'Sight', '6.5rem'],
+  ]
+  const grid = { gridTemplateColumns: cols.map(c => c[2]).join(' ') }
+  const sortBtn = ([k, w]: [Col, string, string]) => (
+    <button
+      key={k}
+      onClick={() => setSort(s => (s[0] === k ? [k, s[1] === 1 ? -1 : 1] : [k, 1]))}
+      aria-pressed={sort[0] === k}
+      aria-label={`Sort by ${w.toLowerCase()}${sort[0] === k ? (sort[1] === 1 ? ', now ascending' : ', now descending') : ''}`}
+      className={`flex min-h-8 min-w-0 items-center gap-1 text-left text-2xs ${sort[0] === k ? 'text-fg' : 'text-fg3 hover:text-fg'}`}
+    >
+      <span className="truncate">{w}</span>
+      {sort[0] === k && (sort[1] === 1 ? <ArrowDown size={11} aria-hidden /> : <ArrowUp size={11} aria-hidden />)}
+    </button>
+  )
+  const cell = (p: PlaceRow, k: Col): ReactNode => {
+    switch (k) {
+      case 'name':
+        return <span className="truncate font-medium text-fg">{p.n}</span>
+      case 'kind':
+        return <span className="truncate text-fg2">{KIND_WORD[p.k][0]}</span>
+      case 'in':
+        return (
+          <span className={`truncate ${p.in?.length || p.p ? 'text-fg2' : 'text-fg3'}`}>
+            {p.p
+              ? 'Provisional, no level yet'
+              : !p.in?.length
+                ? 'No theatre'
+                : p.in.map(t => theatreName.get(t) || t).join(', ')}
+          </span>
+        )
+      case 'now':
+        return p.now ? <NowMark now={p.now} /> : <span className="text-fg3">–</span>
+      case 'level':
+        return p.lv ? <LevelChip level={p.lv} /> : <span className="text-fg3">–</span>
+      case 'reading':
+        return <span className="num text-fg2">{p.sc ?? '–'}</span>
+      case 'tw':
+        return <span className={`num ${p.tw ? 'text-fg' : 'text-fg3'}`}>{p.tw ?? '–'}</span>
+      case 'sees':
+        return (
+          <span
+            className={`inline-flex items-center gap-2 truncate ${p.se === 'poor' || p.se === 'unknown' ? 'text-fg' : 'text-fg2'}`}
+          >
+            {(p.se === 'poor' || p.se === 'unknown') && (
+              <i aria-hidden className="ww-hatch h-2.5 w-2.5 shrink-0 rounded-r1 border border-line2" />
+            )}
+            {p.se ? SEES[p.se] : '–'}
+          </span>
+        )
+    }
+  }
+  /* a row opens the place; a sea lane is named until its page comes (K8) */
+  const open = (p: PlaceRow, e: React.MouseEvent) => {
+    const r = placeRoute(p)
+    if (!r || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    go(r)
+  }
+  const rowEl = (p: PlaceRow, body: ReactNode, className: string, style?: React.CSSProperties) => {
+    const r = placeRoute(p)
+    return r ? (
+      <a
+        href={routeHref(r)}
+        onClick={e => open(p, e)}
+        className={className}
+        style={style}
+        data-place-row={`${p.k}:${p.id}`}
+      >
+        {body}
+      </a>
+    ) : (
+      <div
+        className={className}
+        style={style}
+        data-place-row={`${p.k}:${p.id}`}
+        title="This sea lane's page comes soon"
+      >
+        {body}
+      </div>
+    )
+  }
+  const state = places.isPending ? (
+    <Shape kind="rows" n={10} />
+  ) : places.error ? (
+    <Failed what="the list of places" error={places.error} retry={() => places.refetch()} className="" />
+  ) : null
+  if (phone)
+    return (
+      <div className="flex flex-col px-3 pb-4 pt-3" data-places>
+        {head}
+        <div className="mt-3 flex items-center gap-2">{search}</div>
+        <details className="mt-2 rounded-r2 border border-line" open={filtered && !find.trim()}>
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-xs text-fg2">
+            <SlidersHorizontal size={14} aria-hidden /> Filters
+          </summary>
+          <div className="border-t border-line p-3">{filters}</div>
+        </details>
+        <p className="mt-2 text-2xs text-fg3" aria-live="polite">
+          {plural(sorted.length, 'place', 'places')}
+          {filtered && <> · {clear}</>}
+        </p>
+        {levelOff && <Absent why="switched-off" className="mt-2" />}
+        {state}
+        {!state && !sorted.length && empty}
+        {!state && sorted.length > 0 && (
+          <VList
+            items={sorted}
+            rowH={64}
+            phone
+            label="Places"
+            keyOf={p => p.k + p.id}
+            row={p =>
+              rowEl(
+                p,
+                <>
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate text-sm font-medium text-fg">{p.n}</span>
+                    {p.lv && <LevelChip level={p.lv} />}
+                  </span>
+                  <span className="mt-0.5 flex items-baseline gap-2 text-2xs text-fg2">
+                    <span className="min-w-0 truncate">
+                      {KIND_WORD[p.k][0]}
+                      {p.in?.length ? ` · ${p.in.map(t => theatreName.get(t) || t).join(', ')}` : ''}
+                    </span>
+                    {p.now && <NowMark now={p.now} className="shrink-0" />}
+                    {(p.tw || 0) > 0 && <span className="shrink-0">{p.tw} on</span>}
+                  </span>
+                </>,
+                'block min-h-16 border-t border-line px-1 py-2',
+              )
+            }
+          />
+        )}
+      </div>
+    )
+  return (
+    <div className="flex h-full min-h-0 flex-col px-8 pb-3 pt-5" data-places>
+      {head}
+      <div className="mt-4 flex shrink-0 flex-wrap items-center gap-2">
+        {filters}
+        {search}
+      </div>
+      <p className="mt-2 shrink-0 text-2xs text-fg3" aria-live="polite">
+        {plural(sorted.length, 'place', 'places')}
+        {filtered && sorted.length > 0 && <> · {clear}</>}
+      </p>
+      {levelOff && <Absent why="switched-off" className="mt-2 shrink-0" />}
+      {state}
+      {!state && !sorted.length && empty}
+      {!state && sorted.length > 0 && (
+        <VList
+          items={sorted}
+          rowH={40}
+          phone={false}
+          label="Places"
+          className="mt-1"
+          head={
+            <div className="grid items-center gap-3 border-b border-line px-2" style={grid}>
+              {cols.map(sortBtn)}
+            </div>
+          }
+          keyOf={p => p.k + p.id}
+          row={p =>
+            rowEl(
+              p,
+              cols.map(([k]) => (
+                <span key={k} className="flex min-w-0 items-center text-xs">
+                  {cell(p, k)}
+                </span>
+              )),
+              'grid h-10 items-center gap-3 border-t border-line px-2 hover:bg-s2',
+              grid,
+            )
+          }
+        />
+      )}
+    </div>
+  )
+}

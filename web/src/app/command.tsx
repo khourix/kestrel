@@ -305,7 +305,7 @@ export default function CommandMenu({
     },
     {
       v: 'Countries every country travel advice official alerts',
-      on: () => run({ v: 'country' }),
+      on: () => run({ v: 'places', q: { kind: 'country' } }),
       node: (
         <>
           <Flag size={15} aria-hidden />
@@ -406,7 +406,7 @@ export default function CommandMenu({
     p.k === 'theatre'
       ? { v: 'theatre', id: p.id }
       : p.k === 'base'
-        ? { v: 'base', id: p.id }
+        ? { v: 'site', id: p.id }
         : p.k === 'signal'
           ? { v: 'signal', id: p.id }
           : p.k === 'country'
@@ -579,7 +579,7 @@ export default function CommandMenu({
                         key={b.id}
                         value={`base ${b.id}`}
                         onSelect={() =>
-                          run({ v: 'base', id: b.id }, { k: 'base', id: b.id, label: b.name.split(',')[0] })
+                          run({ v: 'site', id: b.id }, { k: 'base', id: b.id, label: b.name.split(',')[0] })
                         }
                         className={item}
                       >

@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "warwatch/v1/site",
+  "title": "data/v1/site/<id>.json: a site as a place (KESTREL_SPEC.md, section 5.7), written by contract.site from K7. The base file (bases/<id>.json, identical until 90 days after K7) with country, tripwires and lead added; only those and the base fields the app reads are checked here.",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "generated",
+    "contract",
+    "id",
+    "name",
+    "state",
+    "ll",
+    "radar",
+    "why",
+    "images",
+    "parts",
+    "country",
+    "tripwires",
+    "lead"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "warwatch/v1"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "base"
+      ]
+    },
+    "generated": {
+      "type": "string"
+    },
+    "contract": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "type": "string"
+    },
+    "ll": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "radar": {
+      "type": "array"
+    },
+    "why": {
+      "type": "string"
+    },
+    "images": {
+      "type": "object"
+    },
+    "parts": {
+      "type": "array"
+    },
+    "theatres": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "country": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "kind",
+        "id",
+        "name"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "country"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z]{3}$"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "tripwires": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "short",
+          "name",
+          "on",
+          "tested"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "short": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "on": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "src": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tested": {
+            "type": "boolean"
+          },
+          "says": {
+            "type": "string"
+          },
+          "record": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "lead": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    }
+  }
+}
