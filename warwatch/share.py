@@ -323,7 +323,7 @@ def card_html(data, topo, fallback=False):
     eyebrow, right = f"Dispatch · {_when(data)}", f"{f['theatres']} theatres · {signals_phrase(f)}"
     if fallback:
         data = dict(data, theatres={t: {"name": v.get("name", t)} for t, v in data["theatres"].items()}, map={})
-        head = f"Early warning for {f['theatres']} war theatres, from {f['signals'] // 50 * 50}+ public signals."
+        head = "Early warning for every country and war theatre, from public data, read against each place's own usual."
         eyebrow, right = "Early warning from public data", "Updated every 30 minutes"
     facts = (_fact(f["tells"], "tripwire fired<br>this week", "tripwires fired<br>this week") + _fact(f["bases"], "base changed<br>on radar", "bases changed<br>on radar")
              + _fact(f["strong"], "signal reading<br>strong", "signals reading<br>strong"))

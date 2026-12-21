@@ -710,6 +710,8 @@ def brief(data):
                     "wires": _safe("wires", day_wires, data, t) or [], "now": now_tier(t, data)})
         tr = _safe("trend", trend, data, t) or []
         ths[-1].update(trend=[x[1] for x in tr], trendEnd=tr[-1][0] if tr else None, change7=change7(tr))
+        if v.get("lf"):   # the level is the countries' roll-up (theatrelife.rollup_chance); the reading keeps its own level beside it
+            ths[-1].update(levelFrom=v["lf"], rollup=v.get("ru"), ownLevel=v.get("lvo"))
     mo = data.get("model") or {}
     g = data.get("global") or {}
     return _head("brief", data["generated"], demo=bool(data.get("demo")), eventsThrough=(data.get("events") or {}).get("through", ""),
@@ -730,6 +732,7 @@ def theatre(data, t):
     sc = _scored(data["series"], t)
     return _head("theatre", data["generated"], id=t, name=v["name"], region=reg[t]["name"] if t in reg else "", level=v["level"], score=v.get("score"),
                  signals={"scored": len(sc), "total": sum(1 for s in data["series"] if s["t"] == t), "strong": sum(1 for s in sc if abs(s["z"]) >= 3)},
+                 **({"levelFrom": v["lf"], "rollup": v.get("ru"), "ownLevel": v.get("lvo")} if v.get("lf") else {}),
                  lines=lines(v), standingRisk=v.get("xu"), chance={"p": v.get("p"), "lo": v.get("plo"), "hi": v.get("phi"), "usual": v.get("pb"), "change": v.get("pd")},
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
                  parents=(data.get("spill") or {}).get(t, []), center=_box_center(t), view=_view(t), countries=C.THEATRES.get(t, {}).get("countries", []),
@@ -1466,7 +1469,7 @@ def places(data, index, tm=None, bases=None, site_country=None):
             row["sc"] = None if v.get("score") is None else int(round(v["score"]))
             row["now"] = now_tier(t, data)
             row["tw"] = sum(1 for x in v.get("tells") or [] if x.get("on"))
-        elif shown:   # a theatre with no labelled history: its members' level (docs/ROLLUP.md: R5 on the chance, else R3)
+        elif shown:   # a theatre with no labelled history: its members' level (theatrelife.rollup_chance, else R3)
             if esc:
                 _, lv = TL.rollup_chance(m["core"], esc)
                 if lv:

@@ -127,3 +127,8 @@ better than the same chance a year earlier (0.981), so the level is shown as sta
 The reading stays beside it as the change against the country's own usual. The 17 theatres watched since 2018 keep their
 own reading from members' summed signals (K9). `country_weights.json` holds `"level_source": "chance"` and
 `"level_colour": 1`; setting them back to `"reading"` and `0` restores the plan's rule.
+
+Later the same day Anthony chose that all 25 theatres take their level from their countries. Each theatre reads its most
+at-risk core country's chance on the countries' lines (R6 in round 2, with the country lines in place of the theatre lines).
+R5 on its own lines read Ukraine at Watch beside a Critical Ukraine country page, and that contradiction is what the switch
+was meant to remove. Regions and the world take the worst theatre, as before.
