@@ -719,8 +719,6 @@ function TrendLine({ t, W }: { t: Theatre; W: number }) {
   const d = v
     .map((y, i) => (y == null ? '' : `${i && v[i - 1] != null ? 'L' : 'M'}${X(i).toFixed(1)},${Y(y).toFixed(1)}`))
     .join('')
-  /* K9: the day the reading switched to the members' summed signals; days before it read the theatre's box */
-  const sw = t.membersSince ? tr.findIndex(x => x[0] >= t.membersSince!) : -1
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-3 text-2xs text-fg3">
@@ -736,13 +734,11 @@ function TrendLine({ t, W }: { t: Theatre; W: number }) {
         className="block w-full"
         style={{ height: H }}
         role="img"
-        aria-label={`Reading over the last ${v.length} days, from ${Math.round(known[0])} to ${Math.round(known[known.length - 1])}. The dashed line is Watch at ${lineWhole(W)}.${sw > 0 ? ` A line marks ${shortDate(tr[sw][0])}, when the reading began to add up its member countries' signals.` : ''}`}
-        data-members-since={sw > 0 ? tr[sw][0] : undefined}
+        aria-label={`Reading over the last ${v.length} days, from ${Math.round(known[0])} to ${Math.round(known[known.length - 1])}. The dashed line is Watch at ${lineWhole(W)}.`}
       >
         {w > 0 && (
           <svg width={w} height={H} className="overflow-visible" aria-hidden>
             <line x1={0} x2={w} y1={Y(W)} y2={Y(W)} stroke="var(--fg3)" strokeDasharray="2 3" strokeWidth={1} />
-            {sw > 0 && <line x1={X(sw)} x2={X(sw)} y1={0} y2={H} stroke="var(--fg3)" strokeWidth={1} />}
             <path
               d={d}
               fill="none"
@@ -838,7 +834,13 @@ function WireTile({ t: today, bt, phone = false }: { t: Theatre; bt?: BriefTheat
                 <b className="font-medium text-fg">
                   {x.record.hits ?? 0} of {x.record.episodes}
                 </b>{' '}
-                past firings.
+                past firings
+                {x.recordOf === 'places'
+                  ? ' at its places'
+                  : x.recordOf === 'box'
+                    ? " (the theatre rule's record)"
+                    : ''}
+                .
               </>
             ) : (
               recordLine(x) + '.'

@@ -127,6 +127,7 @@ export type Tell = {
   record: TellRecord | null
   place?: PlaceRef /* K9: the member, lane or site that set a rolled-up tripwire off */
   line?: string /* "On in Iraq since 3 Dec" */
+  recordOf?: 'places' | 'box' /* K9: a rolled-up tripwire's record is its places' own, or still the theatre rule's */
 }
 /* a tripwire's past: fired `episodes` times since `first`, `hits` of them followed by an event; it fired before `caught` of `events` past events */
 export type TellRecord = {
@@ -172,7 +173,6 @@ export type Theatre = {
   view: [LonLat, LonLat] | null
   countries: string[]
   tells: Tell[]
-  membersSince?: string /* K9: the day the reading began to add up its core members' signals */
   groups: Record<Group, GroupDetail>
   official: { name: string; id: string; date: string; value: string }[]
   history: [string, number | null, number | null, string][]
@@ -244,6 +244,7 @@ export type Signal = {
   untested?: boolean
   basis?: 'summed' | 'box' /* K9: summed over the theatre's core members, or the theatre's own box */
   replacedBy?: string /* a box series the members' sum replaced in the reading */
+  context?: boolean /* a members' sum shown beside the box it does not replace, kept out of the score */
   spark: (number | null)[]
 }
 export type Signals = { generated: string; groups: Record<Group, string>; signals: Signal[] }

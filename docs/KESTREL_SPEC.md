@@ -666,7 +666,7 @@ As today, with:
 - `MembersStrip` under the head on Overview, replacing the plain list of countries.
 - A row of `Door`s to the theatre's lanes and sites.
 - Provisional theatres (`p: 1`) show "Provisional" beside the name with a Guide link, and no level until the phase 5b
-  sign-off, because their level means little without a labelled history (PER_COUNTRY.md).
+  sign-off (and until they have a theatre file to sum their members into), because their level means little without a labelled history (PER_COUNTRY.md).
 - After phase 5b: tripwires rolled up from places (`place` line on each lamp) and member shares on the strip.
 
 ### 8.5 Site (`/site/<id>/`)
@@ -1033,12 +1033,17 @@ members' summed signals, show member shares (5.5) and rolled-up tripwires (`TRIP
 eight provisional theatres as provisional (8.4). This PR follows THEATRE_ROUTES_PLAN.md, not this spec, for the model.
 
 As built (K9, 21 December 2026): `theatrefrommembers.py` adds one series per route B family, summed over the core members
-(`sum_<family>_<theatre>`, `basis` "summed"), and takes the box series it replaces out of the composite (`scored` False,
-`replacedBy`); box series with no member sum stay (`basis` "box"). The Signals page says which each is. Core members carry
+(`sum_<family>_<theatre>`, `basis` "summed"). A sum replaces its box series in the composite (`scored` False, `replacedBy`)
+only where `data/member_tracks.json` lists the theatre for that family and the sum has the points to be scored. That file is
+written by `tools/member-tracks.py` from the phase 3 gate (tracks at r >= 0.5), from GDELT's shared construction for
+`news_conflict`, and, for IODA and Cloudflare, from theatres whose one box country is their only core member. Elsewhere the box
+stays in the score (`basis` "box") and the sum is shown beside it, unscored (`context`). The Signals page says which each is.
+The inactive chance model keeps reading the box series it was fitted on, replaced or not (`model.evidence`). Core members carry
 `share` (each member's push in the warning families, domain-weighted, none without a warning). Tripwires with a place reading
-are the roll-up (`tells.apply_rollup`), with `place` and `line`. `config.THEATRE_SUMS_SINCE` quiets theatre level and
+are the roll-up (`tells.apply_rollup`), with `place`, `line` and the roll-up's own record (or `recordOf` "box" while it
+has none); a rolled lamp lit before the switch is not news in the feed. `config.THEATRE_SUMS_SINCE` quiets theatre level and
 tripwire moves that day and the next (`contract.level_items`, `placechanges`), and the feed carries one routine "method" item.
-The 30-day trend draws a line at the switch (`membersSince`). The chance model stays inactive, and provisional theatres stay
+The 30-day trend draws no switch line: it is rebuilt from today's series, so all 30 days read the sums. The chance model stays inactive, and provisional theatres stay
 provisional with no level. PER_COUNTRY.md records that `composite_level` changes meaning that day.
 
 **K10. The rename.** Only after Anthony has settled the name's clearance (section 18, item 5). `brand.NAME` and `brand.ts` to "Kestrel"; the mark and wordmark (11.2); icons and manifest (11.3); the

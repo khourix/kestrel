@@ -526,9 +526,11 @@ def feed(data):
              "to": {"view": "guide"}})
     for t, v in data["theatres"].items():
         for x in v.get("tells") or []:
-            if x.get("on") and x.get("date") and not (x.get("rolled") and TFM.quiet(x["date"]) and x["date"] == since_sums):
+            if x.get("on") and x.get("date") and not (x.get("rolled") and since_sums and (x["date"] < since_sums or TFM.quiet(x["date"]))):
                 rec = x.get("rec") or {}
-                detail = (f"Tripwire. Fired before {rec['caught']} of {rec['events']} past events" if rec.get("events")
+                detail = (f"Tripwire. An event followed {rec.get('hits') or 0} of {rec['episodes']} past firings at its places"
+                          if x.get("rec_of") == "places" and rec.get("episodes")
+                          else f"Tripwire. Fired before {rec['caught']} of {rec['events']} past events" if rec.get("events")
                           else "Tripwire. New, no history to test yet")
                 add({"date": x["date"], "kind": "tell", "theatre": t, "title": x["n"], "detail": detail, "to": {"view": "theatre", "id": t}})
     for t, h in (data.get("hist") or {}).items():
@@ -725,8 +727,6 @@ def theatre(data, t):
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
                  parents=(data.get("spill") or {}).get(t, []), center=_box_center(t), view=_view(t), countries=C.THEATRES.get(t, {}).get("countries", []),
                  tells=theatre_tells(data, t),
-                 **({"membersSince": C.THEATRE_SUMS_SINCE} if getattr(C, "THEATRE_FROM_MEMBERS", False) and getattr(C, "THEATRE_SUMS_SINCE", None)
-                    and t in (data.get("member_shares") or {}) else {}),
                  groups=_groups(data, t, top=4),
                  **({"tripwires_places": data["tells_places"][t]} if t in (data.get("tells_places") or {}) else {}),
                  official=[{"name": o["n"], "id": o["id"], "date": o["d"], "value": o["v"]} for o in v.get("official") or []],
@@ -741,13 +741,16 @@ def theatre(data, t):
 
 def theatre_tells(data, t):
     """A theatre's tripwire lamps. From K9 a tripwire the roll-up reads (tells.apply_rollup) carries `place` and `line`, the
-    member, lane or site that set it off; its record stays the theatre's."""
+    member, lane or site that set it off, and the roll-up's own record; `recordOf` "box" where the roll-up has no record yet
+    and the record shown is the theatre rule's."""
     out = []
     for x in data["theatres"][t].get("tells") or []:
         row = {"id": x.get("id", ""), "name": x["n"], "short": _TELL_SHORT.get(x.get("id", "")), "on": bool(x.get("on")), "date": x.get("date"),
                "says": x.get("says", ""), "cases": x.get("cases", ""), "record": x.get("rec")}
         if x.get("place"):
             row.update(place=x["place"], line=x.get("line"))
+        if x.get("rec_of"):
+            row["recordOf"] = x["rec_of"]
         out.append(row)
     return out
 
@@ -792,7 +795,8 @@ def signals(data):
                     "status": s["st"], "stale": s.get("stale", ""), "last": s.get("last", ""), "lagging": bool(s.get("lag")), "kind": s["kind"],
                     "why": s.get("why", ""), "url": s.get("url", ""), "event": s.get("tf"), "untested": bool(s.get("ut")),
                     "spark": [_r(p[1]) if isinstance(p[1], (int, float)) else None for p in pts[-40:]],
-                    **({"basis": s["basis"]} if s.get("basis") else {}), **({"replacedBy": s["rb"]} if s.get("rb") else {})})
+                    **({"basis": s["basis"]} if s.get("basis") else {}), **({"replacedBy": s["rb"]} if s.get("rb") else {}),
+                    **({"context": True} if s.get("cx") else {})})
     return _head("signals", data["generated"], groups={GROUPS[k]: C.GROUP_HELP.get(k, "") for k in GROUPS},
                  signals=out)
 

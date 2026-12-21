@@ -126,5 +126,6 @@ export function recordLine(x: Tell): string {
   /* the record is summed over every theatre the rule was replayed on (tells.py), so the row says so */
   const where = r.theatres ? ` across ${r.theatres} ${r.theatres === 1 ? 'theatre' : 'theatres'}` : ''
   if (!r.episodes) return `Has not fired${where} since the record began${r.first ? ` in ${year(r.first)}` : ''}`
-  return `Fired ${r.episodes} ${r.episodes === 1 ? 'time' : 'times'}${where} since ${year(r.first)}, ${r.hits ?? 0} followed by an event`
+  const box = x.recordOf === 'box' ? " (the theatre rule's record; its places have none yet)" : ''
+  return `Fired ${r.episodes} ${r.episodes === 1 ? 'time' : 'times'}${where} since ${year(r.first)}, ${r.hits ?? 0} followed by an event${box}`
 }

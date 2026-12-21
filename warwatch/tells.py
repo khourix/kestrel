@@ -318,9 +318,13 @@ def rollup(theatre, place_rows, members, lanes, sites, names=None):
     return out
 
 
-def apply_rollup(theatres, rolled):
+def apply_rollup(theatres, rolled, record=None):
     """K9: each theatre's tripwire rows (dashboard theatre_json "tells") take on, date, place and line from the roll-up where the
-    roll-up reads that tripwire (on is not None). Rows the roll-up does not read stay the theatre's own. -> rows changed."""
+    roll-up reads that tripwire (on is not None). Rows the roll-up does not read stay the theatre's own. A rolled row's record is
+    the roll-up's own over the same years (tells_record.json places.rollup[tripwire][theatre].places), and where the roll-up has
+    none yet it keeps the box rule's, marked rec_of "box" so the page says so. -> rows changed."""
+    record = load_record() if record is None else record
+    roll_rec = (record.get("places") or {}).get("rollup") or {}
     n = 0
     for t, rows in rolled.items():
         th = theatres.get(t)
@@ -332,6 +336,11 @@ def apply_rollup(theatres, rolled):
             if r is None or r.get("on") is None:
                 continue
             x.update(on=bool(r["on"]), date=r.get("date"), place=r.get("place"), line=r.get("line"), rolled=True)
+            own = ((roll_rec.get(x["id"]) or {}).get(t) or {}).get("places")
+            if own:
+                x.update(rec={k: own.get(k) for k in ("episodes", "hits", "without", "first", "last")}, rec_of="places")
+            else:
+                x["rec_of"] = "box"
             n += 1
     return n
 

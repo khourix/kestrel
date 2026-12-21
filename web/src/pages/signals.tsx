@@ -1282,7 +1282,9 @@ function SignalList({
                       {s.sub ? ` · ${s.sub}` : ''}
                       {s.untested ? ' · not tested' : ''}
                       {s.basis === 'summed'
-                        ? ' · summed over core members'
+                        ? s.context
+                          ? ' · members’ sum, beside the box'
+                          : ' · summed over core members'
                         : s.replacedBy
                           ? " · replaced by the members' sum"
                           : ''}
@@ -1535,7 +1537,9 @@ function SignalDetail({
         {s.basis && (
           <p className="mt-2 text-2xs text-fg3" data-basis={s.basis}>
             {s.basis === 'summed'
-              ? "Summed over the theatre's core member countries, from each country's own record."
+              ? s.context
+                ? "Summed over the theatre's core member countries. It does not yet track the theatre's own box (the phase 3 gate), so the box stays in the score and this sum is shown beside it."
+                : "Summed over the theatre's core member countries, from each country's own record."
               : s.replacedBy
                 ? "The theatre's own box. Its reading now comes from the members' sum, so this one is kept out of the score."
                 : "The theatre's own box: no member country files this signal yet."}

@@ -74,6 +74,8 @@ def series_json(s):
         d["basis"] = s["basis"]
         if s.get("replaced_by"):
             d["rb"] = s["replaced_by"]
+        if s.get("context"):
+            d["cx"] = True    # a members' sum shown beside the box it does not replace, unscored
     if s.get("untested"):
         d["ut"] = True      # a new family outside the score until its test passes (catalog.NOT_TESTED)
     if s.get("transform") in ("step", "event"):     # actions and ratings: the page shows them as what happened, not as SD

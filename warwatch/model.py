@@ -106,11 +106,15 @@ def family(sid):
 
 
 def evidence(series, theatre):
-    """{family: evidence 0..5} from this theatre's scored series and the global ones; a sub-theatre also reads its parents'."""
+    """{family: evidence 0..5} from this theatre's scored series and the global ones; a sub-theatre also reads its parents'.
+    The model reads the theatre-box series it was fitted on: a box series the members' sum replaced in the composite (K9,
+    replaced_by) still counts here, and the summed series, which no weight names, do not."""
     out = {}
     mine = {theatre, "global", *C.SUBTHEATRES.get(theatre, {}).get("parents", [])}
     for s in series:
-        if not s.get("score") or not s.get("scored", True) or s["theatre"] not in mine:
+        if not s.get("score") or s["theatre"] not in mine or s.get("basis") == "summed":
+            continue
+        if not s.get("scored", True) and not s.get("replaced_by"):
             continue
         z = s["score"]["z"]
         e = {"up": z, "down": -z}.get(s["direction"], abs(z))

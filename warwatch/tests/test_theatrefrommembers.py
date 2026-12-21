@@ -53,7 +53,7 @@ class Build(unittest.TestCase):
         summed, _ = TFM.build(_record(), END, m=M, spec=SPEC)
         series = [{"id": "gdelt_fight_israel", "theatre": "israel", "scored": True}, {"id": "gpsjam_israel", "theatre": "israel", "scored": True},
                   {"id": "ais_presence_israel", "theatre": "israel", "scored": True}]
-        n = TFM.apply(series, summed)
+        n = TFM.apply(series, summed, where={"news_conflict": {"israel"}, "air_badgps": {"israel"}})
         by = {s["id"]: s for s in series}
         self.assertEqual(n, 2)
         self.assertEqual((by["gdelt_fight_israel"]["scored"], by["gdelt_fight_israel"]["replaced_by"]), (False, "sum_news_conflict_israel"))
@@ -61,6 +61,58 @@ class Build(unittest.TestCase):
         self.assertTrue(by["ais_presence_israel"]["scored"])          # a sea series with no member sum stays (K9 scope, note a)
         self.assertEqual(by["ais_presence_israel"]["basis"], "box")
         self.assertIn("sum_news_conflict_israel", by)
+        self.assertTrue(by["sum_news_conflict_israel"]["scored"])
+
+    def test_a_sum_that_does_not_track_its_box_is_shown_beside_it_unscored(self):
+        summed, _ = TFM.build(_record(), END, m=M, spec=SPEC)
+        series = [{"id": "gdelt_fight_israel", "theatre": "israel", "scored": True}, {"id": "gpsjam_israel", "theatre": "israel", "scored": True}]
+        self.assertEqual(TFM.apply(series, summed, where={"news_conflict": {"israel"}}), 1)
+        by = {s["id"]: s for s in series}
+        self.assertTrue(by["gpsjam_israel"]["scored"])                # the gate found no tracking here: the box stays
+        self.assertNotIn("replaced_by", by["gpsjam_israel"])
+        self.assertEqual((by["sum_air_badgps_israel"]["scored"], by["sum_air_badgps_israel"]["context"]), (False, True))
+
+    def test_a_sum_too_short_to_score_does_not_replace_its_box(self):
+        summed, _ = TFM.build(_record(), END, m=M, spec=SPEC)
+        for s in summed["israel"]:
+            s["points"] = s["points"][-5:]
+        series = [{"id": "gdelt_fight_israel", "theatre": "israel", "scored": True}]
+        self.assertEqual(TFM.apply(series, summed, where={"news_conflict": {"israel"}}), 0)
+        self.assertTrue(series[0]["scored"])
+
+    def test_ukraine_keeps_its_military_aircraft_box(self):
+        """The phase 3 gate: Ukraine's own military aircraft are 0.4% of the box (r 0.04), so the box stays scored."""
+        where = TFM.tracks()
+        self.assertNotIn("ukraine", where["air_mil"])
+        self.assertIn("gulf", where["air_mil"])
+        pts = [(d, 3.0 + i % 4) for i, d in enumerate(DAYS[-200:])]
+        summed = {"ukraine": [{"id": "sum_air_mil_ukraine", "family": "air_mil", "kind": "daily", "status": "ok", "points": pts}]}
+        series = [{"id": "adsb_ukraine_mil", "theatre": "ukraine", "scored": True}]
+        self.assertEqual(TFM.apply(series, summed, where=where), 0)
+        self.assertTrue(series[0]["scored"])
+
+    def test_the_committed_replace_list_is_the_tools_output(self):
+        """data/member_tracks.json is written by tools/member-tracks.py; rerun it after the gate report changes."""
+        import importlib.util
+        import json
+        tool = os.path.join(os.path.dirname(TFM.HERE), "tools", "member-tracks.py")
+        spec = importlib.util.spec_from_file_location("member_tracks", tool)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with open(TFM.TRACKS) as f:
+            self.assertEqual(json.load(f), mod.current())
+
+    def test_the_chance_model_reads_the_same_evidence_before_and_after(self):
+        import model
+        summed, _ = TFM.build(_record(), END, m=M, spec=SPEC)
+        box = [{"id": "gdelt_fight_israel", "theatre": "israel", "scored": True, "direction": "up", "score": {"z": 2.5}},
+               {"id": "gpsjam_israel", "theatre": "israel", "scored": True, "direction": "up", "score": {"z": 1.5}}]
+        for s in summed["israel"]:
+            s["score"] = {"z": 4.0}
+        before = model.evidence([dict(b) for b in box], "israel")
+        series = [dict(b) for b in box]
+        TFM.apply(series, summed, where={"news_conflict": {"israel"}, "air_badgps": {"israel"}})
+        self.assertEqual(model.evidence(series, "israel"), before)
 
 
 class Shares(unittest.TestCase):
@@ -103,7 +155,18 @@ class Switch(unittest.TestCase):
         theatres = {"iraq": {"tells": [{"id": "bases", "n": "Bases emptying", "on": False, "date": None}, {"id": "x", "n": "X", "on": True}]}}
         rolled = {"iraq": [{"id": "bases", "on": True, "date": "2026-12-19", "place": {"kind": "site", "id": "ain_asad", "name": "Ain al-Asad"},
                             "line": "On in Ain al-Asad since 18 Dec"}, {"id": "x", "on": None}]}
-        self.assertEqual(tells.apply_rollup(theatres, rolled), 1)
+        self.assertEqual(tells.apply_rollup(theatres, rolled, record={}), 1)
         b, x = theatres["iraq"]["tells"]
         self.assertEqual((b["on"], b["place"]["id"], b["line"]), (True, "ain_asad", "On in Ain al-Asad since 18 Dec"))
         self.assertTrue(x["on"])     # not read at its places: the theatre's own row stands
+        self.assertEqual(b["rec_of"], "box")     # the roll-up has no record of its own here: the box rule's stays, and says so
+
+    def test_a_rolled_lamp_carries_the_roll_ups_own_record(self):
+        import tells
+        theatres = {"iraq": {"tells": [{"id": "bases", "n": "Bases emptying", "on": False, "rec": {"episodes": 9, "hits": 2}}]}}
+        rolled = {"iraq": [{"id": "bases", "on": True, "date": "2026-12-19", "place": None, "line": "On"}]}
+        record = {"places": {"rollup": {"bases": {"iraq": {"box": {"episodes": 9}, "places": {"episodes": 4, "hits": 1, "without": 3,
+                                                                                            "days": 20, "first": "2024-06-19", "last": "2026-12-03"}}}}}}
+        tells.apply_rollup(theatres, rolled, record=record)
+        b = theatres["iraq"]["tells"][0]
+        self.assertEqual((b["rec"]["episodes"], b["rec"]["hits"], b["rec_of"]), (4, 1, "places"))

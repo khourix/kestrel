@@ -3,8 +3,9 @@ library only.
 
 For each of the 17 theatres and each family route B adds up (data/theatre_weights.json "families"), the build adds one series
 summed over the theatre's core members' country record, by the same rules route B uses (theatresums: sum, pool, strongest), and
-takes the theatre-box series it replaces out of the composite (scored False, kept for the model, the tripwires and the record,
-which read them by id). Box series whose family has no member sum (ship traffic, GNSS boxes, naval warnings, markets, flights,
+takes the theatre-box series it replaces out of the composite (scored False, replaced_by set; model.evidence still reads them,
+and so do the tripwires and the record, by id), where the family tracks the box (TRACKS below); elsewhere the sum is shown
+beside the box, unscored. Box series whose family has no member sum (ship traffic, GNSS boxes, naval warnings, markets, flights,
 bases...) stay in the composite until they are filed by lane (K9 scope, note a). Each series says which it is: `basis` "summed"
 or "box".
 
@@ -16,6 +17,9 @@ Member shares (section 5.5, K9 scope note e): each core member's part of the war
 family's domain and normalised over the core; none when no family reads a warning.
 """
 import datetime as dt
+import json
+import os
+import re
 import statistics
 
 import config as C
@@ -44,6 +48,19 @@ BOX = {
     "net_flows": ("cfr_flows_{t}",),
     "port_calls": ("ports_{t}",),
 }
+# Where a summed series may replace its box (KESTREL_SPEC.md K9, review 6433309298): data/member_tracks.json, written by
+# tools/member-tracks.py from docs/PHASE3_GATE.md. A family the gate tested replaces its box only in the theatres where the core
+# members' sum tracks the box (r >= 0.5); GPSJam, FIRMS and ADS-B are filed by the country under the point, so flights and
+# jamming over the sea or a neighbour's ground drop out of a core sum. Two families the gate did not test are built the way a
+# tested one is: news_conflict is GDELT over the same countries as news_preforce (sources.gdelt_series over C.GDELT_CC), so it
+# replaces where that tracks; IODA's and Cloudflare's box reads one country (catalog.IODA), so a sum replaces it only where that
+# country is the theatre's only core member, which makes the sum the box. Everywhere else the box stays in the composite and the
+# sum is shown beside it, unscored.
+HERE = os.path.dirname(os.path.abspath(__file__))
+TRACKS = os.path.join(HERE, "data", "member_tracks.json")
+GATE_DOC = os.path.join(HERE, "..", "docs", "PHASE3_GATE.md")
+LIKE = {"news_conflict": "news_preforce"}
+ONE_COUNTRY = ("net_bgp", "net_ping", "web_traffic", "net_flows")
 RECENT, GAP, YEAR = 7, 30, 365     # the window a daily score compares (stats.score_series): the newest 7 days against the year before the newest 30
 
 
@@ -195,20 +212,66 @@ def shares(parts, series, weights):
     return {c: round(v / total, 3) for c, v in tot.items()}
 
 
-def apply(series, summed):
-    """Adds the summed series to the build's series list and takes the box series they replace out of the composite (scored
-    False, replaced_by set). Box series left in the composite are marked basis "box". -> how many box series were replaced."""
+def gate_tracks(md):
+    """{country metric: [theatres where the core sum tracks the box]} from docs/PHASE3_GATE.md's tables."""
+    out, fam = {}, None
+    for line in md.splitlines():
+        m = re.match(r"Country metric `([a-z_]+)`", line)
+        if m:
+            fam = m.group(1)
+            out.setdefault(fam, [])
+            continue
+        if line.startswith("### "):
+            fam = None
+        c = [x.strip() for x in line.strip().strip("|").split("|")]
+        if fam and len(c) > 2 and c[1] == "tracks":
+            out[fam].append(c[0])
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def build_tracks(md, spec, ioda, iso3_of):
+    """data/member_tracks.json: {family: [theatres where its sum replaces the box]}. ioda: catalog.IODA (theatre -> iso2)."""
+    gate = gate_tracks(md)
+    rep = dict(gate)
+    for fam, like in LIKE.items():
+        rep[fam] = list(gate.get(like, []))
+    one = sorted(t for t, cc in ioda.items() if t in spec["theatres"] and spec["theatres"][t]["core"] == [iso3_of.get(cc)])
+    for fam in ONE_COUNTRY:
+        rep[fam] = one
+    return {"about": "Written by tools/member-tracks.py from docs/PHASE3_GATE.md, catalog.IODA and data/theatres.json; do not edit "
+                     "by hand. Each family's summed series replaces its theatre-box series only in these theatres (theatrefrommembers.py).",
+            "replace": {k: rep[k] for k in sorted(rep)}}
+
+
+def tracks(path=TRACKS):
+    try:
+        with open(path) as f:
+            return {k: set(v) for k, v in json.load(f)["replace"].items()}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def apply(series, summed, where=None):
+    """Adds the summed series to the build's series list. A summed series replaces its box series in the composite (box: scored
+    False, replaced_by set) only where its family tracks the box in that theatre (`where`, data/member_tracks.json) and it has
+    the points to be scored; otherwise it is shown beside the box, unscored (`context` True). Box series left in the composite
+    are marked basis "box". -> how many box series were replaced."""
+    import stats
+    where = tracks() if where is None else where
     by_id = {s["id"]: s for s in series}
     n = 0
     for t, ss in summed.items():
         for s in ss:
-            if s["status"] != "ok":
-                continue
-            for tpl in BOX.get(s["family"], ()):
-                b = by_id.get(tpl.format(t=t))
-                if b is not None and b.get("scored", True):
-                    b["scored"], b["replaced_by"] = False, s["id"]
-                    n += 1
+            boxes = [by_id[tpl.format(t=t)] for tpl in BOX.get(s["family"], ()) if tpl.format(t=t) in by_id]
+            ok = (s["status"] == "ok" and t in where.get(s["family"], ()) and len(s["points"]) >= stats.min_points(s["kind"])
+                  and boxes)
+            if ok:
+                for b in boxes:
+                    if b.get("scored", True):
+                        b["scored"], b["replaced_by"] = False, s["id"]
+                        n += 1
+            else:
+                s["scored"], s["context"] = False, True
             series.append(s)
     for s in series:
         s.setdefault("basis", "box")
