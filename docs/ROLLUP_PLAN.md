@@ -127,3 +127,27 @@ These follow from Anthony's choice on 21 December 2026 and are rules, not result
 - Country history starts in April 2024 for most families, so the fit year is short and the test has about 17 months.
 - Escalation weeks come from UCDP deaths, so they measure fighting that kills, not strikes at sea or a blockade.
 - If no variant has skill, the result says so, and every level stays an outline until a later plan finds one.
+
+## 21 December 2026, round 2: the escalation chance as the country level
+
+Written after round 1's report (`docs/ROLLUP.md`) and before any number below was computed. Round 1 found no rule with skill:
+the country reading's test AUC was 0.551 against 0.523 shifted, and the best roll-up's 0.594 against 0.540, both with
+intervals reaching below the control. The reading only measures how far a country's signals sit from their own usual. The
+phase 5a country model (`COUNTRY_MODEL_PLAN.md`, `docs/COUNTRY_MODEL.md`) adds what the conflict-forecasting literature finds
+strongest, the country's own conflict history, and its escalation part passed its own gate (AUC 0.950, beating chances
+shifted in time, p 0.023). Round 2 tests that chance, under this plan's labels, split and skill rule, as the base of the
+country level and of the roll-up.
+
+- **C6:** the phase 5a escalation chance, out of sample: each Monday's published chance from the model fitted only on the
+  years before (with its 30-day embargo), as `validate_country.rolling` and `published` give it. A Wednesday reads the Monday
+  two days before. Its lines are the fit period's calm country-day quantiles at 90%, 95% and 99%, as R3's are.
+- **Roll-ups on C6:** R5, any member: 1 minus the product over core members of (1 minus their chance). R6, the highest core
+  member's chance. R7, the population-weighted mean of the core members' chances. Lines as R3's.
+- **Choice and skill:** unchanged. C6 is tested on its own (test 1 on the fit days, then the test days). The roll-up is
+  chosen among R5 to R7 on the fit days.
+- **What ships:** if C6 has skill, a country's level is its C6 level, in colour, and the 0 to 100 reading stays beside it in
+  grey as the signals' part. If not, round 1's rule stands. A roll-up with skill gives theatres their level in colour; if
+  none has skill, R3 (round 1's choice) gives the level, as an outline and a grey chip.
+- **Said in advance:** the ridge strength of the phase 5a model was chosen using its test years (`docs/COUNTRY_MODEL.md`), so
+  C6's numbers may be a little optimistic. The escalation part of that model and this plan's country positives are both
+  made from UCDP escalation weeks; the model learns only from years before each test year, so the test days are out of sample.
