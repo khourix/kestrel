@@ -45,8 +45,6 @@ SEEN = ("good", "fair")
 # The escalation chance's lines (docs/ROLLUP.md, round 2: the fit years' calm days at 90%, 95% and 99%), used only when
 # country_weights.json says "level_source": "chance"
 CHANCE_LINES = ((0.099, "Critical"), (0.027, "Elevated"), (0.010, "Watch"))
-# Round 2's theatre roll-up (R5): any core member escalating, 1 - product of (1 - chance), with the fit years' calm lines
-CHANCE_ROLLUP_LINES = ((0.179, "Critical"), (0.148, "Elevated"), (0.120, "Watch"))
 # Round 1's theatre roll-up (R3): the population-weighted mean of the core members' readings, with these lines
 ROLLUP_LINES = ((92.0, "Critical"), (65.5, "Elevated"), (48.4, "Watch"))
 
@@ -320,16 +318,32 @@ def rollup_level(core, readings, pop):
 
 
 def rollup_chance(core, chances):
-    """Round 2's theatre roll-up (R5), used when the level source is the chance: (chance, level) that any core member
-    escalates in 30 days, or (None, None) when no core member has a chance. chances: {iso3: p_esc}."""
+    """A theatre's level from its core members' escalation chances: its most at-risk core country's chance, on the countries'
+    own lines (CHANCE_LINES), so a theatre never reads below one of its core countries (as a region never reads below its
+    worst theatre). Round 2's R6; R5, any member, differed little in the study (ROLLUP.md) but read a one-country theatre
+    below its country. -> (chance, level), or (None, None) when no core member has a chance. chances: {iso3: p_esc}."""
     xs = [chances[c] for c in core if chances.get(c) is not None]
     if not xs:
         return None, None
-    q = 1.0
-    for x in xs:
-        q *= 1 - min(max(x, 0.0), 1.0)
-    p = 1 - q
-    for line, lv in CHANCE_ROLLUP_LINES:
-        if p >= line:
-            return p, lv
-    return p, "Normal"
+    p = max(xs)
+    return p, chance_level(p)
+
+
+def roll_theatres(res, esc, spec=None, regions=None):
+    """Every theatre's level from its core members' escalation chances (rollup_chance; Anthony, 21 December 2026): res["theatres"][t]
+    keeps its own level as own_level and gains rollup (the chance) and level_from "chance"; the regions and the world are
+    rolled up again from the new levels. -> (regions, global), engine.rollup's answer. A theatre whose members have no
+    chance keeps its own level."""
+    import config as C
+    import engine
+    import theatres as T
+    spec = spec or T.load()
+    for t, v in res["theatres"].items():
+        m = spec["theatres"].get(t)
+        if not m:
+            continue
+        p, lv = rollup_chance(m["core"], esc)
+        if lv is None:
+            continue
+        v["own_level"], v["level"], v["rollup"], v["level_from"] = v["level"], lv, round(p, 5), "chance"
+    return engine.rollup(res["theatres"], regions if regions is not None else C.REGIONS)
