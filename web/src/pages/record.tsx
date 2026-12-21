@@ -1106,28 +1106,47 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
             </div>
           )}
           {x.forward && <LevelsForward f={x.forward} />}
-          {x.theatres && (
+          {(x.theatres.highest || x.theatres.own) && (
             <div className={`${card} px-4 py-3`}>
               <h3 className="text-sm font-semibold text-fg">
                 Theatres with several countries{' '}
-                <span className="ml-1 text-2xs font-medium text-fg3">
-                  {x.theatres.passes ? 'Passed' : 'Not passed'}
-                </span>
+                <span className="ml-1 text-2xs font-medium text-fg3">No rule has passed</span>
               </h3>
               <p className="mt-1 text-xs leading-normal text-fg2">
-                The first rule gave a theatre the level of its most dangerous country. It went through the same test, on{' '}
-                {x.theatres.calm.toLocaleString('en-GB')} calm theatre-days:
+                Two ways to give such a theatre one level went through the same test. Neither passed, so these theatres
+                carry no level. They show how many of their countries stand at each one.
               </p>
-              <ul className="mt-2">
-                <TestLine what="Calm days at Watch or above" v={x.theatres.watch} limit={x.limits.watch} />
-                <TestLine what="Calm days at Critical" v={x.theatres.critical} limit={x.limits.critical} />
-              </ul>
-              {!x.theatres.passes && (
-                <p className="border-t border-line pt-2 text-xs leading-normal text-fg2">
-                  So these theatres carry no level. They show how many of their countries stand at each one, until a
-                  rule that counts only the fighting between a theatre's own sides passes this test.
-                </p>
-              )}
+              <table className="mt-2 w-full text-left text-xs">
+                <thead className="text-2xs text-fg3">
+                  <tr>
+                    <th className="py-1 font-normal">Calm days that read</th>
+                    <th className="py-1 pl-3 text-right font-normal">Watch or above</th>
+                    <th className="py-1 pl-3 text-right font-normal">Critical</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(
+                    [
+                      ["The most dangerous country's level", x.theatres.highest],
+                      ['Only the fighting between its own sides', x.theatres.own],
+                    ] as [string, RuleTest | null][]
+                  ).map(
+                    ([name, r]) =>
+                      r && (
+                        <tr key={name} className="border-t border-line">
+                          <td className="py-2 text-fg2">{name}</td>
+                          <td className="num py-2 pl-3 text-right font-medium text-fg">{pc(r.watch)}</td>
+                          <td className="num py-2 pl-3 text-right font-medium text-fg">{pc(r.critical)}</td>
+                        </tr>
+                      ),
+                  )}
+                  <tr className="border-t border-line text-fg3">
+                    <td className="py-2">The most allowed</td>
+                    <td className="num py-2 pl-3 text-right">{x.limits.watch}%</td>
+                    <td className="num py-2 pl-3 text-right">{x.limits.critical}%</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           )}
           {c && <SignalsRecord c={c} />}

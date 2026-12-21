@@ -518,7 +518,7 @@ export type LevelsChance = {
   lines: Record<Exclude<Level, 'Normal'>, number>
   limits: { watch: number; critical: number }
   test: RuleTest | null
-  theatres: RuleTest | null
+  theatres: { highest: RuleTest | null; own: RuleTest | null }
   forward: {
     since: string
     days: number

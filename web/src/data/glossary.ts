@@ -26,7 +26,7 @@ export const TERMS = {
   theatrelevel: {
     term: "A theatre's level",
     says: "A theatre with one country at its centre takes that country's level. A theatre with several has no level of its own: it shows how many of its countries read Critical, Elevated or Watch.",
-    from: "The earlier rule gave a theatre the level of its most dangerous country. On past days it marked three calm days in four Watch or above, so it was taken off. A rule that counts only the fighting between a theatre's own sides is being tested, and colour returns if it passes.",
+    from: "Two rules for one level were tested on past days, and a rule may mark at most 15% of calm days Watch or above. Taking the most dangerous country's level marked 60%. Counting only the fighting between the theatre's own sides marked 21%, because it stayed up long after a short clash ended. Neither is used.",
   },
   /* engine.logistic_score: 0 to 100, 50 at the Watch threshold and 90 at the Critical one; the thresholds are percentiles of a
      simulated calm world (engine.PCTS 0.90, 0.95, 0.99) */

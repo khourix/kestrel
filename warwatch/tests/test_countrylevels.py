@@ -59,7 +59,7 @@ class LevelsRecord(unittest.TestCase):
     def test_reads_the_two_tests_from_the_report(self):
         x = contract.chance_record()
         self.assertEqual((x["test"]["watch"], x["test"]["critical"], x["test"]["passes"]), (12.1, 1.6, True))   # round 2's test days, not its fit days
-        self.assertEqual((x["theatres"]["watch"], x["theatres"]["passes"], x["theatres"]["calm"]), (74.9, False, 495))
+        self.assertEqual([(r["watch"], r["critical"], r["passes"]) for r in x["theatres"].values()], [(60.2, 8.4, False), (21.2, 8.2, False)])
         self.assertEqual(x["lines"], {"Critical": .099, "Elevated": .027, "Watch": .010})
 
     def test_a_missing_row_is_none(self):

@@ -221,3 +221,7 @@ test days.
 **Said in advance.** The own fighting of a theatre that has been quiet for a year is zero, so O1 to O3 cannot see a first
 outbreak coming; a clash such as India and Pakistan's in May 2025 would raise the level after it, not before. Theatres whose
 trouble is not deadly (Korea, the South China Sea, Europe's eastern flank, the Caribbean) will read Steady nearly always.
+
+**Result, 21 December 2026.** O2 was chosen on the fit days and does not pass on the test days: 21.2% of own-calm days at Watch
+or above against a limit of 15%, and 8.2% at Critical against 3% (`docs/ROLLUP.md`, round 4). Theatres with several countries
+stay without a level.

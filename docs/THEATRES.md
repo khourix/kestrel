@@ -134,9 +134,9 @@ hand). `theatres.load()` applies that record on top of this file; `theatres.load
 The 17 theatres watched since 2018 are never changed by a rule. Anthony's edits here are overrides: add `"hand": true` to a
 theatre and no rule touches it; a hand entry with `"status": "closed"` keeps that id closed or never opened.
 
-Since 21 December 2026 a theatre's level comes from its countries (`theatrelife.roll_theatres`, `docs/ROLLUP.md` round 3). A
-theatre with one core country takes that country's level and chance. A theatre with several has no level: it shows how many of
-its core countries stand at Critical, Elevated and Watch, until a rule that counts only the fighting between its own sides
-passes the calm test. The theatre's own reading stays beside it as "Today's signals", and its Now comes from its most severe
-core member. With `"level_source": "reading"` in country_weights.json it falls back to R3, the population-weighted mean of
-their readings.
+Since 21 December 2026 a theatre's level comes from its countries (`theatrelife.roll_theatres`, `docs/ROLLUP.md` rounds 3
+and 4). A theatre with one core country takes that country's level and chance. A theatre with several has no level: it shows
+how many of its core countries stand at Critical, Elevated and Watch. Two rules for one level were tested, its most at-risk
+country's and one that counts only the fighting between its own sides, and neither passed the calm test. The theatre's own
+reading stays beside it as "Today's signals", and its Now comes from its most severe core member. With
+`"level_source": "reading"` in country_weights.json it falls back to R3, the population-weighted mean of their readings.

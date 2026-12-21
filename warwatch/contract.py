@@ -1179,13 +1179,15 @@ def chance_before(path=CHANCE_FORWARD, esc=COUNTRY_ESC, weights=COUNTRY_WEIGHTS,
 
 def chance_record(report=ROLLUP_REPORT, path=CHANCE_FORWARD, esc=COUNTRY_ESC, weights=COUNTRY_WEIGHTS):
     """Record's Levels section: the test of the chance that sets every country's level (ROLLUP.md, round 2's C6 on the test
-    days), the test of the theatre rule it replaced (round 3's R8), the limits both are held to, and the forward count."""
+    days), the two rules tried for theatres with several countries (round 3's R8 and round 4's O2, neither passed), the limits
+    all are held to, and the forward count."""
     with open(report, encoding="utf-8") as f:
         text = f.read()
-    two = text.find("## Round 2")
+    two, four = text.find("## Round 2"), text.find("## Round 4")
     return {"lines": {lv: p for p, lv in theatrelife.CHANCE_LINES}, "limits": CALM_LIMITS,
             "test": rollup_row(text[two:], "### The test days", "C6") if two >= 0 else None,
-            "theatres": rollup_row(text, "## Round 3", "R8"),
+            "theatres": {"highest": rollup_row(text, "## Round 3", "R8 several"),
+                         "own": rollup_row(text[four:], "### The test days", "O2") if four >= 0 else None},
             "forward": _safe("levels before", chance_before, path, esc, weights)}
 
 

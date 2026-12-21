@@ -420,9 +420,8 @@ def roll_theatres(res, esc, spec=None, regions=None):
     """Every theatre's level from its core members' escalation chances (Anthony, 21 December 2026): res["theatres"][t] keeps the
     level of its own reading as own_level. A one-country theatre takes its country's level (rollup, the chance; level_from
     "chance"). A theatre of several countries has no level ("", level_from "members"): the highest of its members' levels was
-    at Watch or above on 75% of calm days, because one member at war for its own reasons colours the whole (ROLLUP.md,
-    "Round 3"), and Anthony chose the same day to leave it uncoloured until a rule that counts only the theatre's own
-    conflict passes. The regions and the world are rolled up again from the levels there are. -> (regions, global),
+    at Watch or above on 60% of its calm days, because one member at war for its own reasons colours the whole
+    (ROLLUP.md, round 3), and a rule that counts only the theatre's own conflict, as Anthony asked, failed too (round 4). The regions and the world are rolled up again from the levels there are. -> (regions, global),
     engine.rollup's answer. A theatre whose members have no chance keeps its own level."""
     import config as C
     import engine
