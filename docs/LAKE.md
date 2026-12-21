@@ -122,6 +122,10 @@ and no lake cron fired in its first five slots. So the lake does not depend on t
 which runs every 30 minutes, starts `lake.yml` at most every 25 minutes, and `lake.py collect due` fetches only
 the groups whose slot has passed with no try since: fast every 3 hours from 00:37 UTC, slow daily from 06:07,
 daily from 12:17. The crons stay as a fallback if the chain stops, and they collect only what is due too.
+A source in the slow or daily group whose try failed or came back short is tried again an hour later, up to three
+tries in its slot, all on the same UTC day so that a source reading "yesterday" asks for the same day
+(`lake.py retry_due`). On 21 December FIRMS answered NOAA-20's world query for the 20th with no rows, and with one try a
+slot that day was lost to the country record and to the build's theatre fire series, which read the same file.
 
 ## Where it is stored
 

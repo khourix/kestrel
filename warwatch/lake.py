@@ -1103,7 +1103,9 @@ def collect(names, store=None, now=None, get=None, dry=False, log=print):
         group, fetch, min_rows = SOURCES[name]
         t = now or dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
         h = dict(health.get(name) or {})
-        h.update(group=group, last_try=stamp(t))
+        slot = stamp(last_slot(group, t))
+        h.update(group=group, last_try=stamp(t), slot=slot,
+                 slot_tries=int(h.get("slot_tries") or 0) + 1 if h.get("slot") == slot else 1)
         try:
             payload, rows = bounded(lambda: fetch(get, t), LIMIT.get(name, LIMIT_S))
         except TooLong as e:
@@ -1173,6 +1175,30 @@ def last_slot(group, now):
     return midnight - dt.timedelta(days=1) + dt.timedelta(minutes=first + (24 * 60 - 1 - first) // step * step)
 
 
+RETRY_AFTER_MIN = 60     # a once-a-day source that failed or came back short is tried again this long after,
+SLOT_TRIES = 3           # up to this many tries in its slot, all on the UTC day of its first (FIRMS reads that day's yesterday)
+
+
+def retry_due(health, now):
+    """-> the sources of the once-a-day groups whose try in this slot failed or came back short, to try again. On 21 December
+    2026 FIRMS answered NOAA-20's world query for the 20th with no rows at 12:20 UTC while the map layer was reading the
+    same satellite's detections box by box; the day was lost to the country record and the theatre fire series, because a
+    group is due once a slot. A try again an hour later, on the same UTC day, asks for the same day."""
+    out = []
+    for name, (group, _, _) in SOURCES.items():
+        if SLOTS[group][1] != 24:
+            continue
+        h = health.get(name) or {}
+        if h.get("state") not in ("down", "empty") or not h.get("last_try"):
+            continue
+        last = dt.datetime.strptime(h["last_try"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        if (last < last_slot(group, now) or last.date() != now.date() or now - last < dt.timedelta(minutes=RETRY_AFTER_MIN)
+                or h.get("slot") != stamp(last_slot(group, now)) or int(h.get("slot_tries") or 0) >= SLOT_TRIES):
+            continue
+        out.append(name)
+    return out
+
+
 def due_groups(health, now):
     """-> the groups whose latest slot has passed with no try of any of their sources since, in SLOTS order. A group never
     tried is due."""
@@ -1231,12 +1257,17 @@ def main(argv):
     if len(argv) >= 2 and argv[0] == "collect":
         dry = "--dry-run" in argv[2:]
         if argv[1] == "due":
-            groups = due_groups(health_load(), now)
-            if not groups:
+            health = health_load()
+            groups = due_groups(health, now)
+            again = [k for k in retry_due(health, now) if SOURCES[k][0] not in groups]
+            if not groups and not again:
                 print("lake: no group is due")
                 return 0
-            print(f"lake: due now: {', '.join(groups)}")
-            names = [k for k, v in SOURCES.items() if v[0] in groups]
+            if groups:
+                print(f"lake: due now: {', '.join(groups)}")
+            if again:
+                print(f"lake: trying again: {', '.join(again)}")
+            names = [k for k, v in SOURCES.items() if v[0] in groups] + again
         else:
             names = select(argv[1])
         store = None if dry else GitHubStore(os.environ.get("GITHUB_TOKEN", ""), os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"))
