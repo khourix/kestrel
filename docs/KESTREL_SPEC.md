@@ -1034,7 +1034,8 @@ eight provisional theatres as provisional (8.4). This PR follows THEATRE_ROUTES_
 
 As built (K9, 21 December 2026): `theatrefrommembers.py` adds one series per route B family, summed over the core members
 (`sum_<family>_<theatre>`, `basis` "summed"). A sum replaces its box series in the composite (`scored` False, `replacedBy`)
-only where `data/member_tracks.json` lists the theatre for that family and the sum has the points to be scored. That file is
+only where `data/member_tracks.json` lists the theatre for that family, the sum has the points to be scored, and a box it
+stands for is scored (a box kept out by `catalog.ZERO_WEIGHT` or `NOT_TESTED`, such as IODA and OONI, keeps its sum out too). That file is
 written by `tools/member-tracks.py` from the phase 3 gate (tracks at r >= 0.5), from GDELT's shared construction for
 `news_conflict`, and, for IODA and Cloudflare, from theatres whose one box country is their only core member. Elsewhere the box
 stays in the score (`basis` "box") and the sum is shown beside it, unscored (`context`). The Signals page says which each is.

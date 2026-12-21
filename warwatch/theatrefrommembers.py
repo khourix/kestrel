@@ -253,8 +253,8 @@ def tracks(path=TRACKS):
 
 def apply(series, summed, where=None):
     """Adds the summed series to the build's series list. A summed series replaces its box series in the composite (box: scored
-    False, replaced_by set) only where its family tracks the box in that theatre (`where`, data/member_tracks.json) and it has
-    the points to be scored; otherwise it is shown beside the box, unscored (`context` True). Box series left in the composite
+    False, replaced_by set) only where its family tracks the box in that theatre (`where`, data/member_tracks.json), it has
+    the points to be scored, and at least one of its boxes is scored; otherwise it is shown beside the box, unscored (`context` True). Box series left in the composite
     are marked basis "box". -> how many box series were replaced."""
     import stats
     where = tracks() if where is None else where
@@ -263,8 +263,10 @@ def apply(series, summed, where=None):
     for t, ss in summed.items():
         for s in ss:
             boxes = [by_id[tpl.format(t=t)] for tpl in BOX.get(s["family"], ()) if tpl.format(t=t) in by_id]
+            # a sum takes the scored status of the boxes it stands for: a box kept out of the score (catalog.ZERO_WEIGHT,
+            # NOT_TESTED) keeps its sum out too
             ok = (s["status"] == "ok" and t in where.get(s["family"], ()) and len(s["points"]) >= stats.min_points(s["kind"])
-                  and boxes)
+                  and any(b.get("scored", True) for b in boxes))
             if ok:
                 for b in boxes:
                     if b.get("scored", True):
