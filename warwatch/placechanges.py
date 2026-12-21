@@ -10,7 +10,8 @@ contract.snapshot and contract.changes.
 "" is a value that was not read; it is skipped, never a change, so a feed down at midnight neither ends nor delays a move. Now is
 "none" when read with no word. A level is read only while it is shown, so the day the country gate passes is not 250 changes,
 and a country's Now move on or before config.COUNTRY_NOW_SINCE (the day K3b switches the rule on) is left out for the same
-reason, as is its level move around config.LEVEL_CHANCE_SINCE (the day levels switched to the escalation chance). Official alerts are in the feed already (countrydata.alert_feed) and are not snapshotted.
+reason, as is its level move around config.LEVEL_CHANCE_SINCE (the day levels switched to the escalation chance). Official
+alerts are in the feed already (countrydata.alert_feed) and are not snapshotted.
 """
 import csv
 import datetime as dt

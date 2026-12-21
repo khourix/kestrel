@@ -130,7 +130,11 @@ export function CountryDossier({
           trend={rd?.trend.map(p => p[1])}
           phone={phone}
           members={c.members && c.members.length > 0 ? <MembershipChips members={c.members} go={go} /> : undefined}
-          note={rd?.levelFrom === 'chance' && rd.chance != null ? chanceNote(rd.chance, rd.score != null) : undefined}
+          note={
+            state !== 'switched-off' && rd?.levelFrom === 'chance' && rd.chance != null
+              ? chanceNote(rd.chance, rd.score != null)
+              : undefined
+          }
         />
       }
     >

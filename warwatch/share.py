@@ -105,8 +105,9 @@ def summary(data):
     """-> (headline, facts) for the card, brief.json and the share text. Theatres are in config order, the 'global' row is left out.
 
     While countries carry a level from their escalation chance, the headline counts countries: a theatre of several countries
-    has no level of its own (theatrelife.roll_theatres). Otherwise it counts theatres, and on a quiet day, while the forecast model is off (so the line of 50 sets the level), the headline names the quiet theatre
-    closest to that line before the tripwire count, worded as the app's dispatch words it (watch.tsx)."""
+    has no level of its own (theatrelife.roll_theatres). Otherwise it counts theatres, and on a quiet day, while the forecast
+    model is off (so the line of 50 sets the level), it names the quiet theatre closest to that line before the tripwire
+    count, worded as the app's dispatch words it (watch.tsx)."""
     ths = [(t, data["theatres"][t]) for t in data.get("order", data["theatres"]) if t in data["theatres"] and t != "global"]
     up = sorted([(t, v) for t, v in ths if _level(v) != "Normal"], key=lambda tv: -list(LEVEL_FILL).index(_level(tv[1])))
     tells = sum(_tells_on(v) for _, v in ths)

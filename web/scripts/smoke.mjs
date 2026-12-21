@@ -208,7 +208,7 @@ function routes() {
           ['country-irq-history', 'country/irq/history/'],
           ['country-irq-context', 'country/irq/context/'],
           ['country-thin', 'country/ata/'],
-          /* Iran: the demo gives it a reading at Watch, shown since K2b; the hidden state (before a gate passes) is a fixture */
+          /* Iran: the demo gives it a chance at Critical and a reading, shown since K2b; the hidden state (before a gate passes) is a fixture */
           ['country-shown', 'country/irn/'],
           ['country-hidden', 'country/irn/'],
           ['country-hidden-history', 'country/irn/history/'],
@@ -398,7 +398,7 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
           failures.push(`${id}: the filtered list shows ${at.rows.length} rows, not countries only`)
       }
       /* while no country's level is shown, a level in the address says the reading is switched off, never "no place matches";
-         once levels are shown (K2b; the demo shows Iran at Watch), it lists the countries at that level */
+         once levels are shown (K2b; the demo has five at Critical), it lists the countries at that level */
       if (name === 'places-level' && (!at.rows.length || (!at.off && at.rows.some(r => !r.startsWith('c:')))))
         failures.push(
           `${id}: a level filter shows ${at.rows.length} rows (${at.rows.slice(0, 3).join(', ')}), switched-off note ${at.off}`,
@@ -619,8 +619,8 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
             bar: !!head?.querySelector('[role=img]'),
           }
         })
-        if (h.state !== 'shown' || !h.bar || !h.text.includes('Watch'))
-          failures.push(`${id}: Iran's head does not show its reading at Watch (${JSON.stringify(h)})`)
+        if (h.state !== 'shown' || !h.bar || !h.text.includes('Critical') || !h.text.includes('30 days: 17%'))
+          failures.push(`${id}: Iran's head does not show its level, its chance and its signals (${JSON.stringify(h)})`)
       }
       if (name.startsWith('country-hidden')) {
         const h = await page.evaluate(() => {
