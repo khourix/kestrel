@@ -138,15 +138,27 @@ class Rollup(unittest.TestCase):
         self.assertEqual(TL.rollup_level(["A"], {"A": None}, {"A": 1}), (None, None))
 
 
-    def test_any_member_on_the_chance(self):
-        p, lv = TL.rollup_chance(["A", "B"], {"A": 0.1, "B": 0.1})
-        self.assertAlmostEqual(p, 0.19)
+    def test_most_at_risk_core_country(self):
+        p, lv = TL.rollup_chance(["A", "B"], {"A": 0.02, "B": 0.12})
+        self.assertAlmostEqual(p, 0.12)
         self.assertEqual(lv, "Critical")
         self.assertEqual(TL.rollup_chance(["A"], {}), (None, None))
-        self.assertEqual(TL.rollup_chance(["A"], {"A": 0.05})[1], "Normal")
+        self.assertEqual(TL.rollup_chance(["A"], {"A": 0.005})[1], "Normal")
 
     def test_chance_lines(self):
         self.assertEqual([TL.chance_level(p) for p in (0.005, 0.01, 0.03, 0.2)], ["Normal", "Watch", "Elevated", "Critical"])
+
+
+    def test_roll_theatres_moves_levels_regions_and_world(self):
+        th = lambda name, lv, sc: {"theatre": name, "level": lv, "score": sc, "zc": 0.5}
+        res = {"theatres": {"ukraine": th("ukraine", "Normal", 10.0), "horn": th("horn", "Normal", 5.0)}}
+        regions = [("europe_r", "Europe", ["ukraine"]), ("africa_r", "Africa", ["horn"])]
+        reg, gl = TL.roll_theatres(res, {"UKR": 0.3, "ETH": 0.005}, base(), regions)
+        self.assertEqual(res["theatres"]["ukraine"]["level"], "Critical")
+        self.assertEqual(res["theatres"]["ukraine"]["own_level"], "Normal")
+        self.assertEqual(res["theatres"]["horn"]["level"], "Normal")
+        self.assertEqual([r["level"] for r in reg], ["Critical", "Normal"])
+        self.assertEqual((gl["level"], gl["lead"]), ("Critical", "europe_r"))
 
 
 if __name__ == "__main__":

@@ -32,6 +32,11 @@ export const isKey = (f: FeedItem) => (f.tier ? f.tier === 'key' : f.kind === 't
 /* the "Now" answer, set by hand with the context line (config.CONTEXT, added November 2026) */
 export type Now = 'war' | 'strikes' | 'tension'
 export type BriefTheatre = {
+  /* Added 21 December 2026 (ROLLUP.md): the level is its most at-risk core country's chance of escalation within 30 days (rollup), and
+     ownLevel is the level the theatre's own reading would give. Absent while the level is the reading's. */
+  levelFrom?: 'chance'
+  rollup?: number | null
+  ownLevel?: Level | null
   id: string
   name: string
   region: string
@@ -158,6 +163,11 @@ export type GroupDetail = {
   top: { id: string; label: string; z: number }[]
 }
 export type Theatre = {
+  /* Added 21 December 2026 (ROLLUP.md): the level is its most at-risk core country's chance of escalation within 30 days (rollup), and
+     ownLevel is the level the theatre's own reading would give. Absent while the level is the reading's. */
+  levelFrom?: 'chance'
+  rollup?: number | null
+  ownLevel?: Level | null
   generated: string
   id: string
   name: string
@@ -940,7 +950,7 @@ export type PlaceRow = {
   p?: 1
   /* emerging: opened by rule (theatrelife.py), not by hand */
   e?: 1
-  /* the level is the countries' roll-up (docs/ROLLUP.md: R5 on the escalation chance, R3 on the reading) */
+  /* the level is the countries' roll-up (theatrelife.rollup_chance on the escalation chance, R3 on the reading) */
   lm?: 1
 }
 export type PlacesFile = { generated: string; contract?: string; colour?: boolean; places: PlaceRow[] }
@@ -1102,12 +1112,16 @@ export const figName = (c: { label: string; short?: string }) => c.short || c.la
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
 export const countWord = (n: number) => NUM[n] ?? String(n)
 
+const pctWord = (p: number) => `${p < 0.1 ? (100 * p).toFixed(1) : Math.round(100 * p)}%`
+
 /* The theatre's summary, from its data. The line of 50 is named only while the model is off and the reading is under it
    (then it sets the level); a reading under 50 never prints as 50 (wholeScore). Otherwise the sentence gives the reading alone. */
 export function summary(t: Theatre, modelActive: boolean): string {
   const s = t.score
   let a: string
-  if (s == null) a = 'There is no reading for this theatre today.'
+  if (t.levelFrom === 'chance' && t.rollup != null)
+    a = `Its level is standing risk: its most at-risk core country has a ${pctWord(t.rollup)} chance of a serious escalation within 30 days.${s == null ? '' : ` Its signals read ${wholeScore(s)} of 100 against their usual.`}`
+  else if (s == null) a = 'There is no reading for this theatre today.'
   else if (!modelActive && s < 50) {
     const gap = 50 - wholeScore(s)
     a = `The reading stands at ${wholeScore(s)} of 100, ${gap < 10 ? `${gap} ${gap === 1 ? 'point' : 'points'} below Watch` : 'far below Watch'}.`

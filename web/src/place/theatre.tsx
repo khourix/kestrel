@@ -1526,7 +1526,7 @@ function EventTrack({ events, through }: { events: Theatre['events']; through: s
 /* ---------------------------------------------------------------- Provisional theatre */
 /* A theatre with no labelled history (KESTREL_SPEC.md 8.4; docs/ROLLUP_PLAN.md): provisional in theatres.json, emerging when
    the rule opened it, or confirmed by rule. It has no theatre file; places.json names it and its countries, and gives it its
-   countries' level (lm): the chance that any core country escalates (docs/ROLLUP.md, R5). An id that is no theatre at all opens Not found. */
+   countries' level (lm): its most at-risk core country's chance of escalation (theatrelife.rollup_chance). An id that is no theatre at all opens Not found. */
 export function ProvisionalTheatre({ id, go, phone = false }: { id: string; go: Go; phone?: boolean }) {
   const q = usePlaces()
   const headRef = useHeadFocus('theatre/' + id)

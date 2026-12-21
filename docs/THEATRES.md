@@ -129,6 +129,8 @@ hand). `theatres.load()` applies that record on top of this file; `theatres.load
 The 17 theatres watched since 2018 are never changed by a rule. Anthony's edits here are overrides: add `"hand": true` to a
 theatre and no rule touches it; a hand entry with `"status": "closed"` keeps that id closed or never opened.
 
-A theatre with no labelled history takes its level from its core members' escalation chances (docs/ROLLUP.md, R5: the
-chance that any core member escalates, lines 12.0%, 14.8% and 17.9%), and its Now from its most severe core member. With
+Since 21 December 2026 every theatre takes its level from its core members' escalation chances: its most at-risk core
+country's chance on the countries' own lines (1.0%, 2.7%, 9.9%), so a theatre never reads below one of its core countries.
+Regions and the world roll up from those levels as before. The theatre's own reading stays beside it, and its Now comes from
+its most severe core member. With
 `"level_source": "reading"` in country_weights.json it falls back to R3, the population-weighted mean of their readings.

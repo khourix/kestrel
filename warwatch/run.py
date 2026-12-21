@@ -391,6 +391,19 @@ def main():
         except Exception as e:
             print("budget log:", str(e)[:120], flush=True)
     model_ran = False if a.demo else run_model(res, ex)
+    early = {}
+    if not a.demo:   # every theatre's level from its countries' escalation chances (theatrelife.roll_theatres; ROLLUP.md)
+        try:
+            import countrymodel
+            import theatrelife as TL
+            if TL.level_source() == "chance":
+                early = countrymodel.chances(today=dt.datetime.now(dt.timezone.utc).date())
+                esc = {i: v["p_esc"] for i, v in early.items() if v.get("p_esc") is not None}
+                if esc:
+                    res["regions"], res["global"] = TL.roll_theatres(res, esc)
+                    print("theatre levels from countries:", {t: v["level"] for t, v in res["theatres"].items() if v.get("level_from")})
+        except Exception as e:
+            print("theatre levels from countries skipped:", str(e)[:200])
     try:   # the timing tells never set a level; like the model they must never break the build
         res["tells"] = tells.evaluate(res["series"])
         if not a.demo:
@@ -435,7 +448,7 @@ def main():
         per = {}
         try:   # phase 5a: every country's 30-day chance to its own forward record, in shadow (countrymodel.py); never shown
             import countrymodel
-            print("country model shadow record: appended", countrymodel.shadow(keep=per), "rows")
+            print("country model shadow record: appended", countrymodel.shadow(keep=per, per=early or None), "rows")
         except Exception as e:
             print("country model skipped:", str(e)[:200])
         try:   # phase 5b: every theatre's chance built from its countries, beside today's numbers, in shadow (theatremodel.py)
