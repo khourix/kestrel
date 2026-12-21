@@ -132,3 +132,27 @@ Later the same day Anthony chose that all 25 theatres take their level from thei
 at-risk core country's chance on the countries' lines (R6 in round 2, with the country lines in place of the theatre lines).
 R5 on its own lines read Ukraine at Watch beside a Critical Ukraine country page, and that contradiction is what the switch
 was meant to remove. Regions and the world take the worst theatre, as before.
+
+## Round 3: the theatre rule that was live, on the same test
+
+Written by `tools/rollup-study3.py`. The rule that was live on 21 December 2026 (R8) had not been through the plan's calm
+test. Here it is on round 2's test days, with round 2's labels, tests and skill rule. Nothing was fitted.
+
+| Rule | What it is | Calm at Watch+ | Calm at Critical | Passes calm test | AUC (95%) | Shifted control | Positives at Watch+ | Positive / calm days |
+|---|---|---|---|---|---|---|---|---|
+| R8 | highest core member's chance, on the countries' lines | 74.9% | 21.6% | no | 0.853 (0.733 to 0.934) | 0.858 (0.742 to 0.935) | 94.4% | 603 / 495 |
+| R8 one | R8, theatres with one core country | 90.2% | 35.2% | no | 0.815 (0.540 to 0.942) | 0.791 (0.508 to 0.944) | 98.6% | 283 / 244 |
+| R8 several | R8, theatres with several core countries | 60.2% | 8.4% | no | 0.875 (0.720 to 0.970) | 0.903 (0.769 to 0.972) | 90.6% | 320 / 251 |
+
+- The live rule: **fails the calm test** and has **no skill**.
+
+### What was adopted after round 3 (21 December 2026)
+
+Anthony chose the same day that a theatre's colour should count only the fighting between that theatre's own sides. Until a
+rule that does so passes the calm test:
+
+- A theatre with one core country shows that country's level and chance, so the two pages never disagree. The row above says
+  what that means: these are dangerous countries, and they read Watch or above on 90.2% of their calm days.
+- A theatre with several core countries has no level and no colour. It shows how many of its countries stand at each level.
+- The site's summary counts the countries at each level instead of naming a worst theatre. Regions keep a level in the data,
+  worked out from the theatres that have one, and no page shows it.

@@ -92,7 +92,7 @@ def inline_brief(shell, brief):
 
 
 # the glossary's link preview; its terms are written once, in the app (web/src/data/glossary.ts)
-GLOSSARY = (f"How to read {NAME}: the two answers each theatre gives (Now and build-up), what its words and numbers mean in one "
+GLOSSARY = (f"How to read {NAME}: the two answers each theatre gives (Now and its level), what its words and numbers mean in one "
             "plain sentence each, and where the data comes from.")
 # the wall view's link preview: Watch on a spare screen, for a room
 WALL = (f"{NAME} on a spare screen: the theatres closest to Watch, the week's tripwires and how old the data is, in large type, "
@@ -185,7 +185,8 @@ def build(site, dist, today=None):
 
     pages = {"": page(shell, "", NAME, f"{head} {about}".strip(), site_img, site_alt)}
     for t in brief["theatres"]:
-        h = share.theatre_headline(t["name"], t.get("level", "Normal"), t.get("tellsOn", 0))
+        h = share.theatre_headline(t["name"], t.get("level") or "Normal", t.get("tellsOn", 0),
+                                    None if t.get("level") else t.get("memberLevels"))
         has_card = os.path.exists(os.path.join(site, "og", f"{t['id']}.jpg"))
         t_desc = " ".join(x for x in (t.get("context") and t["context"] + ".", h, about) if x)
         t_img, t_alt = (img(f"og/{t['id']}.jpg"), f"{NAME}: {h}") if has_card else (site_img, site_alt)

@@ -19,8 +19,10 @@ import shutil
 
 import config as C
 import brand
+import countries
 import geo
 import lead
+import theatrelife
 
 W, H = 1200, 630
 # The app's dark tokens. Colour is for data marks only (levels, tripwires, bases); text and numbers stay in the three inks.
@@ -68,10 +70,42 @@ def _strong(series, t):
     return sum(1 for s in sc if abs(s["z"]) >= 3), len(sc)
 
 
+USUAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "country_usual.json")   # tools/country-usual.py
+
+
+def country_levels(data):
+    """The world in one line: {"now": countries at each level today, "usual": how many usually are}, the usual from chances made out
+    of sample since 2019 and only while levels come from the chance. None while no country level is shown."""
+    index = data.get("country_index") or []
+    if not any("level" in c for c in index):
+        return None
+    out = {"now": {lv: sum(1 for c in index if c.get("level") == lv) for lv in ("Critical", "Elevated", "Watch")}}
+    if theatrelife.level_source() == "chance" and data.get("country_chance"):
+        try:
+            with open(USUAL, encoding="utf-8") as f:
+                u = json.load(f)
+            out["usual"] = {k: u[k] for k in ("Critical", "Elevated", "Watch", "from", "to")}
+        except (OSError, ValueError, KeyError):
+            pass
+    return out
+
+
+def _countries_say(lv):
+    """'24 countries read Critical, about as many as usual.' (countriesSay in web/src/pages/watch.tsx says it the same way)"""
+    n, u = lv["now"]["Critical"], (lv.get("usual") or {}).get("Critical")
+    head = f"{WORDS[n] if n < len(WORDS) else n} {'country reads' if n == 1 else 'countries read'} Critical"
+    if not u:
+        return head + "."
+    if u["low"] <= n <= u["high"]:
+        return head + ", about as many as usual."
+    return head + f", {'more' if n > u['high'] else 'fewer'} than the usual {u['median']}."
+
+
 def summary(data):
     """-> (headline, facts) for the card, brief.json and the share text. Theatres are in config order, the 'global' row is left out.
 
-    On a quiet day, while the forecast model is off (so the line of 50 sets the level), the headline names the quiet theatre
+    While countries carry a level from their escalation chance, the headline counts countries: a theatre of several countries
+    has no level of its own (theatrelife.roll_theatres). Otherwise it counts theatres, and on a quiet day, while the forecast model is off (so the line of 50 sets the level), the headline names the quiet theatre
     closest to that line before the tripwire count, worded as the app's dispatch words it (watch.tsx)."""
     ths = [(t, data["theatres"][t]) for t in data.get("order", data["theatres"]) if t in data["theatres"] and t != "global"]
     up = sorted([(t, v) for t, v in ths if _level(v) != "Normal"], key=lambda tv: -list(LEVEL_FILL).index(_level(tv[1])))
@@ -90,6 +124,9 @@ def summary(data):
     b = f" {word} tripwire{'' if tells == 1 else 's'} fired this week."
     if not up and near is not None and not (data.get("model") or {}).get("active") and near["score"] < 50:
         b = f" {short(near['name'])} comes closest to Watch, at {whole(near['score'])} against a line of 50." + b
+    lv = country_levels(data)
+    if lv and lv.get("usual"):
+        a, b = _countries_say(lv), f" {word} tripwire{'' if tells == 1 else 's'} fired this week."
     bases = sum(1 for b_ in ((data.get("map") or {}).get("bases") or []) if b_.get("st") in ("out", "in", "changed"))
     # one signal count everywhere (audit B2): every public signal on the Signals page, and how many of them are scored this run
     signals = len(data.get("series") or [])
@@ -191,6 +228,9 @@ def globe_svg(topo, data, cx=900, cy=330, r=520, lon0=40, lat0=24, focus=None, l
         for i, name in enumerate(th.get("countries", [])):
             new = (lv, i == 0)
             fill[name] = max(fill[name], new, key=lambda x: (rank(x[0]), x[1])) if name in fill else new
+    if any("level" in c for c in data.get("country_index") or []):   # each country carries its own level, as on the app's map
+        own = {c["id"].upper(): c.get("level") for c in data["country_index"]}
+        fill = {r["map_name"]: (own.get(r["iso3"]), True) for r in countries.load() if r["map_name"]}
     land = []
     for _cid, name, rings in geo.countries(topo) if topo else []:
         if name in geo.SKIP:
@@ -200,10 +240,10 @@ def globe_svg(topo, data, cx=900, cy=330, r=520, lon0=40, lat0=24, focus=None, l
             continue
         lv, primary = fill.get(name, (None, False))
         if name == (mine or [None])[0]:
-            flv = _level(data["theatres"].get(focus) or {})
+            flv = lv or _level(data["theatres"].get(focus) or {})
             col = _mix(LEVEL_FILL[flv], INK["land"], LAND_MIX[flv]) if flv in LEVEL_FILL else INK["land2"]
             land.append(f'<path d="{d}" fill="{col}" stroke="{INK["fg"]}" stroke-opacity=".55" stroke-width="1.5"/>')
-        elif name in mine:
+        elif name in mine and lv not in LEVEL_FILL:
             land.append(f'<path d="{d}" fill="{INK["land2"]}" stroke="{INK["border"]}" stroke-width=".7"/>')
         elif lv in LEVEL_FILL:
             col = _mix(LEVEL_FILL[lv], INK["land"], LAND_MIX[lv] if primary else .08)
@@ -247,7 +287,7 @@ def globe_svg(topo, data, cx=900, cy=330, r=520, lon0=40, lat0=24, focus=None, l
         if pr.cos_c(lon, lat) < 0.35:
             continue
         x, y = pr.xy(lon, lat)
-        lv, n, sc = _level(v), _tells_on(v), v.get("score")
+        lv, n, sc = _level(v), _tells_on(v), None if v.get("lf") else v.get("score")   # one number per label: none beside a chance's level
         cand.append(((t != focus, -rank(lv), -n, -(sc or 0)), x, y, t, lv, n, sc, short(v.get("name", t))))
     dots, chips, boxes = [], [], []
     for _, x, y, t, lv, n, sc, name in sorted(cand, key=lambda c: c[0]):   # the selected theatre, then the highest level, keeps its label
@@ -336,9 +376,9 @@ def card_html(data, topo, fallback=False):
 
 # ---- one card per theatre, for /warwatch/<theatre>/ ----
 
-def theatre_headline(name, level, tells):
+def theatre_headline(name, level, tells, members=None):
     """'Iran reads steady. No tripwires fired this week.' Moved to lead.theatre_headline (KESTREL_SPEC.md, section 6.6)."""
-    return lead.theatre_headline(name, level, tells)
+    return lead.theatre_headline(name, level, tells, members)
 
 
 def theatre_summary(data, t):
@@ -349,7 +389,13 @@ def theatre_summary(data, t):
     strong, scored = _strong(data.get("series") or [], t)
     bases = sum(1 for b_ in ((data.get("map") or {}).get("bases") or []) if b_.get("th") == t and b_.get("st") in ("out", "in", "changed"))
     ctx = (getattr(C, "CONTEXT", {}).get(t) or (None,))[0]
-    return theatre_headline(name, lv, n), {"tells": n, "strong": strong, "scored": scored, "bases": bases, "level": lv, "context": ctx, "name": name}
+    ml = None
+    if v.get("lf") == "members":   # several countries: no level of its own, so the card counts its countries'
+        import theatres
+        m = theatres.load()["theatres"].get(t)
+        ml = theatrelife.member_levels(m["core"], {c["id"].upper(): c.get("level") for c in data.get("country_index") or []}) if m else None
+        lv = None
+    return theatre_headline(name, lv, n, ml), {"tells": n, "strong": strong, "scored": scored, "bases": bases, "level": lv, "context": ctx, "name": name}
 
 
 def theatre_card_html(data, topo, t):
@@ -359,7 +405,8 @@ def theatre_card_html(data, topo, t):
     span = math.radians(max(view[1] - view[0], 8)) * max(math.cos(math.radians(lat0)), .3)
     r = min(3200, max(380, 470 / span))   # the theatre's usual view about fills the right half of the card
     col = LEVEL_FILL.get(f["level"], INK["fg2"])
-    name = (f'<div class="name">{html.escape(short(f["name"]))}<span class="lv" style="color:{col}">{LEVEL_WORD[f["level"]]}</span>'
+    name = (f'<div class="name">{html.escape(short(f["name"]))}'
+            + (f'<span class="lv" style="color:{col}">{LEVEL_WORD[f["level"]]}</span>' if f["level"] else "")
             + (f'<i>{html.escape(f["context"])}</i>' if f["context"] else "") + "</div>")
     facts = (_fact(f["tells"], "tripwire fired<br>this week", "tripwires fired<br>this week")
              + _fact(f["strong"], f"strong reading<br>of {f['scored']} scored", f"strong readings<br>of {f['scored']} scored")

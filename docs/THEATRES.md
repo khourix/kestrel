@@ -120,8 +120,13 @@ hand). `theatres.load()` applies that record on top of this file; `theatres.load
 - **Confirmed**: a provisional or emerging theatre, 30 days after it opened, once every core member is seen at least fairly.
   Its status becomes `confirmed`: the page drops "Provisional", and the codebook still has no labels before its opening day.
 - **Opened**: a country outside every theatre (as core or party) at Watch or above on 7 of the last 10 days, with fighting
-  (25 or more UCDP state-based deaths in 12 months, or ACLED political violence above twice its usual with 10 or more events).
-  An emerging theatre opens with that country as its core and the states that fought there as parties.
+  (25 or more UCDP state-based deaths in 12 months, or ACLED political violence above twice its usual with 10 or more events)
+  that crosses a border: another state's government fights there, or the same named armed group also fights in a land
+  neighbour, with 25 or more deaths in 12 months in UCDP's events (`theatrelife.country_links`). The theatre opens with that
+  country and those neighbours as its core, and the states that fought there as parties. A war inside one country stays on
+  that country's page, and an armed group that already belongs to an open theatre opens no second one. The links are read once
+  a month and kept in `history/theatre_links.json`. Before 21 December 2026 any country with fighting could open a theatre,
+  and eight one-country theatres would have opened on 25 December.
 - **Closed**: a theatre the rule opened, after 60 days in a row with no core member at Watch or above.
 - **Members**: once a month, an emerging, provisional or confirmed theatre adds as parties the states whose governments fought
   in a core member in UCDP's candidate events of the last 12 months (25 or more deaths). Core members are never removed.
@@ -129,8 +134,9 @@ hand). `theatres.load()` applies that record on top of this file; `theatres.load
 The 17 theatres watched since 2018 are never changed by a rule. Anthony's edits here are overrides: add `"hand": true` to a
 theatre and no rule touches it; a hand entry with `"status": "closed"` keeps that id closed or never opened.
 
-Since 21 December 2026 every theatre takes its level from its core members' escalation chances: its most at-risk core
-country's chance on the countries' own lines (1.0%, 2.7%, 9.9%), so a theatre never reads below one of its core countries.
-Regions and the world roll up from those levels as before. The theatre's own reading stays beside it, and its Now comes from
-its most severe core member. With
-`"level_source": "reading"` in country_weights.json it falls back to R3, the population-weighted mean of their readings.
+Since 21 December 2026 a theatre's level comes from its countries (`theatrelife.roll_theatres`, `docs/ROLLUP.md` round 3). A
+theatre with one core country takes that country's level and chance. A theatre with several has no level: it shows how many of
+its core countries stand at Critical, Elevated and Watch, until a rule that counts only the fighting between its own sides
+passes the calm test. The theatre's own reading stays beside it as "Today's signals", and its Now comes from its most severe
+core member. With `"level_source": "reading"` in country_weights.json it falls back to R3, the population-weighted mean of
+their readings.

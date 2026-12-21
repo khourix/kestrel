@@ -552,7 +552,7 @@ def feed_xml(data, site=brand.URL):
         for f in feed_items(data))
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
             f"<title>{escape(brand.NAME)}: this week</title>"
-            f"<link>{escape(site)}</link><description>Tripwires, official steps and strong readings for 17 theatres in 6 regions. "
+            f"<link>{escape(site)}</link><description>Tripwires, official steps and strong readings, theatre by theatre. "
             f"Built {escape(data['generated'])}.</description>{items}</channel></rss>\n")
 
 

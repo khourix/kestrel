@@ -65,6 +65,8 @@ import {
   useCountry,
   useLane,
   useLaneShapes,
+  levelRank,
+  levelSay,
 } from '../data/data'
 import { fireImages, baseImages, copernicusUrl, worldviewUrl, type SatImage, type Focus } from './sat'
 import { baseWord, fireWord } from '../pages/ground'
@@ -389,12 +391,13 @@ export function MapView({
   const [peek, setPeek] = useState<Peek | null>(null)
   const alerts = useAlerts(!strip && !wall).data
   /* every country by the name the map's outlines carry: a click outside the theatres opens its page, and Sees little hatches it */
-  const countries = useCountries(!strip && !wall).data
+  const countries = useCountries().data,
+    small = strip || wall // the phone's strip and the wall tint countries by level, and neither open nor hatch them
   const byMap = useMemo(() => {
     const o: Record<string, CountryRow> = {}
-    for (const c of countries?.countries || []) if (c.map) o[c.map] = c
+    if (!small) for (const c of countries?.countries || []) if (c.map) o[c.map] = c
     return o
-  }, [countries])
+  }, [countries, small])
   const byIso = useMemo(() => {
     const o: Record<string, CountryRow> = {}
     for (const c of countries?.countries || []) o[c.id.toUpperCase()] = c
@@ -404,12 +407,14 @@ export function MapView({
      K7 has no sight, and then the countries' own word, poor, as before */
   const blind = useMemo(
     () =>
-      live?.sight
-        ? Object.keys(live.sight)
-            .map(i => byIso[i])
-            .filter((c): c is CountryRow => !!c?.map)
-        : Object.values(byMap).filter(c => c.sees === 'poor'),
-    [byMap, byIso, live],
+      small
+        ? []
+        : live?.sight
+          ? Object.keys(live.sight)
+              .map(i => byIso[i])
+              .filter((c): c is CountryRow => !!c?.map)
+          : Object.values(byMap).filter(c => c.sees === 'poor'),
+    [byMap, byIso, live, small],
   )
   /* the tint (layer 2), as map name to 1, 2 or 3. Once country levels are shown, live.json carries tint and each country takes
      its own level. Until then a theatre's level goes on its first country, as before K7 */
@@ -423,7 +428,7 @@ export function MapView({
     }
     for (const t of brief.theatres) {
       const c = live.theatres[t.id]?.countries?.[0]
-      if (c && RANK[t.level]) o[c] = Math.max(o[c] || 0, RANK[t.level])
+      if (c && t.level && RANK[t.level]) o[c] = Math.max(o[c] || 0, RANK[t.level])
     }
     return o
   }, [brief, live, byIso])
@@ -1213,7 +1218,7 @@ export function MapView({
                 key={t.id}
                 data-kind="theatre"
                 data-id={t.id}
-                data-prio={100 + (RANK[t.level] || 0) * 20 + t.tellsOn * 4 + (t.spillover ? 0 : 2)}
+                data-prio={100 + levelRank(t) * 20 + t.tellsOn * 4 + (t.spillover ? 0 : 2)}
                 data-lon={t.center![0]}
                 data-lat={t.center![1]}
                 onClick={() => onPick({ v: 'theatre', id: t.id })}
@@ -1227,12 +1232,15 @@ export function MapView({
               >
                 <span
                   className={`flex h-[calc(22px*var(--lbl))] items-center gap-2 whitespace-nowrap rounded-full border px-2 text-[calc(var(--text-2xs)*var(--lbl))] font-medium backdrop-blur-[6px] transition-colors duration-hover ${on ? 'border-sel bg-sel text-selink' : lit ? 'border-fg bg-s3 text-fg' : 'border-line2 bg-[color-mix(in_oklab,var(--bg)_82%,transparent)] text-fg hover:border-fg2'}`}
-                  style={!on && !lit && t.level !== 'Normal' ? { borderColor: levelVar(t.level) } : undefined}
+                  style={
+                    !on && !lit && t.level && t.level !== 'Normal' ? { borderColor: levelVar(t.level) } : undefined
+                  }
                   aria-hidden
                 >
                   {t.tellsOn > 0 && <i className="h-[5px] w-[5px] rounded-full bg-z2 shadow-[0_0_6px_var(--z2)]" />}
                   {short(t.name)}
-                  {t.score != null && (
+                  {/* one number per idea: once the level is a chance, the reading stays off the label (its page has both) */}
+                  {t.score != null && !t.levelFrom && (
                     <span
                       className={`num font-mono text-[calc(var(--text-2xs)*var(--lbl))] font-normal ${on ? '' : 'text-fg3'}`}
                     >
@@ -1240,7 +1248,7 @@ export function MapView({
                     </span>
                   )}
                 </span>
-                <span className="sr-only">{`${t.name}, ${levelWord(t.level).toLowerCase()}${t.score != null ? `, reading ${wholeScore(t.score)}` : ''}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} fired` : ''}`}</span>
+                <span className="sr-only">{`${t.name}, ${levelSay(t)}${t.score != null && !t.levelFrom ? `, reading ${wholeScore(t.score)}` : ''}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} fired` : ''}`}</span>
               </button>
             )
           })}
@@ -2112,7 +2120,7 @@ function countryTip(c: CountryRow, hatched: boolean) {
   /* level undefined: not shown yet; null: shown, but too little to read */
   const bits = [
     c.level ? levelWord(c.level) : c.level === null && !hatched ? 'Not enough to read' : '',
-    c.score != null ? `Reading ${wholeScore(c.score)}` : '',
+    c.score != null ? `signals ${wholeScore(c.score)} of 100` : '',
     c.tw ? `${c.tw} ${c.tw === 1 ? 'tripwire' : 'tripwires'} on` : '',
     hatched ? `${NAME} sees little here` : '',
   ].filter(Boolean)

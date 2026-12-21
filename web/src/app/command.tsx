@@ -28,12 +28,12 @@ import {
   short,
   baseState,
   fmtZ,
-  levelWord,
-  wholeScore,
   type Brief,
   type LiveMap,
   type PlaceRow,
   type Route,
+  levelSay,
+  byLevel,
 } from '../data/data'
 import { TERMS, ORDER as TERM_ORDER, type TermKey } from '../data/glossary'
 import { useDialogFocus } from './settings'
@@ -198,12 +198,10 @@ export default function CommandMenu({
   const region = (id: string) => brief.regions.find(r => r.id === id)?.name || ''
   const theatreIndex = useMemo(
     () =>
-      [...brief.theatres]
-        .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
-        .map(t => ({
-          hay: `${t.name} ${region(t.region)} ${(live?.theatres[t.id]?.countries || []).join(' ')} ${t.id}`.toLowerCase(),
-          x: t,
-        })),
+      [...brief.theatres].sort(byLevel).map(t => ({
+        hay: `${t.name} ${region(t.region)} ${(live?.theatres[t.id]?.countries || []).join(' ')} ${t.id}`.toLowerCase(),
+        x: t,
+      })),
     [brief, live],
   )
   const named = useMemo(() => search(theatreIndex, dq), [theatreIndex, dq])
@@ -578,10 +576,7 @@ export default function CommandMenu({
                           {short(t.name)}
                           <span className="ml-2 text-2xs text-fg2">{region(t.region)}</span>
                         </span>
-                        <span className={side}>
-                          {levelWord(t.level)}
-                          {t.score != null ? `, reading ${wholeScore(t.score)}` : ''}
-                        </span>
+                        <span className={side}>{levelSay(t)}</span>
                       </Command.Item>
                     ))}
                     {placeT.map(t => (
@@ -679,10 +674,7 @@ export default function CommandMenu({
                           {short(t.name)}
                           <span className="ml-2 text-2xs text-fg2">{region(t.region)}</span>
                         </span>
-                        <span className={side}>
-                          {levelWord(t.level)}
-                          {t.score != null ? `, reading ${wholeScore(t.score)}` : ''}
-                        </span>
+                        <span className={side}>{levelSay(t)}</span>
                       </Command.Item>
                     ))}
                   </Command.Group>

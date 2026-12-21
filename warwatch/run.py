@@ -393,18 +393,17 @@ def main():
             print("budget log:", str(e)[:120], flush=True)
     model_ran = False if a.demo else run_model(res, ex)
     early = {}
-    if not a.demo:   # every theatre's level from its countries' escalation chances (theatrelife.roll_theatres; ROLLUP.md)
-        try:
-            import countrymodel
-            import theatrelife as TL
-            if TL.level_source() == "chance":
-                early = countrymodel.chances(today=dt.datetime.now(dt.timezone.utc).date())
-                esc = {i: v["p_esc"] for i, v in early.items() if v.get("p_esc") is not None}
-                if esc:
-                    res["regions"], res["global"] = TL.roll_theatres(res, esc)
-                    print("theatre levels from countries:", {t: v["level"] for t, v in res["theatres"].items() if v.get("level_from")})
-        except Exception as e:
-            print("theatre levels from countries skipped:", str(e)[:200])
+    try:   # every theatre's level from its countries' escalation chances (theatrelife.roll_theatres; ROLLUP.md)
+        import countrymodel
+        import theatrelife as TL
+        if TL.level_source() == "chance":
+            early = demo.chances() if a.demo else countrymodel.chances(today=dt.datetime.now(dt.timezone.utc).date())
+            esc = {i: v["p_esc"] for i, v in early.items() if v.get("p_esc") is not None}
+            if esc:
+                res["regions"], res["global"] = TL.roll_theatres(res, esc)
+                print("theatre levels from countries:", {t: v["level"] or "by country" for t, v in res["theatres"].items() if v.get("level_from")})
+    except Exception as e:
+        print("theatre levels from countries skipped:", str(e)[:200])
     try:   # the timing tells never set a level; like the model they must never break the build
         res["tells"] = tells.evaluate(res["series"])
         if not a.demo:
@@ -505,7 +504,7 @@ def main():
                 print("country Now: ACLED record skipped:", str(e)[:200])
         print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
                                                   signals=signals, readings=readings, acled_rec=acled_rec, tripwires=prow,
-                                                  chances=None if a.demo else per), "files")
+                                                  chances=early if a.demo else per), "files")
         try:   # sea lanes as places (lanes.py): after the country pages, whose rows give each shore its level and Now
             import lanes
             print("lane pages:", lanes.write(os.path.dirname(os.path.abspath(a.out)), data, res["series"], demo=bool(a.demo),
@@ -514,6 +513,12 @@ def main():
             print("lane pages skipped:", str(e)[:200])
     except Exception as e:
         print("country pages skipped:", str(e)[:200])
+    try:   # the attacks on ships in the official UKMTO list, for the questions and What changed (contract.question, attack_items)
+        import lanes
+        data["ship_attacks"] = lanes.demo_attacks(data["generated"][:10]) if a.demo else \
+            lanes.attacks(store.cache_rows("ukmto_inc"), data["generated"][:10], contract.FEED_DAYS)
+    except Exception as e:
+        print("ship attacks skipped:", str(e)[:200])
     # What changed for places (KESTREL_SPEC.md 5.9): contract.changes writes the day that closed to history/places/ and reads the
     # last 7 days; the demo makes its own and writes nothing
     data["place_history"] = not a.demo
@@ -527,7 +532,7 @@ def main():
     except Exception as e:
         print("share card skipped:", str(e)[:200])
     summ = {"generated": now, "demo": a.demo, "weights_version": res["weights_version"], "global": res["global"],
-            "theatres": {t: {k: v[k] for k in ("level", "score", "zc", "index", "imbalance", "worst", "confidence", "conf_label", "firing", "scorable", "basis")}
+            "theatres": {t: {k: v[k] for k in ("level", "score", "zc", "index", "imbalance", "worst", "confidence", "conf_label", "firing", "scorable", "basis")} | ({"level_from": v["level_from"]} if v.get("level_from") else {})
                          for t, v in res["theatres"].items()},
             "series": {s["id"]: {"status": s["status"], "z": (s["score"] or {}).get("z"), "error": s["error"]}
                        for s in res["series"]}}

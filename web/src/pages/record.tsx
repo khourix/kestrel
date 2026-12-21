@@ -20,6 +20,9 @@ import {
   type Forward,
   type PastEvent,
   type RecordFile,
+  type CountryRecord,
+  type LevelsChance,
+  type RuleTest,
 } from '../data/data'
 import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door, Opening } from '../components/ui'
 import { recordLine } from './views'
@@ -30,8 +33,8 @@ import { StatusBar, statusRows } from '../app/health'
 import { EASE, T } from '../app/motion'
 import { NAME } from '../data/brand'
 
-/* Record: how Kestrel knows what it shows and how it has done. The 30-day model's checks and its forward log, shown as a test in
-   progress; past events and what the tripwires and readings did before them; the tripwire record; data health; the method and
+/* Record: how Kestrel knows what it shows and how it has done. First the chance that sets the levels: its test on past days and its
+   count since it went live. Then the 30-day theatre model's checks and its forward log, shown as a test in progress; past events and what the tripwires and readings did before them; the tripwire record; data health; the method and
    each source's notes. Every number here is read from brief.json and record.json; nothing is worked out beyond counting. */
 
 type Go = (r: Route) => void
@@ -41,17 +44,16 @@ const Flow = createContext(false)
 
 /* One screen (proposal 9): a scorecard first, four tiles that each answer one question with one figure, then the prose behind tabs
    at a fixed height. A list in a tab pages; a long text scrolls inside its pane, never the page. */
-/* three tabs, as the proposal names them; the model's checks sit with the past events they are tested on, and how it works with
-   what it cannot see. A tile that names one opens its tab at that part. */
+/* a tile opens the tab that explains it */
 /* one row of tabs: the record used to nest a second row of parts inside two of its tabs */
-type RTab = 'past' | 'model' | 'wires' | 'countries' | 'unseen' | 'method'
-const RTABS: RTab[] = ['past', 'model', 'wires', 'countries', 'unseen', 'method']
+type RTab = 'levels' | 'past' | 'wires' | 'model' | 'unseen' | 'method'
+const RTABS: RTab[] = ['levels', 'past', 'wires', 'model', 'unseen', 'method']
 export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go; phone?: boolean }) {
   const rq = useRecord()
   const tq = useTheatre(brief.theatres[0]?.id || '')
   const [tab, setTab] = useState<RTab>(() => {
     const i = takeIntent('record')
-    return i === 'wires' ? 'wires' : 'past'
+    return i === 'wires' ? 'wires' : 'levels'
   })
   const dir = useDirection(tab, RTABS)
   const openAt = (t: RTab) => {
@@ -59,12 +61,10 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
     setCards(false)
   }
   const [cards, setCards] = useState(true)
-  const g = brief.model.gates,
-    n = g ? gatesPassed(g) : 0
+  const lv = rq.data?.countries?.chance
   const tells = tq.data?.tells || []
   const eps = tells.reduce((a, x) => a + (x.record?.episodes || 0), 0),
     hits = tells.reduce((a, x) => a + (x.record?.hits || 0), 0)
-  const fw = (rq.data?.forward || []).filter(f => !f.err)
   const st = rq.data?.health.statuses || brief.health?.statuses || {},
     total = Object.values(st).reduce((a, b) => a + b, 0)
   const srcs = brief.health?.sources?.length ?? rq.data?.health.errors.length ?? 0
@@ -77,8 +77,9 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   /* the opening (audit B4): what the record says today, worked out from it */
   const opening = (
     <>
-      The 30-day model has passed {n} of 3 checks{brief.model.active ? ' and sets the levels' : ', so it sets no level'}
-      ;{' '}
+      {lv?.test
+        ? `Each country's level comes from its chance of a serious escalation within 30 days. In the test ${pc(lv.test.watch)} of calm days read Watch or above, and it has not shown that it can tell when an escalation will come. `
+        : ''}
       {!wiresIn ? (
         <>
           {hold('w-[2ch]')} of {hold('w-[3ch]')} tripwire firings were followed by an event within 7 days
@@ -99,27 +100,28 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   )
   const tiles = (
     <>
-      <button onClick={() => openAt('model')} className="text-left">
+      <button onClick={() => openAt('levels')} className="text-left">
         <ScoreTile
           className="h-full transition-colors duration-hover hover:border-line2"
-          q="Has the 30-day model passed its checks?"
-          figure={
-            <>
-              {n}
-              <span className="text-md font-normal text-fg3"> of 3</span>
-            </>
-          }
-          scale={
-            <span className="flex gap-1">
-              {[0, 1, 2].map(i => (
-                <i key={i} className={`h-1.5 flex-1 rounded-full ${i < n ? 'bg-fg' : 'bg-z0'}`} />
-              ))}
-            </span>
-          }
+          q="Do the levels raise false alarms?"
+          figure={lv?.test ? pc(lv.test.watch) : rq.isPending ? hold('w-[4ch]') : '–'}
+          scale={lv?.test && <LimitBar v={lv.test.watch} limit={lv.limits.watch} />}
           meaning={
-            brief.model.active
-              ? 'In use: it sets the levels.'
-              : 'Not in use: no level, colour or headline comes from it.'
+            lv?.test
+              ? `Calm days that read Watch or above. The limit is ${lv.limits.watch}%, so this ${lv.test.passes ? 'passes' : 'fails'}.`
+              : 'The test is not in this data run.'
+          }
+        />
+      </button>
+      <button onClick={() => openAt('levels')} className="text-left">
+        <ScoreTile
+          className="h-full transition-colors duration-hover hover:border-line2"
+          q="Can the levels tell when?"
+          figure={lv?.test ? (tellsWhen(lv.test) ? 'Yes' : 'Not shown') : rq.isPending ? hold('w-[4ch]') : '–'}
+          meaning={
+            lv?.test
+              ? `They tell dangerous countries from calm ones, ${lv.test.auc} out of 1. The same chance a year out of date scores ${lv.test.shifted}.`
+              : 'The test is not in this data run.'
           }
         />
       </button>
@@ -161,35 +163,6 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
             </span>
           }
           meaning="Firings followed by an event within 7 days, every rule on every theatre. A reason to look, not a forecast."
-        />
-      </button>
-      <button onClick={() => openAt('model')} className="text-left">
-        <ScoreTile
-          className="h-full transition-colors duration-hover hover:border-line2"
-          q="How far along is the forward log?"
-          figure={
-            fw[0] ? (
-              <>
-                {fw[0].days}
-                <span className="text-md font-normal text-fg3"> of {fw[0].need} days</span>
-              </>
-            ) : (
-              '–'
-            )
-          }
-          scale={
-            <span className="grid gap-1">
-              {fw.slice(0, 3).map(f => (
-                <span key={f.k} className="relative block h-1.5 rounded-full bg-z0">
-                  <i
-                    className="absolute inset-y-0 left-0 rounded-full bg-fg2"
-                    style={{ width: `${Math.min(100, (f.days / Math.max(1, f.read || f.need)) * 100)}%` }}
-                  />
-                </span>
-              ))}
-            </span>
-          }
-          meaning="Forecasts written down before the outcome; the first scored report comes when the tracks fill."
         />
       </button>
       <button onClick={() => openAt('unseen')} className="text-left">
@@ -235,6 +208,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               label="Parts of Record"
               items={[
                 ['rp-card', 'Scorecard'],
+                ['rp-levels', 'Levels'],
                 ['rp-past', 'Events'],
                 ['rp-wires', 'Tripwires'],
                 ['rp-unseen', 'Cannot see'],
@@ -251,7 +225,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
                 if (!b || !b.parentElement?.hasAttribute('data-tiles')) return
                 e.stopPropagation()
                 const i = [...b.parentElement.children].indexOf(b)
-                jumpTo(['rp-model', 'rp-wires', 'rp-model', 'rp-unseen'][i])
+                jumpTo(['rp-levels', 'rp-levels', 'rp-wires', 'rp-unseen'][i])
               }}
             >
               {/* on a phone each tile is its question and figure; the part it opens explains it */}
@@ -268,12 +242,15 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               <Failed what="the record" error={rq.error} retry={() => rq.refetch()} className="my-3" />
             ) : (
               <>
+                <div id="rp-levels">
+                  <LevelsRecord rec={rq.data} />
+                </div>
                 <div id="rp-past">
                   <Past brief={brief} past={rq.data.past} go={go} />
                 </div>
                 <details id="rp-model" className={`${card} mt-3 px-4 py-2`}>
                   <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">
-                    The model's checks and the forward log
+                    The 30-day theatre model and its forward log
                   </summary>
                   <ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} />
                 </details>
@@ -282,11 +259,6 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
             <div id="rp-wires">
               <TripwireRecord brief={brief} rec={rq.data} />
             </div>
-            {rq.data && (
-              <div id="rp-countries">
-                <CountriesRecord rec={rq.data} />
-              </div>
-            )}
             {rq.data && (
               <div id="rp-unseen">
                 <Unseen brief={brief} rec={rq.data} go={go} />
@@ -318,8 +290,8 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
     <ModelTest brief={brief} rec={rq.data} pending={rq.isPending} failed={rq.isError && !rq.data} />
   ) : tab === 'wires' ? (
     <TripwireRecord brief={brief} rec={rq.data} />
-  ) : tab === 'countries' ? (
-    <CountriesRecord rec={rq.data} />
+  ) : tab === 'levels' ? (
+    <LevelsRecord rec={rq.data} />
   ) : tab === 'method' ? (
     <Method brief={brief} rec={rq.data} />
   ) : (
@@ -357,10 +329,10 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               onChange={k => setTab(k as RTab)}
               panel
               tabs={[
+                ['levels', 'Levels'],
                 ['past', 'Before past events', rq.data?.past?.length],
-                ['model', "The model's checks"],
                 ['wires', 'Tripwires', tells.length || undefined],
-                ['countries', 'Countries'],
+                ['model', 'The theatre model'],
                 ['unseen', 'What it cannot see'],
                 ['method', 'How it works'],
               ]}
@@ -574,11 +546,13 @@ function ModelTest({
   return (
     <Part
       id="rec-model"
-      title={active ? 'The 30-day chance, in use and still scored' : 'The 30-day chance, a test in progress'}
+      title={
+        active ? 'The 30-day theatre model, in use and still scored' : 'The 30-day theatre model, a test in progress'
+      }
       lede={
         active
           ? 'The 30-day model passed its three checks at its last monthly refit, so it sets the levels. Its forecasts are also written to the forward log before anything happens, the harder test still to come.'
-          : `${NAME} has a model that gives each theatre a chance of a qualifying event in the next 30 days. It is switched on only if it passes its three checks at a monthly refit. ${g ? 'It has not passed them' : 'Its checks have not been run yet'}, so the app does not use it: no level, colour or headline comes from it. Here is where the test stands.`
+          : `Beside the countries' chances, ${NAME} has an older model that gives each theatre a chance of a qualifying event in the next 30 days. It is switched on only if it passes its three checks at a monthly refit. ${g ? 'It has not passed them' : 'Its checks have not been run yet'}, so the app does not use it: no level, colour or headline comes from it. Here is where the test stands.`
       }
     >
       {!g ? (
@@ -1029,137 +1003,218 @@ function PlaceWires({ rec }: { rec?: RecordFile }) {
   )
 }
 
-/* ---------------------------------------------------------------- Countries (section 8.10) */
-/* the country reading's forward record: every country's reading each day, hash-chained, with the gate's result. Its levels stay
-   out until the gate's switch is on, and the escalation weeks it will be judged on are never published. */
-function CountriesRecord({ rec }: { rec: RecordFile }) {
-  const c = rec.countries
+/* ---------------------------------------------------------------- Levels (section 8.10) */
+const pc = (x: number) => `${x.toFixed(1)}%`
+/* round 1's rule in ROLLUP_PLAN.md compares the chance with the same chance a year earlier; a clear lead would be timing */
+const tellsWhen = (t: RuleTest) => t.auc - t.shifted >= 0.05
+/* a share against its limit, on a scale that ends at twice the limit or the share */
+function LimitBar({ v, limit }: { v: number; limit: number }) {
+  const top = Math.max(limit * 2, v)
+  return (
+    <span
+      role="img"
+      aria-label={`${pc(v)}, against a limit of ${limit}%`}
+      className="relative block h-1.5 rounded-full bg-z0"
+    >
+      <i className="absolute inset-y-0 left-0 rounded-full bg-fg2" style={{ width: `${(100 * v) / top}%` }} />
+      <i className="absolute -inset-y-1 w-px bg-fg" style={{ left: `${(100 * limit) / top}%` }} />
+    </span>
+  )
+}
+
+/* one line of a test: what was counted, the share, and the limit it is held to when it has one */
+function TestLine({ what, v, limit }: { what: ReactNode; v: number; limit?: number }) {
+  const ok = limit == null ? null : v <= limit
+  return (
+    <li className="flex items-start gap-2 border-t border-line py-2 text-xs">
+      {ok == null ? (
+        <span className="w-[13px] shrink-0" />
+      ) : ok ? (
+        <Check size={13} className="mt-px shrink-0 text-fg" aria-label="passes" />
+      ) : (
+        <CircleDashed size={13} className="mt-px shrink-0 text-fg3" aria-label="does not pass" />
+      )}
+      <span className="min-w-0 flex-1 text-fg2">{what}</span>
+      <span className="num shrink-0 font-medium text-fg">{pc(v)}</span>
+      <span className="num w-[70px] shrink-0 text-right text-fg3">{limit == null ? '' : `limit ${limit}%`}</span>
+    </li>
+  )
+}
+
+/* The chance that sets every country's level: its test on past days (docs/ROLLUP.md), what it cannot do, the theatre rule that
+   failed the same test, and the count since the day it went live, from its own forward log. */
+function LevelsRecord({ rec }: { rec: RecordFile }) {
+  const c = rec.countries,
+    x = c?.chance
   return (
     <Part
-      id="rec-countries"
-      title="The country record"
-      lede={
-        <>
-          Every country gets a reading from its own signals against its own history each day, written to a public record
-          that nobody can edit (each row carries the hash of the one before). The level is shown only after the gate
-          below has passed and the switch is turned on.
-        </>
-      }
+      id="rec-levels"
+      title="How the levels have done"
+      lede="A country's level comes from its chance of a serious escalation within 30 days. This is how that chance did on past days it had not seen, and the count since it went live."
     >
-      {!c ? (
-        <p className="text-xs text-fg3">The country record is not in this data run.</p>
+      {!x ? (
+        <p className="text-xs text-fg3">The levels' record is not in this data run.</p>
       ) : (
-        <div className="grid gap-3 min-[900px]:grid-cols-2" data-country-record>
-          <div className={`${card} px-4 py-3`}>
-            <h3 className="text-sm font-semibold text-fg">The forward record</h3>
-            <dl className="mt-2 grid grid-cols-3 gap-3">
-              {(
-                [
-                  [c.days.toLocaleString('en-GB'), c.days === 1 ? 'day recorded' : 'days recorded'],
-                  [c.countries.toLocaleString('en-GB'), 'countries'],
-                  [c.rows.toLocaleString('en-GB'), 'rows'],
-                ] as [string, string][]
-              ).map(([v, k]) => (
-                <div key={k} className="flex flex-col-reverse">
-                  <dt className="text-2xs text-fg3">{k}</dt>
-                  <dd className="num text-md font-medium text-fg">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-2 text-2xs leading-normal text-fg2">
-              {c.first ? (
-                <>
-                  From {shortDate(c.first)}
-                  {c.last && c.last !== c.first ? ` to ${shortDate(c.last)}` : ''}, in{' '}
-                  <span className="font-mono">forward/country/reading.csv</span>.{' '}
-                </>
-              ) : null}
-              {c.shown
-                ? 'The level is shown. How often each level came before an escalation week is counted as the record grows.'
-                : 'The level is not shown yet, so the record publishes no level here, and how often each level came before an escalation week waits until it is.'}
-            </p>
-            {c.shown && c.before && (
-              <table className="mt-2 w-full text-left text-2xs" data-country-before>
-                <caption className="pb-1 text-left text-fg3">
-                  Country-days published at each level, and of those whose next {c.before.horizon} days are inside the
-                  record of deaths{c.before.through ? ` (read to ${shortDate(c.before.through)})` : ''}, how many an
-                  escalation week followed. The weeks are refreshed by hand with the country model's fit, so the judged
-                  days grow when it is refitted.
-                </caption>
-                <thead className="text-fg3">
-                  <tr>
-                    <th className="py-1 font-normal">Level</th>
-                    <th className="num py-1 pl-3 text-right font-normal">Days</th>
-                    <th className="num py-1 pl-3 text-right font-normal">Judged</th>
-                    <th className="num py-1 pl-3 text-right font-normal">Followed</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {c.before.levels.map(l => (
-                    <tr key={l.level} className="border-t border-line">
-                      <td className="py-2 text-fg">{levelWord(l.level)}</td>
-                      <td className="num py-2 pl-3 text-right text-fg2">{l.days.toLocaleString('en-GB')}</td>
-                      <td className="num py-2 pl-3 text-right text-fg2">{l.judged.toLocaleString('en-GB')}</td>
-                      <td className="num py-2 pl-3 text-right text-fg2">
-                        {l.judged
-                          ? `${l.followed.toLocaleString('en-GB')} (${Math.round((100 * l.followed) / l.judged)}%)`
-                          : 'not yet'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-          <div className={`${card} px-4 py-3`}>
-            <h3 className="text-sm font-semibold text-fg">
-              The gate: how often a calm country reads Watch or above{' '}
-              {c.check1 && (
-                <span className={`ml-1 text-2xs font-medium ${c.check1.pass ? 'text-fg' : 'text-fg3'}`} data-gate>
-                  {c.check1.pass ? 'Passed' : 'Not passed'}
+        <div className="grid gap-3 min-[900px]:grid-cols-2" data-levels-record>
+          {x.test && (
+            <div className={`${card} px-4 py-3`}>
+              <h3 className="text-sm font-semibold text-fg">
+                Do they raise false alarms?{' '}
+                <span className={`ml-1 text-2xs font-medium ${x.test.passes ? 'text-fg' : 'text-fg3'}`} data-gate>
+                  {x.test.passes ? 'Passed' : 'Not passed'}
                 </span>
+              </h3>
+              <p className="mt-1 text-xs leading-normal text-fg2">
+                Tested on {x.test.calm.toLocaleString('en-GB')} calm country-days from April 2025 to September 2026.
+              </p>
+              <ul className="mt-2">
+                <TestLine what="Calm days at Watch or above" v={x.test.watch} limit={x.limits.watch} />
+                <TestLine what="Calm days at Critical" v={x.test.critical} limit={x.limits.critical} />
+                <TestLine
+                  what={`Days in the month before an escalation at Watch or above, of ${x.test.before.toLocaleString('en-GB')}`}
+                  v={x.test.caught}
+                />
+              </ul>
+            </div>
+          )}
+          {x.test && (
+            <div className={`${card} px-4 py-3`}>
+              <h3 className="text-sm font-semibold text-fg">
+                Can they tell when?{' '}
+                <span className="ml-1 text-2xs font-medium text-fg3">
+                  {tellsWhen(x.test) ? 'Yes, in the test' : 'Not shown'}
+                </span>
+              </h3>
+              <p className="mt-1 text-xs leading-normal text-fg2">
+                The chance is very good at telling dangerous countries from calm ones: it scores{' '}
+                <span className="num text-fg">{x.test.auc}</span>, where 1 is perfect and 0.5 is a coin toss.
+              </p>
+              <p className="mt-2 text-xs leading-normal text-fg2">
+                {tellsWhen(x.test) ? (
+                  <>
+                    The same chance from a year earlier scores <span className="num text-fg">{x.test.shifted}</span>, so
+                    being up to date helps.
+                  </>
+                ) : (
+                  <>
+                    The same chance from a year earlier scores almost as well,{' '}
+                    <span className="num text-fg">{x.test.shifted}</span>. So a level says how dangerous a country is.
+                    It does not say that an escalation is getting closer.
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+          {x.forward && <LevelsForward f={x.forward} />}
+          {x.theatres && (
+            <div className={`${card} px-4 py-3`}>
+              <h3 className="text-sm font-semibold text-fg">
+                Theatres with several countries{' '}
+                <span className="ml-1 text-2xs font-medium text-fg3">
+                  {x.theatres.passes ? 'Passed' : 'Not passed'}
+                </span>
+              </h3>
+              <p className="mt-1 text-xs leading-normal text-fg2">
+                The first rule gave a theatre the level of its most dangerous country. It went through the same test, on{' '}
+                {x.theatres.calm.toLocaleString('en-GB')} calm theatre-days:
+              </p>
+              <ul className="mt-2">
+                <TestLine what="Calm days at Watch or above" v={x.theatres.watch} limit={x.limits.watch} />
+                <TestLine what="Calm days at Critical" v={x.theatres.critical} limit={x.limits.critical} />
+              </ul>
+              {!x.theatres.passes && (
+                <p className="border-t border-line pt-2 text-xs leading-normal text-fg2">
+                  So these theatres carry no level. They show how many of their countries stand at each one, until a
+                  rule that counts only the fighting between a theatre's own sides passes this test.
+                </p>
               )}
-            </h3>
-            {c.check1 ? (
-              <>
-                <p className="mt-1 text-2xs leading-normal text-fg2">
-                  On {c.check1.calm?.toLocaleString('en-GB') ?? 'the'} calm country-days with a reading
-                  {c.check1.made ? `, checked ${shortDate(c.check1.made)}` : ''}:
-                </p>
-                <ul className="mt-1">
-                  {c.check1.tests.map(t => (
-                    <li key={t.test} className="flex items-start gap-2 border-t border-line py-2 text-2xs">
-                      {t.pass ? (
-                        <Check size={13} className="mt-px shrink-0 text-fg" aria-label="passes" />
-                      ) : (
-                        <CircleDashed size={13} className="mt-px shrink-0 text-fg3" aria-label="does not pass" />
-                      )}
-                      <span className="min-w-0 flex-1 text-fg2">{t.test}</span>
-                      <span className="num shrink-0 text-fg">{t.result}</span>
-                      <span className="shrink-0 text-fg3">{t.rule}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-1 text-2xs text-fg3">
-                  This gate tests false alarms on calm days, not whether a level comes before trouble. That is check 2
-                  (before escalation weeks), reported in <span className="font-mono">docs/COUNTRY_LINES.md</span> and
-                  not a gate.
-                </p>
-                <p className="mt-1 text-2xs text-fg3">
-                  {c.shown
-                    ? 'The switch is on: country pages show the level.'
-                    : c.check1.pass
-                      ? 'Passed; the level waits for the switch to be turned on by hand.'
-                      : 'Not passed, so country pages show no level.'}
-                </p>
-              </>
-            ) : (
-              <p className="mt-1 text-2xs text-fg3">The gate has not been run yet.</p>
-            )}
-          </div>
+            </div>
+          )}
+          {c && <SignalsRecord c={c} />}
         </div>
       )}
     </Part>
+  )
+}
+
+function LevelsForward({ f }: { f: NonNullable<LevelsChance['forward']> }) {
+  const judged = f.levels.reduce((a, l) => a + l.judged, 0)
+  return (
+    <div className={`${card} px-4 py-3`}>
+      <h3 className="text-sm font-semibold text-fg">Since they went live</h3>
+      <p className="mt-1 text-xs leading-normal text-fg2">
+        Every country's chance is written to a public log each day before anything happens. {f.countries} countries over{' '}
+        {f.days} {f.days === 1 ? 'day' : 'days'} since {shortDate(f.since)}.{' '}
+        {judged
+          ? `A day is judged once the next ${f.horizon} days are in the record of deaths, which is read to ${f.through ? shortDate(f.through) : 'an unknown day'}.`
+          : `The first day can be judged once the record of deaths reaches ${shortDate(f.judgedFrom)}.`}
+      </p>
+      <table className="mt-2 w-full text-left text-xs" data-country-before>
+        <thead className="text-2xs text-fg3">
+          <tr>
+            <th className="py-1 font-normal">Level</th>
+            <th className="num py-1 pl-3 text-right font-normal">Country-days</th>
+            <th className="num py-1 pl-3 text-right font-normal">Judged</th>
+            <th className="num py-1 pl-3 text-right font-normal">Escalated</th>
+            <th className="num py-1 pl-3 text-right font-normal">Expected</th>
+          </tr>
+        </thead>
+        <tbody>
+          {f.levels.map(l => (
+            <tr key={l.level} className="border-t border-line">
+              <td className="py-2 text-fg">{levelWord(l.level)}</td>
+              <td className="num py-2 pl-3 text-right text-fg2">{l.days.toLocaleString('en-GB')}</td>
+              <td className="num py-2 pl-3 text-right text-fg2">{l.judged ? l.judged.toLocaleString('en-GB') : '–'}</td>
+              <td className="num py-2 pl-3 text-right text-fg2">
+                {l.judged ? l.followed.toLocaleString('en-GB') : '–'}
+              </td>
+              <td className="num py-2 pl-3 text-right text-fg2">
+                {l.judged ? Math.round(l.expected).toLocaleString('en-GB') : '–'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/* the signals number's own record: it set the levels until 21 December 2026 and still says how unusual a country's day is */
+function SignalsRecord({ c }: { c: CountryRecord }) {
+  return (
+    <details className={`${card} px-4 py-2 min-[900px]:col-span-2`} data-country-record>
+      <summary className="flex min-h-9 cursor-pointer items-center text-sm font-medium text-fg max-[899px]:min-h-11">
+        The signals number's own record
+      </summary>
+      <p className="mt-1 max-w-[760px] text-xs leading-normal text-fg2">
+        Each country's signals number says how unusual its day is and sets no level. It is written each day to a public
+        log that cannot be changed afterwards without it showing: {c.days.toLocaleString('en-GB')}{' '}
+        {c.days === 1 ? 'day' : 'days'}, {c.countries.toLocaleString('en-GB')} countries
+        {c.first ? `, since ${shortDate(c.first)}` : ''}.
+      </p>
+      {c.check1 && (
+        <>
+          <p className="mt-2 text-xs leading-normal text-fg2">
+            Its own false alarm check, on {c.check1.calm?.toLocaleString('en-GB') ?? 'the'} calm country-days
+            {c.check1.made ? `, run on ${shortDate(c.check1.made)}` : ''}:
+          </p>
+          <ul className="mt-1">
+            {c.check1.tests.map(t => (
+              <li key={t.test} className="flex items-start gap-2 border-t border-line py-2 text-2xs">
+                {t.pass ? (
+                  <Check size={13} className="mt-px shrink-0 text-fg" aria-label="passes" />
+                ) : (
+                  <CircleDashed size={13} className="mt-px shrink-0 text-fg3" aria-label="does not pass" />
+                )}
+                <span className="min-w-0 flex-1 text-fg2">{t.test}</span>
+                <span className="num shrink-0 text-fg">{t.result}</span>
+                <span className="shrink-0 text-fg3">{t.rule}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </details>
   )
 }
 
@@ -1332,9 +1387,17 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
     [
       'Groups combine into one number per theatre',
       <>
-        The <Explain k="unusual">reading</Explain> runs from 0 to 100. <Explain k="lines">Watch</Explain> starts at 50
-        and Critical at 90; the build-up level is Steady below Watch. It says how unusual today is, and is not a chance
-        of war.
+        The <Explain k="unusual">reading</Explain>, shown under Signals, runs from 0 to 100. It says how unusual today
+        is. It is not a chance of war and sets no level.
+      </>,
+    ],
+    [
+      'Levels come from each country',
+      <>
+        Each country has a chance of a serious escalation within 30 days, worked out from its record of deaths in
+        fighting and from its signals. <Explain k="lines">Watch</Explain> starts at 1.0%, Elevated at 2.7% and Critical
+        at 9.9%. A <Explain k="theatrelevel">theatre</Explain> with one country takes that country's level. A theatre
+        with several has none of its own.
       </>,
     ],
     [
@@ -1353,14 +1416,14 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
     ],
     [
       'Context lines',
-      'Lines such as "War under way" are set by hand and checked monthly. They say what the baseline is; they never change a level.',
+      'Lines such as "War under way" are counted every month from recorded deaths and attacks, unless a fresh one is set by hand. They say what is already happening; they never change a level.',
     ],
   ]
   return (
     <Part
       id="rec-method"
       title="How it works"
-      lede={`The 30-day model is version ${brief.model.version}${brief.model.fitted ? `, fitted ${shortDate(brief.model.fitted)}` : ''}. The full method is in METHODOLOGY.md and MODEL.md.`}
+      lede={`The 30-day theatre model is version ${brief.model.version}${brief.model.fitted ? `, fitted ${shortDate(brief.model.fitted)}` : ''}. The full method is in METHODOLOGY.md and MODEL.md.`}
     >
       <div className="grid gap-3 lg:grid-cols-2">
         <ol className={`${card} px-4 py-1`}>

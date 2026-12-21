@@ -13,11 +13,14 @@ its health. A lane has no reading (COUNTRY_LINES_PLAN.md, "Left out").
 import datetime as dt
 import json
 import os
+import re
 import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+
+import config as C  # noqa: E402
 
 SHAPES = os.path.join(HERE, "data", "lanes.geojson")
 INCIDENT_DAYS = 90
@@ -64,20 +67,71 @@ def incidents_in(geom, incidents, today, days=INCIDENT_DAYS):
     return sorted(((d, la, lo) for d, la, lo in incidents if cut <= d <= today and contains(geom, lo, la)), reverse=True)
 
 
-def share(pts):
-    """The newest 7 calendar days' mean as a share of the median of the 90 calendar days before them, or None."""
+def normal(frag, pts):
+    """(ships a day, the period it stands for or None) in normal times for a strait, or None. A strait whose trouble began before
+    or during our record has a sourced figure (config.SEA_NORMAL); any other uses the best year of its own record, the highest
+    median of any 365 days, so a long closure never becomes the usual; a record under a year has none."""
+    if frag in C.SEA_NORMAL:
+        return C.SEA_NORMAL[frag]
     if not pts:
         return None
+    first, end, best = dt.date.fromisoformat(pts[0][0]), dt.date.fromisoformat(pts[-1][0]), 0
+    while end - dt.timedelta(days=364) >= first:
+        a, b = (end - dt.timedelta(days=364)).isoformat(), end.isoformat()
+        year = [v for d, v in pts if a <= d <= b]
+        if len(year) >= 300:
+            best = max(best, statistics.median(year))
+        end -= dt.timedelta(days=28)
+    return (best, None) if best > 0 else None
+
+
+def week(pts):
+    """The mean of the newest 7 calendar days, or None."""
+    if not pts:
+        return None
+    a = (dt.date.fromisoformat(pts[-1][0]) - dt.timedelta(days=6)).isoformat()
+    return statistics.fmean(v for d, v in pts if d >= a)
+
+
+def share(pts, norm=None):
+    """The newest 7 calendar days' mean as a share of the lane's normal (normal()), else of the median of the 90 calendar days
+    before them where the record is too short for one, or None."""
+    recent = week(pts)
+    if recent is None:
+        return None
+    if norm:
+        return recent / norm[0]
     end = dt.date.fromisoformat(pts[-1][0])
     a, b = (end - dt.timedelta(days=6)).isoformat(), (end - dt.timedelta(days=96)).isoformat()
-    recent = [v for d, v in pts if d >= a]
     base = [v for d, v in pts if b <= d < a]
     med = statistics.median(base) if base else 0
-    return statistics.fmean(recent) / med if recent and med else None
+    return recent / med if med else None
+
+
+def attacks(rows, today, days=7):
+    """The attacks on ships in the official UKMTO list (history/cache/ukmto_inc.csv rows: "UKMTO 257: Attack, Tanker ... <day>",
+    day, lat, lon) in the last `days` days, newest first: [{"n", "day", "lat", "lon"}]. The list can hold one incident twice, under
+    a corrected day, so each number counts once, on its newest day; a suspicious approach or an advisory is not an attack."""
+    cut, out = (dt.date.fromisoformat(today) - dt.timedelta(days=days - 1)).isoformat(), {}
+    for r in rows:
+        m = re.match(r"UKMTO (\d+): Attack\b", r[0] if r else "")
+        try:
+            day, la, lo = dt.date.fromisoformat(r[1]).isoformat(), float(r[2]), float(r[3])
+        except (IndexError, ValueError):
+            continue
+        if m and cut <= day <= today and (m[1] not in out or day > out[m[1]]["day"]):
+            out[m[1]] = {"n": m[1], "day": day, "lat": la, "lon": lo}
+    return sorted(out.values(), key=lambda x: (x["day"], x["n"]), reverse=True)
+
+
+def lane_at(lat, lon, shapes, only=None):
+    """The lane an incident is in: a chokepoint before the sea around it, None when it is in none."""
+    ids = [i for i in shapes if only is None or i in only]
+    return next((i for i in sorted(ids, key=lambda i: (i not in CHOKE_SERIES, i)) if contains(shapes[i], lon, lat)), None)
 
 
 def transits(series, lane):
-    """(series id, points, share, kind) for a chokepoint's ships from the theatre series the build reads, or None. PortWatch's
+    """(series id, points, share, kind, normal) for a chokepoint's ships from the theatre series the build reads, or None. PortWatch's
     transits come first (kind "transits"); GFW's cargo and tanker vessel-hours stand in where PortWatch has none (kind
     "hours"): not yet tested, so shown as a number but never in the lead."""
     frag = CHOKE_SERIES.get(lane)
@@ -89,7 +143,8 @@ def transits(series, lane):
         pts = sorted((d[:10], v) for d, v in (s or {}).get("points") or [] if v is not None)
         if len(pts) < 30:
             continue
-        return sid, pts, share(pts), kind
+        norm = normal(frag, pts) if kind == "transits" else None   # the sourced normals count ships, not hours
+        return sid, pts, share(pts, norm), kind, norm
     return None
 
 
@@ -127,10 +182,11 @@ def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents
     tr = transits(series, lid)
     where = "canal" if lid in CANALS else "strait"
     if tr:
-        sid, pts, sh, kind = tr
+        sid, pts, sh, kind, norm = tr
         label = f"Ships through the {where}" if kind == "transits" else f"Hours cargo ships and tankers spent in the {where}"
         signals.append({"id": kind, "label": label, "latest": pts[-1][1], "day": pts[-1][0], "src": sid,
-                        "usual_share": None if sh is None else round(sh, 3)})
+                        "usual_share": None if sh is None else round(sh, 3),
+                        **({"usual": round(norm[0]), "usual_of": norm[1]} if norm else {})})
         fam_days.append((kind, pts[-1][0]))
     n30 = None
     if geom is not None:
@@ -142,12 +198,13 @@ def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents
     late = {f["id"] for f in health["families"] if f["late"] or not f["day"]}
     lead_inc = None if "sea_incidents" in late else n30
     lead_tr = tr[2] if tr and tr[3] == "transits" and "transits" not in late else None
+    lead_norm = tr[4] if lead_tr is not None else None
     return contract._head("lane", generated, id=lid, name=ln["name"],
                           box=({"lat": [ln["box"][0], ln["box"][1]], "lon": [ln["box"][2], ln["box"][3]]} if ln.get("box") else None),
                           shores=shores, theatres=theatres, signals=signals, tripwires=contract.place_tripwires(tripwires),
                           incidents=[{"day": d, "ll": [lo, la], "text": "Incident reported to UKMTO", "src": "ukmto", "url": UKMTO_URL}
                                      for d, la, lo in inc],
-                          lead=lead.lane(ln["name"], lead_inc, lead_tr), health=health, sources=sources or {})
+                          lead=lead.lane(ln["name"], lead_inc, lead_tr, lead_norm), health=health, sources=sources or {})
 
 
 def map_file(generated, shapes, tm):
@@ -186,6 +243,12 @@ def write(out_dir, data, series=None, now=None, demo=False, tripwire_rows=None, 
         with open(p, "w", encoding="utf-8") as f:
             json.dump(obj, f, separators=(",", ":"), ensure_ascii=False)
     return len(files)
+
+
+def demo_attacks(today):
+    """The demo's incident in the Bab el-Mandeb as an attack, so the demo shows one in What changed."""
+    d, la, lo = demo_incidents(today)[0]
+    return [{"n": "1", "day": d, "lat": la, "lon": lo}]
 
 
 def demo_incidents(today):

@@ -13,6 +13,7 @@ import {
   TriangleAlert,
   MapPin,
   Info,
+  Ship,
 } from 'lucide-react'
 import { Glyph } from '../components/glyph'
 import {
@@ -47,7 +48,7 @@ type Note = {
   hazard?: string // an official alert's hazard, for its glyph
   where?: string // an official alert's place, in place of a theatre
 }
-/* each kind keeps the colour its mark has on the 30-day timeline and the map: tripwires and build-up amber, bases and heat orange,
+/* each kind keeps the colour its mark has on the 30-day timeline and the map: tripwires and levels amber, bases and heat orange,
    official steps grey, a report at sea ivory (what happened, as the map's Reports). An emergency squawk is an alarm, so red, always
    with its words. */
 const KIND: Record<Kind, [typeof Bell, string, string]> = {
@@ -55,8 +56,9 @@ const KIND: Record<Kind, [typeof Bell, string, string]> = {
   base: [Satellite, 'var(--z3)', 'Bases'],
   fire: [Flame, 'var(--z3)', 'Heat'],
   official: [FileText, 'var(--fg2)', 'Official'],
-  level: [TrendingUp, 'var(--z2)', 'Build-up'],
+  level: [TrendingUp, 'var(--z2)', 'Levels'],
   alert: [TriangleAlert, 'var(--fg2)', 'Official alerts'],
+  attack: [Ship, 'var(--happened)', 'Ship attacks'],
   place: [MapPin, 'var(--fg2)', 'Places'],
   method: [Info, 'var(--fg2)', 'Method'],
   air: [Plane, 'var(--crit)', 'Live'],
@@ -209,7 +211,7 @@ export function NotificationBell({
           {list.length === 0 && (
             <p className="px-4 py-6 text-xs text-fg3">
               {tab === 'Key'
-                ? 'No key change this week: no tripwire, build-up change, base changed on two passes or raised advice.'
+                ? 'No key change this week: no ship attack, tripwire, level change, base changed on two passes or raised advice.'
                 : 'Nothing new this week: no tripwire, base change, unusual fire, official step or live alert.'}
             </p>
           )}

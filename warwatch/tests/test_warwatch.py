@@ -2415,7 +2415,7 @@ class DataContract(unittest.TestCase):
         import contract
         T = contract.tier
         self.assertEqual(T({"kind": "tell", "title": "x"}), "key")
-        self.assertEqual(T({"kind": "level", "title": "Build-up rose to Watch"}), "key")
+        self.assertEqual(T({"kind": "level", "title": "Level rose to Watch"}), "key")
         self.assertEqual(T({"kind": "base", "title": "x", "detail": "Satellite radar, two passes"}), "key")
         self.assertEqual(T({"kind": "base", "title": "x", "detail": "Satellite radar, one pass"}), "routine")
         self.assertEqual(T({"kind": "fire", "title": "x"}), "routine")

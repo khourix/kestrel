@@ -992,8 +992,11 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
     try:   # theatres that run themselves (theatrelife.py): confirmed, opened, closed and given parties by written rules
         import theatrelife as TL
         repo_name = repo or os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch")
-        parties = None if demo or manifests is None else (lambda: TL.party_states(
-            TL.ucdp_events(manifests, repo_name, get), _ucdp_iso3(rows), today))
+        def parties_links():
+            ev, named, to3 = TL.ucdp_events(manifests, repo_name, get), _ucdp_iso3(rows), {r["iso2"]: r["iso3"] for r in rows}
+            near = {r["iso3"]: {to3[n] for n in r["neighbours"].split() if n in to3} for r in rows}
+            return TL.party_states(ev, named, today), TL.country_links(ev, named, near, today)
+        parties = None if demo or manifests is None else parties_links
         ch = TL.update(today, {c["id"].upper(): c.get("sees") for c in index}, {i: n.get("counts") for i, n in nows.items()},
                        rows, parties_fn=parties, demo=demo)
         print("theatres by rule:", "; ".join(f"{c['theatre']} {c['change']}" for c in ch) or "no change")

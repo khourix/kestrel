@@ -151,3 +151,16 @@ country level and of the roll-up.
 - **Said in advance:** the ridge strength of the phase 5a model was chosen using its test years (`docs/COUNTRY_MODEL.md`), so
   C6's numbers may be a little optimistic. The escalation part of that model and this plan's country positives are both
   made from UCDP escalation weeks; the model learns only from years before each test year, so the test days are out of sample.
+
+## 21 December 2026, round 3: the rule that was live, and what a theatre shows until the next one
+
+Written after the site had switched. The theatre rule that went live on 21 December (the most at-risk core country's chance, on
+the countries' lines) was a choice made after round 2 and had not been through this plan's calm test. `tools/rollup-study3.py`
+puts it through round 2's test days with nothing fitted. It fails: 74.9% of calm theatre-days read Watch or above against a
+limit of 15%, and 21.6% read Critical against a limit of 3% (`docs/ROLLUP.md`, round 3).
+
+Anthony chose on 21 December 2026 that a theatre's colour should mean only its own conflict: the fighting between that
+theatre's own sides. That rule gets its own section here, written before its numbers are computed. Until it passes:
+
+- a theatre with one core country takes that country's level;
+- a theatre with several core countries has no level, and shows how many of them stand at each level.

@@ -40,6 +40,7 @@ import geo
 import lead
 import placechanges
 import share
+import theatrelife
 from tells import SHORT as _TELL_SHORT
 
 SCHEMA = "warwatch/v1"
@@ -316,6 +317,15 @@ def now_tier(t, data=None):
     return tier if tier in getattr(C, "NOW_TIERS", ()) else None
 
 
+def now_by(t, data=None):
+    """Who gave the theatre's Now: "hand" (a fresh config.CONTEXT entry) or "members" (the rule on its core countries' counts from
+    UCDP and ACLED, countrynow.theatre_now). None with no Now."""
+    if not now_tier(t, data):
+        return None
+    v = ((data or {}).get("theatre_now") or {}).get(t)
+    return "members" if v and len(v) > 4 and v[4] == "members" else "hand"
+
+
 TREND_DAYS = 30
 
 
@@ -405,14 +415,22 @@ def _fmt(x):
     return f"{x:.0f}" if abs(x) >= 10 else f"{x:.1f}".rstrip("0").rstrip(".")
 
 
+def _near(data, lids):
+    """How many attacks on ships UKMTO's official list has in these sea lanes in the last 7 days (data["ship_attacks"], run.py)."""
+    import lanes
+    shapes, since = lanes.load_shapes(), (dt.date.fromisoformat(data["generated"][:10]) - dt.timedelta(days=6)).isoformat()
+    return sum(1 for a in data.get("ship_attacks") or [] if a["day"] >= since and lanes.lane_at(a["lat"], a["lon"], shapes, lids))
+
+
 def question(data, t):
     """Added November 2026: the question a theatre's page opens with (config.QUESTIONS) and a one-line answer from the first of its
-    series that has data. "flow": the last 7 days' mean against the year's usual median; "count": the latest 7-day count. The
-    words follow fixed cut-offs, so the same numbers always read the same way. None when no series answers."""
+    series that has data. "flow": the last 7 days' mean against the strait's normal traffic (lanes.normal, never a usual learned
+    from the crisis itself) and the attacks on ships UKMTO lists nearby in those days; "count": the latest 7-day count. The words
+    follow fixed cut-offs, so the same numbers always read the same way. None when no series answers."""
     q = getattr(C, "QUESTIONS", {}).get(t)
     if not q:
         return None
-    text, ids, how = q
+    text, ids, how = q[:3]
     for sid in ids:
         s, pts = _pts(data, sid)
         if not s or len(pts) < 8:
@@ -420,13 +438,18 @@ def question(data, t):
         u = _usual(pts)
         src = {"series": sid, "label": s["l"], "url": s.get("url", ""), "last": pts[-1][0]}
         if how == "flow":
-            r = _recent(pts)
-            if r is None or not u or u["median"] <= 0:
+            import lanes
+            r, norm = _recent(pts), lanes.normal(q[3], _pts(data, f"portwatch_{q[3]}")[1])
+            if r is None or not norm:
                 continue
-            k = r / u["median"]
-            word = "Barely." if k < .25 else "Partly." if k < .75 else "Yes, much as usual." if k < 1.25 else "Yes, busier than usual."
-            say = f"About {_fmt(r)} a day over the last week, {round(100 * k)}% of the usual {_fmt(u['median'])}."
-            return dict(src, q=text, word=word, say=say, value=round(r, 2), usual=u)
+            k = r / norm[0]
+            hit = _near(data, q[4])
+            word = ("Barely." if k < .25 else "Partly." if k < .75 else "Yes, but ships were attacked there this week." if hit else
+                    "Yes, much as usual." if k < 1.25 else "Yes, busier than usual.")
+            say = f"About {_fmt(r)} ships a day this past week, against about {_fmt(norm[0])} in {norm[1] or 'its best year'} (IMF PortWatch)" + (
+                f", and {hit} attack{'' if hit == 1 else 's'} on ships nearby reported to the UK Navy." if hit else ".")
+            return dict(src, q=text, word=word, say=say, value=round(r, 2), attacks=hit,
+                        usual={"median": norm[0], "low": None, "high": None, "days": None, "of": norm[1]})
         last = pts[-1][1]
         word = "No." if last == 0 else "Yes."
         say = (f"{_fmt(last)} in the last 7 days" + (f", against a usual {_fmt(u['median'])}." if u else ".")) if last else \
@@ -528,8 +551,8 @@ def feed(data):
     import theatrefrommembers as TFM
     since_sums = getattr(C, "THEATRE_SUMS_SINCE", None)
     if TFM.on() and since_sums and since_sums <= day:   # K9: one routine item on the switch day, so the method change is said once
-        add({"date": since_sums, "kind": "method", "theatre": "global", "title": "Theatre levels now read their members' signals",
-             "detail": "Each theatre's reading adds up its core countries' signals; levels that moved that day moved with the method",
+        add({"date": since_sums, "kind": "method", "theatre": "global", "title": "Levels now show each country's own risk of escalation",
+             "detail": "Kestrel changed how it sets levels on this day, so moves the change itself made are left out of this list",
              "to": {"view": "guide"}})
     for t, v in data["theatres"].items():
         for x in v.get("tells") or []:
@@ -585,13 +608,41 @@ def feed(data):
             continue
         for item in _safe("level changes", level_items, data, t) or []:
             add(item)
+    for item in _safe("ship attacks", attack_items, data) or []:
+        add(item)
     for item in data.get("alert_feed") or []:   # official alerts (countrydata.alert_feed), when the country pages were built first
         add(item)
     for item in data.get("place_feed") or []:   # from K8: what changed for countries, lanes and sites, and a theatre's Now (files())
         add(item)
     for f in out:
         f["tier"] = f.get("tier") or tier(f)   # a place change (placechanges.feed_items) brings its own
-    return sorted(out, key=lambda f: f["date"], reverse=True)
+    # newest day first; within a day the key items first, in the order a reader would want them (FEED_ORDER)
+    out.sort(key=lambda f: (f["tier"] != "key", FEED_ORDER.index(f["kind"]) if f["kind"] in FEED_ORDER else len(FEED_ORDER)))
+    return sorted(out, key=lambda f: f["date"][:10], reverse=True)
+
+
+FEED_ORDER = ("attack", "tell", "official", "alert", "place", "level", "base", "method", "fire")
+
+
+def attack_items(data):
+    """What changed's ship attacks: one key item per sea lane and day from UKMTO's official list (data["ship_attacks"], run.py),
+    linked to the lane. An attack outside every lane links to its theatre; one in neither (a misplaced point) is left out."""
+    import lanes
+    import osint
+    tm, shapes, by = _theatre_map(), lanes.load_shapes(), {}
+    for a in data.get("ship_attacks") or []:
+        lid, th = lanes.lane_at(a["lat"], a["lon"], shapes), osint.theatre_at(a["lat"], a["lon"])
+        th = th if th in data["theatres"] and th != "global" else ""
+        if lid or th:
+            by.setdefault((a["day"], lid, th), []).append(a)
+    out = []
+    for (day, lid, th), xs in by.items():
+        n = len(xs)
+        out.append({"date": day, "kind": "attack", "theatre": th, "where": tm["lanes"][lid]["name"] if lid else data["theatres"][th]["name"],
+                    "title": "Ship attacked" if n == 1 else f"{n} ships attacked",
+                    "detail": f"Reported to UKMTO, the UK Navy's shipping office, as incident{'' if n == 1 else 's'} {', '.join(sorted(x['n'] for x in xs))}",
+                    "to": {"view": "lane", "id": lid} if lid else {"view": "theatre", "id": th}, "tier": "key"})
+    return out
 
 
 RANK = {"Normal": 0, "Watch": 1, "Elevated": 2, "Critical": 3}
@@ -600,7 +651,7 @@ WORD = {"Normal": "Steady"}
 
 
 def level_items(data, t):
-    """Added November 2026: a feed item for each day the build-up level changed, from the levels kept for the last FEED_DAYS days
+    """Added November 2026: a feed item for each day the level changed, from the levels kept for the last FEED_DAYS days
     (day_levels: each day's first run, only days the model was off). A gap in the kept days is not read as a change."""
     import theatrefrommembers as TFM
     out, prev = [], None
@@ -608,14 +659,14 @@ def level_items(data, t):
         if prev and lv != prev[1] and lv in RANK and prev[1] in RANK and not TFM.quiet(d) and \
                 (dt.date.fromisoformat(d) - dt.date.fromisoformat(prev[0])).days == 1:
             up = RANK[lv] > RANK[prev[1]]
-            out.append({"date": d, "kind": "level", "theatre": t, "title": f"Build-up {'rose' if up else 'fell'} to {WORD.get(lv, lv)}",
+            out.append({"date": d, "kind": "level", "theatre": t, "title": f"Level {'rose' if up else 'fell'} to {WORD.get(lv, lv)}",
                         "detail": f"From {WORD.get(prev[1], prev[1])}, at the day's first run", "to": {"view": "theatre", "id": t}})
         prev = (d, lv)
     return out
 
 
 def tier(f):
-    """Added November 2026: "key" for the few changes worth a notification (a tripwire or strike wave, a build-up level change, a
+    """Added November 2026: "key" for the few changes worth a notification (a tripwire or strike wave, a level change, a
     base that differed on two radar passes, a government raising its advice or ordering departures, a CrisisWatch alert), "routine"
     for the rest (heat, a single pass, advice rewritten, monthly ratings). The bell counts key items only. Added December 2026: an
     official alert is key only at the authority's own top level (ALERT_KEY: a GDACS Red alert, a USGS PAGER red or orange
@@ -651,6 +702,18 @@ def _iso_day(x):
 
 
 def day_levels(data, t):
+    """day_levels_kept, and from config.LEVEL_CHANCE_SINCE on the level each day's first run showed as history/places/ kept it
+    (data["shown_levels"], placechanges.shown_levels): the forward record then holds the reading's level, which no page showed."""
+    since = getattr(C, "LEVEL_CHANCE_SINCE", None)
+    out = day_levels_kept(data, t)
+    if not since or data.get("demo"):
+        return out
+    kept = (data.get("shown_levels") or {}).get(t) or {}
+    first = _replay_since(data)
+    return [x for x in out if x[0] < since] + sorted([d, lv] for d, lv in kept.items() if d >= max(since, first) and lv)
+
+
+def day_levels_kept(data, t):
     """Added November 2026, for replaying the last FEED_DAYS days on Watch: [[day, level]] oldest first, the level the page showed at
     each day's first run (dashboard.hist_json "levels", from the hash-chained forward record). Only days the model was off are
     there, so a missing day is one whose level was not kept, never a quiet one. A malformed row is left out, not the list."""
@@ -701,26 +764,38 @@ def brief(data):
         v = data["theatres"][t]
         ctx, ctxd = _ctx(t, data)
         sc = _scored(data["series"], t)
-        ths.append({"id": t, "name": v["name"], "region": reg[t]["id"] if t in reg else "", "level": v["level"], "score": v.get("score"),
+        ths.append({"id": t, "name": v["name"], "region": reg[t]["id"] if t in reg else "", "level": v["level"] or None, "score": v.get("score"),
                     "standingRisk": v.get("xu"), "tellsOn": sum(1 for x in v.get("tells") or [] if x.get("on")), "tellsTotal": len(v.get("tells") or []),
                     "tellsLit": [x["id"] for x in v.get("tells") or [] if x.get("on") and x.get("id")],
                     "strong": sum(1 for s in sc if abs(s["z"]) >= 3), "context": ctx, "contextChecked": ctxd,
                     "spillover": t in (data.get("spill") or {}), "parents": (data.get("spill") or {}).get(t, []), "center": _box_center(t),
                     "groups": {k: g["z"] for k, g in _groups(data, t).items()}, "lines": lines(v), "levels": _safe("levels", day_levels, data, t) or [],
-                    "wires": _safe("wires", day_wires, data, t) or [], "now": now_tier(t, data)})
+                    "wires": _safe("wires", day_wires, data, t) or [], "now": now_tier(t, data), "nowBy": now_by(t, data)})
         tr = _safe("trend", trend, data, t) or []
         ths[-1].update(trend=[x[1] for x in tr], trendEnd=tr[-1][0] if tr else None, change7=change7(tr))
         if v.get("lf"):   # the level is the countries' roll-up (theatrelife.rollup_chance); the reading keeps its own level beside it
             ths[-1].update(levelFrom=v["lf"], rollup=v.get("ru"), ownLevel=v.get("lvo"))
+        ml = _safe("member levels", member_levels, data, t)
+        if ml:
+            ths[-1]["memberLevels"] = ml
     mo = data.get("model") or {}
     g = data.get("global") or {}
     return _head("brief", data["generated"], demo=bool(data.get("demo")), eventsThrough=(data.get("events") or {}).get("through", ""),
                  headline=head, counts=dict(counts, strong=sum(x["strong"] for x in ths), basesWatched=len((data.get("map") or {}).get("bases") or [])), **{"global": {"level": g.get("level"), "score": g.get("score"), "lead": g.get("lead")}},
                  regions=[{"id": r["id"], "name": r["name"], "theatres": r["kids"], "level": r["level"], "lead": r.get("lead")} for r in data.get("regions") or []],
-                 theatres=ths, feed=feed(data)[:400],
+                 theatres=ths, countries=_safe("country levels", share.country_levels, data), feed=feed(data)[:400],
                  changes=(data.get("place_changes") or [])[:placechanges.WORLD_MAX], places={"watch": data.get("place_watch") or [], "colour": level_colour()},
                  model={"version": mo.get("v"), "fitted": mo.get("fitted"), "active": bool(mo.get("active")), "gates": mo.get("gates")},
                  health=_safe("health", health, data), replay=_safe("replay", replay_keep, data))
+
+
+def member_levels(data, t, tm=None):
+    """How many of a theatre's core countries stand at each level (theatrelife.member_levels), or None while no country level is shown."""
+    index = data.get("country_index") or []
+    m = (tm or _theatre_map())["theatres"].get(t)
+    if not m or not any("level" in c for c in index):
+        return None
+    return theatrelife.member_levels(m["core"], {c["id"].upper(): c.get("level") for c in index})
 
 
 def theatre(data, t):
@@ -730,9 +805,11 @@ def theatre(data, t):
     ev = (data.get("events") or {}).get("list") or []
     hist = (data.get("hist") or {}).get(t) or {}
     sc = _scored(data["series"], t)
-    return _head("theatre", data["generated"], id=t, name=v["name"], region=reg[t]["name"] if t in reg else "", level=v["level"], score=v.get("score"),
+    ml = _safe("member levels", member_levels, data, t)
+    return _head("theatre", data["generated"], id=t, name=v["name"], region=reg[t]["name"] if t in reg else "", level=v["level"] or None, score=v.get("score"),
                  signals={"scored": len(sc), "total": sum(1 for s in data["series"] if s["t"] == t), "strong": sum(1 for s in sc if abs(s["z"]) >= 3)},
                  **({"levelFrom": v["lf"], "rollup": v.get("ru"), "ownLevel": v.get("lvo")} if v.get("lf") else {}),
+                 **({"memberLevels": ml} if ml else {}),
                  lines=lines(v), standingRisk=v.get("xu"), chance={"p": v.get("p"), "lo": v.get("plo"), "hi": v.get("phi"), "usual": v.get("pb"), "change": v.get("pd")},
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
                  parents=(data.get("spill") or {}).get(t, []), center=_box_center(t), view=_view(t), countries=C.THEATRES.get(t, {}).get("countries", []),
@@ -744,7 +821,7 @@ def theatre(data, t):
                  items=[{"date": i[0], "kind": i[1], "text": i[2], "signal": i[3] if len(i) > 3 else ""} for i in hist.get("items") or []],
                  aircraft48h=(data.get("adsb") or {}).get(t, {}),
                  events=[{"date": e[0], "kind": e[3], "text": e[4]} for e in ev if t in (e[1], e[2])][-60:],
-                 activity=v.get("act"), now=now_tier(t, data), trend=_safe("trend", trend, data, t) or [], shares=_safe("shares", shares, data, t),
+                 activity=v.get("act"), now=now_tier(t, data), nowBy=now_by(t, data), trend=_safe("trend", trend, data, t) or [], shares=_safe("shares", shares, data, t),
                  question=_safe("question", question, data, t), situation=_safe("situation", situation, data, t) or [],
                  **(_safe("members", theatre_places, data, t) or {}))
 
@@ -962,6 +1039,9 @@ COUNTRY_FORWARD = os.path.join(_REPO, "forward", "country", "reading.csv")
 COUNTRY_CHECKS = os.path.join(_REPO, "docs", "COUNTRY_LINES.md")
 COUNTRY_WEIGHTS = os.path.join(_REPO, "warwatch", "data", "country_weights.json")
 COUNTRY_ESC = os.path.join(_REPO, "warwatch", "data", "escalation_weeks.csv")
+CHANCE_FORWARD = os.path.join(_REPO, "forward", "country", "log.csv")
+ROLLUP_REPORT = os.path.join(_REPO, "docs", "ROLLUP.md")
+CALM_LIMITS = {"watch": 15.0, "critical": 3.0}   # percent of calm days, ROLLUP_PLAN.md test 1
 
 
 def country_check1(doc=COUNTRY_CHECKS):
@@ -1040,6 +1120,75 @@ def country_before(path=COUNTRY_FORWARD, esc=COUNTRY_ESC, weights=COUNTRY_WEIGHT
     return {"through": through, "horizon": horizon, "levels": [by[lv] for lv in order]}
 
 
+def rollup_row(text, heading, rule):
+    """One rule's row of the test table under a heading of ROLLUP.md: {watch, critical, passes, auc, shifted, caught, before, calm},
+    percentages and counts as the report prints them; None when it is missing. The report is the one record of the test."""
+    at = text.find(heading)
+    row = re.search(rf"^\| {re.escape(rule)} \|(.+)\|$", text[at:], re.M) if at >= 0 else None
+    cells = [c.strip() for c in row.group(1).split("|")] if row else []
+    if len(cells) != 8:
+        return None
+    pct, first = (lambda c: float(c.rstrip("%"))), (lambda c: float(c.split()[0]))
+    before, calm = (int(x.replace(",", "")) for x in cells[7].split("/"))
+    return {"watch": pct(cells[1]), "critical": pct(cells[2]), "passes": cells[3] == "yes", "auc": first(cells[4]),
+            "shifted": first(cells[5]), "caught": pct(cells[6]), "before": before, "calm": calm}
+
+
+def chance_before(path=CHANCE_FORWARD, esc=COUNTRY_ESC, weights=COUNTRY_WEIGHTS, since=C.LEVEL_CHANCE_SINCE):
+    """country_before for the levels the site shows since 21 December 2026, the country's escalation chance on its lines: over
+    forward/country/log.csv from that day, per level, the country-days, the days judged, those an escalation week followed, and
+    how many the chances themselves added up to on the judged days (expected). Counts only. -> {since, days, countries, last,
+    through, horizon, judgedFrom, levels: [...]}; judgedFrom is the day the record of deaths must reach before any is judged."""
+    try:
+        with open(weights, encoding="utf-8") as f:
+            w = json.load(f)
+    except (OSError, ValueError):
+        w = {}
+    horizon = int(w.get("horizon") or 30)
+    through = _read_through(esc) or w.get("ucdp_through")
+    end = dt.date.fromisoformat(through) if through else None
+    starts = {}
+    try:
+        with open(esc, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                starts.setdefault(r["iso3"], []).append(dt.date.fromisoformat(r["week"]))
+    except (OSError, ValueError):
+        pass
+    by = {lv: {"level": lv, "days": 0, "judged": 0, "followed": 0, "expected": 0.0} for lv in ("Critical", "Elevated", "Watch", "Normal")}
+    days, isos = set(), set()
+    with open(path, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if r["date"] < since or not r.get("p_esc"):
+                continue
+            p, day = float(r["p_esc"]), dt.date.fromisoformat(r["date"])
+            a = by[theatrelife.chance_level(p)]
+            a["days"] += 1
+            days.add(r["date"])
+            isos.add(r["iso3"])
+            if end is None or day + dt.timedelta(days=horizon) > end:
+                continue
+            a["judged"] += 1
+            a["expected"] += p
+            a["followed"] += any(0 < (s - day).days <= horizon for s in starts.get(r["iso3"], ()))
+    for a in by.values():
+        a["expected"] = round(a["expected"], 1)
+    first = dt.date.fromisoformat(min(days) if days else since)
+    return {"since": since, "days": len(days), "countries": len(isos), "last": max(days) if days else None, "through": through,
+            "horizon": horizon, "judgedFrom": (first + dt.timedelta(days=horizon)).isoformat(), "levels": list(by.values())}
+
+
+def chance_record(report=ROLLUP_REPORT, path=CHANCE_FORWARD, esc=COUNTRY_ESC, weights=COUNTRY_WEIGHTS):
+    """Record's Levels section: the test of the chance that sets every country's level (ROLLUP.md, round 2's C6 on the test
+    days), the test of the theatre rule it replaced (round 3's R8), the limits both are held to, and the forward count."""
+    with open(report, encoding="utf-8") as f:
+        text = f.read()
+    two = text.find("## Round 2")
+    return {"lines": {lv: p for p, lv in theatrelife.CHANCE_LINES}, "limits": CALM_LIMITS,
+            "test": rollup_row(text[two:], "### The test days", "C6") if two >= 0 else None,
+            "theatres": rollup_row(text, "## Round 3", "R8"),
+            "forward": _safe("levels before", chance_before, path, esc, weights)}
+
+
 def country_record(path=COUNTRY_FORWARD, doc=COUNTRY_CHECKS, weights=COUNTRY_WEIGHTS):
     """Record's Countries section (KESTREL_SPEC.md 8.10, from K8): the country reading's forward record (forward/country/
     reading.csv, hash-chained) in counts, check 1's result, and whether the level is shown (reading_active). The levels in the
@@ -1058,7 +1207,8 @@ def country_record(path=COUNTRY_FORWARD, doc=COUNTRY_CHECKS, weights=COUNTRY_WEI
         shown = False
     return {"rows": rows, "days": len(days), "countries": len(isos), "first": min(days) if days else None,
             "last": max(days) if days else None, "active": active, "shown": shown, "check1": country_check1(doc),
-            "before": country_before(path, weights=weights) if shown else None}
+            "before": country_before(path, weights=weights) if shown else None,
+            **({"chance": _safe("levels' record", chance_record)} if theatrelife.level_source(weights) == "chance" else {})}
 
 
 def place_wires(tell_record=None):
@@ -1227,14 +1377,22 @@ def events(data):
 SITE = brand.URL
 
 
+def _members_top(ml):
+    """{"n": 6, "Critical": 2, "Watch": 1} -> "2 of 6 countries Critical", the highest level any of them stands at; "" with none."""
+    top = next((lv for lv in ("Critical", "Elevated", "Watch") if (ml or {}).get(lv)), None)
+    return f"{ml[top]} of {ml['n']} countries {top}" if top else ""
+
+
 def status(data, t):
     """Added November 2026: one theatre's state in a few fields, for anyone who wants Kestrel in their own page or bot
-    (data/v1/status/<id>.json) and for the badge (status/<id>.svg). Build-up says Steady where the level is Normal."""
+    (data/v1/status/<id>.json) and for the badge (status/<id>.svg). "buildup" is the level in words, Steady where it is Normal; a theatre of several countries has no
+    level, so level is "" and it says how many of them stand highest ("2 of 6 countries Critical")."""
     v = data["theatres"][t]
     tr = _safe("trend", trend, data, t) or []
     ctx, _ = _ctx(t, data)
-    return _head("status", data["generated"], theatre=t, name=v["name"], now=now_tier(t, data), context=ctx, level=v["level"],
-                 buildup=WORD.get(v["level"], v["level"]), reading=v.get("score"), change7=change7(tr),
+    say = WORD.get(v["level"], v["level"]) or _members_top(_safe("member levels", member_levels, data, t))
+    return _head("status", data["generated"], theatre=t, name=v["name"], now=now_tier(t, data), context=ctx, level=v["level"] or "",
+                 buildup=say, reading=v.get("score"), change7=change7(tr),
                  lit=[x["id"] for x in v.get("tells") or [] if x.get("on") and x.get("id")], url=f"{SITE}{t}/")
 
 
@@ -1243,10 +1401,10 @@ def _esc(x):
 
 
 def badge(st):
-    """A flat SVG badge: "Kestrel" and "<theatre> · <build-up> <reading>". Ink only, like the board: no warning colour."""
+    """A flat SVG badge: "Kestrel" and "<theatre> · <level>". Ink only, like the board: no warning colour. No number: the reading
+    beside a level it does not set would read as that level's."""
     left = brand.NAME
-    name = st["name"].split(" (")[0]
-    right = f"{name} · {st['buildup']}" + ("" if st.get("reading") is None else f" {int(round(st['reading']))}")
+    right = st["name"].split(" (")[0] + (f" · {st['buildup']}" if st["buildup"] else "")
     w1, w2 = 8 + 7 * len(left), 10 + 6.4 * len(right)
     W = round(w1 + w2)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="20" role="img" aria-label="{_esc(left)}: {_esc(right)}">'
@@ -1418,7 +1576,7 @@ def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None, 
         out["reading"] = {k: v for k, v in rd.items() if k not in ("zc", "own_level")}
         enough, have = rd["score"] is not None, [p["id"] for p in rd["domains"]]
         named = [(sg.get("label") or sg["id"], sg.get("z")) for sg in sigs if sg.get("role") == "reading"]
-        out["lead"] = lead.country(page["name"], enough, have=have, shown=rd["shown"], level=rd.get("own_level", rd["level"]), now=now, signals=named, sees=sees)
+        out["lead"] = lead.country(page["name"], enough, have=have, shown=rd["shown"], level=None if rd.get("levelFrom") == "chance" else rd["level"], now=now, signals=named, sees=sees)
     else:
         have = live_domains(sigs, today)
         named = [(sg.get("label") or sg.get("id"), sg.get("z")) for sg in sigs if CF.domain(sg.get("id", "")) and sg.get("id") not in CF.ALWAYS_CONTEXT]
@@ -1465,21 +1623,25 @@ def places(data, index, tm=None, bases=None, site_country=None):
         v = (data.get("theatres") or {}).get(t)
         row = {"k": "t", "id": t, "n": theatre_name(t, tm)}
         if v and not m.get("status"):
-            row["lv"] = v.get("level")
+            row["lv"] = v.get("level") or None
             row["sc"] = None if v.get("score") is None else int(round(v["score"]))
             row["now"] = now_tier(t, data)
             row["tw"] = sum(1 for x in v.get("tells") or [] if x.get("on"))
         elif shown:   # a theatre with no labelled history: its members' level (theatrelife.rollup_chance, else R3)
-            if esc:
-                _, lv = TL.rollup_chance(m["core"], esc)
-                if lv:
-                    row["lv"], row["sc"], row["lm"] = lv, None, 1
+            if esc:   # one country: that country's level; several: none of its own (theatrelife.roll_theatres)
+                p, lv = TL.rollup_chance(m["core"], esc)
+                if lv and TL.one_country(m):
+                    row["lv"], row["sc"], row["lm"], row["ch"] = lv, None, 1, round(p, 4)
             else:
                 sc, lv = TL.rollup_level(m["core"], scores, pop)
                 if lv:
                     row["lv"], row["sc"], row["lm"] = lv, int(round(sc)), 1
             if now_tier(t, data):
                 row["now"] = now_tier(t, data)
+        if v and v.get("lf") == "chance" and v.get("ru") is not None and not m.get("status"):
+            row["ch"] = round(v["ru"], 4)
+        if shown and not TL.one_country(m):
+            row["ml"] = TL.member_levels(m["core"], {i: c.get("level") for i, c in by_iso3.items()})
         if TH.provisional(m):
             row["p"] = 1
         if m.get("status") == "emerging":
@@ -1507,6 +1669,8 @@ def places(data, index, tm=None, bases=None, site_country=None):
             row["now"] = c["now"]
         if "level" in c:   # countrydata adds level and score to the row only once the reading is switched on
             row["lv"], row["sc"] = c["level"], None if c.get("score") is None else int(round(c["score"]))
+        if iso3 in esc and "level" in c:     # the escalation chance the level comes from
+            row["ch"] = round(esc[iso3], 4)
         if c.get("sees"):
             row["se"] = c["sees"]
         if tw_of("country", iso3.lower()) is not None:
@@ -1558,6 +1722,7 @@ def changes(data, p):
         except OSError as e:
             print("place snapshot skipped:", str(e)[:200])
         snaps = placechanges.load(today, root=root)
+        data["shown_levels"] = placechanges.shown_levels(today, FEED_DAYS, root)
     demo = snaps is None and bool(data.get("demo"))
     if demo:
         snaps = placechanges.demo(rows, index, today)

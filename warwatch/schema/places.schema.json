@@ -32,7 +32,9 @@
           "ll": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
           "p": {"enum": [1]},
           "e": {"enum": [1]},
-          "lm": {"enum": [1]}
+          "lm": {"enum": [1]},
+          "ch": {"type": "number", "minimum": 0, "maximum": 1, "description": "the chance of escalation within 30 days the level comes from"},
+          "ml": {"type": "object", "required": ["n"], "additionalProperties": {"type": "integer"}, "description": "a theatre of several countries: how many of its core countries stand at each level; it has no level of its own"}
         }
       }
     }

@@ -6,38 +6,45 @@ import { NAME } from './brand'
 export type Term = { term: string; says: string; from: string; see?: string }
 
 export const TERMS = {
-  /* engine.logistic_score: 0 to 100, 50 at the Watch threshold and 90 at the Critical one; the thresholds are percentiles of a
-     simulated calm world (engine.PCTS 0.90, 0.95, 0.99) */
-  unusual: {
-    term: 'Reading',
-    says: 'A number from 0 to 100 for each theatre that says how far its signals sit from their own usual levels today, taken together. It is not a chance of war.',
-    from: "Built every run from the five signal groups. It has not shown that it can forecast, so it is drawn in grey. The change beside it compares today with 7 days ago, both rebuilt from each signal's own history with today's lines.",
+  /* theatrelife.CHANCE_LINES: country lines fitted on calm country-days (docs/ROLLUP.md, round 2, C6) */
+  buildup: {
+    term: 'Level',
+    says: "How likely a country is to see a serious escalation of fighting within 30 days, in four steps: Steady, Watch, Elevated and Critical. It comes from the country's own chance, which is shown beside it.",
+    from: `The chance is worked out from the country's record of deaths in fighting and from today's signals. A serious escalation is a week with at least 25 deaths that is also at least three times the country's usual. It is good at telling dangerous countries from calm ones. It has not shown that it can tell when an escalation will come, so read a level as how dangerous a place is, not as a countdown.`,
   },
   lines: {
     term: 'Watch, Elevated and Critical',
-    says: 'Lines on the 0 to 100 reading. In a simulated world with no build-up, a theatre reads below Watch (50) on 90% of days, below Elevated on 95% and below Critical (90) on 99%.',
-    from: 'Where Elevated sits differs a little by theatre, because each theatre has its own mix of signals. While the 30-day model is off, the reading against these lines sets the level.',
+    says: 'Three lines on the chance of a serious escalation within 30 days: Watch from 1.0%, Elevated from 2.7% and Critical from 9.9%.',
+    from: 'The lines were set on calm days from April 2024 to March 2025 and then tested on the days after. Of the calm days in that test, 12.1% read Watch or above and 1.6% read Critical. The limits were 15% and 3%.',
   },
   quiet: {
     term: 'Steady',
-    says: 'The build-up level of a theatre whose reading is below its Watch line: its signals are not moving away from their usual levels.',
-    from: 'It says nothing about fighting already under way. A theatre at war can read Steady, because the war is already in its usual levels; the Now answer says what is happening.',
+    says: 'The level of a country whose chance of a serious escalation within 30 days is below 1.0%.',
+    from: 'Most countries are Steady on most days. A country can be Steady while its signals are high, because an unusual day is not by itself a danger.',
+  },
+  /* theatrelife.roll_theatres: levelFrom "chance" for one core country, "members" for several */
+  theatrelevel: {
+    term: "A theatre's level",
+    says: "A theatre with one country at its centre takes that country's level. A theatre with several has no level of its own: it shows how many of its countries read Critical, Elevated or Watch.",
+    from: "The earlier rule gave a theatre the level of its most dangerous country. On past days it marked three calm days in four Watch or above, so it was taken off. A rule that counts only the fighting between a theatre's own sides is being tested, and colour returns if it passes.",
+  },
+  /* engine.logistic_score: 0 to 100, 50 at the Watch threshold and 90 at the Critical one; the thresholds are percentiles of a
+     simulated calm world (engine.PCTS 0.90, 0.95, 0.99) */
+  unusual: {
+    term: 'Signals, or the reading',
+    says: 'A number from 0 to 100 that says how far the signals of a country or theatre sit from their own usual today, taken together. It is not a chance of war and it does not set the level.',
+    from: "Built every run from the five signal groups. In a simulated calm world it stays below 50 on 90% of days and below 90 on 99%. It has not shown that it can forecast, so it is drawn in grey. The change beside it compares today with 7 days ago, both rebuilt from each signal's own history.",
   },
   now: {
     term: 'Now',
-    says: 'What is happening in a theatre today, set by hand: War (fighting under way), Strikes (strikes or attacks, not a war) or Tension (a stand-off with no fighting). A dash means none of these.',
-    from: "Checked every month with the theatre's context line. It never changes the build-up level, and the build-up level never changes it.",
+    says: 'What is already happening: War (fighting under way), Strikes (strikes or attacks, short of a war) or Tension (a stand-off, or little fighting). A dash means none of these.',
+    from: 'Counted every month from the deaths UCDP records and the attacks ACLED records in each country. A theatre takes the most severe of its core countries. A word set by hand in the last two months comes first. It never changes a level, and a level never changes it.',
   },
   /* theatres.json status "provisional" (PER_COUNTRY.md, KESTREL_SPEC.md 8.4): the eight theatres listed before their record exists */
   provisional: {
     term: 'Provisional and emerging theatres',
-    says: `A theatre ${NAME} lists, with its countries, before it has a labelled history: the past events its signals are checked against. Like every theatre, its level comes from its countries: its most at-risk core country's chance of escalation within 30 days. An emerging theatre is one ${NAME} opened itself, where a country outside every theatre has had fighting and a raised reading on 7 of 10 days.`,
-    from: `A provisional or emerging theatre is confirmed on its own after 30 days, once ${NAME} sees all its core countries at least fairly. Each month it adds as parties the states that fought there in UCDP's records. An emerging theatre closes after 60 days with no core country at Watch or above.`,
-  },
-  buildup: {
-    term: 'Build-up',
-    says: "Whether a theatre's signals are building: Steady, Watch, Elevated or Critical, from the reading against its lines.",
-    from: 'It answers "is something building?", not "is something happening?". The two answers sit side by side on every theatre.',
+    says: `A provisional theatre is one ${NAME} lists, with its countries, before it has a labelled history: the past events its signals are checked against. An emerging theatre is one ${NAME} opened itself, around a country outside every theatre that read Watch or above on 7 of 10 days and whose fighting crosses a border.`,
+    from: `Fighting crosses a border when another state fights there, or when the same armed group fights on both sides of it, in UCDP's records of the last year. A war inside one country stays on that country's page. A provisional or emerging theatre is confirmed on its own after 30 days, once ${NAME} sees all its core countries at least fairly, and an emerging theatre closes after 60 days with no core country at Watch or above.`,
   },
   evidence: {
     term: 'Evidence grade',
@@ -56,7 +63,7 @@ export const TERMS = {
   },
   standing: {
     term: 'Standing risk',
-    says: "The 30-day model's chance for a theatre divided by that theatre's usual chance, so 1.5 means one and a half times its usual.",
+    says: "The 30-day theatre model's chance divided by that theatre's usual chance, so 1.5 means one and a half times its usual.",
     from: 'The model has to pass three checks before it counts. Until then this is shown for reference and sets no level or colour.',
   },
   sd: {
@@ -136,10 +143,11 @@ export const term = (k: TermKey): Term => TERMS[k]
 export const ORDER: TermKey[] = [
   'now',
   'buildup',
-  'provisional',
-  'unusual',
   'lines',
   'quiet',
+  'theatrelevel',
+  'provisional',
+  'unusual',
   'sd',
   'strong',
   'group',

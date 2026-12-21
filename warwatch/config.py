@@ -90,16 +90,29 @@ THEATRE_FROM_MEMBERS = True
 # The switch day: theatre level moves on it and the day after are the change of method, not news (contract.level_items,
 # placechanges), and the feed carries one routine item saying so.
 THEATRE_SUMS_SINCE = "2026-12-21"
+# The day a country's level moved from its reading to its escalation chance (data/country_weights.json level_source): country level
+# moves on it and the day after are that change of method, not news (placechanges._level_quiet).
+LEVEL_CHANCE_SINCE = "2026-12-21"
 # theatre -> (the question the theatre page opens with, the series that answer it, in order of preference, and how to word the
 # answer). Set by hand like CONTEXT. contract.question answers from the first series that has data, and only says what the series
-# says: "flow" compares the last 7 days with the series' usual level, "count" says how many there were in the last 7 days.
+# says: "flow" compares the last 7 days with the strait's normal traffic (SEA_NORMAL) and counts the official attacks on ships in
+# the listed lanes, "count" says how many there were in the last 7 days.
 QUESTIONS = {
-    "iran": ("Is the Strait of Hormuz open?", ("hormuz_cross_iran", "portwatch_hormuz"), "flow"),
-    "gulf": ("Is the Strait of Hormuz open?", ("hormuz_cross_iran", "portwatch_hormuz"), "flow"),
-    "yemen": ("Are ships using the Red Sea?", ("portwatch_bab",), "flow"),
+    "iran": ("Is the Strait of Hormuz open?", ("hormuz_cross_iran", "portwatch_hormuz"), "flow",
+             "hormuz", ("hormuz", "persian_gulf", "gulf_of_oman")),
+    "gulf": ("Is the Strait of Hormuz open?", ("hormuz_cross_iran", "portwatch_hormuz"), "flow",
+             "hormuz", ("hormuz", "persian_gulf", "gulf_of_oman")),
+    "yemen": ("Are ships using the Red Sea?", ("portwatch_bab",), "flow", "bab", ("bab_el_mandeb", "red_sea", "gulf_of_aden")),
     "israel": ("Are sirens sounding?", ("tzeva_israel",), "count"),
     "ukraine": ("Are air-raid alerts sounding across Ukraine?", ("uaair_ukraine",), "count"),
 }
+# A strait's normal traffic: ships a day (IMF PortWatch annual averages) and the years it is the average of, before the trouble
+# that thinned it. A usual learned from the last year or the last 90 days follows a closure down: by December 2026 Hormuz's own
+# last year said 5 a day and its last 90 days 3, so an all but closed strait read "as usual". Straits not listed here use the best
+# year in their own record (lanes.normal). Checked 21 December 2026: Hormuz 89.7 a day in 2023 to 2025 (globaloilshock.com, from
+# PortWatch; our own record's best year says 91), Bab el-Mandeb 73.7 and Suez 73.7 in 2023 (portolan.cc and others, from
+# PortWatch), before the Red Sea attacks that began in November 2023, which our record (from July 2024) does not reach back to.
+SEA_NORMAL = {"hormuz": (90, "2023 to 2025"), "bab": (74, "2023"), "suez": (74, "2023")}
 REGIONS = [
     ("mideast", "Middle East", ["iran", "israel", "yemen", "iraq", "gulf", "lebanon", "syria"]),
     ("europe_r", "Europe", ["ukraine", "europe_east"]),

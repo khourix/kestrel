@@ -26,6 +26,7 @@ def base():
 
 NAMES = {"NER": "Niger", "ETH": "Ethiopia", "UKR": "Ukraine", "SRB": "Serbia", "SDN": "Sudan", "TCD": "Chad"}
 WAR = {"deaths_state_12m": 300}
+TCD_LINK = {"NER": {"states": [], "groups": {"TCD": ["JAS"]}}, "TCD": {"states": [], "groups": {"NER": ["JAS"]}}}
 
 
 class Rules(unittest.TestCase):
@@ -48,9 +49,26 @@ class Rules(unittest.TestCase):
 
     def test_opens_on_seven_of_ten_days_with_fighting(self):
         lv = {"NER": {x: ("Elevated" if k < 7 else "Normal") for k, x in enumerate(days(10))}}
-        ch = TL.step(TODAY, base(), lv, {"NER": WAR}, {}, NAMES)
+        ch = TL.step(TODAY, base(), lv, {"NER": WAR}, {}, NAMES, links=TCD_LINK)
         self.assertEqual(ch[0]["change"], "opened")
-        self.assertEqual((ch[0]["theatre"], ch[0]["core"]), ("niger", ["NER"]))
+        self.assertEqual((ch[0]["theatre"], ch[0]["core"]), ("niger_and_chad", ["NER", "TCD"]))
+        self.assertIn("JAS fights in each", ch[0]["why"])
+
+    def test_fighting_inside_one_country_opens_nothing(self):
+        """Haiti's gangs or Mexico's cartels: a level and a page of its own, but no theatre (21 December 2026)."""
+        lv = {"NER": {x: "Critical" for x in days(10)}}
+        for links in (None, {}, {"SRB": {"states": ["USA"], "groups": {}}}):
+            self.assertEqual(TL.step(TODAY, base(), lv, {"NER": WAR}, {}, NAMES, links=links), [])
+
+    def test_a_group_shared_with_an_open_theatre_opens_nothing(self):
+        lv = {"NER": {x: "Critical" for x in days(10)}}
+        links = {"NER": {"states": [], "groups": {"ETH": ["Some group"], "TCD": ["JAS"]}}}
+        self.assertEqual(TL.step(TODAY, base(), lv, {"NER": WAR}, {}, NAMES, links=links), [])
+
+    def test_a_foreign_government_makes_it_a_theatre(self):
+        lv = {"NER": {x: "Critical" for x in days(10)}}
+        ch = TL.step(TODAY, base(), lv, {"NER": WAR}, {}, NAMES, links={"NER": {"states": ["SDN"], "groups": {}}})
+        self.assertEqual([(c["theatre"], c["core"], c["party"]) for c in ch], [("niger", ["NER"], ["SDN"])])
 
     def test_no_fighting_no_theatre(self):
         lv = {"SRB": {x: "Elevated" for x in days(10)}}
@@ -62,7 +80,7 @@ class Rules(unittest.TestCase):
 
     def test_six_days_is_not_enough(self):
         lv = {"NER": {x: ("Watch" if k < 6 else "Normal") for k, x in enumerate(days(10))}}
-        self.assertEqual(TL.step(TODAY, base(), lv, {"NER": WAR}, {}, NAMES), [])
+        self.assertEqual(TL.step(TODAY, base(), lv, {"NER": WAR}, {}, NAMES, links=TCD_LINK), [])
 
     def test_a_party_does_not_open_its_own(self):
         lv = {"ERI": {x: "Critical" for x in days(10)}}
@@ -74,7 +92,8 @@ class Rules(unittest.TestCase):
         d = TL.apply(raw, [])
         lv = {"NER": {x: "Critical" for x in days(10)}}
         self.assertNotIn("niger", d["theatres"])
-        self.assertEqual(TL.step(TODAY, d, lv, {"NER": WAR}, {}, NAMES, raw=raw), [])
+        links = {"NER": {"states": ["SDN"], "groups": {}}}
+        self.assertEqual(TL.step(TODAY, d, lv, {"NER": WAR}, {}, NAMES, raw=raw, links=links), [])
 
     def test_closes_after_sixty_calm_days(self):
         d = base()
@@ -128,6 +147,36 @@ class Parties(unittest.TestCase):
               {"type_of_violence": 2, "date_start": "2026-10-02", "country": "Ethiopia", "side_a": "Government of Sudan",
                "side_b": "X", "best": 500}]
         self.assertEqual(TL.party_states(ev, named, TODAY), {"ETH": ["ERI"]})
+
+
+    def test_links_across_a_border(self):
+        named = {"Benin": "BEN", "Niger": "NER", "Kenya": "KEN", "Sri Lanka": "LKA", "Iran": "IRN", "Israel": "ISR", "Mexico": "MEX",
+                 "Guatemala": "GTM", "Philippines": "PHL"}.get
+        near = {"BEN": {"NER"}, "NER": {"BEN"}, "MEX": {"GTM"}, "GTM": {"MEX"}}
+        e = lambda country, a, b, best, kind=1, day="2026-10-02": {"type_of_violence": kind, "date_start": day, "country": country,
+                                                                   "side_a": a, "side_b": b, "best": best}
+        links = TL.country_links([
+            e("Benin", "Government of Benin", "JNIM", 28), e("Niger", "Government of Niger", "JNIM", 300),
+            e("Sri Lanka", "Government of Iran", "Government of Israel, Government of United States of America", 104),   # neither is its own war
+            e("Mexico", "XXX70", "Cartel A", 900, 2), e("Guatemala", "XXX70", "Civilians", 60, 3), e("Guatemala", "Cartel A", "XXX1", 9, 2),
+            e("Philippines", "Government of Philippines", "JNIM", 90),   # the same name, not a neighbour
+            e("Iran", "Government of Iran", "Government of Israel", 40), e("Kenya", "Government of Iran", "X", 90, day="2025-01-01"),
+        ], named, near, TODAY)
+        self.assertEqual(links, {"BEN": {"states": [], "groups": {"NER": ["JNIM"]}}, "NER": {"states": [], "groups": {"BEN": ["JNIM"]}},
+                                 "IRN": {"states": ["ISR"], "groups": {}}})
+
+    def test_the_months_check_keeps_the_links(self):
+        rows = [{"iso3": "NER", "name": "Niger"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            p, calls = os.path.join(tmp, "life.csv"), []
+            fn = lambda: calls.append(1) or ({}, TCD_LINK)
+            for _ in range(2):
+                TL.update(TODAY, {}, {}, rows, fn, path=p, base=base())
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(TL.links_kept(os.path.join(tmp, "links.json")), TCD_LINK)
+            # a failed check keeps the last links
+            TL.update("2027-01-01", {}, {}, rows, lambda: 1 / 0, path=p, base=base())
+            self.assertEqual(TL.links_kept(os.path.join(tmp, "links.json")), TCD_LINK)
 
 
 class Rollup(unittest.TestCase):

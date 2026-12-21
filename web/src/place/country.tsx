@@ -16,6 +16,7 @@ import {
   type CountrySignal,
   type DomainGroup,
   type Route,
+  chanceWord,
 } from '../data/data'
 import { NAME } from '../data/brand'
 import { AdviceRows, AlertRows, CONTINENT, Missing, OutlookRows, monthName, opening } from './context'
@@ -125,11 +126,11 @@ export function CountryDossier({
           level={rd?.level}
           now={c.now?.tier}
           score={rd?.score}
-          lines={rd?.lines}
+          lines={rd?.levelFrom === 'chance' ? null : rd?.lines}
           trend={rd?.trend.map(p => p[1])}
           phone={phone}
           members={c.members && c.members.length > 0 ? <MembershipChips members={c.members} go={go} /> : undefined}
-          note={rd?.levelFrom === 'chance' && rd.chance != null ? chanceNote(rd.chance) : undefined}
+          note={rd?.levelFrom === 'chance' && rd.chance != null ? chanceNote(rd.chance, rd.score != null) : undefined}
         />
       }
     >
@@ -159,8 +160,8 @@ export function CountryDossier({
 }
 
 /* the level is the escalation chance (docs/ROLLUP.md, round 2), the bar the reading against the country's own usual */
-const chanceNote = (p: number) =>
-  `The level is standing risk: a ${p < 0.1 ? (100 * p).toFixed(1) : Math.round(100 * p)}% chance of a serious escalation within 30 days, from conflict history and signals. The bar shows how far today's signals sit from usual.`
+const chanceNote = (p: number, bar: boolean) =>
+  `The level is the chance of a serious escalation within 30 days: ${chanceWord(p)}, most of it from recent fighting and past escalations.${bar ? " The bar is something else: how unusual today's signals are." : ''}`
 
 /* ---------------------------------------------------------------- Overview */
 function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {

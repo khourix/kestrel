@@ -172,13 +172,25 @@ def country(name, enough, have=(), shown=False, level=None, now=None, signals=()
     return _add(main, extras)
 
 
-def theatre_headline(name, level, tells):
+def _members_say(name, ml):
+    """'In GCC, 2 of 6 countries read critical.' for a theatre of several countries, which has no level of its own; ml: theatrelife.
+    member_levels(). The highest level any of them stands at is the one named."""
+    n = ml["n"]
+    for lv in ("Critical", "Elevated", "Watch"):
+        k = ml.get(lv, 0)
+        if k:
+            return f"In {name}, {f'all {n}' if k == n > 2 else 'both' if k == n else f'{k} of {n}'} countries read{'s' if k == 1 else ''} {lv.lower()}."
+    return f"In {name}, {'both' if n == 2 else f'all {n}'} countries read steady."
+
+
+def theatre_headline(name, level, tells, members=None):
     """'Iran reads steady. No tripwires fired this week.' Also the share text on the theatre's page (pages.py). Moved here from
     share.theatre_headline unchanged; share keeps the name for its callers."""
     lv = level if level in ("Watch", "Elevated", "Critical") else "Normal"
     word = WORDS[tells] if tells < len(WORDS) else str(tells)
     name = short(name)
-    return (f"{name} reads steady." if lv == "Normal" else f"{name} reads {lv.lower()}.") + f" {word} tripwire{'' if tells == 1 else 's'} fired this week."
+    says = _members_say(name, members) if members else f"{name} reads steady." if lv == "Normal" else f"{name} reads {lv.lower()}."
+    return says + f" {word} tripwire{'' if tells == 1 else 's'} fired this week."
 
 
 def theatre(name, level, tells, context=None):
@@ -190,15 +202,17 @@ def theatre(name, level, tells, context=None):
     return _add(_fit(f"{short(name)}: {_line(context)}."), [head])
 
 
-def lane(name, incidents=None, transits=None):
+def lane(name, incidents=None, transits=None, normal=None):
     """A sea lane's lead. incidents: UKMTO incidents in the lane in the last 30 days, or None when the lane has no incident
-    data; transits: the last week's transits as a share of their usual (1.0 is usual), or None when PortWatch has no count.
-    'Strait of Hormuz: 3 incidents in 30 days, transits at 82% of their usual.'"""
+    data; transits: the last week's transits as a share of their usual (1.0 is usual), or None when PortWatch has no count;
+    normal: the usual itself (lanes.normal: ships a day, its years or None).
+    'Strait of Hormuz: 3 incidents in 30 days, ships at 4% of the usual 90 a day.'"""
     parts = []
     if incidents is not None:
         parts.append(f"{incidents} incident{'' if incidents == 1 else 's'} in 30 days")
     if transits is not None:
-        parts.append(f"transits at {round(transits * 100)}% of their usual")
+        parts.append(f"ships at {round(transits * 100)}% of the usual {round(normal[0])} a day" if normal else
+                     f"transits at {round(transits * 100)}% of their usual")
     if not parts:
         return _fit(f"{name}: {brand.NAME} has no live signal for it yet.")
     return _fit(f"{name}: {', '.join(parts)}.")

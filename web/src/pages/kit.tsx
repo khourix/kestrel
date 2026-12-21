@@ -609,7 +609,7 @@ export default function Kit() {
             <span className="text-cool">cool</span>
           </div>
           <div>
-            <span className="k">Build-up</span>
+            <span className="k">Level</span>
             {['z1', 'z2', 'z3', 'crit'].map(c => (
               <i key={c} className="h-4 w-8 rounded-r1" style={{ background: `var(--${c})` }} title={c} />
             ))}
