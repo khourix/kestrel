@@ -369,10 +369,13 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         const c = await res.json()
         await rt.fulfill({ response: res, json: { ...c, reading: c.reading && { ...c.reading, shown: false } } })
       })
+    let tintStyle = 'fill'
     if (name === 'map-tint-country')
       await page.route('**/data/v1/map/live.json', async rt => {
         const res = await rt.fetch()
-        await rt.fulfill({ response: res, json: { ...(await res.json()), tint: TINT_FIXTURE } })
+        const j = await res.json()
+        tintStyle = j.tintStyle || 'fill'
+        await rt.fulfill({ response: res, json: { ...j, tint: TINT_FIXTURE } })
       })
     try {
       const resp = await page.goto(BASE + rel, { waitUntil: 'load', timeout: 60000 })
@@ -457,7 +460,9 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
          Emirates' new Now under its own name; DR Congo's page lists its travel advice change, place first */
       if (name === 'world' && !set.mobile) {
         const feed = await page.evaluate(() => document.querySelector('#feed')?.textContent || '')
-        if (!feed.includes('United Arab Emirates'))
+        /* since 21 December 2026 a country no longer borrows its theatre's Now (the UAE took the GCC's), so the demo's
+           first change is Iran's level */
+        if (!feed.includes('Iran'))
           failures.push(
             `${id}: What changed does not name a place that changed today`,
           ) /* K2b: the board opens with the countries at Watch or above (the demo: Iran), each a link to its page */
@@ -571,11 +576,14 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
             names => {
               const m = window.__map
               if (!m || !m.getSource('outlines') || !m.isStyleLoaded()) return null
-              const lv = n => m.getFeatureState({ source: 'countries', id: n })?.lv || 0
+              /* a fill (lv) once country levels show skill, a rim (lvo) until then (docs/ROLLUP_PLAN.md) */
+              const fs = n => m.getFeatureState({ source: 'countries', id: n }) || {}
+              const lv = n => fs(n).lv || fs(n).lvo || 0
               const feats = m.getSource('outlines').serialize().data.features
               if (!feats.length) return null
               return {
                 lv: Object.fromEntries(names.map(n => [n, lv(n)])),
+                rims: names.filter(n => fs(n).lvo).length,
                 outlines: feats.length,
                 shown: JSON.stringify(m.getFilter('outlines')),
               }
@@ -590,6 +598,8 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
           const want = { Iraq: 1, Iran: 3, 'Saudi Arabia': 2, Israel: 0, 'Dem. Rep. Congo': 0 }
           if (Object.entries(want).some(([n, v]) => st.lv[n] !== v))
             failures.push(`${id}: the tint by country reads ${JSON.stringify(st.lv)}, not ${JSON.stringify(want)}`)
+          else if ((tintStyle === 'outline') !== st.rims > 0)
+            failures.push(`${id}: live.json asks for ${tintStyle}, but ${st.rims} countries are drawn as rims`)
         } else if (name === 'map-tint-theatre') {
           /* every theatre above Normal tints its first country (the demo: Ukraine Critical, DR Congo Watch) */
           const off = Object.entries(THEATRE_TINT).filter(([n, v]) => st.lv[n] !== v)
@@ -643,7 +653,13 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         if (doc[0] > doc[1] + 1 || doc[2] > doc[3] + 1)
           failures.push(`${id}: the page scrolls as a whole (${doc[2]} x ${doc[0]} in a ${doc[3]} x ${doc[1]} window)`)
       }
-      /* links: none empty or undefined, and every link inside WarWatch answers with a page (not the Not found page) */
+      /* the old name (K10): no page shows "WarWatch" except the Guide's one line saying Kestrel was called that, nor in its title */
+      {
+        const seen = await page.evaluate(() => [document.title, document.body.innerText])
+        const shown = (seen[0] + '\n' + seen[1]).replace(/was called WarWatch until/g, '')
+        if (/WarWatch/.test(shown)) failures.push(`${id}: shows the old name "WarWatch"`)
+      }
+      /* links: none empty or undefined, and every link inside Kestrel answers with a page (not the Not found page) */
       const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].map(a => a.getAttribute('href')))
       for (const h of hrefs) {
         if (h == null || !h.trim() || /undefined|null|\$\{/.test(h)) {

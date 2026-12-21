@@ -1,4 +1,4 @@
-// Cuts JetBrains Mono down to the characters WarWatch draws in it (audit P5): printable ASCII, Latin-1 (place names and the
+// Cuts JetBrains Mono down to the characters Kestrel draws in it (audit P5): printable ASCII, Latin-1 (place names and the
 // degree sign), and every other character the app's own source uses (arrows, the command key, dashes, quotes). The variable
 // weight axis is kept. Run by hand after the font or the app's characters change: npm run fonts:subset
 // The OFL lets a font be subset; Switzer and Sentient are not cut here because their licence (ITF FFL) forbids it (fonts/README.md).

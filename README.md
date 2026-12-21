@@ -1,4 +1,6 @@
-# warwatch
+# Kestrel, formerly WarWatch
+
+The code lives in this repo, `warwatch`, under its old name.
 
 A free, public-data early-warning dashboard for conflict risk. It watches
 supply-chain signals (boots and armor, Toyota-class pickups, blood and trauma

@@ -2907,7 +2907,7 @@ class Pages(unittest.TestCase):
         import pages
         import re
         shell = ('<!doctype html><html><head>\n<link rel="preload" as="font" crossorigin href="./assets/switzer-normal-x.woff2">\n'
-                 '<meta charset="utf-8">\n<title>WarWatch</title>\n<meta name="description" content="x">\n'
+                 '<meta charset="utf-8">\n<title>Kestrel</title>\n<meta name="description" content="x">\n'
                  '<link rel="icon" href="favicon.svg">\n</head><body><div id="root"></div></body></html>')
         for path in ("", "iran/", "wall/"):
             out = pages.page(shell, path, "T", "D", "https://x/og.jpg", "A")
@@ -2934,7 +2934,7 @@ class Pages(unittest.TestCase):
         self.assertIn('og.jpg?v=202610240117"', root)
         self.assertNotIn('noindex', root)
         yemen = self._read(site, "yemen", "index.html")
-        self.assertIn("<title>Yemen · WarWatch</title>", yemen)
+        self.assertIn("<title>Yemen · Kestrel</title>", yemen)
         self.assertIn('content="https://khourix.github.io/warwatch/og/yemen.jpg?v=202610240117"', yemen)
         self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/yemen/">', yemen)
         self.assertIn('content="https://khourix.github.io/warwatch/og.jpg?v=202610240117"', self._read(site, "iran", "index.html"))
@@ -2942,7 +2942,7 @@ class Pages(unittest.TestCase):
         for path in ("signals", "ground", "record", "map"):
             self.assertIn('<base href="/warwatch/">', self._read(site, path, "index.html"))
         ground = self._read(site, "ground", "index.html")     # added November 2026: the Ground page, with the site's share image
-        self.assertIn("<title>Ground · WarWatch</title>", ground)
+        self.assertIn("<title>Ground · Kestrel</title>", ground)
         self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/ground/">', ground)
         self.assertIn('<meta property="og:image" content="https://khourix.github.io/warwatch/og.jpg?v=202610240117">', ground)
         nb = len(self.files["map/live.json"]["bases"])
@@ -2950,7 +2950,7 @@ class Pages(unittest.TestCase):
         bases = [b for b in self.files["map/live.json"]["bases"]]
         if bases:   # K7: a site lives at site/<id>/; its old address opens the same page with site/<id>/ as its canonical address
             old = self._read(site, "base", bases[0]["id"], "index.html")
-            self.assertIn("· WarWatch</title>", old)
+            self.assertIn("· Kestrel</title>", old)
             self.assertIn(f'<link rel="canonical" href="https://khourix.github.io/warwatch/site/{bases[0]["id"]}/">', old)
             self.assertIn(f'<link rel="canonical" href="https://khourix.github.io/warwatch/site/{bases[0]["id"]}/">',
                           self._read(site, "site", bases[0]["id"], "index.html"))
@@ -2960,9 +2960,9 @@ class Pages(unittest.TestCase):
         self.assertEqual(self._read(site, "classic", "index.html"), self._read(site, "next", "index.html"))
         # added December 2026 (proposal 28): each theatre's three tabs and its signals page, and each signal, answer 200
         iran_ground = self._read(site, "iran", "ground", "index.html")
-        self.assertIn("<title>Iran, Ground · WarWatch</title>", iran_ground)
+        self.assertIn("<title>Iran, Ground · Kestrel</title>", iran_ground)
         self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/iran/ground/">', iran_ground)
-        self.assertIn("<title>Signals in Iran · WarWatch</title>", self._read(site, "signals", "iran", "index.html"))
+        self.assertIn("<title>Signals in Iran · Kestrel</title>", self._read(site, "signals", "iran", "index.html"))
         sigs = [x for x in self.files.get("signals/index.json", {}).get("signals", []) if re.fullmatch(r"[\w.-]+", x.get("id", ""))]
         if sigs:
             self.assertIn('<base href="/warwatch/">', self._read(site, "signal", sigs[0]["id"], "index.html"))
@@ -2991,9 +2991,9 @@ class Pages(unittest.TestCase):
         self.assertEqual(self._read(site, "glossary", "index.html"), g)
         self.assertNotIn("/glossary/", self._read(site, "sitemap.xml"))
         self.assertIn("/guide/", self._read(site, "sitemap.xml"))
-        self.assertIn("<title>Guide · WarWatch</title>", g)
+        self.assertIn("<title>Guide · Kestrel</title>", g)
         self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/guide/">', g)
-        self.assertIn('<meta property="og:title" content="Guide · WarWatch">', g)
+        self.assertIn('<meta property="og:title" content="Guide · Kestrel">', g)
         import html
         self.assertIn(f'<meta name="description" content="{html.escape(pages.GLOSSARY, quote=True)}">', g)
         self.assertIn(f'<meta property="og:description" content="{html.escape(pages.GLOSSARY, quote=True)}">', g)
@@ -3006,7 +3006,7 @@ class Pages(unittest.TestCase):
         site, dist = self._site()
         pages.build(site, dist, today=dt.date(2026, 11, 1))
         w = self._read(site, "wall", "index.html")
-        self.assertIn("<title>Wall · WarWatch</title>", w)
+        self.assertIn("<title>Wall · Kestrel</title>", w)
         self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/wall/">', w)
         self.assertIn(f'<meta name="description" content="{html.escape(pages.WALL, quote=True)}">', w)
         self.assertIn('<base href="/warwatch/">', w)
@@ -3111,7 +3111,7 @@ class Pages(unittest.TestCase):
                 json.dump(obj, f)
         pages.build(site, dist, today=dt.date(2026, 11, 1))
         lane = self._read(site, "lane", "red_sea", "index.html")
-        self.assertIn("<title>Red Sea · WarWatch</title>", lane)
+        self.assertIn("<title>Red Sea · Kestrel</title>", lane)
         self.assertIn('<meta property="og:description" content="Red Sea: 2 incidents in 30 days.">', lane)
         self.assertIn('<meta property="og:description" content="Iraq: not enough to read yet.">', self._read(site, "country", "irq", "index.html"))
         self.assertIn('content="Iraq: not enough to read yet."', self._read(site, "country", "irq", "signals", "index.html"))
@@ -3121,9 +3121,9 @@ class Pages(unittest.TestCase):
         self.assertNotIn("country/irq/signals/", locs)
         # each signal in a place's file has its page (8.7), out of the sitemap, without the inlined brief
         ps = self._read(site, "signal", "fires.irq", "index.html")
-        self.assertIn("<title>Iraq: Fire detections · WarWatch</title>", ps)
+        self.assertIn("<title>Iraq: Fire detections · Kestrel</title>", ps)
         self.assertNotIn('id="ww-brief"', ps)
-        self.assertIn("<title>Red Sea: Transits · WarWatch</title>", self._read(site, "signal", "transits.red_sea", "index.html"))
+        self.assertIn("<title>Red Sea: Transits · Kestrel</title>", self._read(site, "signal", "transits.red_sea", "index.html"))
         self.assertNotIn("signal/fires.irq/", locs)
 
     def test_old_page_is_gone_and_its_address_sends_links_on(self):

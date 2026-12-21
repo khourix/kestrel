@@ -5,15 +5,15 @@
     data/v1/alerts.json            every open official alert once, with a point for the World map: the event's own point
                                    (GDACS, USGS), or the capital of the country it names (WHO, IODA)
     data/v1/country/<id>.json      one country: who it is, the theatres that cover it, four governments' travel advice in their
-                                   own words, the official alerts open there (GDACS, WHO, IODA, USGS) and how well WarWatch sees it
+                                   own words, the official alerts open there (GDACS, WHO, IODA, USGS) and how well Kestrel sees it
 
 run.py writes these after the theatre files, inside a try, so nothing here can stop the build. For each source it takes the
 newest row of lake/manifest-<year>.csv and fetches that file from its GitHub release; a file whose hash differs from the
 manifest's is not used. A source that cannot be read leaves its part of each page saying so, never an empty "all clear".
 Ids are ISO3 codes in lower case (/country/cod/), which no theatre uses. docs/COUNTRIES.md ("The country pages") has the rules.
 
-Nothing here is WarWatch's own judgement. Advice and alerts are the authorities' words, with their dates and links; the one
-number WarWatch adds is the level each government's advice maps to on the US 1-to-4 scale, used only to sort and to mark the
+Nothing here is Kestrel's own judgement. Advice and alerts are the authorities' words, with their dates and links; the one
+number Kestrel adds is the level each government's advice maps to on the US 1-to-4 scale, used only to sort and to mark the
 list, and the "how well it sees" grades, which count what the feeds hold.
 """
 import datetime as dt
@@ -410,7 +410,7 @@ def _month(m):
 def views_outlook(payload, rows, now):
     """VIEWS (Uppsala University and PRIO) forecasts of deaths in state-based armed conflict by country and month. From the
     run the lake holds: the expected deaths this month and in each of the next twelve, VIEWS's own figure (main_mean, the
-    mean of its predicted distribution). An outside forecast, shown as VIEWS gives it, not WarWatch's. -> {iso2: {...}}"""
+    mean of its predicted distribution). An outside forecast, shown as VIEWS gives it, not Kestrel's. -> {iso2: {...}}"""
     iso3 = {r["iso3"]: r["iso2"] for r in rows}
     run = ((payload or {}).get("meta") or {}).get("run") or ""
     m = _RUN.search(run)
@@ -685,7 +685,7 @@ def _count(family, n, good, fair, says):
 
 
 def sees(row, advice, news, info, theatres, day, sig=None):
-    """How well WarWatch sees the country: what each family of feeds holds for it, graded from counts. sig: the newest day
+    """How well Kestrel sees the country: what each family of feeds holds for it, graded from counts. sig: the newest day
     of the per-country signals (countrysignals.latest) for air traffic, internet tests and fires; None when not read."""
     out = []
     sig = sig or {}
@@ -728,7 +728,7 @@ def sees(row, advice, news, info, theatres, day, sig=None):
 
 
 def overall(graded):
-    """One word for how well WarWatch sees a country, from the families sees() graded, for the map's "Sees poorly" layer and the
+    """One word for how well Kestrel sees a country, from the families sees() graded, for the map's "Sees poorly" layer and the
     country list. Three families would carry trouble from one day to the next (WATCH): the news, the aircraft overhead and
     the internet tests. Of those that were read: all poor is poor, the places where only satellites and governments speak;
     news not poor and at least two good is good; the rest is fair. A theatre's own signals lift it to good, or fair when every
@@ -905,14 +905,23 @@ def demo_snapshots():
     }
 
 
+def _ucdp_iso3(rows):
+    """UCDP's country name -> iso3 (countrysignals.ucdp_namer gives iso2)."""
+    import countrysignals as CS2
+    to3, named = {r["iso2"]: r["iso3"] for r in rows}, CS2.ucdp_namer(rows)
+    return lambda n: to3.get(named(n))
+
+
 def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None, into=None, signals=None, readings=None,
-          acled_rec=None, tripwires=None):
+          acled_rec=None, tripwires=None, chances=None):
     """Writes data/v1/countries.json, data/v1/alerts.json and data/v1/country/<id>.json under out_dir. -> files written.
     into: a dict (run.py's data) that gets "alert_feed", the alerts as rows for What changed (alert_feed), before the brief.
     signals: countrysignals.load()'s per-country daily values; the demo uses countrysignals.demo().
     readings: countryreading.read_all()'s {iso3: {"reading", "signals"}}, or None when it could not be built.
     acled_rec: countryacled.read()'s monthly sums, for each country's Now (countrynow.py); None in the demo.
-    tripwires: tells.evaluate_places()'s {(kind, id): rows}, for each country's own tripwires; None when it did not run."""
+    tripwires: tells.evaluate_places()'s {(kind, id): rows}, for each country's own tripwires; None when it did not run.
+    chances: countrymodel.shadow()'s {iso3: {..., "p_esc"}}; with "level_source": "chance" in country_weights.json, each
+    country's level is its escalation chance's (docs/ROLLUP.md, round 2; Anthony, 21 December 2026), the reading kept beside it."""
     now = now or dt.datetime.now(dt.timezone.utc)
     rows = K.load()
     if demo:
@@ -952,15 +961,46 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
         rd = ((readings or {}).get(c["id"].upper()) or {}).get("reading")
         if rd and rd["shown"]:
             c["level"], c["score"] = rd["level"], None if rd["score"] is None else round(rd["score"], 1)
+    import theatrelife as TL
+    esc = {i: v["p_esc"] for i, v in (chances or {}).items() if v.get("p_esc") is not None} if TL.level_source() == "chance" else {}
+    readings = dict(readings or {})
+    for c in index:   # the level from the escalation chance, for every country the model reads
+        p = esc.get(c["id"].upper())
+        if p is None:
+            continue
+        c["level"] = TL.chance_level(p)
+        if "score" not in c:
+            c["score"] = None
+        r = readings.get(c["id"].upper())
+        if r:
+            readings[c["id"].upper()] = {**r, "reading": {**r["reading"], "shown": True, "level": c["level"], "chance": round(p, 5),
+                                                          "levelFrom": "chance", "own_level": r["reading"]["level"]}}
+    if into is not None:
+        into["country_chance"] = esc
     today = now.date().isoformat()
     if demo:   # the demo's signals end on a fixed day: read freshness and lateness from that day, not the clock
         today = max((sg.get("day") or "" for pg in pages.values() for sg in pg.get("signals") or []), default="") or today
     nows = {}
     try:   # what is already happening (countrynow.py): the hand word for core members, the rule's word once K3b turns it on
         import countrynow as CN
-        nows = CN.all_countries(rows, signals or ({}, {}), acled_rec or {}, tm, today)
+        tnow = {}
+        nows = CN.all_countries(rows, signals or ({}, {}), acled_rec or {}, tm, today, theatre_out=tnow)
+        if into is not None:
+            into["theatre_now"] = tnow    # each theatre's Now from its members (countrynow.theatre_now), for the contract
     except Exception as e:      # noqa: BLE001
         print("country pages: Now skipped:", str(e)[:200])
+    try:   # theatres that run themselves (theatrelife.py): confirmed, opened, closed and given parties by written rules
+        import theatrelife as TL
+        repo_name = repo or os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch")
+        parties = None if demo or manifests is None else (lambda: TL.party_states(
+            TL.ucdp_events(manifests, repo_name, get), _ucdp_iso3(rows), today))
+        ch = TL.update(today, {c["id"].upper(): c.get("sees") for c in index}, {i: n.get("counts") for i, n in nows.items()},
+                       rows, parties_fn=parties, demo=demo)
+        print("theatres by rule:", "; ".join(f"{c['theatre']} {c['change']}" for c in ch) or "no change")
+        if ch and not demo:
+            tm = contract._theatre_map()
+    except Exception as e:      # noqa: BLE001
+        print("theatres by rule skipped:", str(e)[:200])
     for c in index:
         if c["id"].upper() in nows:
             c["now"] = nows[c["id"].upper()]["tier"]

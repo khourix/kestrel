@@ -4,7 +4,7 @@
     python3 warwatch/llmcast.py --dry-run  # fetch the headlines and print the prompts, call no model
 
 Once a day, for each theatre, an LLM is asked the page's own question: will a qualifying event (docs/EVENTS.md) happen within 30
-days? It reads the last 14 days of headlines that WarWatch gathers itself, never a live web search by the model, so what it read is
+days? It reads the last 14 days of headlines that Kestrel gathers itself, never a live web search by the model, so what it read is
 logged and repeatable: Google News (the event desk's queries in eventdesk.py), GDELT's article search (no key) and Brave's news
 search (BRAVE_API_KEY, free tier), merged and de-duplicated, each headline keeping its source. They go to forward/llm_news/, one
 file a day. It also gets the codebook, the theatre's base rate and its last three listed events, but never the

@@ -75,10 +75,10 @@ class Rule(unittest.TestCase):
 
 
 class Hand(unittest.TestCase):
-    def test_a_core_member_takes_its_theatres_word_and_a_party_the_rules(self):
-        core = _now("AAA", "AA", _ucdp(AA=(0, 0)))
-        self.assertEqual((core["tier"], core["line"], core["by"], core["month"]), ("war", "War under way", "hand", "2026-12"))
-        self.assertEqual(core["rule"]["tier"], "tension")  # the rule's own word (a core member of a theatre at war) stays for the report
+    def test_a_core_member_never_takes_its_theatres_sentence(self):
+        core = _now("AAA", "AA", _ucdp(AA=(0, 0)))   # docs/ROLLUP_PLAN.md: Oman read the GCC's "Houthi strikes on Saudi Arabia"
+        self.assertEqual((core["tier"], core["basis"], core["by"]), ("tension", "tension_theatre", "rule"))
+        self.assertNotEqual(core["line"], "War under way")
         party = _now("BBB", "BB", _ucdp(BB=(30, 26)))
         self.assertEqual((party["tier"], party["by"]), ("strikes", "rule"))
 
@@ -88,12 +88,12 @@ class Hand(unittest.TestCase):
         self.assertEqual((cn["tier"], cn["line"], cn["basis"]), ("tension", "Ceasefire holding", "hand"))
         old = {"AAA": ("Ceasefire holding", "2026-09", "tension")}
         cn = _now("AAA", "AA", _ucdp(), country_context=old)
-        self.assertEqual(cn["basis"], "hand_theatre")
+        self.assertEqual(cn["basis"], "tension_theatre")
         self.assertEqual(N.stale_hand(TODAY, old), ["AAA"])
 
-    def test_until_the_rule_is_on_only_core_members_show_a_word(self):
+    def test_until_the_rule_is_on_no_country_shows_a_word_but_its_own(self):
         off = dict(rule_on=False)
-        self.assertEqual(_now("AAA", "AA", _ucdp(), **off)["tier"], "war")
+        self.assertIsNone(_now("AAA", "AA", _ucdp(), **off)["tier"])
         other = _now("EEE", "EE", _ucdp(EE=(2000, 300)), **off)
         self.assertEqual((other["tier"], other["line"], other["basis"]), (None, None, ""))   # basis must not give the word away
         self.assertEqual(other["counts"]["deaths_state_12m"], 2000)
@@ -101,16 +101,45 @@ class Hand(unittest.TestCase):
         self.assertNotIn("rule", N.public(other))
 
 
+class TheatreNow(unittest.TestCase):
+    """A theatre's Now from its core members (docs/ROLLUP_PLAN.md, 21 December 2026)."""
+    TM = {"theatres": {"two": {"core": ["AAA", "EEE"], "party": ["BBB"], "spillover": []},
+                       "none": {"core": ["DDD"], "party": [], "spillover": []}}}
+    NAMES = {"AAA": "Aland", "EEE": "Eden", "BBB": "Bree", "DDD": "Dale"}
+
+    def _first(self, ucdp):
+        return {i: N.now(ucdp, _acled(), i, i[:2], self.TM, TODAY, context={}, country_context={}, rule_on=True) for i in self.NAMES}
+
+    def test_the_most_severe_member_sets_it_with_its_line(self):
+        tn = N.theatre_now(self._first(_ucdp(AA=(60, 30), EE=(1200, 80))), self.TM, TODAY, self.NAMES, context={})
+        line, mo, tier, iso3, by = tn["two"]
+        self.assertEqual((tier, iso3, by, mo), ("war", "EEE", "members", "2026-10"))
+        self.assertTrue(line.startswith("War in Eden: 1,200 deaths"), line)
+        self.assertNotIn("none", tn)   # no member has a word: the theatre shows none
+
+    def test_a_fresh_override_wins_then_lapses(self):
+        first = self._first(_ucdp(EE=(1200, 80)))
+        fresh = N.theatre_now(first, self.TM, TODAY, self.NAMES, context={"two": ("Ceasefire", "2026-12", "tension")})
+        self.assertEqual(fresh["two"][2:], ("tension", None, "hand"))
+        stale = N.theatre_now(first, self.TM, TODAY, self.NAMES, context={"two": ("Ceasefire", "2026-09", "tension")})
+        self.assertEqual(stale["two"][2:], ("war", "EEE", "members"))
+
+    def test_a_members_borrowed_word_does_not_count(self):
+        first = self._first(_ucdp())
+        first["AAA"] = dict(first["AAA"], tier="tension", basis="tension_theatre")
+        self.assertNotIn("two", N.theatre_now(first, self.TM, TODAY, self.NAMES, context={}))
+
+
 class InTheFile(unittest.TestCase):
-    def test_a_core_members_lead_opens_with_its_hand_word(self):
+    def test_a_core_members_lead_opens_with_its_own_word(self):
         import contract
         tm = {"theatres": {"ukraine": {"core": ["UKR"], "party": [], "spillover": [], "lanes": []}}, "lanes": {}}
-        cn = N.public(N.now(_ucdp(), _acled(), "UKR", "UA", tm, TODAY, context={"ukraine": ("War under way", "2026-12", "war")},
-                            country_context={}, rule_on=False))
+        cn = N.public(N.now(_ucdp(UA=(5000, 900)), _acled(), "UKR", "UA", tm, TODAY, context={"ukraine": ("War under way", "2026-12", "war")},
+                            country_context={}, rule_on=True))
         live = [{"id": "news_conflict", "day": TODAY, "latest": 40.0}, {"id": "fires", "day": TODAY, "latest": 9.0}]   # two live domains
         page = {"iso3": "UKR", "name": "Ukraine", "signals": live}
         ex = contract.country_extras(page, "good", TODAY, "2026-12-20 00:00 UTC", tm, (), None, cn)
-        self.assertTrue(ex["lead"].startswith("Ukraine: war under way."), ex["lead"])   # spec 12.2: a common noun after the colon is lower case
+        self.assertTrue(ex["lead"].startswith("Ukraine, at war"), ex["lead"])
         self.assertEqual(ex["now"]["tier"], "war")
 
 

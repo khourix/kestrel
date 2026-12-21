@@ -15,7 +15,7 @@
                                        not be built, so the run still writes every file)
     data/v1/events.json                the labelled event list
     data/v1/countries.json             every country, for the country list and the search (countrydata.py, December 2026)
-    data/v1/country/<id>.json          one country: travel advice, official alerts, how well WarWatch sees it (countrydata.py)
+    data/v1/country/<id>.json          one country: travel advice, official alerts, how well Kestrel sees it (countrydata.py)
     data/v1/alerts.json                every open official alert once, with a point for the World map (countrydata.py)
     data/v1/places.json                every place (country, theatre, sea lane, site) once, for Places, search and the map (places(),
                                        KESTREL_SPEC.md section 5.2, added December 2026)
@@ -295,16 +295,23 @@ def lines(v):
     return {k: round(engine.logistic_score(z, th), 2) for k, z in zip(LINES, th)}
 
 
-def _ctx(t):
-    """-> (context line, month checked) for a theatre, or (None, None)."""
+def _ctx(t, data=None):
+    """-> (context line, month) for a theatre, or (None, None): its Now's line from its members (countrynow.theatre_now, which
+    countrydata.write leaves in data["theatre_now"]), where a fresh config.CONTEXT entry is an override."""
+    v = ((data or {}).get("theatre_now") or {}).get(t)
+    if v:
+        return v[0], v[1]
     v = (C.CONTEXT.get(t) or (None, None)) if hasattr(C, "CONTEXT") else (None, None)
     return v[0], v[1]
 
 
-def now_tier(t):
-    """Added November 2026: the theatre's "Now" answer, set by hand with its context line (config.CONTEXT): "war", "strikes",
-    "tension", or None when nothing is set. It says what is already happening; the level says whether signals are building."""
-    v = C.CONTEXT.get(t) if hasattr(C, "CONTEXT") else None
+def now_tier(t, data=None):
+    """The theatre's "Now" answer: "war", "strikes", "tension", or None. From its core members since 21 December 2026
+    (countrynow.theatre_now, docs/ROLLUP_PLAN.md), a fresh config.CONTEXT entry overriding; config.CONTEXT alone where the
+    country pages did not run (an old test or the demo without them). It says what is already happening, never a level."""
+    v = ((data or {}).get("theatre_now") or {}).get(t)
+    if v is None and (data or {}).get("theatre_now") is None:
+        v = C.CONTEXT.get(t) if hasattr(C, "CONTEXT") else None
     tier = v[2] if v and len(v) > 2 else None
     return tier if tier in getattr(C, "NOW_TIERS", ()) else None
 
@@ -692,7 +699,7 @@ def brief(data):
     ths = []
     for t in order:
         v = data["theatres"][t]
-        ctx, ctxd = _ctx(t)
+        ctx, ctxd = _ctx(t, data)
         sc = _scored(data["series"], t)
         ths.append({"id": t, "name": v["name"], "region": reg[t]["id"] if t in reg else "", "level": v["level"], "score": v.get("score"),
                     "standingRisk": v.get("xu"), "tellsOn": sum(1 for x in v.get("tells") or [] if x.get("on")), "tellsTotal": len(v.get("tells") or []),
@@ -700,7 +707,7 @@ def brief(data):
                     "strong": sum(1 for s in sc if abs(s["z"]) >= 3), "context": ctx, "contextChecked": ctxd,
                     "spillover": t in (data.get("spill") or {}), "parents": (data.get("spill") or {}).get(t, []), "center": _box_center(t),
                     "groups": {k: g["z"] for k, g in _groups(data, t).items()}, "lines": lines(v), "levels": _safe("levels", day_levels, data, t) or [],
-                    "wires": _safe("wires", day_wires, data, t) or [], "now": now_tier(t)})
+                    "wires": _safe("wires", day_wires, data, t) or [], "now": now_tier(t, data)})
         tr = _safe("trend", trend, data, t) or []
         ths[-1].update(trend=[x[1] for x in tr], trendEnd=tr[-1][0] if tr else None, change7=change7(tr))
     mo = data.get("model") or {}
@@ -709,7 +716,7 @@ def brief(data):
                  headline=head, counts=dict(counts, strong=sum(x["strong"] for x in ths), basesWatched=len((data.get("map") or {}).get("bases") or [])), **{"global": {"level": g.get("level"), "score": g.get("score"), "lead": g.get("lead")}},
                  regions=[{"id": r["id"], "name": r["name"], "theatres": r["kids"], "level": r["level"], "lead": r.get("lead")} for r in data.get("regions") or []],
                  theatres=ths, feed=feed(data)[:400],
-                 changes=(data.get("place_changes") or [])[:placechanges.WORLD_MAX], places={"watch": data.get("place_watch") or []},
+                 changes=(data.get("place_changes") or [])[:placechanges.WORLD_MAX], places={"watch": data.get("place_watch") or [], "colour": level_colour()},
                  model={"version": mo.get("v"), "fitted": mo.get("fitted"), "active": bool(mo.get("active")), "gates": mo.get("gates")},
                  health=_safe("health", health, data), replay=_safe("replay", replay_keep, data))
 
@@ -717,7 +724,7 @@ def brief(data):
 def theatre(data, t):
     v = data["theatres"][t]
     reg = _region_of(data)
-    ctx, ctxd = _ctx(t)
+    ctx, ctxd = _ctx(t, data)
     ev = (data.get("events") or {}).get("list") or []
     hist = (data.get("hist") or {}).get(t) or {}
     sc = _scored(data["series"], t)
@@ -734,7 +741,7 @@ def theatre(data, t):
                  items=[{"date": i[0], "kind": i[1], "text": i[2], "signal": i[3] if len(i) > 3 else ""} for i in hist.get("items") or []],
                  aircraft48h=(data.get("adsb") or {}).get(t, {}),
                  events=[{"date": e[0], "kind": e[3], "text": e[4]} for e in ev if t in (e[1], e[2])][-60:],
-                 activity=v.get("act"), now=now_tier(t), trend=_safe("trend", trend, data, t) or [], shares=_safe("shares", shares, data, t),
+                 activity=v.get("act"), now=now_tier(t, data), trend=_safe("trend", trend, data, t) or [], shares=_safe("shares", shares, data, t),
                  question=_safe("question", question, data, t), situation=_safe("situation", situation, data, t) or [],
                  **(_safe("members", theatre_places, data, t) or {}))
 
@@ -874,7 +881,7 @@ TINT = {"Watch": 1, "Elevated": 2, "Critical": 3}
 
 def map_countries(index, tm=None):
     """What map/live.json says about countries (KESTREL_SPEC.md 5.8, 9). sight: ISO3 to poor or unknown, so the map hatches
-    where WarWatch sees little. outlines: each theatre's core ISO3 codes, for its outline. tint: ISO3 to 1, 2 or 3 (Watch,
+    where Kestrel sees little. outlines: each theatre's core ISO3 codes, for its outline. tint: ISO3 to 1, 2 or 3 (Watch,
     Elevated, Critical) for each country whose level is shown and above Steady; written only once country levels are shown
     (countrydata adds level to a row only then), so while it is absent the map keeps today's rule, a theatre's level on its
     countries."""
@@ -883,7 +890,14 @@ def map_countries(index, tm=None):
            "outlines": [{"id": t, "members": list(m["core"])} for t, m in tm["theatres"].items() if m.get("core")]}
     if any("level" in c for c in index):
         out["tint"] = {c["id"].upper(): TINT[c["level"]] for c in index if c.get("level") in TINT}
+        out["tintStyle"] = "fill" if level_colour() else "outline"   # docs/ROLLUP_PLAN.md: colour waits for skill
     return out
+
+
+def level_colour():
+    """Whether shown country levels are drawn in colour (countryreading.colour_on); an outline and a grey chip until then."""
+    import countryreading
+    return countryreading.colour_on()
 
 
 def gfw_covers(key, lonlat):
@@ -1155,7 +1169,7 @@ def _reason(why):
 def failing_sources(errors):
     """The run's source problems (data["errors"], each "source: what went wrong") as [{source, why}], one entry per source (two
     names for one source are merged, their reasons joined), each reason a plain sentence (_reason). Entries with no text are left
-    out. A problem here is not always lost data: some sources fell back to another feed, and some are WarWatch's own caches."""
+    out. A problem here is not always lost data: some sources fell back to another feed, and some are Kestrel's own caches."""
     out, at = [], {}
     for x in errors or []:
         if x is None:
@@ -1211,12 +1225,12 @@ SITE = brand.URL
 
 
 def status(data, t):
-    """Added November 2026: one theatre's state in a few fields, for anyone who wants WarWatch in their own page or bot
+    """Added November 2026: one theatre's state in a few fields, for anyone who wants Kestrel in their own page or bot
     (data/v1/status/<id>.json) and for the badge (status/<id>.svg). Build-up says Steady where the level is Normal."""
     v = data["theatres"][t]
     tr = _safe("trend", trend, data, t) or []
-    ctx, _ = _ctx(t)
-    return _head("status", data["generated"], theatre=t, name=v["name"], now=now_tier(t), context=ctx, level=v["level"],
+    ctx, _ = _ctx(t, data)
+    return _head("status", data["generated"], theatre=t, name=v["name"], now=now_tier(t, data), context=ctx, level=v["level"],
                  buildup=WORD.get(v["level"], v["level"]), reading=v.get("score"), change7=change7(tr),
                  lit=[x["id"] for x in v.get("tells") or [] if x.get("on") and x.get("id")], url=f"{SITE}{t}/")
 
@@ -1226,7 +1240,7 @@ def _esc(x):
 
 
 def badge(st):
-    """A flat SVG badge: "WarWatch" and "<theatre> · <build-up> <reading>". Ink only, like the board: no warning colour."""
+    """A flat SVG badge: "Kestrel" and "<theatre> · <build-up> <reading>". Ink only, like the board: no warning colour."""
     left = brand.NAME
     name = st["name"].split(" (")[0]
     right = f"{name} · {st['buildup']}" + ("" if st.get("reading") is None else f" {int(round(st['reading']))}")
@@ -1272,13 +1286,14 @@ def theatre_name(t, tm=None):
 def members_of(iso3, tm=None):
     """[Membership] for a country (ISO3 upper case): every theatre that holds it, in theatres.json's order, with its role in
     reader words and provisional when the theatre is."""
+    import theatres as TH
     tm = tm or _theatre_map()
     out = []
     for t, m in tm["theatres"].items():
         for role in ("core", "party", "spillover"):
             if iso3 in m[role]:
                 row = {"theatre": t, "name": theatre_name(t, tm), "role": ROLE[role]}
-                if m.get("status") == "provisional":
+                if TH.provisional(m):
                     row["provisional"] = True
                 out.append(row)
     return out
@@ -1397,10 +1412,10 @@ def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None, 
         rd, extra = reading["reading"], reading["signals"]
         for sg in sigs:
             sg.update(extra.get(sg.get("id"), {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": "up", "live": False}))
-        out["reading"] = {k: v for k, v in rd.items() if k != "zc"}
+        out["reading"] = {k: v for k, v in rd.items() if k not in ("zc", "own_level")}
         enough, have = rd["score"] is not None, [p["id"] for p in rd["domains"]]
         named = [(sg.get("label") or sg["id"], sg.get("z")) for sg in sigs if sg.get("role") == "reading"]
-        out["lead"] = lead.country(page["name"], enough, have=have, shown=rd["shown"], level=rd["level"], now=now, signals=named, sees=sees)
+        out["lead"] = lead.country(page["name"], enough, have=have, shown=rd["shown"], level=rd.get("own_level", rd["level"]), now=now, signals=named, sees=sees)
     else:
         have = live_domains(sigs, today)
         named = [(sg.get("label") or sg.get("id"), sg.get("z")) for sg in sigs if CF.domain(sg.get("id", "")) and sg.get("id") not in CF.ALWAYS_CONTEXT]
@@ -1437,16 +1452,35 @@ def places(data, index, tm=None, bases=None, site_country=None):
     tw_of = lambda kind, pid: (sum(1 for x in trows[(kind, pid)] if x.get("on"))
                                if any(x.get("on") is not None for x in trows.get((kind, pid)) or []) else None)
     out_t, out_c, out_l, out_s = [], [], [], []
+    import theatrelife as TL
+    import theatres as TH
+    shown = any("level" in c for c in index)
+    scores = {i: c.get("score") for i, c in by_iso3.items()}
+    pop = {i: float(r.get("population") or 0) for i, r in rows.items()}
+    esc = data.get("country_chance") or {}
     for t, m in tm["theatres"].items():
         v = (data.get("theatres") or {}).get(t)
         row = {"k": "t", "id": t, "n": theatre_name(t, tm)}
-        if v and m.get("status") != "provisional":
+        if v and not m.get("status"):
             row["lv"] = v.get("level")
             row["sc"] = None if v.get("score") is None else int(round(v["score"]))
-            row["now"] = now_tier(t)
+            row["now"] = now_tier(t, data)
             row["tw"] = sum(1 for x in v.get("tells") or [] if x.get("on"))
-        if m.get("status") == "provisional":
+        elif shown:   # a theatre with no labelled history: its members' level (docs/ROLLUP.md: R5 on the chance, else R3)
+            if esc:
+                _, lv = TL.rollup_chance(m["core"], esc)
+                if lv:
+                    row["lv"], row["sc"], row["lm"] = lv, None, 1
+            else:
+                sc, lv = TL.rollup_level(m["core"], scores, pop)
+                if lv:
+                    row["lv"], row["sc"], row["lm"] = lv, int(round(sc)), 1
+            if now_tier(t, data):
+                row["now"] = now_tier(t, data)
+        if TH.provisional(m):
             row["p"] = 1
+        if m.get("status") == "emerging":
+            row["e"] = 1
         ll = _box_center(t) or _mean_ll([caps.get(c) for c in m["core"]])
         if ll:
             row["ll"] = ll
@@ -1498,7 +1532,7 @@ def places(data, index, tm=None, bases=None, site_country=None):
             row["tw"] = tw_of("site", b["id"])
         out_s.append(row)
     key = lambda x: x["n"].casefold()
-    return _head("places", data["generated"], places=sorted(out_t, key=key) + sorted(out_c, key=key) + sorted(out_l, key=key) + sorted(out_s, key=key))
+    return _head("places", data["generated"], colour=level_colour(), places=sorted(out_t, key=key) + sorted(out_c, key=key) + sorted(out_l, key=key) + sorted(out_s, key=key))
 
 
 snapshot, load_snapshots = placechanges.snapshot, placechanges.load   # section 6.7's contract.snapshot

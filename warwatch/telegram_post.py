@@ -1,4 +1,4 @@
-"""Posts WarWatch's key changes to a Telegram channel, after the page is deployed.
+"""Posts Kestrel's key changes to a Telegram channel, after the page is deployed.
 
 Added November 2026. Reads the deployed brief (data/v1/brief.json), picks the feed items marked "key" (contract.tier: a tripwire,
 a build-up level change, a base that differed on two radar passes, raised advice, and from December 2026 an official alert at its

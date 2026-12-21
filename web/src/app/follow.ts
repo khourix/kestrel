@@ -16,7 +16,7 @@ import { NAME } from '../data/brand'
 /* Following a theatre: the theatres a reader pins sit at the top of the board. The list, and whether to notify, are kept in this
    browser only ("ww-follow", "ww-notify"); with storage blocked they last this visit. Settings' Clear removes both.
 
-   Notifications: only in a desktop browser while a WarWatch tab is open. There is no server, no push and no service worker, so a
+   Notifications: only in a desktop browser while a Kestrel tab is open. There is no server, no push and no service worker, so a
    closed page cannot notify, and phones (Android Chrome needs a service worker, iOS home-screen apps notify only through push)
    cannot either: there the switch is off and says why. When newer data arrives during the visit (brief.json is fetched again
    every 10 minutes, also in a background tab), each followed theatre is compared with the data this tab saw before: one
@@ -130,7 +130,7 @@ function failed() {
 }
 
 /* what the browser allows: 'unsupported' (no Notification API), 'phone' (a touch device with no hover: a page there cannot notify
-   without a service worker or push, which WarWatch does not have), or the permission */
+   without a service worker or push, which Kestrel does not have), or the permission */
 export type Permission = 'unsupported' | 'phone' | 'default' | 'granted' | 'denied'
 const phone = () => {
   try {

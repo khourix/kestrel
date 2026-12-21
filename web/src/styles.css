@@ -10,7 +10,7 @@
   font-display: swap;
 }
 
-/* WarWatch "Dispatch" tokens (docs/DESIGN.md). If it has colour, it is data: the build-up steps z0 usual, z1 raised, z2 unusual,
+/* Kestrel "Dispatch" tokens (docs/DESIGN.md). If it has colour, it is data: the build-up steps z0 usual, z1 raised, z2 unusual,
    z3 strong only for unusual readings; crit only for alarms, always with its word; cool slate only for aircraft and ships; ivory
    (happened) for things that happened; ok only for data health. Selection and focus are the text colour, never a data colour.
    z1 to z3 stay apart in grayscale and under protanopia, deuteranopia and tritanopia (CIEDE2000 10 or more between any two) and hold
@@ -547,7 +547,7 @@ button:not(:disabled) {
     min-height: 44px;
   }
 }
-/* every link that leaves WarWatch says so with an arrow, unless it already carries an icon (proposal 33) */
+/* every link that leaves Kestrel says so with an arrow, unless it already carries an icon (proposal 33) */
 a[target='_blank']:not(:has(svg)):not(:has(img))::after {
   content: '\2197';
   display: inline-block;

@@ -25,7 +25,7 @@ export type FeedItem = {
   where?: string
   level?: string | null
 }
-/* the one way WarWatch says how many signals it reads (audit B2; share.signals_phrase says it the same way on the cards and previews) */
+/* the one way Kestrel says how many signals it reads (audit B2; share.signals_phrase says it the same way on the cards and previews) */
 export const signalsPhrase = (signals: number, scored: number) =>
   `${signals.toLocaleString('en-GB')} public ${signals === 1 ? 'signal' : 'signals'}, ${scored.toLocaleString('en-GB')} scored`
 export const isKey = (f: FeedItem) => (f.tier ? f.tier === 'key' : f.kind === 'tell' || f.kind === 'level')
@@ -90,6 +90,8 @@ export type Brief = {
   changes?: Change[]
   places?: {
     watch: (PlaceRef & { level?: Level; in?: string[]; inNames?: Record<string, string> })[]
+    /* docs/ROLLUP_PLAN.md: false until country levels show skill; then a country's level is drawn in colour (LevelChip country) */
+    colour?: boolean
   } /* K2b: countries at Watch or above, with their theatres */
 }
 /* Added November 2026 (contract.health): signal statuses, the run's source problems with their reasons, and the run cadence the
@@ -431,6 +433,8 @@ export type LiveMap = {
   /* KESTREL_SPEC.md 5.8 (K7): ISO3 to 1, 2 or 3 for countries whose shown level is above Steady, present only once country
      levels are shown; ISO3 to poor or unknown; each theatre's core members */
   tint?: Record<string, 1 | 2 | 3>
+  /* docs/ROLLUP_PLAN.md: 'outline' until country levels show skill, then 'fill' (absent in older files: fill) */
+  tintStyle?: 'fill' | 'outline'
   sight?: Record<string, 'poor' | 'unknown'>
   outlines?: { id: string; members: string[] }[]
   airports?: MapAirport[]
@@ -669,7 +673,7 @@ export type CountryRow = {
   alerts: number
   /* VIEWS's expected deaths in state-based armed conflict this month; null when its file holds no row for the country */
   expected?: number | null
-  /* how well WarWatch sees it, in one word (countrydata.overall), and the name the map's outlines carry (December 2026) */
+  /* how well Kestrel sees it, in one word (countrydata.overall), and the name the map's outlines carry (December 2026) */
   sees?: Sees
   map?: string | null
 }
@@ -826,6 +830,9 @@ export type Reading = {
   missing: Domain[]
   trend: [string, number | null][]
   why?: string
+  /* the level's source: the escalation chance (docs/ROLLUP.md, round 2) once country_weights.json says so */
+  levelFrom?: 'reading' | 'chance'
+  chance?: number | null
 }
 export type CountryNow = {
   tier: NowTier | null
@@ -929,9 +936,14 @@ export type PlaceRow = {
   tw?: number
   se?: Sees
   ll?: LonLat
+  /* provisional or emerging: a theatre with no labelled history that is not yet confirmed */
   p?: 1
+  /* emerging: opened by rule (theatrelife.py), not by hand */
+  e?: 1
+  /* the level is the countries' roll-up (docs/ROLLUP.md: R5 on the escalation chance, R3 on the reading) */
+  lm?: 1
 }
-export type PlacesFile = { generated: string; contract?: string; places: PlaceRow[] }
+export type PlacesFile = { generated: string; contract?: string; colour?: boolean; places: PlaceRow[] }
 /* lower case with the accents taken off, for matching place names ("cote" finds Côte d'Ivoire) */
 export const fold = (s: string) =>
   s

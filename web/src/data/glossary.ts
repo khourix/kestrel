@@ -30,9 +30,9 @@ export const TERMS = {
   },
   /* theatres.json status "provisional" (PER_COUNTRY.md, KESTREL_SPEC.md 8.4): the eight theatres listed before their record exists */
   provisional: {
-    term: 'Provisional theatre',
-    says: `A theatre ${NAME} lists, with its countries, before it has a labelled history: the past events its signals are checked against. Until then it has no level, because a level without that history would mean little.`,
-    from: 'Eight theatres are provisional today, such as the Horn of Africa and the Sahel. Each gets a level once its history is labelled and signed off; its countries are read on their own pages meanwhile.',
+    term: 'Provisional and emerging theatres',
+    says: `A theatre ${NAME} lists, with its countries, before it has a labelled history: the past events its signals are checked against. Its level comes from its countries: the chance that any of its core countries escalates within 30 days. An emerging theatre is one ${NAME} opened itself, where a country outside every theatre has had fighting and a raised reading on 7 of 10 days.`,
+    from: `A provisional or emerging theatre is confirmed on its own after 30 days, once ${NAME} sees all its core countries at least fairly. Each month it adds as parties the states that fought there in UCDP's records. An emerging theatre closes after 60 days with no core country at Watch or above.`,
   },
   buildup: {
     term: 'Build-up',

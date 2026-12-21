@@ -422,7 +422,7 @@ def main():
         f.write(dashboard.feed_xml(data))
     # data/v1/countries.json and country/<id>.json, from the lake's newest files (countrydata.py). They must never break the build.
     # First, so the brief's feed can carry the official alerts (data["alert_feed"]); without them the feed is as before.
-    signals = None
+    signals, per = None, {}
     if not a.demo:   # per-country daily signals from the lake's whole-world files (countrysignals.py); never break the build
         try:
             import countrysignals
@@ -490,7 +490,8 @@ def main():
             except Exception as e:
                 print("country Now: ACLED record skipped:", str(e)[:200])
         print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
-                                                  signals=signals, readings=readings, acled_rec=acled_rec, tripwires=prow), "files")
+                                                  signals=signals, readings=readings, acled_rec=acled_rec, tripwires=prow,
+                                                  chances=None if a.demo else per), "files")
         try:   # sea lanes as places (lanes.py): after the country pages, whose rows give each shore its level and Now
             import lanes
             print("lane pages:", lanes.write(os.path.dirname(os.path.abspath(a.out)), data, res["series"], demo=bool(a.demo),

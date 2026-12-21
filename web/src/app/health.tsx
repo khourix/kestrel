@@ -10,7 +10,7 @@ import { NAME } from '../data/brand'
    (contract.health, added November 2026); older data has none, and then the readout shows the age alone.
    The data is late when it is older than lateAfterMinutes (90, the live freshness check's limit: by then the two half-hourly runs due
    after it have not come through, and a third is due). "Reported a problem" is the honest count: some of those sources fell back to
-   another feed that worked, and some are WarWatch's own caches. No warning colour here: a problem is an ink ring, all well the ok dot. */
+   another feed that worked, and some are Kestrel's own caches. No warning colour here: a problem is an ink ring, all well the ok dot. */
 
 const LATE = 90,
   EVERY = 30

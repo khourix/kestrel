@@ -20,6 +20,7 @@ import {
   type Now,
   type Level,
   type Route,
+  useBrief,
 } from '../data/data'
 import { term, type TermKey } from '../data/glossary'
 import { usePrefs, fmtTime } from '../app/settings'
@@ -27,18 +28,22 @@ import { EASE, T } from '../app/motion'
 import { Popover } from './popover'
 import { NAME } from '../data/brand'
 
-export function Mark({ size = 22, live = true }: { size?: number; live?: boolean }) {
-  // The trace-W: a reading that dips, rises and dips again, ending in the live dot (a CSS pulse, so reduced motion stops it).
+export function Mark({ size = 22 }: { size?: number }) {
+  // A kestrel hovering (KESTREL_SPEC.md 11.2): two arched wings and a fanned tail, in ink, never a data colour. The live dot is
+  // the health readout's, not the mark's. At 16 px and below the wings thicken so they hold.
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden>
-      <path
-        d="M3 9.5 9.6 24 16 13.6 22.4 24 26.2 15.4"
-        stroke="currentColor"
-        strokeWidth="3.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="28" cy="10.4" r="3.1" fill="currentColor" data-live={live || undefined} />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M2.8 13.6Q9.4 5.6 16 14Q22.6 5.6 29.2 13.6" strokeWidth={size <= 16 ? 3.6 : 3.1} />
+      <path d="M16 14.5 13.2 25h5.6z" fill="currentColor" strokeWidth="1.8" />
     </svg>
   )
 }
@@ -101,12 +106,25 @@ export function CopyLink({ className = '' }: { className?: string }) {
   )
 }
 
-export function LevelChip({ level, size = 'sm' }: { level: Level; size?: 'sm' | 'lg' }) {
+/* country: a country's level. Until country levels show skill (docs/ROLLUP_PLAN.md; brief.places.colour) it is drawn grey, word
+   and bars in ink, as Anthony chose on 21 December 2026; a theatre's level keeps its colour. */
+export function LevelChip({
+  level,
+  size = 'sm',
+  country = false,
+}: {
+  level: Level
+  size?: 'sm' | 'lg'
+  country?: boolean
+}) {
+  const colour = useBrief().data?.places?.colour !== false
   const i = ['Normal', 'Watch', 'Elevated', 'Critical'].indexOf(level)
+  const grey = country && !colour
   return (
     <span
       className={`inline-flex items-center gap-2 rounded-full border border-line2 ${size === 'lg' ? 'px-3 py-1 text-xs' : 'px-2 py-0.5 text-2xs'} font-medium`}
-      style={{ color: levelVar(level) }}
+      style={{ color: grey ? 'var(--fg2)' : levelVar(level) }}
+      data-grey={grey || undefined}
     >
       <span className="flex gap-1" aria-hidden>
         {[0, 1, 2, 3].map(k => (

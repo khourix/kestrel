@@ -1054,6 +1054,11 @@ in the health readout (8.12); the service worker's cache versions.
 Accept when: no address shows "WarWatch" except the Guide's line; the favicon, touch icon and both maskable icons render
 in the `?kit` icon row in both themes; a link preview shows the new card; the PR shows the header, a theatre and a country
 in both themes at both sizes.
+As built (K10, 21 December 2026): Anthony chose Kestrel on 21 December and asked for the rename on the current address, the
+domain to follow in K11. `brand.NAME` is "Kestrel" and `brand.FORMER` "WarWatch" (the same in `brand.ts`); the Guide's line reads
+"Kestrel was called WarWatch until December 2026". `web/scripts/icons.mjs` draws `favicon.svg` and `icon-maskable.svg` and renders
+the PNGs. The service worker's caches are `ww-*-v2`. `brand-literal` scans the app, the engine's top-level modules, `web/index.html`,
+`sw.js` and the manifest; comments say Kestrel too. The live dot was already in the health readout, so `Mark` only lost its `live` prop.
 
 **K11. The domain.** Section 11.5. Only after Anthony has picked and bought the domain and set DNS (section 18, item 4).
 Accept when: the ten old addresses' results are written in the PR; `robots.txt`, `sitemap.xml` and `feed.xml` carry the

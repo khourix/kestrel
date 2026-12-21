@@ -2,7 +2,7 @@
 
 ## 1. What this repo is
 
-WarWatch is a free early-warning dashboard for conflict risk, built from public data. A static site,
+Kestrel (formerly WarWatch; the repo keeps that name) is a free early-warning dashboard for conflict risk, built from public data. A static site,
 built by GitHub Actions and served from GitHub Pages. It is decision support, not a prediction.
 
 ## 2. Hard rules
@@ -14,7 +14,7 @@ built by GitHub Actions and served from GitHub Pages. It is decision support, no
 4. Never force-push a branch that is already pushed. `predstudy-fetch` and `nightlights-daily`
    commit data back to the branch that triggers them.
 5. Never edit the records in `forward/` by hand. They are hash-chained. `forward-chain` proves it.
-6. The LLM forecaster (`llmcast.py`) reads only the headlines WarWatch collects, never a live web
+6. The LLM forecaster (`llmcast.py`) reads only the headlines Kestrel collects, never a live web
    search, so the record shows what it read. `agent-text` checks that no search tool is sent.
 
 ## 3. Layout and where to look

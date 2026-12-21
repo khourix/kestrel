@@ -347,7 +347,7 @@ class PlaceCards(unittest.TestCase):
             os.makedirs(dist)
             try:
                 with open(os.path.join(dist, "index.html"), "w") as f:
-                    f.write('<!doctype html><html><head><meta charset="utf-8"><title>WarWatch</title><meta name="description" content="x">'
+                    f.write('<!doctype html><html><head><meta charset="utf-8"><title>Kestrel</title><meta name="description" content="x">'
                             '</head><body><div id="root"></div></body></html>')
                 pages.build(site, dist)
             finally:

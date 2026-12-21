@@ -670,6 +670,7 @@ def final(tb, S, conts, n_ctry, res):
     except (OSError, ValueError):
         old = {}
     model["reading_active"] = old.get("reading_active", 0)
+    model["level_colour"] = old.get("level_colour", 0)   # docs/ROLLUP_PLAN.md: set by the PR that reads the study, kept on a refit
     if old.get("reading_calib"):
         model["reading_calib"] = old["reading_calib"]
     with open(WEIGHTS, "w") as f:

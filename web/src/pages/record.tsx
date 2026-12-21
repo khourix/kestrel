@@ -30,7 +30,7 @@ import { StatusBar, statusRows } from '../app/health'
 import { EASE, T } from '../app/motion'
 import { NAME } from '../data/brand'
 
-/* Record: how WarWatch knows what it shows and how it has done. The 30-day model's checks and its forward log, shown as a test in
+/* Record: how Kestrel knows what it shows and how it has done. The 30-day model's checks and its forward log, shown as a test in
    progress; past events and what the tripwires and readings did before them; the tripwire record; data health; the method and
    each source's notes. Every number here is read from brief.json and record.json; nothing is worked out beyond counting. */
 

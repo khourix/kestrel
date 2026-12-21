@@ -99,7 +99,7 @@ def summary(data):
 
 
 def signals_phrase(f):
-    """The one way WarWatch says how many signals it reads (audit B2; signalsPhrase in web/src/data/data.ts says it the same way)."""
+    """The one way Kestrel says how many signals it reads (audit B2; signalsPhrase in web/src/data/data.ts says it the same way)."""
     return f"{f['signals']:,} public signals, {f.get('scored', f['signals']):,} scored"
 
 
@@ -272,8 +272,9 @@ def globe_svg(topo, data, cx=900, cy=330, r=520, lon0=40, lat0=24, focus=None, l
             + "".join(chips))
 
 
-MARK = (f'<svg width="40" height="40" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 9.5 9.6 24 16 13.6 22.4 24 26.2 15.4" stroke="{INK["fg"]}" '
-        f'stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="10.4" r="3.1" fill="{INK["fg"]}"/></svg>')
+MARK = (f'<svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="{INK["fg"]}" stroke-linecap="round" stroke-linejoin="round" '
+        f'aria-hidden="true"><path d="M2.8 13.6Q9.4 5.6 16 14Q22.6 5.6 29.2 13.6" stroke-width="3.1"/>'
+        f'<path d="M16 14.5 13.2 25h5.6z" fill="{INK["fg"]}" stroke-width="1.8"/></svg>')   # the kestrel (KESTREL_SPEC.md 11.2)
 
 
 def _when(data):

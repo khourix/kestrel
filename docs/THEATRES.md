@@ -109,4 +109,26 @@ A new theatre can open as provisional first, as the spec's eight candidates did 
 (THEATRE_ROUTES_PLAN.md): it carries `"status": "provisional"`, its `"opened"` date and a `"name"`, and it stays out of
 `config.THEATRES` until phase 5c switches the site to the file. The codebook has watched it only since it opened, so its labels
 are unknown before that day, and its members do not join the 48 countries that the country model reads codebook labels for.
-It becomes a full theatre, without a status, when Anthony confirms its members.
+It is confirmed by rule since 21 December 2026 (below); Anthony can still confirm or change it by hand.
+
+## Theatres that run themselves (21 December 2026)
+
+Anthony asked on 21 December 2026 that theatres need no sign-off. `theatrelife.py` checks four rules each day, written in
+`docs/ROLLUP_PLAN.md` before they ran, and appends what changed to `forward/theatre/life.csv` (hash-chained, never edited by
+hand). `theatres.load()` applies that record on top of this file; `theatres.load(raw=True)` gives the file as written.
+
+- **Confirmed**: a provisional or emerging theatre, 30 days after it opened, once every core member is seen at least fairly.
+  Its status becomes `confirmed`: the page drops "Provisional", and the codebook still has no labels before its opening day.
+- **Opened**: a country outside every theatre (as core or party) at Watch or above on 7 of the last 10 days, with fighting
+  (25 or more UCDP state-based deaths in 12 months, or ACLED political violence above twice its usual with 10 or more events).
+  An emerging theatre opens with that country as its core and the states that fought there as parties.
+- **Closed**: a theatre the rule opened, after 60 days in a row with no core member at Watch or above.
+- **Members**: once a month, an emerging, provisional or confirmed theatre adds as parties the states whose governments fought
+  in a core member in UCDP's candidate events of the last 12 months (25 or more deaths). Core members are never removed.
+
+The 17 theatres watched since 2018 are never changed by a rule. Anthony's edits here are overrides: add `"hand": true` to a
+theatre and no rule touches it; a hand entry with `"status": "closed"` keeps that id closed or never opened.
+
+A theatre with no labelled history takes its level from its core members' escalation chances (docs/ROLLUP.md, R5: the
+chance that any core member escalates, lines 12.0%, 14.8% and 17.9%), and its Now from its most severe core member. With
+`"level_source": "reading"` in country_weights.json it falls back to R3, the population-weighted mean of their readings.

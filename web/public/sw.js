@@ -1,8 +1,8 @@
-/* WarWatch's service worker (proposal 27): keeps the last run, so the installed app opened without a connection shows that run
+/* Kestrel's service worker (proposal 27): keeps the last run, so the installed app opened without a connection shows that run
    instead of a blank screen. Pages ask the network first and fall back to the kept app shell; the hashed build files are kept as
    they are fetched; data asks the network first and falls back to the last copy. It never serves an old run when the network
    answers, and the app's own offline bar says which run is shown. */
-const SHELL = 'ww-shell-v1', FILES = 'ww-files-v1', DATA = 'ww-data-v1'
+const SHELL = 'ww-shell-v2', FILES = 'ww-files-v2', DATA = 'ww-data-v2'
 const KEEP = [SHELL, FILES, DATA]
 const scope = new URL(self.registration.scope)
 

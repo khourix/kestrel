@@ -241,6 +241,26 @@ def c_hardcoded_counts():
     return "no hand-written signal count in the app or the engine"
 
 
+BRAND_FILES = {"warwatch/brand.py", "web/src/data/brand.ts"}
+
+
+def c_brand_literal():
+    """The app's name is written once on each side (brand.py, brand.ts): no "WarWatch" in the app or the engine."""
+    hits = []
+    for path, body in text_files():
+        if path in BRAND_FILES:
+            continue
+        if not ((path.startswith("web/src/") and path.endswith((".ts", ".tsx", ".css"))) or path in ("web/index.html", "web/public/sw.js")
+                or (path.startswith("warwatch/") and path.count("/") == 1 and path.endswith(".py"))
+                or path == "warwatch/static/site.webmanifest"):
+            continue
+        for i, line in enumerate(lines_of(body), 1):
+            if "WarWatch" in line:
+                hits.append(f"{path}:{i}")
+    assert not hits, f"the old name is written by hand at {', '.join(hits)}; read brand.NAME or brand.ts NAME"
+    return "the app's name lives only in brand.py and brand.ts"
+
+
 # ---------- GitHub (needs the network, so it may only report SKIP) ----------
 
 def github(path=""):
@@ -276,7 +296,8 @@ def c_llm_reads_our_news():
 
 CHECKS = [("agents-md", c_agents_md), ("no-secrets", c_no_secrets), ("secret-names", c_secret_names),
           ("private-paths", c_private_paths), ("live-stdlib", c_live_stdlib),
-          ("hardcoded-counts", c_hardcoded_counts), ("llm-reads-our-news", c_llm_reads_our_news)]
+          ("hardcoded-counts", c_hardcoded_counts), ("brand-literal", c_brand_literal),
+          ("llm-reads-our-news", c_llm_reads_our_news)]
 GITHUB_CHECKS = [("repo-public", c_repo_public)]
 
 

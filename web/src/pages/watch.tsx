@@ -534,7 +534,7 @@ function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolea
                   className="tap lnk inline-flex min-h-6 items-baseline gap-2 text-xs text-fg max-[899px]:min-h-11"
                 >
                   {c.name}
-                  {c.level && <LevelChip level={c.level} />}
+                  {c.level && <LevelChip level={c.level} country />}
                 </Lnk>
               ))}
             </p>

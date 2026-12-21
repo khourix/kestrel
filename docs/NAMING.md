@@ -1,18 +1,19 @@
-# Naming: one name for each thing
+# Naming: one name for each thing (version 2)
 
 Use these words everywhere a reader sees them: the app, the share cards, link previews, the feed,
 page titles and addresses. When a new place needs a name, add it here first.
 
 | Thing | Say | Not |
 |---|---|---|
+| The app | Kestrel | WarWatch, Kestrel Watch |
 | The home page | World | Overview, Watch, Home |
 | A theatre's first tab | Overview | Now |
 | A theatre's other tabs | Ground, Signals, History | Markets, Alerts |
 | The page of every signal | Signals | Series, public series, indicators |
-| One public data series WarWatch reads | signal | series, indicator |
+| One public data series Kestrel reads | signal | series, indicator |
 | The satellite page | Ground | Bases, Imagery |
 | The record of past calls | Record | Track record |
-| How to read WarWatch | Guide | Glossary |
+| How to read Kestrel | Guide | Glossary |
 | The list of what moved | What changed | Changes, Notifications, This week |
 | A fixed yes or no rule | tripwire | tell, trigger |
 | The 0 to 100 number | reading | score, index |
@@ -23,7 +24,7 @@ page titles and addresses. When a new place needs a name, add it here first.
 | A country next door that feels a theatre's fight | neighbour | spillover (the data keeps `spillover`) |
 | A strait, canal or sea that ships cross | sea lane | lane alone in headings, chokepoint |
 | A base, port, plant or dam the satellites watch | site | base (except a military base by name) |
-| How well the app sees a place | sight ("How well WarWatch sees here") | coverage, data quality |
+| How well the app sees a place | sight ("How well Kestrel sees here") | coverage, data quality |
 | A signal whose test has not run | not yet tested | untested, experimental |
 | A country's tabs | Overview, Signals, Ground, History, Context | Now, Details |
 
@@ -33,6 +34,11 @@ The place rows above came with the country dossier (K6, `docs/KESTREL_SPEC.md` s
 "Public signals" is every series on the Signals page. "Scored" is those with a reading this run. A
 count comes from `share.signals_phrase` and its app twin `signalsPhrase`. Never write one by hand:
 `hardcoded-counts` in `tools/check-agent-text.py` fails on a literal.
+
+Version 2 (21 December 2026, K10) renamed the app Kestrel. The old name is said once, in the Guide ("Kestrel was called
+WarWatch until December 2026"), and nowhere else a reader sees: `brand-literal` in `tools/check-agent-text.py` fails on it in
+the app and the engine. The repos, the Python package, the schema id `warwatch/v1`, the `warwatch-bot` account, workflow names,
+the lake's names and the `ww-` localStorage keys keep the old name (KESTREL_SPEC.md 11.6).
 
 Browser notifications (the follow switch in settings) are the browser's own feature and keep that
 name.

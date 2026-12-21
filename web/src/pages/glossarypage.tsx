@@ -17,7 +17,7 @@ import {
   type Route,
   type Now,
 } from '../data/data'
-import { NAME } from '../data/brand'
+import { NAME, FORMER } from '../data/brand'
 
 /* The Guide on one screen (proposal 10): an index on the left with a search, and the part picked on the right. "How to read it"
    is a live board row with five callouts (pointing at a callout lights its part in the row), the four levels on one bar with a dot
@@ -77,7 +77,8 @@ export function GlossaryView({
         how={
           <>
             Pick a word to read what it means, where it comes from and how it moves. A word with a dotted underline
-            anywhere in {NAME} opens its entry here; ? opens this guide from any page.
+            anywhere in {NAME} opens its entry here; ? opens this guide from any page. {NAME} was called {FORMER} until
+            December 2026.
           </>
         }
       />
@@ -543,7 +544,7 @@ function KeysPart() {
 }
 
 /* ---------------------------------------------------------------- sources */
-/* source, what WarWatch takes from it, its terms as WarWatch uses them, and where to read more */
+/* source, what Kestrel takes from it, its terms as Kestrel uses them, and where to read more */
 const SOURCES: [string, string, string, string][] = [
   [
     'Copernicus Sentinel-1 and Sentinel-2',

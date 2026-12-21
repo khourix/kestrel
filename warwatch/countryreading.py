@@ -151,6 +151,17 @@ def directed(row):
     return {"up": z, "down": -z}.get(row["direction"], abs(z))   # as engine.theatre_items reads a direction
 
 
+def colour_on(path=None):
+    """True once a country level has shown skill (docs/ROLLUP_PLAN.md: a test-day AUC of 0.60 or more, its interval above the
+    shifted control), recorded as "level_colour": 1 in data/country_weights.json by the PR that reads the study. Until then a
+    shown level is drawn as an outline on the map and a grey chip with its word (Anthony's choice, 21 December 2026)."""
+    try:
+        with open(path or WEIGHTS_FILE, encoding="utf-8") as f:
+            return json.load(f).get("level_colour") == 1
+    except (OSError, ValueError):
+        return False
+
+
 def _weights_active(path=None):
     try:
         with open(path or WEIGHTS_FILE, encoding="utf-8") as f:

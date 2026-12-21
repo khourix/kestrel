@@ -174,12 +174,10 @@ def now(ucdp, acled, iso3, iso2, theatres, today, context=None, country_context=
         out["as_of"] = umo
     out["rule"] = {"tier": tier, "basis": basis}
     own = country_context.get(iso3)
-    core = next((h for h in hand if h[1] == "core"), None)
     if fresh_hand(own, today):
         out.update(tier=own[2], line=own[0], by="hand", month=own[1], basis="hand")
-    elif core:
-        line, mo, t = core[2]
-        out.update(tier=t, line=line, by="hand", month=mo, basis="hand_theatre", theatre=core[0])
+    # a country never takes its theatre's sentence (docs/ROLLUP_PLAN.md, 21 December 2026): Oman read "Houthi strikes on Saudi
+    # Arabia" while it held the GCC's hand word. With no word of its own it shows none, or Tension as a member of a theatre at war.
     elif not rule_on:
         out.update(tier=None, line=None, basis="")   # the withheld word leaves no trace but the counts
     return out
@@ -198,12 +196,64 @@ def inputs(signals, acled_rec, today):
     return (umo, ucdp_sums(vals.get("deaths_state"), umo) if umo else {}), acled_months(acled_rec, today)
 
 
-def all_countries(rows, signals, acled_rec, theatres, today, **kw):
-    """{iso3: CountryNow} for every row of countries.csv."""
+SEVERITY = {"war": 3, "strikes": 2, "tension": 1}
+
+
+def _short(cn, name):
+    """A member's Now as a theatre's line: the word, the place, and what the counts say, briefly."""
+    k, mo = cn.get("counts") or {}, cn.get("month")
+    b = cn.get("basis")
+    if b == "war":
+        return f"War in {name}: {_n(k['deaths_state_12m'])} deaths in the 12 months to {month_name(mo)} (UCDP)"
+    if b == "strikes_ucdp":
+        return f"Strikes in {name}: {_n(k['deaths_state_3m'])} deaths in the 3 months to {month_name(mo)} (UCDP)"
+    if b == "strikes_acled":
+        return f"Strikes in {name}: {_n(k['acled_violence'])} violent events in {month_name(k.get('acled_month') or mo)} (ACLED)"
+    if b == "tension_ucdp":
+        return f"Tension in {name}: {_n(k['deaths_state_12m'])} {'death' if k['deaths_state_12m'] == 1 else 'deaths'} in the 12 months to {month_name(mo)} (UCDP)"
+    return f"{name}: {cn.get('line')}" if cn.get("line") else None
+
+
+def theatre_now(nows, theatres, today, names, context=None):
+    """{theatre: (line, month, tier, member iso3 or None, by)}: a theatre's Now from its core members (docs/ROLLUP_PLAN.md,
+    "Theatres without sign-off"): the most severe Now among them, with that member's line. A config.CONTEXT entry is an
+    override while it is at most HAND_MONTHS old, then the members' word takes over with nobody's help. A member's own word
+    counts only when it came from the rule or its own COUNTRY_CONTEXT entry, never from a theatre."""
+    context = C.CONTEXT if context is None else context
+    out = {}
+    for t, m in theatres["theatres"].items():
+        hand = context.get(t)
+        if hand and fresh_hand(hand, today):
+            out[t] = (hand[0], hand[1], hand[2] if len(hand) > 2 else None, None, "hand")
+            continue
+        best = None
+        for iso3 in m.get("core", []):
+            cn = nows.get(iso3) or {}
+            if cn.get("basis") in ("", "tension_theatre", None) or cn.get("tier") not in SEVERITY:
+                continue
+            key = (SEVERITY[cn["tier"]], (cn.get("counts") or {}).get("deaths_state_12m") or 0)
+            if best is None or key > best[0]:
+                best = (key, iso3, cn)
+        if best:
+            _, iso3, cn = best
+            out[t] = (_short(cn, names.get(iso3, iso3)), cn.get("month"), cn["tier"], iso3, "members")
+    return out
+
+
+def all_countries(rows, signals, acled_rec, theatres, today, theatre_out=None, **kw):
+    """{iso3: CountryNow} for every row of countries.csv. Two passes: each country's own word first (the rule, or its own hand
+    entry), then each theatre's Now from its core members (theatre_now), then Tension for members of a theatre at war or under
+    strikes that have no word of their own. theatre_out: a dict that gets theatre_now's result, for the contract."""
     ucdp, acled = inputs(signals, acled_rec, today)
     import contract
     names = {t: contract.theatre_name(t, theatres) for t in theatres["theatres"]}
-    return {r["iso3"]: now(ucdp, acled, r["iso3"], r["iso2"], theatres, today, names=names, **kw) for r in rows}
+    cnames = {r["iso3"]: r.get("name", r["iso3"]) for r in rows}
+    first = {r["iso3"]: now(ucdp, acled, r["iso3"], r["iso2"], theatres, today, names=names, context={}, **kw) for r in rows}
+    tn = theatre_now(first, theatres, today, cnames, context=kw.get("context"))
+    if theatre_out is not None:
+        theatre_out.update(tn)
+    eff = {t: (v[0], v[1], v[2]) for t, v in tn.items() if v[2]}
+    return {r["iso3"]: now(ucdp, acled, r["iso3"], r["iso2"], theatres, today, names=names, **dict(kw, context=eff)) for r in rows}
 
 
 def public(cn):

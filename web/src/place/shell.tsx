@@ -13,7 +13,7 @@ const KIND_WORD: Record<PlaceKind, string> = { country: 'Country', theatre: 'The
 /* The kind in mono above the name, Now beside it, then the level and the reading once the place's gate has passed; until then the
    words "Reading not yet switched on" instead of a number (rule 4: a number whose lines show is a level in all but name). A place
    with no score says "Not enough to read", gate or no gate. */
-export type HeadState = 'shown' | 'switched-off' | 'not-enough' | 'provisional' | 'none'
+export type HeadState = 'shown' | 'switched-off' | 'not-enough' | 'provisional' | 'emerging' | 'none'
 export function PlaceHead({
   kind,
   where,
@@ -27,6 +27,7 @@ export function PlaceHead({
   trend,
   phone = false,
   headRef,
+  note,
 }: {
   kind: PlaceKind
   where?: string
@@ -40,6 +41,8 @@ export function PlaceHead({
   trend?: (number | null)[]
   phone?: boolean
   headRef?: React.Ref<HTMLHeadingElement>
+  /* one short line under the reading, such as where the level comes from */
+  note?: ReactNode
 }) {
   return (
     <div data-head={state}>
@@ -56,7 +59,12 @@ export function PlaceHead({
           {name}
         </h1>
         {now && <NowMark now={now} className="text-xs" />}
-        {state === 'shown' && level && <LevelChip level={level} />}
+        {/* a country whose level is its escalation chance has one even when too little is live to read */}
+        {(state === 'shown' || (kind === 'country' && state === 'not-enough')) && level && (
+          <LevelChip level={level} country={kind === 'country'} />
+        )}
+        {/* a theatre with no labelled history takes its countries' level (docs/ROLLUP.md) */}
+        {state !== 'shown' && kind === 'theatre' && level && <LevelChip level={level} country />}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         {state === 'none' ? null : state === 'shown' ? (
@@ -67,11 +75,14 @@ export function PlaceHead({
               ? 'Reading not yet switched on'
               : state === 'not-enough'
                 ? 'Not enough to read'
-                : 'Provisional'}
+                : state === 'emerging'
+                  ? 'Emerging'
+                  : 'Provisional'}
           </span>
         )}
         {members}
       </div>
+      {note && <p className="mt-2 max-w-prose text-2xs text-fg2">{note}</p>}
     </div>
   )
 }
