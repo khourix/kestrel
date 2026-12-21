@@ -518,11 +518,19 @@ def feed(data):
         if item["date"][:10] >= since and key not in seen:
             seen.add(key)
             out.append(item)
+    import theatrefrommembers as TFM
+    since_sums = getattr(C, "THEATRE_SUMS_SINCE", None)
+    if TFM.on() and since_sums and since_sums <= day:   # K9: one routine item on the switch day, so the method change is said once
+        add({"date": since_sums, "kind": "method", "theatre": "global", "title": "Theatre levels now read their members' signals",
+             "detail": "Each theatre's reading adds up its core countries' signals; levels that moved that day moved with the method",
+             "to": {"view": "guide"}})
     for t, v in data["theatres"].items():
         for x in v.get("tells") or []:
-            if x.get("on") and x.get("date"):
-                rec = x.get("rec") or {}
-                detail = (f"Tripwire. Fired before {rec['caught']} of {rec['events']} past events" if rec.get("events")
+            if x.get("on") and x.get("date") and not (x.get("rolled") and since_sums and (x["date"] < since_sums or TFM.quiet(x["date"]))):
+                rec, own = x.get("rec") or {}, x.get("place_rec") or {}
+                detail = (f"Tripwire. An event followed {own.get('hits') or 0} of {own['episodes']} past firings at its places"
+                          if x.get("rec_of") == "places" and own.get("episodes")
+                          else f"Tripwire. Fired before {rec['caught']} of {rec['events']} past events" if rec.get("events")
                           else "Tripwire. New, no history to test yet")
                 add({"date": x["date"], "kind": "tell", "theatre": t, "title": x["n"], "detail": detail, "to": {"view": "theatre", "id": t}})
     for t, h in (data.get("hist") or {}).items():
@@ -587,9 +595,10 @@ WORD = {"Normal": "Steady"}
 def level_items(data, t):
     """Added November 2026: a feed item for each day the build-up level changed, from the levels kept for the last FEED_DAYS days
     (day_levels: each day's first run, only days the model was off). A gap in the kept days is not read as a change."""
+    import theatrefrommembers as TFM
     out, prev = [], None
     for d, lv in day_levels(data, t):
-        if prev and lv != prev[1] and lv in RANK and prev[1] in RANK and \
+        if prev and lv != prev[1] and lv in RANK and prev[1] in RANK and not TFM.quiet(d) and \
                 (dt.date.fromisoformat(d) - dt.date.fromisoformat(prev[0])).days == 1:
             up = RANK[lv] > RANK[prev[1]]
             out.append({"date": d, "kind": "level", "theatre": t, "title": f"Build-up {'rose' if up else 'fell'} to {WORD.get(lv, lv)}",
@@ -717,8 +726,7 @@ def theatre(data, t):
                  lines=lines(v), standingRisk=v.get("xu"), chance={"p": v.get("p"), "lo": v.get("plo"), "hi": v.get("phi"), "usual": v.get("pb"), "change": v.get("pd")},
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
                  parents=(data.get("spill") or {}).get(t, []), center=_box_center(t), view=_view(t), countries=C.THEATRES.get(t, {}).get("countries", []),
-                 tells=[{"id": x.get("id", ""), "name": x["n"], "short": _TELL_SHORT.get(x.get("id", "")), "on": bool(x.get("on")), "date": x.get("date"), "says": x.get("says", ""),
-                         "cases": x.get("cases", ""), "record": x.get("rec")} for x in v.get("tells") or []],
+                 tells=theatre_tells(data, t),
                  groups=_groups(data, t, top=4),
                  **({"tripwires_places": data["tells_places"][t]} if t in (data.get("tells_places") or {}) else {}),
                  official=[{"name": o["n"], "id": o["id"], "date": o["d"], "value": o["v"]} for o in v.get("official") or []],
@@ -729,6 +737,24 @@ def theatre(data, t):
                  activity=v.get("act"), now=now_tier(t), trend=_safe("trend", trend, data, t) or [], shares=_safe("shares", shares, data, t),
                  question=_safe("question", question, data, t), situation=_safe("situation", situation, data, t) or [],
                  **(_safe("members", theatre_places, data, t) or {}))
+
+
+def theatre_tells(data, t):
+    """A theatre's tripwire lamps. From K9 a tripwire the roll-up reads (tells.apply_rollup) carries `place` and `line`, the
+    member, lane or site that set it off, and the roll-up's own record as `placeRecord` (`recordOf` "places"), or `recordOf`
+    "box" where the roll-up has none yet. `record` stays the box rule's, summed over every theatre and the same in every file."""
+    out = []
+    for x in data["theatres"][t].get("tells") or []:
+        row = {"id": x.get("id", ""), "name": x["n"], "short": _TELL_SHORT.get(x.get("id", "")), "on": bool(x.get("on")), "date": x.get("date"),
+               "says": x.get("says", ""), "cases": x.get("cases", ""), "record": x.get("rec")}
+        if x.get("place"):
+            row.update(place=x["place"], line=x.get("line"))
+        if x.get("rec_of"):
+            row["recordOf"] = x["rec_of"]
+        if x.get("place_rec"):
+            row["placeRecord"] = x["place_rec"]
+        out.append(row)
+    return out
 
 
 def theatre_places(data, t, tm=None, bases=None):
@@ -744,6 +770,7 @@ def theatre_places(data, t, tm=None, bases=None):
         return {}
     by = {c["id"]: c for c in index}
     rows = data.get("tells_rows") or {}
+    share_of = (data.get("member_shares") or {}).get(t) or {}
     members = []
     for role in ("core", "party", "spillover"):
         ms = []
@@ -753,6 +780,8 @@ def theatre_places(data, t, tm=None, bases=None):
                 continue
             ms.append({"kind": "country", "id": c["id"], "name": c["name"], "role": ROLE[role], "level": c.get("level"), "score": c.get("score"),
                        "now": c.get("now"), "tw": sum(1 for r in rows.get(("country", c["id"]), []) if r.get("on"))})
+            if role == "core" and iso3 in share_of:     # K9: the member's part of the theatre's reading
+                ms[-1]["share"] = share_of[iso3]
         members += sorted(ms, key=lambda x: x["name"].casefold())
     lanes = [{"kind": "lane", "id": lid, "name": tm["lanes"][lid]["name"]} for lid in m.get("lanes", []) if lid in tm["lanes"]]
     sites = sorted(({"kind": "site", "id": b["id"], "name": b["name"]} for b in (_bases() if bases is None else bases) if t in (b.get("theatres") or [])),
@@ -767,7 +796,9 @@ def signals(data):
         out.append({"id": s["id"], "label": s["l"], "group": GROUPS.get(s["d"], s["d"]), "sub": s.get("s", ""), "theatre": s["t"], "z": s.get("z"),
                     "status": s["st"], "stale": s.get("stale", ""), "last": s.get("last", ""), "lagging": bool(s.get("lag")), "kind": s["kind"],
                     "why": s.get("why", ""), "url": s.get("url", ""), "event": s.get("tf"), "untested": bool(s.get("ut")),
-                    "spark": [_r(p[1]) if isinstance(p[1], (int, float)) else None for p in pts[-40:]]})
+                    "spark": [_r(p[1]) if isinstance(p[1], (int, float)) else None for p in pts[-40:]],
+                    **({"basis": s["basis"]} if s.get("basis") else {}), **({"replacedBy": s["rb"]} if s.get("rb") else {}),
+                    **({"context": True} if s.get("cx") else {})})
     return _head("signals", data["generated"], groups={GROUPS[k]: C.GROUP_HELP.get(k, "") for k in GROUPS},
                  signals=out)
 

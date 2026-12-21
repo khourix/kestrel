@@ -165,6 +165,13 @@ def _now_quiet(key, day):
     return day <= (dt.date.fromisoformat(since) + dt.timedelta(days=1)).isoformat()
 
 
+def _sums_quiet(key, day):
+    """A theatre's level or tripwire move on the day its reading switched to its members' sums, or the day after
+    (config.THEATRE_SUMS_SINCE, K9), is the change of method, not a change."""
+    import theatrefrommembers as TFM
+    return key[0] == "theatre" and TFM.quiet(day)
+
+
 def changes(snaps, places, index, today, kept=None, quiet=True):
     """-> [Change] (section 5.9), newest first: for each place and kind, the last day in the 7 before today and today where the
     value moved, with the value before and after. A day with no row for the place (a run that did not snapshot), and a value not
@@ -185,7 +192,8 @@ def changes(snaps, places, index, today, kept=None, quiet=True):
                 v = r.get(col) or ""
                 if not v:
                     continue
-                if prev is not None and _counts(what, prev, v) and not (quiet and what == "now" and _now_quiet(key, d)):
+                if prev is not None and _counts(what, prev, v) and not (quiet and (
+                        (what == "now" and _now_quiet(key, d)) or (what in ("level", "tripwire") and _sums_quiet(key, d)))):
                     last = (d, prev, v)
                 prev = v
             if last:

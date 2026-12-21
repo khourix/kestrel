@@ -15,7 +15,7 @@ export { parsePath, legacyHash } from '../app/address'
    a country, sea lane or site, or a theatre's Now, from the daily snapshot: it names its place (where) and links to it. */
 export type FeedItem = {
   date: string
-  kind: 'tell' | 'base' | 'fire' | 'official' | 'level' | 'alert' | 'place'
+  kind: 'tell' | 'base' | 'fire' | 'official' | 'level' | 'alert' | 'place' | 'method'
   theatre: string
   title: string
   detail: string
@@ -125,6 +125,16 @@ export type Tell = {
   says: string
   cases: string
   record: TellRecord | null
+  place?: PlaceRef /* K9: the member, lane or site that set a rolled-up tripwire off */
+  line?: string /* "On in Iraq since 3 Dec" */
+  recordOf?: 'places' | 'box' /* K9: a rolled-up tripwire's record is its places' own, or still the theatre rule's */
+  placeRecord?: {
+    episodes: number
+    hits: number | null
+    without: number | null
+    first?: string
+    last?: string
+  } /* K9: the roll-up's own record; `record` stays the box rule's, summed over every theatre */
 }
 /* a tripwire's past: fired `episodes` times since `first`, `hits` of them followed by an event; it fired before `caught` of `events` past events */
 export type TellRecord = {
@@ -239,6 +249,9 @@ export type Signal = {
   url: string
   event: string | null
   untested?: boolean
+  basis?: 'summed' | 'box' /* K9: summed over the theatre's core members, or the theatre's own box */
+  replacedBy?: string /* a box series the members' sum replaced in the reading */
+  context?: boolean /* a members' sum shown beside the box it does not replace, kept out of the score */
   spark: (number | null)[]
 }
 export type Signals = { generated: string; groups: Record<Group, string>; signals: Signal[] }

@@ -1069,6 +1069,7 @@ const KIND_WORD: Record<FeedItem['kind'], string> = {
   level: 'Build-up',
   alert: 'Official alert',
   place: 'Place',
+  method: 'Method',
 }
 /* a small glyph per kind, the same marks the timeline and the map use; an official alert draws its hazard's glyph (glyph.tsx) */
 const GLYPH: Record<FeedItem['kind'], ReactNode> = {
@@ -1079,6 +1080,7 @@ const GLYPH: Record<FeedItem['kind'], ReactNode> = {
   level: <i className="h-[9px] w-[9px] rounded-r1 border-[1.5px] border-z2" />,
   alert: <Glyph kind="" size={13} />,
   place: <i className="h-[7px] w-[7px] rounded-full border-[1.5px] border-fg2" />,
+  method: <i className="h-[7px] w-[9px] rounded-r1 border-[1.5px] border-dashed border-fg2" />,
 }
 const dayLabel = (d: string, today: string, long = false) => {
   const n = Math.round((Date.parse(today + 'T12:00Z') - Date.parse(d + 'T12:00Z')) / 864e5),
@@ -1432,7 +1434,7 @@ export function SinceBlock({
 }
 
 /* ---------------------------------------------------------------- the 30-day timeline */
-const LANES: [Exclude<FeedItem['kind'], 'level' | 'alert' | 'place'>, string, string][] = [
+const LANES: [Exclude<FeedItem['kind'], 'level' | 'alert' | 'place' | 'method'>, string, string][] = [
   ['tell', 'Tripwires', 'var(--z2)'],
   ['base', 'Bases', 'var(--z3)'],
   ['fire', 'Heat', 'color-mix(in srgb, var(--z3) 55%, var(--z0))'],

@@ -15,7 +15,9 @@ export const toRoute = (to: FeedItem['to']): Route =>
         ? { v: 'country', id: to.id }
         : to.view === 'lane' && to.id
           ? { v: 'lane', id: to.id }
-          : { v: 'brief' }
+          : to.view === 'guide'
+            ? { v: 'glossary' }
+            : { v: 'brief' }
 
 /* the level as a data mark (the dot before a tag); Steady has none */
 export const levelMark = (l: string) =>
@@ -119,10 +121,17 @@ export function Tile({
 }
 const year = (d?: string) => (d ? d.slice(0, 4) : '')
 export function recordLine(x: Tell): string {
+  /* K9: a rolled-up tripwire reads its places' own record */
+  if (x.placeRecord) {
+    const p = x.placeRecord
+    if (!p.episodes) return `Has not fired at its places since the record began${p.first ? ` in ${year(p.first)}` : ''}`
+    return `Fired ${p.episodes} ${p.episodes === 1 ? 'time' : 'times'} at its places since ${year(p.first!)}, ${p.hits ?? 0} followed by an event`
+  }
   const r = x.record
   if (!r || r.episodes == null) return 'New, no record yet'
   /* the record is summed over every theatre the rule was replayed on (tells.py), so the row says so */
   const where = r.theatres ? ` across ${r.theatres} ${r.theatres === 1 ? 'theatre' : 'theatres'}` : ''
   if (!r.episodes) return `Has not fired${where} since the record began${r.first ? ` in ${year(r.first)}` : ''}`
-  return `Fired ${r.episodes} ${r.episodes === 1 ? 'time' : 'times'}${where} since ${year(r.first)}, ${r.hits ?? 0} followed by an event`
+  const box = x.recordOf === 'box' ? " (the theatre rule's record; its places have none yet)" : ''
+  return `Fired ${r.episodes} ${r.episodes === 1 ? 'time' : 'times'}${where} since ${year(r.first)}, ${r.hits ?? 0} followed by an event${box}`
 }

@@ -190,6 +190,14 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
      `forward/theatre/log.csv` once a day (`theatremodel.py`, `active` 0), next to `forward/log.csv`, for four weeks. Then
      Anthony signs off the comparison, the eight theatres and their members (the phase 5b gate). Refits are by hand
      (`validate_theatres.py fit`).
+   - **The switch, 21 December 2026 (K9).** On 20 December Anthony chose to switch theatres to their members without the
+     four-week side-by-side. From `config.THEATRE_SUMS_SINCE` (21 December) each of the 17 theatres' readings and composite
+     levels add up their core members' country record (`theatrefrommembers.py`, route B's sums); box series with no member sum
+     (ship traffic, GNSS boxes, naval warnings, markets, flights, bases) stay in the composite until they are filed by lane.
+     The chance model is not switched: routes A, B and the blend fail their gates, so `forward/theatre/log.csv` keeps
+     `active` 0. **`forward/log.csv`'s `composite_level` changes meaning on that day**: before it, the theatre box's composite;
+     from it, the members' sums with the remaining box series. Never compare the column across that day without saying so.
+     The eight provisional theatres stay provisional, with no level: they have no box composite or theatre file to read.
 
 ## The phase 3 gate
 
