@@ -60,6 +60,16 @@ def _cached(go):
     return go
 
 
+def _offline(go):
+    """Marks a fetch that makes no network call at all: it reads only the country record (and the series' own cache) that
+    other jobs fill. A source being down this run says nothing about it, so run.collect never skips it for that, and its
+    failures never count toward the source being down. It keeps its own age rules (unlike catalog.LOCAL): PortWatch's
+    chokepoint layer answering 429 on every build on 21 December 2026 had the 17 ports_ series, which share its url but
+    only read the record, skipped as not fetched."""
+    go.offline = True
+    return go
+
+
 def _slow(sid, fn):
     """Rate-limited sources run in slow.yml and cache; the build reads the cache."""
     def go():
@@ -345,7 +355,7 @@ def _ioda(sid, cc, metric):
         if not pts:
             raise C.Pending("first refresh pending (the country-rotate job fills it)")
         return sorted(pts.items())[-150:]
-    return _cached(go)
+    return _offline(_cached(go))
 
 
 for th, cc in IODA.items():
@@ -373,7 +383,7 @@ def _from_record(isos, metric, days, per=1.0, read_by=None, behind=7):
         if not pts:
             raise RuntimeError(f"no {metric} in the country record for {', '.join(isos)}")
         return pts
-    return go
+    return _offline(go)
 
 
 for th, cc in IODA.items():
@@ -392,7 +402,7 @@ def _radar(cc, metric):
         if not pts:
             raise C.Pending("first refresh pending (the country-rotate job fills it)")
         return pts
-    return _cached(go)
+    return _offline(_cached(go))
 
 
 def _radar(cc, metric):
@@ -406,7 +416,7 @@ def _radar(cc, metric):
         if not pts:
             raise C.Pending("first refresh pending (the country-rotate job fills it)")
         return pts
-    return _cached(go)
+    return _offline(_cached(go))
 
 
 for th, cc in IODA.items():
@@ -1110,6 +1120,7 @@ LOCAL = ("flights_", "bizjet_", "package_", "adsb_", "firms_")
 for _s in SERIES:
     _s["local"] = _s["id"].startswith(LOCAL)
     _s["cached"] = _s["local"] or bool(getattr(_s["fetch"], "cached", False))
+    _s["offline"] = _s["local"] or bool(getattr(_s["fetch"], "offline", False))   # no network call (_offline)
 
 NOT_TESTED = ("flights_", "bizjet_", "darkships_", "darkshare_", "loiter_", "portcalls_", "choke_", "navwarn_",
               "hormuz_", "geoconf_", "ca_", "deepstate_", "warspot_", "aisday_sanctioned_")   # the last six from the Argos Atlas review, November 2026

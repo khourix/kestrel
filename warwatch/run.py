@@ -140,13 +140,14 @@ def collect(only=None):
     16:48 UTC on 13 December 2026 and no build deployed for a day. So each host also has HOST_BUDGET_S for the run, and the
     first pass FIRST_BUDGET_S; a series past either goes straight to its last good copy and is not retried. The news and
     slow jobs (WARWATCH_LIVE) fetch the slow sources on purpose and have no such budget.
-    Series that only read files in the repository (catalog.LOCAL) are never skipped and never count toward a source being down."""
+    Series that make no network call (catalog.LOCAL, and the ones read from the country record, catalog._offline) are never
+    skipped and never count toward a source being down."""
     out, failed = [], []
     t0 = time.monotonic()
     fails = {}      # source url -> failures in a row this run
     now = dt.datetime.now(dt.timezone.utc)
     live = bool(os.environ.get("WARWATCH_LIVE"))     # the news and slow jobs: cached series are really fetched
-    gated = lambda s: bool(s.get("url")) and not s.get("local")
+    gated = lambda s: bool(s.get("url")) and not (s.get("local") or s.get("offline"))
     down = {}       # source -> [hours down, series ids], for the ones down longer than LONG_DOWN_H
     spent = {}      # host -> seconds its series have taken this run
     over = set()    # ids not fetched because their host's budget or the first pass's was spent; never retried
