@@ -1524,9 +1524,9 @@ function EventTrack({ events, through }: { events: Theatre['events']; through: s
 }
 
 /* ---------------------------------------------------------------- Provisional theatre */
-/* One of the eight theatres theatres.json lists as provisional (KESTREL_SPEC.md 8.4): it has no labelled history yet, so it shows
-   "Provisional" and no level until the phase 5b sign-off. It has no theatre file; places.json names it and its countries. An id
-   that is no theatre at all opens Not found. */
+/* A theatre with no labelled history (KESTREL_SPEC.md 8.4; docs/ROLLUP_PLAN.md): provisional in theatres.json, emerging when
+   the rule opened it, or confirmed by rule. It has no theatre file; places.json names it and its countries, and gives it its
+   countries' level (lm), drawn grey like theirs. An id that is no theatre at all opens Not found. */
 export function ProvisionalTheatre({ id, go, phone = false }: { id: string; go: Go; phone?: boolean }) {
   const q = usePlaces()
   const headRef = useHeadFocus('theatre/' + id)
@@ -1534,6 +1534,17 @@ export function ProvisionalTheatre({ id, go, phone = false }: { id: string; go: 
   if (q.isSuccess && !row) return <NotFound kind="theatre" id={id} go={go} phone={phone} />
   const name = row?.n || id
   const members = (q.data?.places || []).filter(p => p.k === 'c' && p.in?.includes(id))
+  const state = row?.e ? 'emerging' : row?.p ? 'provisional' : 'none'
+  const level = row?.lm ? row.lv : null
+  const how = level
+    ? `its level comes from its countries' readings and stays grey, like theirs`
+    : `${NAME} gives it no level yet`
+  const lead =
+    state === 'emerging'
+      ? `${name} opened on its own: fighting there and a raised reading on most of ten days. It has no labelled history, so ${how}. It closes after 60 calm days.`
+      : state === 'provisional'
+        ? `${name} is a provisional theatre: it has no labelled history yet, so ${how}.`
+        : `${name} has no labelled history yet, so ${how}.`
   return (
     <PlaceShell
       kind="theatre"
@@ -1545,17 +1556,21 @@ export function ProvisionalTheatre({ id, go, phone = false }: { id: string; go: 
         <PlaceHead
           kind="theatre"
           name={name}
-          state="provisional"
+          state={state}
+          level={level}
+          now={row?.now}
           phone={phone}
           headRef={headRef}
           members={
-            <Lnk to={{ v: 'glossary', term: 'provisional' }} go={go} className="tap lnk text-2xs text-fg2">
-              What provisional means
-            </Lnk>
+            state !== 'none' && (
+              <Lnk to={{ v: 'glossary', term: 'provisional' }} go={go} className="tap lnk text-2xs text-fg2">
+                What {state} means
+              </Lnk>
+            )
           }
         />
       }
-      lead={`${name} is a provisional theatre: it has no labelled history yet, so ${NAME} gives it no level.`}
+      lead={lead}
       name={name}
       tabs={[['now', 'Overview']] as const}
       tab="now"

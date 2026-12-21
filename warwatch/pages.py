@@ -227,14 +227,14 @@ def build(site, dist, today=None):
         listed_sites = []
     thin = set()   # sites no run watches and provisional theatres: their pages open, but stay out of the sitemap
     try:
-        prov = [p for p in json.loads(_read(os.path.join(v1, "places.json"))).get("places") or [] if p.get("k") == "t" and p.get("p")]
+        prov = [p for p in json.loads(_read(os.path.join(v1, "places.json"))).get("places") or [] if p.get("k") == "t"]
     except (OSError, ValueError):
         prov = []
-    for p in prov:   # a provisional theatre opens its own dossier (KESTREL_SPEC.md 8.4), though the run reads no file for it
+    for p in prov:   # a theatre with no file (provisional, emerging or confirmed by rule) opens its own dossier (KESTREL_SPEC.md 8.4)
         tid = p.get("id", "")
         if re.fullmatch(r"[a-z_]+", tid) and f"{tid}/" not in pages:
             pages[f"{tid}/"] = page(shell, f"{tid}/", f"{p.get('n') or tid} · {NAME}",
-                                    f"{p.get('n') or tid}: a provisional theatre with no labelled history yet, so it carries no level.", site_img, site_alt)
+                                    f"{p.get('n') or tid}: a theatre with no labelled history yet; its level comes from its countries.", site_img, site_alt)
             thin.add(f"{tid}/")
     for p in listed_sites:
         sid = p.get("id", "")

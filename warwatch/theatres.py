@@ -18,9 +18,16 @@ CODEBOOK_FROM = dt.date(2018, 1, 1)   # the codebook's first month (docs/EVENTS.
 KINDS = ("inside", "cross_border", "sea_air", "wave")
 
 
-def load(path=None):
+def load(path=None, raw=False, record=None):
+    """theatres.json with the self-running theatres' record applied (theatrelife.py): theatres confirmed, opened or closed by
+    rule, and parties found in UCDP's events. raw=True gives the file as written; a path other than the default gives that
+    file as written too, unless record names a record to apply."""
     with open(path or os.path.join(DATA, "theatres.json"), encoding="utf-8") as f:
-        return json.load(f)
+        d = json.load(f)
+    if raw or (path and record is None):
+        return d
+    import theatrelife
+    return theatrelife.apply(d, theatrelife.read(record))
 
 
 def countries(path=None):
@@ -59,6 +66,11 @@ def watched(d=None):
     """The theatres the codebook has watched since it began: every theatre without a status. A provisional theatre is watched
     only from the day it opened (watched_from)."""
     return [t for t, m in (d or load())["theatres"].items() if not m.get("status")]
+
+
+def provisional(m):
+    """Whether a theatre still waits: provisional (from theatres.json) or emerging (opened by rule), not yet confirmed."""
+    return m.get("status") in ("provisional", "emerging")
 
 
 def watched_from(theatre, d=None):

@@ -20,6 +20,7 @@ import {
   type Now,
   type Level,
   type Route,
+  useBrief,
 } from '../data/data'
 import { term, type TermKey } from '../data/glossary'
 import { usePrefs, fmtTime } from '../app/settings'
@@ -105,12 +106,17 @@ export function CopyLink({ className = '' }: { className?: string }) {
   )
 }
 
-export function LevelChip({ level, size = 'sm' }: { level: Level; size?: 'sm' | 'lg' }) {
+/* country: a country's level. Until country levels show skill (docs/ROLLUP_PLAN.md; brief.places.colour) it is drawn grey, word
+   and bars in ink, as Anthony chose on 21 December 2026; a theatre's level keeps its colour. */
+export function LevelChip({ level, size = 'sm', country = false }: { level: Level; size?: 'sm' | 'lg'; country?: boolean }) {
+  const colour = useBrief().data?.places?.colour !== false
   const i = ['Normal', 'Watch', 'Elevated', 'Critical'].indexOf(level)
+  const grey = country && !colour
   return (
     <span
       className={`inline-flex items-center gap-2 rounded-full border border-line2 ${size === 'lg' ? 'px-3 py-1 text-xs' : 'px-2 py-0.5 text-2xs'} font-medium`}
-      style={{ color: levelVar(level) }}
+      style={{ color: grey ? 'var(--fg2)' : levelVar(level) }}
+      data-grey={grey || undefined}
     >
       <span className="flex gap-1" aria-hidden>
         {[0, 1, 2, 3].map(k => (

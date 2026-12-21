@@ -905,6 +905,13 @@ def demo_snapshots():
     }
 
 
+def _ucdp_iso3(rows):
+    """UCDP's country name -> iso3 (countrysignals.ucdp_namer gives iso2)."""
+    import countrysignals as CS2
+    to3, named = {r["iso2"]: r["iso3"] for r in rows}, CS2.ucdp_namer(rows)
+    return lambda n: to3.get(named(n))
+
+
 def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None, into=None, signals=None, readings=None,
           acled_rec=None, tripwires=None):
     """Writes data/v1/countries.json, data/v1/alerts.json and data/v1/country/<id>.json under out_dir. -> files written.
@@ -958,9 +965,24 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
     nows = {}
     try:   # what is already happening (countrynow.py): the hand word for core members, the rule's word once K3b turns it on
         import countrynow as CN
-        nows = CN.all_countries(rows, signals or ({}, {}), acled_rec or {}, tm, today)
+        tnow = {}
+        nows = CN.all_countries(rows, signals or ({}, {}), acled_rec or {}, tm, today, theatre_out=tnow)
+        if into is not None:
+            into["theatre_now"] = tnow    # each theatre's Now from its members (countrynow.theatre_now), for the contract
     except Exception as e:      # noqa: BLE001
         print("country pages: Now skipped:", str(e)[:200])
+    try:   # theatres that run themselves (theatrelife.py): confirmed, opened, closed and given parties by written rules
+        import theatrelife as TL
+        repo_name = repo or os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch")
+        parties = None if demo or manifests is None else (lambda: TL.party_states(
+            TL.ucdp_events(manifests, repo_name, get), _ucdp_iso3(rows), today))
+        ch = TL.update(today, {c["id"].upper(): c.get("sees") for c in index}, {i: n.get("counts") for i, n in nows.items()},
+                       rows, parties_fn=parties, demo=demo)
+        print("theatres by rule:", "; ".join(f"{c['theatre']} {c['change']}" for c in ch) or "no change")
+        if ch and not demo:
+            tm = contract._theatre_map()
+    except Exception as e:      # noqa: BLE001
+        print("theatres by rule skipped:", str(e)[:200])
     for c in index:
         if c["id"].upper() in nows:
             c["now"] = nows[c["id"].upper()]["tier"]

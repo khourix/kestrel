@@ -165,7 +165,7 @@ export function MembersStrip({ members, go }: { members: TheatreMember[]; go: Go
             >
               {m.name}
               {m.now && <NowMark now={m.now} word={false} />}
-              {m.level && <LevelChip level={m.level} />}
+              {m.level && <LevelChip level={m.level} country />}
               {m.tw > 0 && <span className="text-2xs text-fg2">{plural(m.tw, 'tripwire')} on</span>}
               {m.share != null && (
                 <span
@@ -467,7 +467,7 @@ export function NeighboursRow({ neighbours, go, more }: { neighbours: Neighbour[
           >
             {n.name}
             {n.now && <NowMark now={n.now} word={false} />}
-            {n.level && <LevelChip level={n.level} />}
+            {n.level && <LevelChip level={n.level} country />}
           </Lnk>
         </li>
       ))}

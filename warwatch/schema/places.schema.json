@@ -9,6 +9,7 @@
     "kind": {"enum": ["places"]},
     "generated": {"type": "string"},
     "contract": {"type": "string", "pattern": "^1\\.[0-9]+$"},
+    "colour": {"type": "boolean", "description": "true once country levels have shown skill (docs/ROLLUP_PLAN.md); until then levels are grey chips and map outlines"},
     "places": {
       "type": "array",
       "items": {
@@ -29,7 +30,9 @@
           "tw": {"type": "integer"},
           "se": {"enum": ["good", "fair", "poor", "unknown"]},
           "ll": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-          "p": {"enum": [1]}
+          "p": {"enum": [1]},
+          "e": {"enum": [1]},
+          "lm": {"enum": [1]}
         }
       }
     }

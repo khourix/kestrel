@@ -58,11 +58,12 @@ THEATRES = {
 }
 # Main tabs: the market-moving theatres. A region with several sub-theatres shows them as a secondary tab row;
 # a region with one sub-theatre is that theatre. Region level = the highest sub-theatre level.
-# theatre -> (context line, month it was last checked, "now" tier). Set by hand, and checked each month by a Claude Code routine
-# that opens a PR when a line should change; never by the model or the scores. It says what is already happening, so a war under
-# way does not read like a calm theatre whose signals happen to sit near their usual range. Theatres without a line show none.
+# theatre -> (context line, month it was set, "now" tier): overrides only. Since 21 December 2026 a theatre's Now comes from its
+# core members (countrynow.theatre_now, docs/ROLLUP_PLAN.md): the most severe Now among them, with that member's line. An entry
+# here wins while it is at most two months old (countrynow.HAND_MONTHS) and then lapses, so the members' word takes over with
+# nobody's help; renew one only when the members' word is wrong. It never changes a level, and no country takes its line.
 # The tier is the app's "Now" answer beside the build-up level: "war" (fighting under way), "strikes" (strikes or attacks, not a
-# war) or "tension" (a stand-off with no fighting). It is checked with the line, and like the line it never changes a level.
+# war) or "tension" (a stand-off with no fighting).
 CONTEXT = {
     "ukraine": ("War under way", "2026-12", "war"),
     "iran": ("Strikes at sea", "2026-12", "strikes"),
@@ -78,7 +79,7 @@ NOW_TIERS = ("war", "strikes", "tension")
 # empty at first. It wins over the rule and over a theatre's word; an entry more than two months old is ignored.
 COUNTRY_CONTEXT = {}
 # The rule's word shows on country pages only once Anthony has read its first list (docs/COUNTRY_NOW.md) and signed it off
-# (KESTREL_SPEC.md, K3b). Until then a core member shows its theatre's hand word and every other country shows none.
+# (KESTREL_SPEC.md, K3b). Until then every country without its own entry shows none.
 COUNTRY_NOW_RULE = True   # switched on by K3b, 20 December 2026: Anthony signed off the first list
 # The day K3b switches the rule on ("YYYY-MM-DD"), set in the same PR: What changed leaves out country Now moves on or before it,
 # which are the switch and not news (placechanges._now_quiet, review of K8c). None until then.

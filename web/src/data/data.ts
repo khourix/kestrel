@@ -90,6 +90,8 @@ export type Brief = {
   changes?: Change[]
   places?: {
     watch: (PlaceRef & { level?: Level; in?: string[]; inNames?: Record<string, string> })[]
+    /* docs/ROLLUP_PLAN.md: false until country levels show skill; then a country's level is drawn in colour (LevelChip country) */
+    colour?: boolean
   } /* K2b: countries at Watch or above, with their theatres */
 }
 /* Added November 2026 (contract.health): signal statuses, the run's source problems with their reasons, and the run cadence the
@@ -431,6 +433,8 @@ export type LiveMap = {
   /* KESTREL_SPEC.md 5.8 (K7): ISO3 to 1, 2 or 3 for countries whose shown level is above Steady, present only once country
      levels are shown; ISO3 to poor or unknown; each theatre's core members */
   tint?: Record<string, 1 | 2 | 3>
+  /* docs/ROLLUP_PLAN.md: 'outline' until country levels show skill, then 'fill' (absent in older files: fill) */
+  tintStyle?: 'fill' | 'outline'
   sight?: Record<string, 'poor' | 'unknown'>
   outlines?: { id: string; members: string[] }[]
   airports?: MapAirport[]
@@ -929,9 +933,14 @@ export type PlaceRow = {
   tw?: number
   se?: Sees
   ll?: LonLat
+  /* provisional or emerging: a theatre with no labelled history that is not yet confirmed */
   p?: 1
+  /* emerging: opened by rule (theatrelife.py), not by hand */
+  e?: 1
+  /* the level is the countries' roll-up (docs/ROLLUP.md, R3), drawn grey like a country's */
+  lm?: 1
 }
-export type PlacesFile = { generated: string; contract?: string; places: PlaceRow[] }
+export type PlacesFile = { generated: string; contract?: string; colour?: boolean; places: PlaceRow[] }
 /* lower case with the accents taken off, for matching place names ("cote" finds Côte d'Ivoire) */
 export const fold = (s: string) =>
   s

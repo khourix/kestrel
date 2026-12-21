@@ -289,7 +289,11 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
       case 'now':
         return p.now ? <NowMark now={p.now} /> : <span className="text-fg3">–</span>
       case 'level':
-        return p.lv ? <LevelChip level={p.lv} /> : <span className="text-fg3">–</span>
+        return p.lv ? (
+          <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} />
+        ) : (
+          <span className="text-fg3">–</span>
+        )
       case 'reading':
         return <span className="num text-fg2">{p.sc ?? '–'}</span>
       case 'tw':
@@ -373,7 +377,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
                 <>
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate text-sm font-medium text-fg">{p.n}</span>
-                    {p.lv && <LevelChip level={p.lv} />}
+                    {p.lv && <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} />}
                   </span>
                   <span className="mt-0.5 flex items-baseline gap-2 text-2xs text-fg2">
                     <span className="min-w-0 truncate">

@@ -13,7 +13,7 @@ const KIND_WORD: Record<PlaceKind, string> = { country: 'Country', theatre: 'The
 /* The kind in mono above the name, Now beside it, then the level and the reading once the place's gate has passed; until then the
    words "Reading not yet switched on" instead of a number (rule 4: a number whose lines show is a level in all but name). A place
    with no score says "Not enough to read", gate or no gate. */
-export type HeadState = 'shown' | 'switched-off' | 'not-enough' | 'provisional' | 'none'
+export type HeadState = 'shown' | 'switched-off' | 'not-enough' | 'provisional' | 'emerging' | 'none'
 export function PlaceHead({
   kind,
   where,
@@ -56,7 +56,9 @@ export function PlaceHead({
           {name}
         </h1>
         {now && <NowMark now={now} className="text-xs" />}
-        {state === 'shown' && level && <LevelChip level={level} />}
+        {state === 'shown' && level && <LevelChip level={level} country={kind === 'country'} />}
+        {/* a theatre with no labelled history takes its countries' level (docs/ROLLUP.md), grey like theirs */}
+        {state !== 'shown' && kind === 'theatre' && level && <LevelChip level={level} country />}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         {state === 'none' ? null : state === 'shown' ? (
@@ -67,7 +69,9 @@ export function PlaceHead({
               ? 'Reading not yet switched on'
               : state === 'not-enough'
                 ? 'Not enough to read'
-                : 'Provisional'}
+                : state === 'emerging'
+                  ? 'Emerging'
+                  : 'Provisional'}
           </span>
         )}
         {members}

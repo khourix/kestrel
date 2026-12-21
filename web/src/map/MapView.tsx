@@ -195,6 +195,15 @@ function paints() {
       css('--land2'),
       land,
     ],
+    /* the same levels as a rim (lvo), for country levels that have not shown skill: docs/ROLLUP_PLAN.md, an outline, not a fill */
+    rim: [
+      'case',
+      ['==', ['feature-state', 'lvo'], 3],
+      css('--crit'),
+      ['==', ['feature-state', 'lvo'], 2],
+      css('--z3'),
+      css('--z2'),
+    ],
     border: css('--border'),
     ocean: css('--ocean'),
     grat: css('--grat'),
@@ -527,6 +536,16 @@ export function MapView({
           { id: 'land', type: 'fill', source: 'countries', paint: { 'fill-color': p.land as any } },
           { id: 'borders', type: 'line', source: 'countries', paint: { 'line-color': p.border, 'line-width': 0.6 } },
           {
+            id: 'tint-rim',
+            type: 'line',
+            source: 'countries',
+            paint: {
+              'line-color': p.rim as any,
+              'line-width': 1.4,
+              'line-opacity': ['case', ['>', ['coalesce', ['feature-state', 'lvo'], 0], 0], 0.9, 0],
+            },
+          },
+          {
             id: 'watched',
             type: 'line',
             source: 'countries',
@@ -764,6 +783,7 @@ export function MapView({
     m.setPaintProperty('graticule', 'line-color', p.grat)
     m.setPaintProperty('land', 'fill-color', p.land as any)
     m.setPaintProperty('borders', 'line-color', p.border)
+    m.setPaintProperty('tint-rim', 'line-color', p.rim as any)
     m.setPaintProperty('watched', 'line-color', p.fg3)
     m.setPaintProperty('selected', 'line-color', p.fg2)
     m.setPaintProperty('lane-fill', 'fill-color', p.cool)
@@ -957,7 +977,8 @@ export function MapView({
     const m = map.current
     if (!m || !ready || !live) return
     m.removeFeatureState({ source: 'countries' })
-    for (const [c, lv] of Object.entries(tintBy)) m.setFeatureState({ source: 'countries', id: c }, { lv })
+    const rim = live.tint && live.tintStyle === 'outline'
+    for (const [c, lv] of Object.entries(tintBy)) m.setFeatureState({ source: 'countries', id: c }, rim ? { lvo: lv } : { lv })
     /* the open theatre: its outline where live.json carries outlines, else today's lines (its first country, the rest dashed) */
     const drawn = outlines.features.some(f => f.properties!.id === sel)
     if (sel && !drawn)
