@@ -457,7 +457,9 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
          Emirates' new Now under its own name; DR Congo's page lists its travel advice change, place first */
       if (name === 'world' && !set.mobile) {
         const feed = await page.evaluate(() => document.querySelector('#feed')?.textContent || '')
-        if (!feed.includes('United Arab Emirates'))
+        /* since 21 December 2026 a country no longer borrows its theatre's Now (the UAE took the GCC's), so the demo's
+           first change is Iran's level */
+        if (!feed.includes('Iran'))
           failures.push(
             `${id}: What changed does not name a place that changed today`,
           ) /* K2b: the board opens with the countries at Watch or above (the demo: Iran), each a link to its page */
@@ -571,11 +573,14 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
             names => {
               const m = window.__map
               if (!m || !m.getSource('outlines') || !m.isStyleLoaded()) return null
-              const lv = n => m.getFeatureState({ source: 'countries', id: n })?.lv || 0
+              /* a fill (lv) once country levels show skill, a rim (lvo) until then (docs/ROLLUP_PLAN.md) */
+              const fs = n => m.getFeatureState({ source: 'countries', id: n }) || {}
+              const lv = n => fs(n).lv || fs(n).lvo || 0
               const feats = m.getSource('outlines').serialize().data.features
               if (!feats.length) return null
               return {
                 lv: Object.fromEntries(names.map(n => [n, lv(n)])),
+                rims: names.filter(n => fs(n).lvo).length,
                 outlines: feats.length,
                 shown: JSON.stringify(m.getFilter('outlines')),
               }
@@ -590,6 +595,7 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
           const want = { Iraq: 1, Iran: 3, 'Saudi Arabia': 2, Israel: 0, 'Dem. Rep. Congo': 0 }
           if (Object.entries(want).some(([n, v]) => st.lv[n] !== v))
             failures.push(`${id}: the tint by country reads ${JSON.stringify(st.lv)}, not ${JSON.stringify(want)}`)
+          else if (!st.rims) failures.push(`${id}: country levels are filled, not outlined, while colour is off`)
         } else if (name === 'map-tint-theatre') {
           /* every theatre above Normal tints its first country (the demo: Ukraine Critical, DR Congo Watch) */
           const off = Object.entries(THEATRE_TINT).filter(([n, v]) => st.lv[n] !== v)

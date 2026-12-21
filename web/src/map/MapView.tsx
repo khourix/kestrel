@@ -978,7 +978,8 @@ export function MapView({
     if (!m || !ready || !live) return
     m.removeFeatureState({ source: 'countries' })
     const rim = live.tint && live.tintStyle === 'outline'
-    for (const [c, lv] of Object.entries(tintBy)) m.setFeatureState({ source: 'countries', id: c }, rim ? { lvo: lv } : { lv })
+    for (const [c, lv] of Object.entries(tintBy))
+      m.setFeatureState({ source: 'countries', id: c }, rim ? { lvo: lv } : { lv })
     /* the open theatre: its outline where live.json carries outlines, else today's lines (its first country, the rest dashed) */
     const drawn = outlines.features.some(f => f.properties!.id === sel)
     if (sel && !drawn)

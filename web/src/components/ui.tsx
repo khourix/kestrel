@@ -108,7 +108,15 @@ export function CopyLink({ className = '' }: { className?: string }) {
 
 /* country: a country's level. Until country levels show skill (docs/ROLLUP_PLAN.md; brief.places.colour) it is drawn grey, word
    and bars in ink, as Anthony chose on 21 December 2026; a theatre's level keeps its colour. */
-export function LevelChip({ level, size = 'sm', country = false }: { level: Level; size?: 'sm' | 'lg'; country?: boolean }) {
+export function LevelChip({
+  level,
+  size = 'sm',
+  country = false,
+}: {
+  level: Level
+  size?: 'sm' | 'lg'
+  country?: boolean
+}) {
   const colour = useBrief().data?.places?.colour !== false
   const i = ['Normal', 'Watch', 'Elevated', 'Critical'].indexOf(level)
   const grey = country && !colour
