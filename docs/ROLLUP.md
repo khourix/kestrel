@@ -1,0 +1,88 @@
+# Country levels and theatres built from them: the study
+
+Written by `tools/rollup-study.py` on 2026-12-21, on committed data, under `docs/ROLLUP_PLAN.md`
+(written on 21 December 2026, before any of these numbers were computed). Nothing here is edited by hand; rerun the
+tool to rewrite it.
+
+Fit days: Wednesdays 2024-04-01 to 2025-03-31. Test days: Wednesdays 2025-04-01 to 2026-09-05 (UCDP is
+published through 2026-10-31, so a day needs its 56 days after inside that).
+
+## Countries, on the fit days
+
+| Rule | What it is | Calm at Watch+ | Calm at Critical | Passes calm test | AUC (95%) | Shifted control | Positives at Watch+ | Positive / calm days |
+|---|---|---|---|---|---|---|---|---|
+| C0 | today's rule | 5.5% | 0.7% | yes | 0.601 (0.536 to 0.663) | 0.623 (0.575 to 0.677) | 10.4% | 512 / 10,005 |
+| C1 | breadth (two groups at z 1 or more) | 3.4% | 0.6% | no | 0.601 (0.536 to 0.664) | 0.622 (0.574 to 0.677) | 6.1% | 512 / 10,005 |
+| C2 | persistence (three-day mean) | 5.3% | 0.5% | yes | 0.599 (0.535 to 0.662) | 0.624 (0.576 to 0.679) | 10.0% | 512 / 10,005 |
+| C3 | no fires | 3.3% | 0.5% | no | 0.568 (0.463 to 0.646) | 0.584 (0.511 to 0.651) | 4.4% | 473 / 9,850 |
+| C4 | breadth, no fires | 1.5% | 0.3% | no | 0.568 (0.462 to 0.646) | 0.583 (0.510 to 0.650) | 1.9% | 473 / 9,850 |
+| C5 | breadth, persistence, no fires | 1.5% | 0.3% | no | 0.564 (0.459 to 0.640) | 0.587 (0.512 to 0.654) | 1.1% | 473 / 9,850 |
+
+**Chosen: C0** (today's rule). The highest fit AUC among the
+variants that pass the calm test; a tie within 0.005 goes to the lower id.
+
+## Theatres, on the fit days
+
+Each roll-up reads the members' readings under C0. R3 and R4 lines from the fit period's calm theatre-days:
+R3 48.4, 65.5, 92.0; R4 77.5, 87.1, 96.3 (Watch, Elevated, Critical).
+
+| Rule | What it is | Calm at Watch+ | Calm at Critical | Passes calm test | AUC (95%) | Shifted control | Positives at Watch+ | Positive / calm days |
+|---|---|---|---|---|---|---|---|---|
+| R1 | highest core member | 19.0% | 2.0% | no | 0.473 (0.370 to 0.616) | 0.513 (0.381 to 0.671) | 12.9% | 411 / 358 |
+| R2 | highest member, parties and neighbours at half | 21.5% | 2.0% | no | 0.497 (0.383 to 0.642) | 0.534 (0.395 to 0.683) | 20.0% | 411 / 358 |
+| R3 | population-weighted mean of core | 10.1% | 1.1% | yes | 0.528 (0.430 to 0.635) | 0.583 (0.476 to 0.689) | 8.0% | 411 / 358 |
+| R4 | any of several core members | 10.1% | 1.1% | yes | 0.455 (0.335 to 0.622) | 0.492 (0.344 to 0.668) | 5.4% | 411 / 358 |
+
+**Chosen: R3** (population-weighted mean of core).
+
+## The test days, read once
+
+| Rule | What it is | Calm at Watch+ | Calm at Critical | Passes calm test | AUC (95%) | Shifted control | Positives at Watch+ | Positive / calm days |
+|---|---|---|---|---|---|---|---|---|
+| C0 | today's rule | 6.2% | 1.0% | yes | 0.551 (0.497 to 0.606) | 0.523 (0.473 to 0.567) | 13.1% | 694 / 14,341 |
+| R1 | highest core member | 11.0% | 1.4% | yes | 0.581 (0.470 to 0.677) | 0.526 (0.400 to 0.638) | 19.0% | 601 / 493 |
+| R3 | population-weighted mean of core | 4.3% | 0.2% | no | 0.594 (0.515 to 0.670) | 0.540 (0.435 to 0.627) | 14.5% | 601 / 493 |
+
+Skill (the plan's rule): an AUC of 0.60 or more on the test days, with the lower end of its 95% interval above the
+shifted control's AUC.
+
+- Country level (C0): **no skill**. Its levels are drawn as outlines with grey chips.
+- Theatre level (R3): **no skill**. Its levels are drawn as outlines with grey chips.
+
+## Every theatre on 2026-11-25, under the chosen rules
+
+| Theatre | Reading | Level |
+|---|---|---|
+| ukraine | 18.1 | Normal |
+| europe_east | 33.7 | Normal |
+| iran | 0.7 | Normal |
+| iraq | 8.3 | Normal |
+| gulf | 45.7 | Normal |
+| lebanon | 0.6 | Normal |
+| syria | 6.3 | Normal |
+| yemen | 73.4 | Elevated |
+| israel | 0.8 | Normal |
+| taiwan | 1.7 | Normal |
+| scs | 7.4 | Normal |
+| korea | 3.2 | Normal |
+| southasia | 2.6 | Normal |
+| libya | 29.3 | Normal |
+| sudan | 7.9 | Normal |
+| drc | 1.3 | Normal |
+| venezuela | 2.3 | Normal |
+| horn | 81.5 | Elevated |
+| lake_chad | 21.4 | Normal |
+| sahel | 19.7 | Normal |
+| car | 40.8 | Normal |
+| mozambique | 11.8 | Normal |
+| myanmar | 53.5 | Watch |
+| afpak | 7.0 | Normal |
+| thai_cambodia | 1.2 | Normal |
+
+## Notes
+
+- Positive and calm days follow the plan; a day in neither is left out. Theatre positives count an escalation week
+  of any core member or an event in `events.csv` that labels the theatre by THEATRES.md's member rule.
+- The shifted control pairs each day's label with the same place's reading 365 days earlier; a level with skill beats it.
+- Today's theatre reading (route B, K9) has history only from October 2026, after the last labelled day, so it is not
+  compared here.
