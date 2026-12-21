@@ -80,6 +80,25 @@ class Build(unittest.TestCase):
         self.assertEqual(TFM.apply(series, summed, where={"news_conflict": {"israel"}}), 0)
         self.assertTrue(series[0]["scored"])
 
+    def test_a_box_kept_out_of_the_score_keeps_its_sum_out_too(self):
+        """catalog.ZERO_WEIGHT (IODA, OONI) and NOT_TESTED boxes are unscored; their sums must not bring the family back into the
+        theatre's reading (Syria, 21 December 2026: two IODA sums at z 5 took it from 3.7 to 46.7)."""
+        import engine
+        news = {"id": "gdelt_fight_israel", "theatre": "israel", "domain": "information", "direction": "up", "lag": False,
+                "kind": "daily", "scored": True, "score": {"z": 1.0}, "points": []}
+        box = {"id": "cfr_http_israel", "theatre": "israel", "domain": "geospatial", "direction": "down", "lag": False,
+               "kind": "daily", "scored": False, "score": {"z": -3.0}, "points": []}
+        before = engine.theatre_items([dict(news), dict(box)], "israel")
+        summed, _ = TFM.build(_record(), END, m=M, spec=SPEC)
+        for s in summed["israel"]:
+            s["score"] = {"z": 5.0 if s["direction"] == "up" else -5.0}
+        series = [dict(news), box]
+        self.assertEqual(TFM.apply(series, summed, where={"web_traffic": {"israel"}, "news_conflict": set(), "air_badgps": set()}), 0)
+        by = {s["id"]: s for s in series}
+        self.assertNotIn("replaced_by", by["cfr_http_israel"])
+        self.assertEqual((by["sum_web_traffic_israel"]["scored"], by["sum_web_traffic_israel"]["context"]), (False, True))
+        self.assertEqual(engine.theatre_items(series, "israel"), before)
+
     def test_ukraine_keeps_its_military_aircraft_box(self):
         """The phase 3 gate: Ukraine's own military aircraft are 0.4% of the box (r 0.04), so the box stays scored."""
         where = TFM.tracks()
