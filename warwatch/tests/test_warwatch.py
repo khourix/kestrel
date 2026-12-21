@@ -1411,6 +1411,25 @@ class TestModel(unittest.TestCase):
         self.assertIn("not fetched", out["d3"]["error"])                # the network series are still skipped
         self.assertEqual(len(calls), 4)                                 # d0, d1, bl (does not count), d2; d3 not fetched
 
+    def test_series_read_from_the_country_record_are_not_skipped_when_a_source_with_their_url_is_down(self):
+        calls = []
+
+        def down():
+            calls.append(1)
+            raise RuntimeError("ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded")
+        u = "https://portwatch.imf.org/"
+        record = dict(self._mk("ports_x", lambda: [("2026-12-11", 40.0)], u), offline=True)
+        out = self._collect([self._mk(f"pw{i}", down, u) for i in range(3)] + [record, self._mk("pw3", down, u)])
+        self.assertEqual(out["ports_x"]["status"], "ok")                # read from the record after the chokepoints tripped
+        self.assertIn("not fetched", out["pw3"]["error"])               # the series that do call PortWatch are still skipped
+        self.assertEqual(len(calls), 3)
+        by = {s["id"]: s for s in catalog.SERIES}
+        for sid in ("ports_iran", "ports_sudan", "ooni_iran", "ioda_bgp_iran", "cfr_http_iran", "adsb_gulf_mil"):
+            self.assertTrue(by[sid]["offline"], sid)
+        for sid in ("portwatch_hormuz", "navwarn_ukraine"):
+            self.assertFalse(by[sid]["offline"], sid)
+        self.assertFalse(by["ports_iran"]["local"])                     # still aged by its own rules, not LOCAL_STALE_H
+
     def test_adsb_archive_series_survive_a_failed_live_snapshot(self):
         import store
         import sources
