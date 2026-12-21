@@ -7,3 +7,4 @@ at,job,budget,what,seconds,series
 2026-12-20T18:23:34Z,build,fires layer 6 min,firms.modaps.eosdis.nasa.gov,360,ukraine europe_east iran yemen israel korea libya
 2026-12-20T19:21:10Z,build,host 8 min,firms.modaps.eosdis.nasa.gov,536,firms_anom_europe_east firms_anom_iran firms_anom_israel firms_anom_korea firms_anom_libya firms_anom_ukraine firms_anom_yemen firms_israel firms_korea firms_libya
 2026-12-20T19:43:05Z,build,fires layer 6 min,firms.modaps.eosdis.nasa.gov,360,ukraine europe_east iran yemen israel korea libya
+2026-12-21T03:19:46Z,build,series 180 s,www.sealagom.com,180,navwarn_ukraine
