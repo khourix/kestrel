@@ -86,3 +86,33 @@ shifted control's AUC.
 - The shifted control pairs each day's label with the same place's reading 365 days earlier; a level with skill beats it.
 - Today's theatre reading (route B, K9) has history only from October 2026, after the last labelled day, so it is not
   compared here.
+
+## Round 2: the escalation chance (C6) and its roll-ups
+
+Written by `tools/rollup-study2.py`, under the plan's round 2 section (written before these numbers). Same labels,
+days, tests and skill rule as round 1.
+
+C6 lines from the fit period's calm country-days: Watch 1.0%, Elevated 2.7%, Critical 9.9% chance.
+Theatre lines, the same way: R5 12.0%, 14.8%, 17.9%; R6 12.0%, 14.8%, 17.8%; R7 8.3%, 13.7%, 17.8%.
+
+### On the fit days
+
+| Rule | What it is | Calm at Watch+ | Calm at Critical | Passes calm test | AUC (95%) | Shifted control | Positives at Watch+ | Positive / calm days |
+|---|---|---|---|---|---|---|---|---|
+| C6 | phase 5a escalation chance | 10.0% | 1.0% | yes | 0.990 (0.983 to 0.995) | 0.982 (0.964 to 0.993) | 98.2% | 512 / 11,480 |
+| R5 | any core member: 1 - product of (1 - chance) | 10.1% | 1.1% | yes | 0.910 (0.817 to 0.966) | 0.882 (0.771 to 0.956) | 76.6% | 411 / 358 |
+| R6 | highest core member's chance | 10.1% | 1.1% | yes | 0.914 (0.824 to 0.967) | 0.887 (0.784 to 0.956) | 76.6% | 411 / 358 |
+| R7 | population-weighted mean of core chances | 10.1% | 1.1% | yes | 0.911 (0.820 to 0.967) | 0.886 (0.785 to 0.955) | 85.2% | 411 / 358 |
+
+**Roll-up chosen: R5** (any core member: 1 - product of (1 - chance)).
+
+### The test days, read once
+
+| Rule | What it is | Calm at Watch+ | Calm at Critical | Passes calm test | AUC (95%) | Shifted control | Positives at Watch+ | Positive / calm days |
+|---|---|---|---|---|---|---|---|---|
+| C6 | phase 5a escalation chance | 12.1% | 1.6% | yes | 0.987 (0.975 to 0.993) | 0.981 (0.963 to 0.991) | 97.1% | 698 / 16,534 |
+| R6 | highest core member's chance | 17.8% | 7.7% | no | 0.851 (0.726 to 0.933) | 0.858 (0.742 to 0.935) | 82.9% | 603 / 495 |
+| R5 | any core member: 1 - product of (1 - chance) | 18.0% | 7.7% | no | 0.874 (0.772 to 0.944) | 0.875 (0.773 to 0.942) | 82.9% | 603 / 495 |
+
+- Country level (C6): **no skill**. Round 1's rule stands.
+- Theatre level (R5): **no skill**. R3 gives the level, as an outline and a grey chip.
