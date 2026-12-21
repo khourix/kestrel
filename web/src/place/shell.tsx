@@ -82,7 +82,7 @@ export function PlaceHead({
         )}
         {members}
       </div>
-      {note && <p className="mt-1.5 max-w-prose text-2xs text-fg2">{note}</p>}
+      {note && <p className="mt-2 max-w-prose text-2xs text-fg2">{note}</p>}
     </div>
   )
 }
