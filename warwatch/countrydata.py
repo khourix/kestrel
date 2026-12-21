@@ -913,13 +913,15 @@ def _ucdp_iso3(rows):
 
 
 def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifests=None, into=None, signals=None, readings=None,
-          acled_rec=None, tripwires=None):
+          acled_rec=None, tripwires=None, chances=None):
     """Writes data/v1/countries.json, data/v1/alerts.json and data/v1/country/<id>.json under out_dir. -> files written.
     into: a dict (run.py's data) that gets "alert_feed", the alerts as rows for What changed (alert_feed), before the brief.
     signals: countrysignals.load()'s per-country daily values; the demo uses countrysignals.demo().
     readings: countryreading.read_all()'s {iso3: {"reading", "signals"}}, or None when it could not be built.
     acled_rec: countryacled.read()'s monthly sums, for each country's Now (countrynow.py); None in the demo.
-    tripwires: tells.evaluate_places()'s {(kind, id): rows}, for each country's own tripwires; None when it did not run."""
+    tripwires: tells.evaluate_places()'s {(kind, id): rows}, for each country's own tripwires; None when it did not run.
+    chances: countrymodel.shadow()'s {iso3: {..., "p_esc"}}; with "level_source": "chance" in country_weights.json, each
+    country's level is its escalation chance's (docs/ROLLUP.md, round 2; Anthony, 21 December 2026), the reading kept beside it."""
     now = now or dt.datetime.now(dt.timezone.utc)
     rows = K.load()
     if demo:
@@ -959,6 +961,22 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
         rd = ((readings or {}).get(c["id"].upper()) or {}).get("reading")
         if rd and rd["shown"]:
             c["level"], c["score"] = rd["level"], None if rd["score"] is None else round(rd["score"], 1)
+    import theatrelife as TL
+    esc = {i: v["p_esc"] for i, v in (chances or {}).items() if v.get("p_esc") is not None} if TL.level_source() == "chance" else {}
+    readings = dict(readings or {})
+    for c in index:   # the level from the escalation chance, for every country the model reads
+        p = esc.get(c["id"].upper())
+        if p is None:
+            continue
+        c["level"] = TL.chance_level(p)
+        if "score" not in c:
+            c["score"] = None
+        r = readings.get(c["id"].upper())
+        if r:
+            readings[c["id"].upper()] = {**r, "reading": {**r["reading"], "shown": True, "level": c["level"], "chance": round(p, 5),
+                                                          "levelFrom": "chance", "own_level": r["reading"]["level"]}}
+    if into is not None:
+        into["country_chance"] = esc
     today = now.date().isoformat()
     if demo:   # the demo's signals end on a fixed day: read freshness and lateness from that day, not the clock
         today = max((sg.get("day") or "" for pg in pages.values() for sg in pg.get("signals") or []), default="") or today

@@ -138,5 +138,16 @@ class Rollup(unittest.TestCase):
         self.assertEqual(TL.rollup_level(["A"], {"A": None}, {"A": 1}), (None, None))
 
 
+    def test_any_member_on_the_chance(self):
+        p, lv = TL.rollup_chance(["A", "B"], {"A": 0.1, "B": 0.1})
+        self.assertAlmostEqual(p, 0.19)
+        self.assertEqual(lv, "Critical")
+        self.assertEqual(TL.rollup_chance(["A"], {}), (None, None))
+        self.assertEqual(TL.rollup_chance(["A"], {"A": 0.05})[1], "Normal")
+
+    def test_chance_lines(self):
+        self.assertEqual([TL.chance_level(p) for p in (0.005, 0.01, 0.03, 0.2)], ["Normal", "Watch", "Elevated", "Critical"])
+
+
 if __name__ == "__main__":
     unittest.main()

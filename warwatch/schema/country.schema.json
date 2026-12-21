@@ -150,6 +150,18 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "chance": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "levelFrom": {
+          "enum": [
+            "reading",
+            "chance"
+          ]
+        },
         "shown": {
           "type": "boolean"
         },

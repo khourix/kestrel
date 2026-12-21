@@ -369,10 +369,13 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         const c = await res.json()
         await rt.fulfill({ response: res, json: { ...c, reading: c.reading && { ...c.reading, shown: false } } })
       })
+    let tintStyle = 'fill'
     if (name === 'map-tint-country')
       await page.route('**/data/v1/map/live.json', async rt => {
         const res = await rt.fetch()
-        await rt.fulfill({ response: res, json: { ...(await res.json()), tint: TINT_FIXTURE } })
+        const j = await res.json()
+        tintStyle = j.tintStyle || 'fill'
+        await rt.fulfill({ response: res, json: { ...j, tint: TINT_FIXTURE } })
       })
     try {
       const resp = await page.goto(BASE + rel, { waitUntil: 'load', timeout: 60000 })
@@ -595,7 +598,8 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
           const want = { Iraq: 1, Iran: 3, 'Saudi Arabia': 2, Israel: 0, 'Dem. Rep. Congo': 0 }
           if (Object.entries(want).some(([n, v]) => st.lv[n] !== v))
             failures.push(`${id}: the tint by country reads ${JSON.stringify(st.lv)}, not ${JSON.stringify(want)}`)
-          else if (!st.rims) failures.push(`${id}: country levels are filled, not outlined, while colour is off`)
+          else if ((tintStyle === 'outline') !== st.rims > 0)
+            failures.push(`${id}: live.json asks for ${tintStyle}, but ${st.rims} countries are drawn as rims`)
         } else if (name === 'map-tint-theatre') {
           /* every theatre above Normal tints its first country (the demo: Ukraine Critical, DR Congo Watch) */
           const off = Object.entries(THEATRE_TINT).filter(([n, v]) => st.lv[n] !== v)

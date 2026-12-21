@@ -16037,5 +16037,5 @@
  "pass": false,
  "active": false,
  "reading_active": 1,
- "level_colour": 0
+ "level_colour": 1, "level_source": "chance"
 }

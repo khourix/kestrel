@@ -129,6 +129,7 @@ export function CountryDossier({
           trend={rd?.trend.map(p => p[1])}
           phone={phone}
           members={c.members && c.members.length > 0 ? <MembershipChips members={c.members} go={go} /> : undefined}
+          note={rd?.levelFrom === 'chance' && rd.chance != null ? chanceNote(rd.chance) : undefined}
         />
       }
     >
@@ -156,6 +157,10 @@ export function CountryDossier({
     </PlaceShell>
   )
 }
+
+/* the level is the escalation chance (docs/ROLLUP.md, round 2), the bar the reading against the country's own usual */
+const chanceNote = (p: number) =>
+  `The level is standing risk: a ${p < 0.1 ? (100 * p).toFixed(1) : Math.round(100 * p)}% chance of a serious escalation within 30 days, from conflict history and signals. The bar shows how far today's signals sit from usual.`
 
 /* ---------------------------------------------------------------- Overview */
 function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {

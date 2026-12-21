@@ -1412,10 +1412,10 @@ def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None, 
         rd, extra = reading["reading"], reading["signals"]
         for sg in sigs:
             sg.update(extra.get(sg.get("id"), {"role": "sight", "test": {"pass": None, "where": ""}, "group": None, "z": None, "direction": "up", "live": False}))
-        out["reading"] = {k: v for k, v in rd.items() if k != "zc"}
+        out["reading"] = {k: v for k, v in rd.items() if k not in ("zc", "own_level")}
         enough, have = rd["score"] is not None, [p["id"] for p in rd["domains"]]
         named = [(sg.get("label") or sg["id"], sg.get("z")) for sg in sigs if sg.get("role") == "reading"]
-        out["lead"] = lead.country(page["name"], enough, have=have, shown=rd["shown"], level=rd["level"], now=now, signals=named, sees=sees)
+        out["lead"] = lead.country(page["name"], enough, have=have, shown=rd["shown"], level=rd.get("own_level", rd["level"]), now=now, signals=named, sees=sees)
     else:
         have = live_domains(sigs, today)
         named = [(sg.get("label") or sg.get("id"), sg.get("z")) for sg in sigs if CF.domain(sg.get("id", "")) and sg.get("id") not in CF.ALWAYS_CONTEXT]
@@ -1457,6 +1457,7 @@ def places(data, index, tm=None, bases=None, site_country=None):
     shown = any("level" in c for c in index)
     scores = {i: c.get("score") for i, c in by_iso3.items()}
     pop = {i: float(r.get("population") or 0) for i, r in rows.items()}
+    esc = data.get("country_chance") or {}
     for t, m in tm["theatres"].items():
         v = (data.get("theatres") or {}).get(t)
         row = {"k": "t", "id": t, "n": theatre_name(t, tm)}
@@ -1465,10 +1466,15 @@ def places(data, index, tm=None, bases=None, site_country=None):
             row["sc"] = None if v.get("score") is None else int(round(v["score"]))
             row["now"] = now_tier(t, data)
             row["tw"] = sum(1 for x in v.get("tells") or [] if x.get("on"))
-        elif shown:   # a theatre with no labelled history: its members' level (docs/ROLLUP.md, R3), drawn like a country's
-            sc, lv = TL.rollup_level(m["core"], scores, pop)
-            if lv:
-                row["lv"], row["sc"], row["lm"] = lv, int(round(sc)), 1
+        elif shown:   # a theatre with no labelled history: its members' level (docs/ROLLUP.md: R5 on the chance, else R3)
+            if esc:
+                _, lv = TL.rollup_chance(m["core"], esc)
+                if lv:
+                    row["lv"], row["sc"], row["lm"] = lv, None, 1
+            else:
+                sc, lv = TL.rollup_level(m["core"], scores, pop)
+                if lv:
+                    row["lv"], row["sc"], row["lm"] = lv, int(round(sc)), 1
             if now_tier(t, data):
                 row["now"] = now_tier(t, data)
         if TH.provisional(m):

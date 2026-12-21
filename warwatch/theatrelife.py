@@ -45,6 +45,8 @@ SEEN = ("good", "fair")
 # The escalation chance's lines (docs/ROLLUP.md, round 2: the fit years' calm days at 90%, 95% and 99%), used only when
 # country_weights.json says "level_source": "chance"
 CHANCE_LINES = ((0.099, "Critical"), (0.027, "Elevated"), (0.010, "Watch"))
+# Round 2's theatre roll-up (R5): any core member escalating, 1 - product of (1 - chance), with the fit years' calm lines
+CHANCE_ROLLUP_LINES = ((0.179, "Critical"), (0.148, "Elevated"), (0.120, "Watch"))
 # Round 1's theatre roll-up (R3): the population-weighted mean of the core members' readings, with these lines
 ROLLUP_LINES = ((92.0, "Critical"), (65.5, "Elevated"), (48.4, "Watch"))
 
@@ -315,3 +317,19 @@ def rollup_level(core, readings, pop):
         if s >= line:
             return s, lv
     return s, "Normal"
+
+
+def rollup_chance(core, chances):
+    """Round 2's theatre roll-up (R5), used when the level source is the chance: (chance, level) that any core member
+    escalates in 30 days, or (None, None) when no core member has a chance. chances: {iso3: p_esc}."""
+    xs = [chances[c] for c in core if chances.get(c) is not None]
+    if not xs:
+        return None, None
+    q = 1.0
+    for x in xs:
+        q *= 1 - min(max(x, 0.0), 1.0)
+    p = 1 - q
+    for line, lv in CHANCE_ROLLUP_LINES:
+        if p >= line:
+            return p, lv
+    return p, "Normal"

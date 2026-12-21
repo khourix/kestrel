@@ -27,6 +27,7 @@ export function PlaceHead({
   trend,
   phone = false,
   headRef,
+  note,
 }: {
   kind: PlaceKind
   where?: string
@@ -40,6 +41,8 @@ export function PlaceHead({
   trend?: (number | null)[]
   phone?: boolean
   headRef?: React.Ref<HTMLHeadingElement>
+  /* one short line under the reading, such as where the level comes from */
+  note?: ReactNode
 }) {
   return (
     <div data-head={state}>
@@ -56,8 +59,11 @@ export function PlaceHead({
           {name}
         </h1>
         {now && <NowMark now={now} className="text-xs" />}
-        {state === 'shown' && level && <LevelChip level={level} country={kind === 'country'} />}
-        {/* a theatre with no labelled history takes its countries' level (docs/ROLLUP.md), grey like theirs */}
+        {/* a country whose level is its escalation chance has one even when too little is live to read */}
+        {(state === 'shown' || (kind === 'country' && state === 'not-enough')) && level && (
+          <LevelChip level={level} country={kind === 'country'} />
+        )}
+        {/* a theatre with no labelled history takes its countries' level (docs/ROLLUP.md) */}
         {state !== 'shown' && kind === 'theatre' && level && <LevelChip level={level} country />}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -76,6 +82,7 @@ export function PlaceHead({
         )}
         {members}
       </div>
+      {note && <p className="mt-1.5 max-w-prose text-2xs text-fg2">{note}</p>}
     </div>
   )
 }

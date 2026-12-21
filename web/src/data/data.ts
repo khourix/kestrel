@@ -830,6 +830,9 @@ export type Reading = {
   missing: Domain[]
   trend: [string, number | null][]
   why?: string
+  /* the level's source: the escalation chance (docs/ROLLUP.md, round 2) once country_weights.json says so */
+  levelFrom?: 'reading' | 'chance'
+  chance?: number | null
 }
 export type CountryNow = {
   tier: NowTier | null
@@ -937,7 +940,7 @@ export type PlaceRow = {
   p?: 1
   /* emerging: opened by rule (theatrelife.py), not by hand */
   e?: 1
-  /* the level is the countries' roll-up (docs/ROLLUP.md, R3), drawn grey like a country's */
+  /* the level is the countries' roll-up (docs/ROLLUP.md: R5 on the escalation chance, R3 on the reading) */
   lm?: 1
 }
 export type PlacesFile = { generated: string; contract?: string; colour?: boolean; places: PlaceRow[] }

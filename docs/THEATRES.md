@@ -129,5 +129,6 @@ hand). `theatres.load()` applies that record on top of this file; `theatres.load
 The 17 theatres watched since 2018 are never changed by a rule. Anthony's edits here are overrides: add `"hand": true` to a
 theatre and no rule touches it; a hand entry with `"status": "closed"` keeps that id closed or never opened.
 
-A theatre with no labelled history takes its level from its core members' readings (docs/ROLLUP.md, R3: the
-population-weighted mean, lines 48.4, 65.5 and 92.0), drawn grey like a country's, and its Now from its most severe core member.
+A theatre with no labelled history takes its level from its core members' escalation chances (docs/ROLLUP.md, R5: the
+chance that any core member escalates, lines 12.0%, 14.8% and 17.9%), and its Now from its most severe core member. With
+`"level_source": "reading"` in country_weights.json it falls back to R3, the population-weighted mean of their readings.

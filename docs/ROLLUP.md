@@ -116,3 +116,14 @@ Theatre lines, the same way: R5 12.0%, 14.8%, 17.9%; R6 12.0%, 14.8%, 17.8%; R7 
 
 - Country level (C6): **no skill**. Round 1's rule stands.
 - Theatre level (R5): **no skill**. R3 gives the level, as an outline and a grey chip.
+
+## What was adopted (21 December 2026)
+
+Neither round met the skill rule, so under the plan round 1's reading would have stayed, drawn in grey. Anthony chose
+otherwise on 21 December 2026: the country level is the escalation chance (C6, lines 1.0%, 2.7%, 9.9%), in full colour,
+and a theatre with no labelled history takes R5 on the members' chances. His reason: the point of the work is to switch
+once. What the record says stays as it is. The chance ranks where escalation comes very well (test AUC 0.987), but no
+better than the same chance a year earlier (0.981), so the level is shown as standing risk, and each country page says so.
+The reading stays beside it as the change against the country's own usual. The 17 theatres watched since 2018 keep their
+own reading from members' summed signals (K9). `country_weights.json` holds `"level_source": "chance"` and
+`"level_colour": 1`; setting them back to `"reading"` and `0` restores the plan's rule.
