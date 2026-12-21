@@ -25,7 +25,7 @@ export type FeedItem = {
   where?: string
   level?: string | null
 }
-/* the one way WarWatch says how many signals it reads (audit B2; share.signals_phrase says it the same way on the cards and previews) */
+/* the one way Kestrel says how many signals it reads (audit B2; share.signals_phrase says it the same way on the cards and previews) */
 export const signalsPhrase = (signals: number, scored: number) =>
   `${signals.toLocaleString('en-GB')} public ${signals === 1 ? 'signal' : 'signals'}, ${scored.toLocaleString('en-GB')} scored`
 export const isKey = (f: FeedItem) => (f.tier ? f.tier === 'key' : f.kind === 'tell' || f.kind === 'level')
@@ -669,7 +669,7 @@ export type CountryRow = {
   alerts: number
   /* VIEWS's expected deaths in state-based armed conflict this month; null when its file holds no row for the country */
   expected?: number | null
-  /* how well WarWatch sees it, in one word (countrydata.overall), and the name the map's outlines carry (December 2026) */
+  /* how well Kestrel sees it, in one word (countrydata.overall), and the name the map's outlines carry (December 2026) */
   sees?: Sees
   map?: string | null
 }

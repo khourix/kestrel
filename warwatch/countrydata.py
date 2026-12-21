@@ -5,15 +5,15 @@
     data/v1/alerts.json            every open official alert once, with a point for the World map: the event's own point
                                    (GDACS, USGS), or the capital of the country it names (WHO, IODA)
     data/v1/country/<id>.json      one country: who it is, the theatres that cover it, four governments' travel advice in their
-                                   own words, the official alerts open there (GDACS, WHO, IODA, USGS) and how well WarWatch sees it
+                                   own words, the official alerts open there (GDACS, WHO, IODA, USGS) and how well Kestrel sees it
 
 run.py writes these after the theatre files, inside a try, so nothing here can stop the build. For each source it takes the
 newest row of lake/manifest-<year>.csv and fetches that file from its GitHub release; a file whose hash differs from the
 manifest's is not used. A source that cannot be read leaves its part of each page saying so, never an empty "all clear".
 Ids are ISO3 codes in lower case (/country/cod/), which no theatre uses. docs/COUNTRIES.md ("The country pages") has the rules.
 
-Nothing here is WarWatch's own judgement. Advice and alerts are the authorities' words, with their dates and links; the one
-number WarWatch adds is the level each government's advice maps to on the US 1-to-4 scale, used only to sort and to mark the
+Nothing here is Kestrel's own judgement. Advice and alerts are the authorities' words, with their dates and links; the one
+number Kestrel adds is the level each government's advice maps to on the US 1-to-4 scale, used only to sort and to mark the
 list, and the "how well it sees" grades, which count what the feeds hold.
 """
 import datetime as dt
@@ -410,7 +410,7 @@ def _month(m):
 def views_outlook(payload, rows, now):
     """VIEWS (Uppsala University and PRIO) forecasts of deaths in state-based armed conflict by country and month. From the
     run the lake holds: the expected deaths this month and in each of the next twelve, VIEWS's own figure (main_mean, the
-    mean of its predicted distribution). An outside forecast, shown as VIEWS gives it, not WarWatch's. -> {iso2: {...}}"""
+    mean of its predicted distribution). An outside forecast, shown as VIEWS gives it, not Kestrel's. -> {iso2: {...}}"""
     iso3 = {r["iso3"]: r["iso2"] for r in rows}
     run = ((payload or {}).get("meta") or {}).get("run") or ""
     m = _RUN.search(run)
@@ -685,7 +685,7 @@ def _count(family, n, good, fair, says):
 
 
 def sees(row, advice, news, info, theatres, day, sig=None):
-    """How well WarWatch sees the country: what each family of feeds holds for it, graded from counts. sig: the newest day
+    """How well Kestrel sees the country: what each family of feeds holds for it, graded from counts. sig: the newest day
     of the per-country signals (countrysignals.latest) for air traffic, internet tests and fires; None when not read."""
     out = []
     sig = sig or {}
@@ -728,7 +728,7 @@ def sees(row, advice, news, info, theatres, day, sig=None):
 
 
 def overall(graded):
-    """One word for how well WarWatch sees a country, from the families sees() graded, for the map's "Sees poorly" layer and the
+    """One word for how well Kestrel sees a country, from the families sees() graded, for the map's "Sees poorly" layer and the
     country list. Three families would carry trouble from one day to the next (WATCH): the news, the aircraft overhead and
     the internet tests. Of those that were read: all poor is poor, the places where only satellites and governments speak;
     news not poor and at least two good is good; the rest is fair. A theatre's own signals lift it to good, or fair when every

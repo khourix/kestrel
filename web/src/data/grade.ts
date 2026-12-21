@@ -5,7 +5,7 @@ import type { MapIncident } from './data'
    Corroborated: two or more different outlets placed it at the same place on the same day.
    Claim: a state outlet of a party to the fighting, reporting on it.
    One source: one outlet, not yet repeated by another.
-   This is about the source only. WarWatch checks none of them, and none enters the reading. */
+   This is about the source only. Kestrel checks none of them, and none enters the reading. */
 export type Grade = 'official' | 'corroborated' | 'claim' | 'single'
 export const GRADE_WORD: Record<Grade, string> = {
   official: 'Official',

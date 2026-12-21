@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sanctioned ships and aircraft from the US Treasury's SDN list (OFAC, public domain), for matching against what WarWatch hears
+"""Sanctioned ships and aircraft from the US Treasury's SDN list (OFAC, public domain), for matching against what Kestrel hears
 on AIS (aiswatch.py) and sees in the adsb.lol archive (flights.py). Argos review, item 3.
 
     python3 warwatch/sanctions.py refresh     # download the SDN list, write warwatch/data/sanctions_ofac.csv (slow.yml, daily)

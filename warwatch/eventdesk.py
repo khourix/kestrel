@@ -245,7 +245,7 @@ def validate(raw, heads, start, end):
 
 
 # ---------------------------------------------------------------- evidence grade (Argos review, item 7)
-# Outlets owned or run by the state of a party to the theatres WarWatch watches. A claim carried only by them is graded apart.
+# Outlets owned or run by the state of a party to the theatres Kestrel watches. A claim carried only by them is graded apart.
 STATE_MEDIA = re.compile(r"\b(TASS|RIA|Sputnik|RT|Rossiyskaya|Izvestia|Xinhua|CGTN|Global Times|China Daily|People's Daily|CCTV|IRNA|Press ?TV|"
                          r"Tasnim|Fars|Mehr|IRIB|Al[- ]Masirah|Saba|KCNA|Rodong|SANA|BelTA|Telesur|VTV)\b", re.I)
 GRADES = ("several outlets", "one outlet", "state media only")

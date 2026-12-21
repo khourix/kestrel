@@ -40,7 +40,7 @@ export type RouteSpec<R extends Route> = {
   live: boolean // asks for map/live.json at once, not after the board has painted
   watch: boolean // a picked day (?d=) and the map layers (?l=) belong to it
   nav: Per<R, Route['v']> // the item of the rail and the bottom bar that is lit
-  title: (r: R, d: RouteData) => string // "Iran, Ground · WarWatch"
+  title: (r: R, d: RouteData) => string // "Iran, Ground · Kestrel"
   back: (r: R, d: RouteData) => Route | null // Escape: one level up; null does nothing
   mark: (r: R, d: RouteData) => string | null // the theatre the board marks
   key: (r: R) => string // a new key cross-fades the view; the same key keeps it (a theatre's tabs)

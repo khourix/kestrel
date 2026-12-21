@@ -96,7 +96,7 @@ def names_index(rows):
 
 def iso_aliases(iso_list):
     """Debian iso-codes entries -> {iso2: [names]}: the ISO name, the official name, the common name, and "Korea, Republic of"
-    turned round to "Republic of Korea". ISO's "Province of China" name for Taiwan is left out: no feed WarWatch reads uses it."""
+    turned round to "Republic of Korea". ISO's "Province of China" name for Taiwan is left out: no feed Kestrel reads uses it."""
     out = {}
     for c in iso_list:
         names = [c.get(k, "") for k in ("name", "official_name", "common_name")]

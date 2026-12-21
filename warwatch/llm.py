@@ -1,4 +1,4 @@
-"""Free LLM calls for WarWatch (docs/ACCURACY_PROPOSAL.md, section 4). Standard library only.
+"""Free LLM calls for Kestrel (docs/ACCURACY_PROPOSAL.md, section 4). Standard library only.
 
 Two free providers behind one function, each pinned to an exact model so a record never mixes models without saying so:
     gemini  Google AI Studio free tier   secret GEMINI_API_KEY, optional variable GEMINI_MODEL

@@ -27,18 +27,22 @@ import { EASE, T } from '../app/motion'
 import { Popover } from './popover'
 import { NAME } from '../data/brand'
 
-export function Mark({ size = 22, live = true }: { size?: number; live?: boolean }) {
-  // The trace-W: a reading that dips, rises and dips again, ending in the live dot (a CSS pulse, so reduced motion stops it).
+export function Mark({ size = 22 }: { size?: number }) {
+  // A kestrel hovering (KESTREL_SPEC.md 11.2): two arched wings and a fanned tail, in ink, never a data colour. The live dot is
+  // the health readout's, not the mark's. At 16 px and below the wings thicken so they hold.
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden>
-      <path
-        d="M3 9.5 9.6 24 16 13.6 22.4 24 26.2 15.4"
-        stroke="currentColor"
-        strokeWidth="3.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="28" cy="10.4" r="3.1" fill="currentColor" data-live={live || undefined} />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M2.8 13.6Q9.4 5.6 16 14Q22.6 5.6 29.2 13.6" strokeWidth={size <= 16 ? 3.6 : 3.1} />
+      <path d="M16 14.5 13.2 25h5.6z" fill="currentColor" strokeWidth="1.8" />
     </svg>
   )
 }

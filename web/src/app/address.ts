@@ -1,4 +1,4 @@
-/* WarWatch's addresses (audit S1: kept apart from the page so their rules have unit tests, tests/address.test.ts). No DOM here:
+/* Kestrel's addresses (audit S1: kept apart from the page so their rules have unit tests, tests/address.test.ts). No DOM here:
    the root and the current address are passed in by data.ts. */
 export type Route =
   | { v: 'brief' }

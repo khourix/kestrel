@@ -391,7 +391,7 @@ export function MapView({
     for (const c of countries?.countries || []) o[c.id.toUpperCase()] = c
     return o
   }, [countries])
-  /* Sees little (KESTREL_SPEC.md 9, layer 3): the countries live.json says WarWatch sees poorly or not at all; data from before
+  /* Sees little (KESTREL_SPEC.md 9, layer 3): the countries live.json says Kestrel sees poorly or not at all; data from before
      K7 has no sight, and then the countries' own word, poor, as before */
   const blind = useMemo(
     () =>
@@ -556,7 +556,7 @@ export function MapView({
     )
     m.on('load', () => {
       addIcons(m)
-      /* Sees little: a hatch in the theme's faint ink over the land of each country WarWatch sees poorly or not at all (feature state "blind") */
+      /* Sees little: a hatch in the theme's faint ink over the land of each country Kestrel sees poorly or not at all (feature state "blind") */
       addHatch(m, paints().fg3)
       m.addLayer(
         {

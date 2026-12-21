@@ -15,7 +15,7 @@
                                        not be built, so the run still writes every file)
     data/v1/events.json                the labelled event list
     data/v1/countries.json             every country, for the country list and the search (countrydata.py, December 2026)
-    data/v1/country/<id>.json          one country: travel advice, official alerts, how well WarWatch sees it (countrydata.py)
+    data/v1/country/<id>.json          one country: travel advice, official alerts, how well Kestrel sees it (countrydata.py)
     data/v1/alerts.json                every open official alert once, with a point for the World map (countrydata.py)
     data/v1/places.json                every place (country, theatre, sea lane, site) once, for Places, search and the map (places(),
                                        KESTREL_SPEC.md section 5.2, added December 2026)
@@ -874,7 +874,7 @@ TINT = {"Watch": 1, "Elevated": 2, "Critical": 3}
 
 def map_countries(index, tm=None):
     """What map/live.json says about countries (KESTREL_SPEC.md 5.8, 9). sight: ISO3 to poor or unknown, so the map hatches
-    where WarWatch sees little. outlines: each theatre's core ISO3 codes, for its outline. tint: ISO3 to 1, 2 or 3 (Watch,
+    where Kestrel sees little. outlines: each theatre's core ISO3 codes, for its outline. tint: ISO3 to 1, 2 or 3 (Watch,
     Elevated, Critical) for each country whose level is shown and above Steady; written only once country levels are shown
     (countrydata adds level to a row only then), so while it is absent the map keeps today's rule, a theatre's level on its
     countries."""
@@ -1155,7 +1155,7 @@ def _reason(why):
 def failing_sources(errors):
     """The run's source problems (data["errors"], each "source: what went wrong") as [{source, why}], one entry per source (two
     names for one source are merged, their reasons joined), each reason a plain sentence (_reason). Entries with no text are left
-    out. A problem here is not always lost data: some sources fell back to another feed, and some are WarWatch's own caches."""
+    out. A problem here is not always lost data: some sources fell back to another feed, and some are Kestrel's own caches."""
     out, at = [], {}
     for x in errors or []:
         if x is None:
@@ -1211,7 +1211,7 @@ SITE = brand.URL
 
 
 def status(data, t):
-    """Added November 2026: one theatre's state in a few fields, for anyone who wants WarWatch in their own page or bot
+    """Added November 2026: one theatre's state in a few fields, for anyone who wants Kestrel in their own page or bot
     (data/v1/status/<id>.json) and for the badge (status/<id>.svg). Build-up says Steady where the level is Normal."""
     v = data["theatres"][t]
     tr = _safe("trend", trend, data, t) or []
@@ -1226,7 +1226,7 @@ def _esc(x):
 
 
 def badge(st):
-    """A flat SVG badge: "WarWatch" and "<theatre> · <build-up> <reading>". Ink only, like the board: no warning colour."""
+    """A flat SVG badge: "Kestrel" and "<theatre> · <build-up> <reading>". Ink only, like the board: no warning colour."""
     left = brand.NAME
     name = st["name"].split(" (")[0]
     right = f"{name} · {st['buildup']}" + ("" if st.get("reading") is None else f" {int(round(st['reading']))}")

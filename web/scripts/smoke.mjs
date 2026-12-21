@@ -643,7 +643,13 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         if (doc[0] > doc[1] + 1 || doc[2] > doc[3] + 1)
           failures.push(`${id}: the page scrolls as a whole (${doc[2]} x ${doc[0]} in a ${doc[3]} x ${doc[1]} window)`)
       }
-      /* links: none empty or undefined, and every link inside WarWatch answers with a page (not the Not found page) */
+      /* the old name (K10): no page shows "WarWatch" except the Guide's one line saying Kestrel was called that, nor in its title */
+      {
+        const seen = await page.evaluate(() => [document.title, document.body.innerText])
+        const shown = (seen[0] + '\n' + seen[1]).replace(/was called WarWatch until/g, '')
+        if (/WarWatch/.test(shown)) failures.push(`${id}: shows the old name "WarWatch"`)
+      }
+      /* links: none empty or undefined, and every link inside Kestrel answers with a page (not the Not found page) */
       const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].map(a => a.getAttribute('href')))
       for (const h of hrefs) {
         if (h == null || !h.trim() || /undefined|null|\$\{/.test(h)) {

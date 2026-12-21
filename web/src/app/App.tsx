@@ -526,7 +526,7 @@ function Shell({ brief }: { brief: Brief }) {
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
   }, [cmd, route, go, day, newOnly, live, brief, places, prefs.keys])
-  /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · WarWatch" (audit B2) */
+  /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · Kestrel" (audit B2) */
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
       ? `Not found · ${NAME}`
