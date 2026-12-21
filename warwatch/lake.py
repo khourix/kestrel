@@ -1104,8 +1104,7 @@ def collect(names, store=None, now=None, get=None, dry=False, log=print):
         t = now or dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
         h = dict(health.get(name) or {})
         slot = stamp(last_slot(group, t))
-        h.update(group=group, last_try=stamp(t), slot=slot,
-                 slot_tries=int(h.get("slot_tries") or 0) + 1 if h.get("slot") == slot else 1)
+        h.update(group=group, last_try=stamp(t), slot=slot, slot_tries=slot_tries(h, slot) + 1)
         try:
             payload, rows = bounded(lambda: fetch(get, t), LIMIT.get(name, LIMIT_S))
         except TooLong as e:
@@ -1179,6 +1178,14 @@ RETRY_AFTER_MIN = 60     # a once-a-day source that failed or came back short is
 SLOT_TRIES = 3           # up to this many tries in its slot, all on the UTC day of its first (FIRMS reads that day's yesterday)
 
 
+def slot_tries(h, slot):
+    """Tries of a source in the slot that began at `slot` (a stamp), from its health row. A row written before tries were
+    counted (before 21 December 2026) has a try in the slot when its last try is in it."""
+    if h.get("slot") == slot:
+        return int(h.get("slot_tries") or 0)
+    return 1 if not h.get("slot") and (h.get("last_try") or "") >= slot else 0
+
+
 def retry_due(health, now):
     """-> the sources of the once-a-day groups whose try in this slot failed or came back short, to try again. On 21 December
     2026 FIRMS answered NOAA-20's world query for the 20th with no rows at 12:20 UTC while the map layer was reading the
@@ -1193,7 +1200,7 @@ def retry_due(health, now):
             continue
         last = dt.datetime.strptime(h["last_try"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
         if (last < last_slot(group, now) or last.date() != now.date() or now - last < dt.timedelta(minutes=RETRY_AFTER_MIN)
-                or h.get("slot") != stamp(last_slot(group, now)) or int(h.get("slot_tries") or 0) >= SLOT_TRIES):
+                or slot_tries(h, stamp(last_slot(group, now))) >= SLOT_TRIES):
             continue
         out.append(name)
     return out

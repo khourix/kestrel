@@ -827,6 +827,9 @@ class LakeDue(_TmpLake, unittest.TestCase):
         self.assertEqual(L.retry_due(dict(h, firms_n20=dict(h["firms_n20"], slot_tries=3)), self.at("2026-12-21T15:00:00")), [])
         self.assertEqual(L.retry_due(h, self.at("2026-12-22T00:30:00")), [])              # after midnight it would ask for the next day
         self.assertEqual(L.retry_due(h, self.at("2026-12-22T12:30:00")), [])              # the next slot: due_groups fetches it
+        before = {k: v for k, v in h["firms_n20"].items() if k not in ("slot", "slot_tries")}   # the real row, written before
+        self.assertEqual(L.retry_due(dict(h, firms_n20=before), self.at("2026-12-21T13:25:00")), ["firms_n20"])   # tries were counted
+        self.assertEqual((L.slot_tries(before, slot), L.slot_tries(before, "2026-12-22T12:17:00Z")), (1, 0))
 
     def test_collect_counts_the_tries_in_a_slot(self):
         def empty(get, now):
