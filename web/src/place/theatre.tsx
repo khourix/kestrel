@@ -828,11 +828,11 @@ function WireTile({ t: today, bt, phone = false }: { t: Theatre; bt?: BriefTheat
                   : ' fired this week. '
               : ' is not lit. '}
             {x.on && x.line ? `${x.line}. ` : ''}
-            {x.record?.episodes ? (
+            {(x.placeRecord ?? x.record)?.episodes ? (
               <>
                 An event followed{' '}
                 <b className="font-medium text-fg">
-                  {x.record.hits ?? 0} of {x.record.episodes}
+                  {(x.placeRecord ?? x.record)!.hits ?? 0} of {(x.placeRecord ?? x.record)!.episodes}
                 </b>{' '}
                 past firings
                 {x.recordOf === 'places'

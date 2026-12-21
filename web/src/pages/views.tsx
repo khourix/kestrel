@@ -121,6 +121,12 @@ export function Tile({
 }
 const year = (d?: string) => (d ? d.slice(0, 4) : '')
 export function recordLine(x: Tell): string {
+  /* K9: a rolled-up tripwire reads its places' own record */
+  if (x.placeRecord) {
+    const p = x.placeRecord
+    if (!p.episodes) return `Has not fired at its places since the record began${p.first ? ` in ${year(p.first)}` : ''}`
+    return `Fired ${p.episodes} ${p.episodes === 1 ? 'time' : 'times'} at its places since ${year(p.first!)}, ${p.hits ?? 0} followed by an event`
+  }
   const r = x.record
   if (!r || r.episodes == null) return 'New, no record yet'
   /* the record is summed over every theatre the rule was replayed on (tells.py), so the row says so */

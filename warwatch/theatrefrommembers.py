@@ -191,7 +191,7 @@ def shares(parts, series, weights):
     by_dom = {}
     for s in series:
         sc = s.get("score")
-        if not sc:
+        if not sc or not s.get("scored", True):    # a sum shown beside its box (context) is not in the reading
             continue
         z = sc["z"] if s["direction"] == "up" else -sc["z"]
         if z > 0:

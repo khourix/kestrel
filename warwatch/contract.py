@@ -527,9 +527,9 @@ def feed(data):
     for t, v in data["theatres"].items():
         for x in v.get("tells") or []:
             if x.get("on") and x.get("date") and not (x.get("rolled") and since_sums and (x["date"] < since_sums or TFM.quiet(x["date"]))):
-                rec = x.get("rec") or {}
-                detail = (f"Tripwire. An event followed {rec.get('hits') or 0} of {rec['episodes']} past firings at its places"
-                          if x.get("rec_of") == "places" and rec.get("episodes")
+                rec, own = x.get("rec") or {}, x.get("place_rec") or {}
+                detail = (f"Tripwire. An event followed {own.get('hits') or 0} of {own['episodes']} past firings at its places"
+                          if x.get("rec_of") == "places" and own.get("episodes")
                           else f"Tripwire. Fired before {rec['caught']} of {rec['events']} past events" if rec.get("events")
                           else "Tripwire. New, no history to test yet")
                 add({"date": x["date"], "kind": "tell", "theatre": t, "title": x["n"], "detail": detail, "to": {"view": "theatre", "id": t}})
@@ -741,8 +741,8 @@ def theatre(data, t):
 
 def theatre_tells(data, t):
     """A theatre's tripwire lamps. From K9 a tripwire the roll-up reads (tells.apply_rollup) carries `place` and `line`, the
-    member, lane or site that set it off, and the roll-up's own record; `recordOf` "box" where the roll-up has no record yet
-    and the record shown is the theatre rule's."""
+    member, lane or site that set it off, and the roll-up's own record as `placeRecord` (`recordOf` "places"), or `recordOf`
+    "box" where the roll-up has none yet. `record` stays the box rule's, summed over every theatre and the same in every file."""
     out = []
     for x in data["theatres"][t].get("tells") or []:
         row = {"id": x.get("id", ""), "name": x["n"], "short": _TELL_SHORT.get(x.get("id", "")), "on": bool(x.get("on")), "date": x.get("date"),
@@ -751,6 +751,8 @@ def theatre_tells(data, t):
             row.update(place=x["place"], line=x.get("line"))
         if x.get("rec_of"):
             row["recordOf"] = x["rec_of"]
+        if x.get("place_rec"):
+            row["placeRecord"] = x["place_rec"]
         out.append(row)
     return out
 

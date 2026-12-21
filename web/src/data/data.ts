@@ -128,6 +128,13 @@ export type Tell = {
   place?: PlaceRef /* K9: the member, lane or site that set a rolled-up tripwire off */
   line?: string /* "On in Iraq since 3 Dec" */
   recordOf?: 'places' | 'box' /* K9: a rolled-up tripwire's record is its places' own, or still the theatre rule's */
+  placeRecord?: {
+    episodes: number
+    hits: number | null
+    without: number | null
+    first?: string
+    last?: string
+  } /* K9: the roll-up's own record; `record` stays the box rule's, summed over every theatre */
 }
 /* a tripwire's past: fired `episodes` times since `first`, `hits` of them followed by an event; it fired before `caught` of `events` past events */
 export type TellRecord = {

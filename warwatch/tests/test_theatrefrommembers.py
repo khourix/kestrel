@@ -116,6 +116,13 @@ class Build(unittest.TestCase):
 
 
 class Shares(unittest.TestCase):
+    def test_a_sum_shown_beside_its_box_does_not_count_toward_shares(self):
+        parts = {"ISR": {"news_conflict": 1.0, "air_badgps": 0.0}, "PSE": {"news_conflict": 0.0, "air_badgps": 1.0}}
+        series = [{"id": "a", "family": "news_conflict", "domain": "information", "direction": "up", "score": {"z": 3.0}},
+                  {"id": "b", "family": "air_badgps", "domain": "information", "direction": "up", "score": {"z": 3.0},
+                   "scored": False, "context": True}]
+        self.assertEqual(TFM.shares(parts, series, {"information": 1.0}), {"ISR": 1.0, "PSE": 0.0})
+
     def _series(self, z_news, z_web):
         return [{"id": "a", "family": "news_conflict", "domain": "information", "direction": "up", "score": {"z": z_news}},
                 {"id": "b", "family": "web_traffic", "domain": "geospatial", "direction": "down", "score": {"z": z_web}}]
@@ -169,4 +176,20 @@ class Switch(unittest.TestCase):
                                                                                             "days": 20, "first": "2024-06-19", "last": "2026-12-03"}}}}}}
         tells.apply_rollup(theatres, rolled, record=record)
         b = theatres["iraq"]["tells"][0]
-        self.assertEqual((b["rec"]["episodes"], b["rec"]["hits"], b["rec_of"]), (4, 1, "places"))
+        self.assertEqual((b["place_rec"]["episodes"], b["place_rec"]["hits"], b["rec_of"]), (4, 1, "places"))
+        self.assertEqual(b["rec"], {"episodes": 9, "hits": 2})     # the box rule's, summed over every theatre, stays
+
+    def test_the_box_record_is_the_same_in_every_theatre_file(self):
+        """The Record page sums `record` from one theatre's file, so a roll-up must not change it."""
+        import contract
+        import tells
+        glob = {"episodes": 29, "hits": 3, "events": 159, "caught": 4, "first": "2018-03-11", "theatres": 14}
+        theatres = {t: {"tells": [{"id": "bases", "n": "Bases emptying", "on": False, "rec": dict(glob)}]} for t in ("iraq", "iran")}
+        rolled = {"iraq": [{"id": "bases", "on": True, "date": "2026-12-19", "place": None, "line": "On"}]}
+        record = {"places": {"rollup": {"bases": {"iraq": {"places": {"episodes": 4, "hits": 1, "without": 3, "first": "2024-06-19"}}}}}}
+        tells.apply_rollup(theatres, rolled, record=record)
+        data = {"theatres": theatres}
+        iraq, iran = contract.theatre_tells(data, "iraq")[0], contract.theatre_tells(data, "iran")[0]
+        self.assertEqual(iraq["record"], iran["record"])
+        self.assertEqual((iraq["placeRecord"]["episodes"], iraq["recordOf"]), (4, "places"))
+        self.assertNotIn("placeRecord", iran)
