@@ -29,11 +29,7 @@ test("a country's old address opens the shared page, on the same tab", () => {
 })
 
 test('every other route stays as it is', () => {
-  for (const r of [
-    { v: 'country', id: 'irq', tab: 'signals' },
-    { v: 'theatre', id: 'iran' },
-    { v: 'brief' },
-  ] as const)
+  for (const r of [{ v: 'country', id: 'irq', tab: 'signals' }, { v: 'theatre', id: 'iran' }, { v: 'brief' }] as const)
     assert.equal(onePlace(r), r)
 })
 

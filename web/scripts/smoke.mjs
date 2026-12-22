@@ -168,12 +168,14 @@ function routes() {
     ['map-warning', '?debug'],
     ['map-danger', '?debug'],
     ['map-outline', `${th}/?debug`],
-    /* follow any place (K7, 8.12): an old list of bare theatre ids still pins its theatre, a country can be followed, Start on
-       opens a followed place from the home address in the same step, and search finds a country without its accents */
+    /* follow any place (K7, 8.12): an old list of bare theatre ids still pins its theatre, a country can be followed, one that shares
+       its theatre's page is followed as the theatre, Start on opens a followed place from the home address in the same step, and
+       search finds a country without its accents */
     ['follow-old', ''],
     ...(country
       ? [
-          ['follow-country', 'country/irq/'],
+          ['follow-country', 'country/sau/'],
+          ['follow-pair', 'country/irq/'],
           ['start-on', ''],
         ]
       : []),
@@ -202,25 +204,30 @@ function routes() {
           ['places-search', 'places/?q=cote'],
           ['places-level', 'places/?kind=country&level=watch'],
           ['countries', 'country/'],
-          ['theatre-provisional', 'horn/'],
+          ['theatre-newer', 'horn/'],
+          ['theatre-newer-signals', 'horn/signals/'],
           ['site-unwatched', `site/${unwatched}/`],
           /* a sea lane (K8, 8.6): the Bab el-Mandeb, where the demo puts one incident; ?debug hands the map to the check */
           ['lane', 'lane/bab_el_mandeb/?debug'],
           /* a place's signal and the Signals place filter (K8, 8.7 and 8.8), on the fixture above */
           ['place-signal', 'signal/fires.irq/'],
           ['signals-place', 'signals/?place=irq&group=physical'],
-          ['country', 'country/cod/'],
-          /* the country dossier (KESTREL_SPEC.md 8.3): Iraq and its four other tabs, and Antarctica, which has too little to read */
-          ['country-irq', 'country/irq/'],
-          ['country-irq-signals', 'country/irq/signals/'],
-          ['country-irq-ground', 'country/irq/ground/'],
-          ['country-irq-history', 'country/irq/history/'],
-          ['country-irq-context', 'country/irq/context/'],
+          /* one place, one page (app/pairs.ts): the address of a country that carries its theatre's name opens the theatre's page, on
+             the same tab */
+          ['pair', 'country/cod/'],
+          ['pair-signals', 'country/irq/signals/'],
+          ['pair-context', 'country/irq/context/'],
+          ['pair-facts', 'country/irn/'],
+          /* the country dossier (KESTREL_SPEC.md 8.3): Saudi Arabia and its four other tabs, and Antarctica, which has too little to read */
+          ['country-sau', 'country/sau/'],
+          ['country-sau-signals', 'country/sau/signals/'],
+          ['country-sau-ground', 'country/sau/ground/'],
+          ['country-sau-history', 'country/sau/history/'],
+          ['country-sau-context', 'country/sau/context/'],
           ['country-thin', 'country/ata/'],
-          /* Iran: the demo gives it a chance at Critical and a reading, shown since K2b; the hidden state (before a gate passes) is a fixture */
-          ['country-shown', 'country/irn/'],
-          ['country-hidden', 'country/irn/'],
-          ['country-hidden-history', 'country/irn/history/'],
+          /* the hidden state (before a gate passes) is a fixture: the demo shows every country's reading */
+          ['country-hidden', 'country/sau/'],
+          ['country-hidden-history', 'country/sau/history/'],
         ]
       : []),
     ['notfound', 'no-such-page/'],
@@ -367,7 +374,8 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
       r = { errors: errs }
     const store = {
       'follow-old': { 'ww-follow': '["iran"]' },
-      'follow-country': { 'ww-follow': '["iran","c:irq"]' },
+      'follow-country': { 'ww-follow': '["iran","c:sau"]' },
+      'follow-pair': { 'ww-follow': '["c:irq"]' },
       'start-on': { 'ww-follow': '["c:irq"]', 'ww-prefs': '{"start":"c:irq"}' },
     }[name]
     if (store)
@@ -379,12 +387,14 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         const res = await rt.fetch()
         await rt.fulfill({ response: res, json: placeSignalFixture(await res.json()) })
       })
-    /* from K2b the run's countries have a score, so a hidden one is a fixture */
+    /* a hidden reading is a fixture: the demo scores two countries, both of which share their theatre's page, so Saudi Arabia is given
+       Iran's signals and its reading, hidden */
     if (name.startsWith('country-hidden'))
-      await page.route('**/data/v1/country/irn.json', async rt => {
+      await page.route('**/data/v1/country/sau.json', async rt => {
         const res = await rt.fetch()
-        const c = await res.json()
-        await rt.fulfill({ response: res, json: { ...c, reading: c.reading && { ...c.reading, shown: false } } })
+        const irn = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/country/irn.json'), 'utf8'))
+        const json = { ...(await res.json()), signals: irn.signals, reading: { ...irn.reading, shown: false } }
+        await rt.fulfill({ response: res, json })
       })
     let tintStyle = 'fill'
     if (name === 'map-danger')
@@ -427,14 +437,30 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
       /* a fresh page has two steps (the blank page it opened over, then this one): a third would mean the swap pushed one */
       if (name === 'base-old' && (!at.path.endsWith(`/site/${rel.split('/')[1]}/`) || at.steps !== 2))
         failures.push(`${id}: /base/ became ${at.path} in ${at.steps} history steps`)
-      if (name === 'theatre-provisional' && at.head !== 'provisional')
-        failures.push(`${id}: a provisional theatre's head reads ${at.head}`)
+      /* a newer theatre has the page every theatre has, and says it is provisional */
+      if (name === 'theatre-newer') {
+        const tabs = await page.$$eval('[data-place] [role=tab]', e => e.map(x => x.textContent.trim()))
+        if (at.head !== 'provisional' || ['Overview', 'Signals', 'Context'].some(x => !tabs.includes(x)))
+          failures.push(`${id}: a newer theatre's head reads ${at.head}, with the tabs ${tabs.join(', ')}`)
+      }
+      if (name === 'theatre-newer-signals' && !(await page.$('[data-place] a[href$="/country/eth/signals/"]')))
+        failures.push(`${id}: a newer theatre does not lead to its core country's signals`)
+      const PAIR = {
+        pair: '/drc/',
+        'pair-signals': '/iraq/signals/?of=country',
+        'pair-context': '/iraq/context/',
+        'pair-facts': '/iran/',
+      }[name]
+      if (PAIR && (!at.path.endsWith('/warwatch' + PAIR) || at.steps !== 2))
+        failures.push(`${id}: /${rel} became ${at.path} in ${at.steps} history steps, not ${PAIR}`)
       /* a hidden reading shows no number, chip or bar, and its History draws the signals' strips, not the reading's trend */
       if (name === 'follow-old' && !(await page.$('[data-follow="iran"][aria-pressed="true"]')))
         failures.push(`${id}: an old follow entry ("iran") does not pin Iran`)
-      if (name === 'follow-country' && !(await page.$('[data-follow="c:irq"][aria-pressed="true"]')))
-        failures.push(`${id}: Iraq, followed as c:irq, does not show as followed`)
-      if (name === 'start-on' && (!at.path.endsWith('/country/irq/') || at.steps !== 2))
+      if (name === 'follow-country' && !(await page.$('[data-follow="c:sau"][aria-pressed="true"]')))
+        failures.push(`${id}: Saudi Arabia, followed as c:sau, does not show as followed`)
+      if (name === 'follow-pair' && !(await page.$('[data-follow="iraq"][aria-pressed="true"]')))
+        failures.push(`${id}: Iraq, followed as a country, does not show as followed on the page it shares`)
+      if (name === 'start-on' && (!at.path.endsWith('/warwatch/iraq/') || at.steps !== 2))
         failures.push(`${id}: Start on Iraq opened ${at.path} in ${at.steps} history steps`)
       /* the stored follows and Start on belong to their route: the browser context is shared by the routes after it */
       if (store) await page.evaluate(keys => keys.forEach(k => localStorage.removeItem(k)), Object.keys(store))
@@ -584,7 +610,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         const l = await page.evaluate(() => ({
           head: document.querySelector('[data-lane-reading]')?.textContent || '',
           incidents: document.querySelectorAll('[data-lane-incidents] li').length,
-          tripwires: document.querySelectorAll('[data-on]').length,
+          tripwires: document.querySelectorAll('[data-tripwires]').length,
           transitsLate: !!document.querySelector('[data-signal="transits"][data-late]'),
           share: document.querySelector('[data-signal="transits"]')?.textContent?.includes('of usual') ?? false,
         }))
@@ -660,7 +686,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         } else if (!st.shown.includes(`"${th0}"`))
           failures.push(`${id}: the open theatre's outline is not drawn (${st.shown})`)
       }
-      if (name === 'country-shown') {
+      if (name === 'pair-facts') {
         const h = await page.evaluate(() => {
           const head = document.querySelector('[data-head]')
           const fact = k => head?.querySelector(`[data-fact="${k}"] dd`)?.textContent || ''
@@ -671,7 +697,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
             danger: fact('danger'),
           }
         })
-        if (h.state !== 'shown' || !h.now || !h.next || !h.danger.includes('Critical') || !h.danger.includes('17%'))
+        if (!h.now || !h.next || !h.danger.includes('Critical') || !h.danger.includes('17%'))
           failures.push(`${id}: Iran's head does not lead with its three facts (${JSON.stringify(h)})`)
       }
       if (name.startsWith('country-hidden')) {

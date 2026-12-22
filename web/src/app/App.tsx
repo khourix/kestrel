@@ -26,7 +26,7 @@ import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
 import { ReplayProvider, replayWords, replayHead, replayLive } from './replay'
 import { Popover, usePopover } from '../components/popover'
-import { useNotifier, useFollow, keyRoute } from './follow'
+import { useNotifier, useFollow, keyRoute, normKey } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
 import { focusKey, goBack, restoreFocus, restoreScroll, scrollTop, titleWord } from './from'
@@ -405,8 +405,8 @@ function Shell({ brief }: { brief: Brief }) {
   /* Start on (Settings): the home address, opened bare, opens a followed place instead, in the same history step */
   const { keys: followed } = useFollow()
   useEffect(() => {
-    const k = prefs.start
-    if (route.v !== 'brief' || !k || k === 'world' || location.search || location.hash) return
+    if (route.v !== 'brief' || !prefs.start || prefs.start === 'world' || location.search || location.hash) return
+    const k = normKey(prefs.start)
     if (!followed.includes(k)) return
     const to = keyRoute(k)
     if (to) go(to, true)

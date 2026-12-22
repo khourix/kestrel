@@ -225,3 +225,8 @@ trouble is not deadly (Korea, the South China Sea, Europe's eastern flank, the C
 **Result, 21 December 2026.** O2 was chosen on the fit days and does not pass on the test days: 21.2% of own-calm days at Watch
 or above against a limit of 15%, and 8.2% at Critical against 3% (`docs/ROLLUP.md`, round 4). Theatres with several countries
 stay without a level.
+
+## 22 December 2026: Now, for a theatre that shares its country's page
+
+The Now rule above (Theatres without sign-off) says a country never takes its theatre's sentence. For the thirteen theatres that carry their own country's name,
+which share one page with it, the pair says one Now (COUNTRY_NOW_PLAN.md, 22 December 2026). Every other country keeps the rule.

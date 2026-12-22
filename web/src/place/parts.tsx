@@ -456,14 +456,14 @@ export function TripwirePanel({ rows, scope }: { rows: Tripwire[]; scope: PlaceK
     rest = rows.length - watched.length
   if (!watched.length)
     return (
-      <p className="text-2xs text-fg2">
+      <p data-tripwires className="text-2xs text-fg2">
         {rows.length === 1
           ? 'Its one tripwire is not watched here yet.'
           : `None of the ${rows.length} tripwires is watched here yet.`}
       </p>
     )
   return (
-    <div>
+    <div data-tripwires>
       <p className="mb-2 text-2xs text-fg2">
         <b className="font-medium text-fg">
           {watched.filter(r => r.on).length} of {watched.length}

@@ -82,3 +82,14 @@ beside the first.
   gaps); the rule reads monthly sums only.
 - Escalation weeks. They train the country model and are never published (COUNTRY_MODEL_PLAN.md).
 - A word for sea lanes. A lane shows its incidents and tripwires; Now belongs to countries and theatres.
+
+## 22 December 2026: a theatre and its own country say one word
+
+Thirteen theatres carry their own country's name (`theatres.pairs`: Iran, Iraq, Ukraine, Israel and nine more), and from the
+makeover's step 4 each shares one page with that country. Two words for one place on one page would be a contradiction: on 22
+December Iran the theatre said Strikes at sea, set by hand, while Iran the country said War, from the rule.
+
+For these thirteen only, `countrynow.one_page` gives the pair one word. The country takes its theatre's word where that was set by
+hand or came from another core member (Israel's comes from Palestine); a theatre with no word takes its country's. The basis says
+which it was (`hand_theatre` or `theatre_member`), and the counts behind the rule stay on the Context tab. No threshold changes, no
+other country changes, and the rule's own word stays in the report (`docs/COUNTRY_NOW.md`).

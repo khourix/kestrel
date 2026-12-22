@@ -124,6 +124,20 @@ or the app's setting, turns every move into a cut.
 - Single-key shortcuts (`/`, `?`, and `F` on the wall) can be turned off in Settings; Ctrl or ⌘ K always opens search.
 - Focus moves into a drawer, sheet or dialog when it opens and returns to its button when it closes.
 
+## A place's page
+
+- One place has one page, in one layout: a theatre, a country, a sea lane or a site. The name, then the three facts (Now, Next four
+  weeks, Standing danger; a site and a sea lane have none), then the tabs: Overview, Signals, Ground, History, Context, always in
+  that order. A tab with nothing on it is left out, and a page with one tab shows no row of tabs.
+- Thirteen theatres carry their own country's name (Iran, Iraq, Ukraine). Such a pair is one place: one page at the theatre's
+  address, one row in search and in a list of every kind, one word for Now. The country's old address opens it, on the same tab.
+  What is counted inside the country alone is said as such and never added to the theatre's.
+- The first screen answers the question the page is opened for. Overview has the answer, the early warning's two parts, the lit
+  tripwires, who is involved and what changed. Every other number is on Signals, and what is read and not scored is on Context.
+- Each tab ends with a way on to the next one, so a page never runs out.
+- What is not watched is said in one line, not drawn as a row of empty lamps.
+- A picture is shown once. A site's satellite picture is on its page, and the map beside it shows where the site is.
+
 ## Getting around
 
 - Back (the arrow, and Escape) returns to the page you came from, as you left it: its filters, its sort and how far down it was.
