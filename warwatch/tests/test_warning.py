@@ -149,6 +149,12 @@ class States(unittest.TestCase):
         self.assertEqual(contract.warning_row(w["iran"])["what"], "the US attacked Iran")
         self.assertNotIn("hit", w["horn"])
 
+    def test_a_jump_to_a_few_attacks_is_watch(self):
+        w = W.join(CORES, {"iran": {"p": 0.0, "flaring": True, "last4": 6}, "yemen": {"p": 0.0, "flaring": True, "last4": 10}}, {})
+        self.assertEqual({t: (v["state"], v["by"]) for t, v in w.items()}, {"iran": ("watch", "few"), "yemen": ("flaring", None)})
+        c = F.Counts([0.0] * 100 + [6.0, 0.0])
+        self.assertEqual([W.fresh(c, 102), W.fresh(F.Counts([0.0] * 100 + [6.0, 4.0]), 102), W.fresh(F.Counts([0.0] * 102), 102)], [(False, True), (True, False), (False, False)])
+
     def test_the_level_follows_the_warning(self):
         res = {"theatres": {t: {"theatre": t, "level": "Critical", "score": 10, "zc": 0.0, "rollup": .4} for t in ("iran", "yemen")}}
         W.apply(res, {"iran": {"state": "warning", "p": .2}, "yemen": {"state": "steady", "p": .01}}, [("r", "R", ["iran", "yemen"])])

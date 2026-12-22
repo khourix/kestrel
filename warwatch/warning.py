@@ -13,6 +13,7 @@ The stronger of the two sets the theatre's state, and the state its level, so th
     watch     5% or more, or an attack the markets asked about landed here in the last 28 days     Watch
     warning   15% or more       Elevated
     flaring   attacks jumped in the last four weeks on record: the trouble is here, and warning of it is late     Critical
+              a jump to fewer than ten attacks in those weeks reads Watch
 
 append() keeps one row per theatre and day in forward/theatre/warning.csv, hash-chained like forward/log.csv.
 """
@@ -38,6 +39,7 @@ STATES = ("steady", "watch", "warning", "flaring")
 LEVEL = {"steady": "Normal", "watch": "Watch", "warning": "Elevated", "flaring": "Critical"}
 WORD = {"Normal": "Steady", "Watch": "Watch", "Elevated": "Warning", "Critical": "Flaring up"}
 FRESH_JUMP = 4                  # weeks: a jump this recent, on the record's last weeks, is trouble already here
+FEW = 10                        # attacks in four weeks under which a jump is no flare-up to show: countrynow.ACLED_MIN, the line for Strikes
 OLDEST = 8                      # whole weeks missing beyond which the attack counts say nothing about the weeks ahead
 MIN_VOLUME = 1000               # dollars traded: under it a price is a quote nobody took
 TOP = 4                         # markets shown on a theatre's page
@@ -51,6 +53,13 @@ def state(p, flaring=False, hit=False):
 
 
 # ------------------------------------------------------------------ attacks
+def fresh(c, k):
+    """(flaring, few): did attacks jump in the last four of k known weeks, and to at least FEW attacks or to fewer?"""
+    hot = c.jumped(k) and k - c.jump_at[k] <= FRESH_JUMP
+    few = hot and c.total(k, 4) < FEW
+    return hot and not few, few
+
+
 def attacks(cores, today, model=None, record=None, i3=None):
     """{theatre: what the attack counts say} from UCDP's events in the country record; {} with no weights or a record too old."""
     model = model or F.load()
@@ -238,16 +247,19 @@ def hits(questions, cores, today):
 # ------------------------------------------------------------------ the two together
 def join(cores, att, mkt, hit=None):
     """{theatre: {"state", "p", "by", "attacks", "markets", "hit"}}; p is the stronger sign's chance and by its name, or "hit" where only an
-    attack that just landed keeps the theatre on Watch. A theatre nothing can be read for is left out."""
+    attack that just landed keeps the theatre on Watch, "few" where only a jump to a few attacks does. A theatre nothing can be read for is
+    left out."""
     out = {}
     for t in cores:
         a, ms, h = att.get(t), mkt.get(t) or [], (hit or {}).get(t)
         pa, pm = (a or {}).get("p"), ms[0]["p"] if ms else None
-        flaring = bool((a or {}).get("flaring"))
+        jumped = bool((a or {}).get("flaring"))
+        few = jumped and a.get("last4", FEW) < FEW
+        flaring = jumped and not few
         if pa is None and pm is None and not flaring and not h and not (a and a.get("last4") is not None):
             continue
         p = max((x for x in (pa, pm) if x is not None), default=0.0)
-        out[t] = {"state": state(p, flaring, bool(h)), "p": round(p, 4), "by": ("hit" if h and not flaring else None) if p < WATCH else "markets" if pm == p else "attacks",
+        out[t] = {"state": state(p, flaring, bool(h) or few), "p": round(p, 4), "by": (None if flaring else "hit" if h else "few" if few else None) if p < WATCH else "markets" if pm == p else "attacks",
                   "attacks": a or None, "markets": ms[:TOP], **({"hit": h} if h else {})}
     return out
 
