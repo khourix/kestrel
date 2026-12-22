@@ -1252,7 +1252,7 @@ function PhoneWorld({
       <JumpChips
         label="Parts of World"
         items={[
-          ['pw-theatres', `Theatres ${brief.theatres.length}`],
+          ['pw-theatres', `Theatres ${brief.theatres.length + (brief.newer?.length ?? 0)}`],
           ['pw-changes', 'What changed'],
           ['pw-days', '30 days'],
         ]}

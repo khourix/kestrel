@@ -17,6 +17,7 @@ import {
   type Sees,
   fold,
   chanceWord,
+  warnChance,
   membersSay,
 } from '../data/data'
 import { Failed, LevelChip, NowMark, Opening, Shape, Tabs } from '../components/ui'
@@ -51,6 +52,8 @@ const NOWS: [NonNullable<PlacesQuery['now']>, string][] = [
 ]
 const SEES: Record<Sees, string> = { good: 'Sees well', fair: 'Sees fairly', poor: 'Sees little', unknown: 'Not known' }
 /* level sorts Critical, Elevated, Watch, Steady, none */
+/* a warning's chance, where the state carries one (a theatre at Watch or with a warning on) */
+const warned = (p: PlaceRow) => warnChance(p.wn)
 const LEVEL_RANK: Record<string, number> = { Critical: 0, Elevated: 1, Watch: 2, Normal: 3 }
 type Col = 'name' | 'kind' | 'in' | 'now' | 'level' | 'reading' | 'tw' | 'sees'
 const NOW_RANK: Record<string, number> = { war: 0, strikes: 1, tension: 2 }
@@ -111,7 +114,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
         case 'now':
           return p.now ? NOW_RANK[p.now] : 9
         case 'level':
-          return p.lv ? LEVEL_RANK[p.lv] - (p.ch ?? 0) : 9
+          return p.lv ? LEVEL_RANK[p.lv] - (p.ch ?? p.wn?.p ?? 0) : 9
         case 'reading':
           return p.sc == null ? Infinity : -p.sc
         case 'tw':
@@ -281,7 +284,13 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
       case 'in':
         return (
           <span className={`truncate ${p.in?.length || p.p ? 'text-fg2' : 'text-fg3'}`}>
-            {p.p ? 'Provisional' : !p.in?.length ? 'No theatre' : p.in.map(t => theatreName.get(t) || t).join(', ')}
+            {p.p
+              ? 'Provisional'
+              : p.k === 't'
+                ? '–'
+                : !p.in?.length
+                  ? 'No theatre'
+                  : p.in.map(t => theatreName.get(t) || t).join(', ')}
           </span>
         )
       case 'now':
@@ -289,8 +298,9 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
       case 'level':
         return p.lv ? (
           <span className="flex items-center gap-2">
-            <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} />
+            <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} warning={!!p.wn} />
             {p.ch != null && <span className="num text-2xs text-fg2">{chanceWord(p.ch)}</span>}
+            {warned(p) && <span className="num text-2xs text-fg2">{warned(p)}</span>}
           </span>
         ) : p.ml ? (
           <span className="text-2xs text-fg2">{membersSay(p.ml)}</span>
@@ -390,7 +400,8 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
                     {p.lv ? (
                       <span className="flex shrink-0 items-center gap-2">
                         {p.ch != null && <span className="num text-2xs text-fg2">{chanceWord(p.ch)}</span>}
-                        <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} />
+                        {warned(p) && <span className="num text-2xs text-fg2">{warned(p)}</span>}
+                        <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} warning={!!p.wn} />
                       </span>
                     ) : (
                       p.ml && <span className="shrink-0 text-2xs text-fg2">{membersSay(p.ml)}</span>

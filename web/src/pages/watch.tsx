@@ -6,6 +6,11 @@ import {
   short,
   levelWord,
   byLevel,
+  boardTheatres,
+  dayWord,
+  theatreWord,
+  warnChance,
+  warnWhy,
   levelSay,
   membersSay,
   membersTop,
@@ -61,6 +66,8 @@ const closest = (b: Brief) => b.theatres.filter(t => t.level === 'Normal' && t.s
 const lineSets = (b: Brief, t: BriefTheatre) => !t.levelFrom && (!b.model.active || t.standingRisk == null)
 /* levels are the countries' chances of escalation, not lines on the reading (theatrelife.roll_theatres) */
 export const byChance = (b: Brief) => b.theatres.some(t => t.levelFrom)
+/* levels are early warnings (warwatch/warning.py) */
+export const byWarning = (b: Brief) => b.theatres.some(t => t.levelFrom === 'warning')
 const underLine = (b: Brief, t?: BriefTheatre) => !!t && lineSets(b, t) && t.score! < 50
 const utcDay = (d: Date) => d.toISOString().slice(0, 10)
 const still = (m: string) => m === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -104,13 +111,51 @@ function attacksSay(brief: Brief): ReactNode {
     </>
   )
 }
+/* "A warning is on for Iran. Yemen and Mozambique are flaring up." (share.warnings_say says it the same way) */
+function warningsSay(brief: Brief): ReactNode {
+  const all = boardTheatres(brief).sort(byLevel)
+  const names = (st: string) => all.filter(t => t.warning?.state === st).map(t => short(t.name))
+  const some = (xs: string[]) => {
+    const show = xs.length <= 3 ? xs : [...xs.slice(0, 2), `${word(xs.length - 2)} more`]
+    return show.map((x, i) => (
+      <span key={x}>
+        {i > 0 && (i === show.length - 1 ? ' and ' : ', ')}
+        {i === 2 && xs.length > 3 ? x : <em>{x}</em>}
+      </span>
+    ))
+  }
+  const on = names('warning'),
+    hot = names('flaring')
+  return (
+    <>
+      {on.length ? (
+        <>
+          {on.length === 1 ? 'A warning is' : 'Warnings are'} on for {some(on)}.{' '}
+        </>
+      ) : (
+        'No theatre has a warning on. '
+      )}
+      {hot.length > 0 && (
+        <>
+          {some(hot)} {hot.length === 1 ? 'is' : 'are'} flaring up.{' '}
+        </>
+      )}
+    </>
+  )
+}
 export function sentence(brief: Brief, full = true): ReactNode {
   const up = above(brief),
     near = closest(brief)
   const most = [...brief.theatres].sort((a, b) => b.tellsOn - a.tellsOn)[0],
     n = brief.counts.tells
+  const warned = byWarning(brief)
   const counted = brief.countries?.usual ? brief.countries : null
-  const lead = counted ? (
+  const lead = warned ? (
+    <>
+      {warningsSay(brief)}
+      {attacksSay(brief)}
+    </>
+  ) : counted ? (
     <>
       {attacksSay(brief)}
       {countriesSay(counted)}{' '}
@@ -127,7 +172,7 @@ export function sentence(brief: Brief, full = true): ReactNode {
     </>
   )
   const gap =
-    counted || !near ? null : underLine(brief, near) ? (
+    warned || counted || !near ? null : underLine(brief, near) ? (
       <>
         {up.length ? 'Of the rest, ' : ''}
         <em>{short(near.name)}</em> comes closest to Watch, at {wholeScore(near.score!)} against a line of 50.{' '}
@@ -481,7 +526,7 @@ export function useBoardOrder(brief: Brief) {
                 i - j,
             )
             .map(x => x[0])
-        : [...brief.theatres].sort(byChance(brief) ? byLevel : byScore),
+        : boardTheatres(brief).sort(byChance(brief) ? byLevel : byScore),
     [brief, rp],
   )
 }
@@ -557,11 +602,11 @@ function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolea
   if (none) groups.set('', none)
   return (
     <section
-      aria-label="Places at Watch or above"
+      aria-label="Countries at Watch or above"
       data-places-watch
-      className={`shrink-0 border-b border-line pb-1 pt-2 ${flow ? '' : 'scroll-thin max-h-40 overflow-y-auto'}`}
+      className={`shrink-0 border-t border-line pb-1 pt-2 ${flow ? '' : 'scroll-thin max-h-32 overflow-y-auto'}`}
     >
-      <h2 className="px-4 pb-1 text-sm font-semibold tracking-tight">Places at Watch or above</h2>
+      <h2 className="px-4 pb-1 text-sm font-semibold tracking-tight">Countries at Watch or above</h2>
       {[...groups].map(
         ([tid, xs]) =>
           xs.length > 0 && (
@@ -625,7 +670,15 @@ export function Board({
   }, [])
   const rp = useReplay()
   const { ids: follow } = useFollow()
-  const byId = useMemo(() => Object.fromEntries(brief.theatres.map(t => [t.id, t])), [brief])
+  const byId = useMemo(
+    () => Object.fromEntries((rp ? brief.theatres : boardTheatres(brief)).map(t => [t.id, t])),
+    [brief, rp],
+  )
+  /* the board's regions, each with its watched theatres and then its newer ones */
+  const regions = brief.regions.map(r => ({
+    ...r,
+    theatres: [...r.theatres, ...(rp ? [] : (brief.newer ?? []).filter(n => n.region === r.id).map(n => n.id))],
+  }))
   const sorted = useBoardOrder(brief)
   const line = !rp && brief.theatres.some(t => lineSets(brief, t))
   const pinned = follow.map(id => byId[id]).filter(Boolean)
@@ -634,7 +687,7 @@ export function Board({
   const flat =
     order === 'closest'
       ? [...pinned, ...rest(sorted)]
-      : [...pinned, ...brief.regions.flatMap(r => rest(r.theatres.map(id => byId[id]).filter(Boolean)))]
+      : [...pinned, ...regions.flatMap(r => rest(r.theatres.map(id => byId[id]).filter(Boolean)))]
   const at = useRowKeys(
     flat.map(t => t.id),
     keys,
@@ -652,6 +705,7 @@ export function Board({
       line={lineSets(brief, t)}
       go={go}
       day={rp ? rp.theatres[t.id] : null}
+      dayIs={rp ? (l: string) => dayWord(l, rp.day, brief.warningSince) : undefined}
     />
   )
   return (
@@ -661,7 +715,6 @@ export function Board({
       data-tour="board"
       className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}
     >
-      {!rp && <PlacesAtWatch brief={brief} go={go} flow={flow} />}
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-2">
         <h2 className="text-sm font-semibold tracking-tight">
           Theatres{rp && <span className="font-normal text-fg2"> {shortDate(rp.day)}</span>}
@@ -673,7 +726,10 @@ export function Board({
           value={order}
           onChange={setOrder}
           tabs={[
-            ['closest', rp || byChance(brief) ? 'By level' : 'Closest to Watch'],
+            [
+              'closest',
+              !rp && byWarning(brief) ? 'By warning' : rp || byChance(brief) ? 'By level' : 'Closest to Watch',
+            ],
             ['region', 'By region'],
           ]}
         />
@@ -717,7 +773,7 @@ export function Board({
             {rest(sorted).map(row)}
           </div>
         ) : (
-          brief.regions.map(r => {
+          regions.map(r => {
             const L = rest(r.theatres.map(id => byId[id]).filter(Boolean))
             return (
               L.length > 0 && (
@@ -751,6 +807,8 @@ export function Board({
           </p>
         )}
       </div>
+      {/* the countries come after the theatres: the board leads with what may be coming */}
+      {!rp && <PlacesAtWatch brief={brief} go={go} flow={flow} />}
       {!limit && (
         <div
           className={`flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4 ${flow ? 'h-11' : ''}`}
@@ -844,6 +902,7 @@ export function BoardRow({
   line,
   go,
   day,
+  dayIs = levelWord,
 }: {
   t: BriefTheatre
   i: number
@@ -853,6 +912,8 @@ export function BoardRow({
   line: boolean
   go: Go
   day: DayTheatre | null
+  /* a past day's level in the words of that day */
+  dayIs?: (l: string) => string
 }) {
   const { has, toggle } = useFollow()
   const prefetch = usePrefetchTheatre()
@@ -873,8 +934,10 @@ export function BoardRow({
     if (prev.current !== w && prev.current != null && w != null) setWash(k => k + 1)
     prev.current = w
   }, [score])
-  const lvSay = !day ? levelSay(t) : level ? levelWord(level).toLowerCase() : 'none for this day'
-  const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. Level ${lvSay}. ${groups ? groupWords(groups) : 'Group readings not kept for this day'}.${day ? '' : ` Reading ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
+  const lvSay = !day ? levelSay(t) : level ? dayIs(level).toLowerCase() : 'none for this day'
+  const w = day ? null : t.warning,
+    why = w && (w.state !== 'watch' || w.by === 'hit') ? warnWhy(w) : null
+  const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. Level ${lvSay}.${why ? ` ${why}.` : ''} ${t.newer ? 'Its signals are not read yet' : groups ? groupWords(groups) : 'Group readings not kept for this day'}.${day ? '' : ` Reading ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
   return (
     <m.div
       layout={st ? false : 'position'}
@@ -923,10 +986,11 @@ export function BoardRow({
           {(level ? level !== 'Normal' : day || membersTop(t.memberLevels)) && <Gap />}
           {level && level !== 'Normal' && (
             <span className="inline-block text-2xs font-medium" style={{ color: levelVar(level) }}>
-              {levelWord(level)}
+              {day ? dayIs(level) : theatreWord(t)}
               {!day && t.levelFrom === 'chance' && t.rollup != null && (
                 <span className="num ml-1 font-normal text-fg2">{chanceWord(t.rollup)}</span>
               )}
+              {warnChance(w) && <span className="num ml-1 font-normal text-fg2">{warnChance(w)}</span>}
             </span>
           )}
           {/* a theatre of several countries: how many of them stand highest, in ink, since the theatre has no level to colour */}
@@ -965,6 +1029,12 @@ export function BoardRow({
         >
           {fmtChange(ch)}
         </span>
+        {/* what a warning rests on, on a line of its own under the row: a reader need not open the theatre to learn what to look for */}
+        {why && (
+          <span className="col-span-6 col-start-2 pb-1 text-2xs leading-snug text-fg2" aria-hidden>
+            {why}
+          </span>
+        )}
         {/* the row's name for a screen reader: the drawn parts above are hidden from it (a label would not contain their text) */}
         <span className="sr-only">{say}</span>
       </button>
@@ -989,7 +1059,7 @@ export function BoardRow({
 
 /* ---------------------------------------------------------------- the theatre switcher */
 /* With a theatre or a base open, the board narrows to a switcher beside the map: change theatre without going back to World.
-   ↑ ↓ move through all 17. */
+   ↑ ↓ move through them all. */
 export function Switcher({
   brief,
   sel,
@@ -1027,17 +1097,17 @@ export function Switcher({
           <ArrowLeft size={14} aria-hidden />
           World
         </button>
-        <span className="ml-auto text-2xs text-fg3">{brief.theatres.length} theatres</span>
+        <span className="ml-auto text-2xs text-fg3">{sorted.length} theatres</span>
       </div>
-      {/* rows give up height before a name is cut: all 17 fit down to a 720 px screen (proposal 32) */}
-      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(32px,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[minmax(45px,auto)]">
+      {/* rows give up height before a name is cut (proposal 32), and a name on three lines makes its row taller */}
+      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(min-content,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[minmax(45px,auto)]">
         {sorted.map(t => {
           const on = sel === t.id,
             s = rp ? null : t.score,
             wires = rp ? (rp.theatres[t.id]?.wires?.length ?? 0) : t.tellsOn,
             lv = rp ? rp.theatres[t.id]?.level : t.level
           return (
-            <li key={t.id} data-row={t.id} className="border-b border-line">
+            <li key={t.id} data-row={t.id} className="min-h-8 border-b border-line">
               <button
                 onClick={e => {
                   markTravel(t.id, e.currentTarget.querySelector('[data-name]'))
@@ -1053,7 +1123,7 @@ export function Switcher({
                 onPointerDown={() => prefetch(t.id)}
                 onFocus={() => prefetch(t.id)}
                 onPointerLeave={() => hoverTheatre(null)}
-                className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 text-left transition-colors duration-hover ${on ? 'bg-s3' : 'hover:bg-s2'}`}
+                className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 py-0.5 text-left transition-colors duration-hover ${on ? 'bg-s3' : 'hover:bg-s2'}`}
               >
                 {on && (
                   <m.i
@@ -1082,7 +1152,7 @@ export function Switcher({
                   {(lv ? lv !== 'Normal' : !rp && membersTop(t.memberLevels)) && <Gap />}
                   {lv && lv !== 'Normal' && (
                     <span className="inline-block text-2xs font-medium" style={{ color: levelVar(lv) }}>
-                      {levelWord(lv)}
+                      {rp ? dayWord(lv, rp.day, brief.warningSince) : theatreWord(t)}
                     </span>
                   )}
                   {!rp && !lv && membersTop(t.memberLevels) && (

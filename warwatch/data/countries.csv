@@ -38,9 +38,9 @@ BY,BLR,112,BO,Belarus,Belarus,EU,Minsk,53.9,27.567,51.26,56.15,23.18,32.71,PL LT
 BZ,BLZ,084,BH,Belize,Belize,NA,Belmopan,17.254,-88.764,15.89,18.48,-89.24,-87.79,GT MX,383071,BH,belize,belize,220284,
 CA,CAN,124,CA,Canada,Canada,NA,Ottawa,45.411,-75.698,41.68,83.12,-141.0,-52.65,US,37058856,CA,canada,,204874,
 CC,CCK,166,CK,Cocos Islands,,AS,West Island,-12.157,96.823,,,,,,628,,,,,
-CD,COD,180,CG,Democratic Republic of the Congo,Dem. Rep. Congo,AF,Kinshasa,-4.328,15.314,-13.45,5.31,12.21,31.28,TZ CF SS RW ZM BI UG CG AO,84068091,CG,democratic-republic-of-the-congo,congo-kinshasa,203202,"Congo, The Democratic Republic of the; Democratic Republic of Congo (Kinshasa)"
+CD,COD,180,CG,Democratic Republic of the Congo,Dem. Rep. Congo,AF,Kinshasa,-4.328,15.314,-13.45,5.31,12.21,31.28,TZ CF SS RW ZM BI UG CG AO,84068091,CG,democratic-republic-of-the-congo,congo-kinshasa,203202,"Democratic Republic of Congo; Congo, The Democratic Republic of the"
 CF,CAF,140,CT,Central African Republic,Central African Rep.,AF,Bangui,4.361,18.555,2.27,11.0,14.43,27.4,TD SD CD SS CM CG,4666377,CT,central-african-republic,central-african-republic,226450,
-CG,COG,178,CF,Republic of the Congo,Congo,AF,Brazzaville,-4.266,15.283,-5.0,3.69,11.13,18.62,CF GA CD CM AO,5244363,CF,congo,congo-brazzaville,208542,Republic of Congo (Brazzaville)
+CG,COG,178,CF,Republic of the Congo,Congo,AF,Brazzaville,-4.266,15.283,-5.0,3.69,11.13,18.62,CF GA CD CM AO,5244363,CF,congo,congo-brazzaville,208542,Republic of Congo
 CH,CHE,756,SZ,Switzerland,Switzerland,EU,Bern,46.948,7.447,45.83,47.78,5.97,10.46,DE IT LI FR AT,8516543,SR,switzerland,switzerland,206208,Swiss Confederation
 CI,CIV,384,IV,Ivory Coast,Côte d'Ivoire,AF,Yamoussoukro,6.821,-5.277,4.35,10.72,-8.6,-2.51,LR GH GN BF ML,25069229,IV,cote-d-ivoire,cote-d-ivoire-ivory-coast,209460,Republic of Côte d'Ivoire
 CK,COK,184,CW,Cook Islands,Cook Is.,OC,Avarua,-21.207,-159.775,-21.25,-21.19,-159.84,-159.74,,21388,,cook-islands-tokelau-and-niue,cook-islands,226552,
@@ -50,7 +50,7 @@ CN,CHN,156,CH,China,China,AS,Beijing,39.907,116.397,18.22,53.56,73.61,134.75,LA 
 CO,COL,170,CO,Colombia,Colombia,SA,Bogota,4.61,-74.082,-4.24,12.43,-79.03,-66.88,EC PE PA BR VE,49648685,CO,colombia,colombia,201516,Republic of Colombia
 CR,CRI,188,CS,Costa Rica,Costa Rica,NA,San Jose,9.934,-84.085,8.07,11.19,-85.91,-82.57,PA NI,4999441,CS,costa-rica,costa-rica,224816,Republic of Costa Rica
 CU,CUB,192,CU,Cuba,Cuba,NA,Havana,23.133,-82.383,19.86,23.19,-84.89,-74.14,US,11338138,CU,cuba,cuba,212208,Republic of Cuba
-CV,CPV,132,CV,Cabo Verde,Cabo Verde,AF,Praia,14.932,-23.513,14.82,17.19,-25.34,-22.68,,543767,CV,cape-verde,cabo-verde,208824,Republic of Cabo Verde
+CV,CPV,132,CV,Cabo Verde,Cabo Verde,AF,Praia,14.932,-23.513,14.82,17.19,-25.34,-22.68,,543767,CV,cape-verde,cabo-verde,208824,Cape Verde; Republic of Cabo Verde
 CW,CUW,531,UC,Curacao,Curaçao,NA,Willemstad,12.122,-68.886,12.05,12.38,-69.16,-68.75,,159849,UC,curacao,curacao,,
 CX,CXR,162,KT,Christmas Island,,OC,Flying Fish Cove,-10.422,105.679,,,,,,1500,,,,,
 CY,CYP,196,CY,Cyprus,Cyprus,EU,Nicosia,35.173,33.354,34.57,35.18,32.3,34.05,,1189265,CY,cyprus,cyprus,210258,Republic of Cyprus
@@ -219,7 +219,7 @@ TG,TGO,768,TO,Togo,Togo,AF,Lome,6.129,1.222,6.09,11.12,-0.09,1.78,BJ GH BF,78890
 TH,THA,764,TH,Thailand,Thailand,AS,Bangkok,13.754,100.501,5.64,20.42,97.38,105.64,LA MM KH MY,69428524,TH,thailand,thailand,201558,Kingdom of Thailand
 TJ,TJK,762,TI,Tajikistan,Tajikistan,AS,Dushanbe,38.536,68.779,36.68,41.03,67.35,75.12,CN AF KG UZ,9100837,TI,tajikistan,tajikistan,206756,Republic of Tajikistan
 TK,TKL,772,TL,Tokelau,,OC,,,,,,,,,1466,,cook-islands-tokelau-and-niue,tokelau,,
-TL,TLS,626,TT,Timor Leste,Timor-Leste,OC,Dili,-8.559,125.574,-9.51,-8.14,124.04,127.3,ID,1267972,TT,timor-leste,timor-leste-east-timor,221388,Democratic Republic of Timor-Leste
+TL,TLS,626,TT,Timor Leste,Timor-Leste,OC,Dili,-8.559,125.574,-9.51,-8.14,124.04,127.3,ID,1267972,TT,timor-leste,timor-leste-east-timor,221388,East Timor; Democratic Republic of Timor-Leste
 TM,TKM,795,TX,Turkmenistan,Turkmenistan,AS,Ashgabat,37.95,58.383,35.17,42.78,52.49,66.63,AF IR UZ KZ,5850908,TX,turkmenistan,turkmenistan,206774,
 TN,TUN,788,TS,Tunisia,Tunisia,AF,Tunis,36.819,10.166,30.23,37.34,7.5,11.54,DZ LY,11565204,TS,tunisia,tunisia,219024,Republic of Tunisia
 TO,TON,776,TN,Tonga,Tonga,OC,Nuku'alofa,-21.137,-175.201,-21.45,-18.57,-175.36,-173.92,,103197,TN TA,tonga,tonga,213790,Kingdom of Tonga

@@ -21,6 +21,7 @@ export function PlaceHead({
   members,
   state,
   level,
+  warning = false,
   now,
   score,
   lines,
@@ -35,6 +36,8 @@ export function PlaceHead({
   members?: ReactNode
   state: HeadState
   level?: Level | null
+  /* the level is a theatre's early warning */
+  warning?: boolean
   now?: NowTier | null
   score?: number | null
   lines?: Lines | null
@@ -64,7 +67,9 @@ export function PlaceHead({
           <LevelChip level={level} country={kind === 'country'} />
         )}
         {/* a theatre with no labelled history takes its countries' level (docs/ROLLUP.md) */}
-        {state !== 'shown' && kind === 'theatre' && level && <LevelChip level={level} country />}
+        {state !== 'shown' && kind === 'theatre' && level && (
+          <LevelChip level={level} country={!warning} warning={warning} />
+        )}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
         {state === 'none' ? null : state === 'shown' ? (

@@ -58,6 +58,26 @@ def chances():
     return {r["iso3"]: {"p_esc": high.get(r["iso3"], .004)} for r in countries.load()}
 
 
+def warnings(cores, day):
+    """Made-up early warnings in warning.read_all's shape: one theatre flaring up, two with a warning on (one from each sign), three on
+    Watch, one of them for an attack that just landed, and the rest steady, so the demo shows every state."""
+    import datetime as dt
+    import warning
+    to, by = (day - dt.timedelta(days=9)).isoformat(), (day + dt.timedelta(days=40)).isoformat()
+    att = lambda p, now, usual, **k: {"p": p, "to": to, "source": "ACLED", "last4": now, "usual4": usual, **k}
+    mk = lambda what, p, price: {"what": what, "p": p, "q": what[:1].upper() + what[1:] + "?", "price": price, "by": by, "url": "https://polymarket.com/", "n": 3}
+    jump = (day - dt.timedelta(days=30 + day.weekday())).isoformat()
+    a = {t: att(.012, 21, 19) for t in cores}
+    a.update(yemen=att(0.0, 187, 44, jump=jump, flaring=True), horn=att(.17, 61, 40), sudan=att(.08, 52, 41), taiwan=att(None, 0, 0), korea=att(None, 0, 0))
+    m = {"iran": [mk("the US attacks Iran", .31, .42), mk("Israel attacks Iran", .22, .33)], "taiwan": [mk("China invades Taiwan", .01, .06)],
+         "venezuela": [mk("the US and Venezuela clash", .07, .16)]}
+    hit = {"afpak": {"what": "Pakistan attacked Afghanistan", "day": (day - dt.timedelta(days=12)).isoformat(), "url": "https://polymarket.com/"}}
+    out = warning.join(cores, a, {t: v for t, v in m.items() if t in cores}, hit)
+    for w in out.values():
+        w["since"] = (day - dt.timedelta(days=9)).isoformat()
+    return out
+
+
 def extras(name):
     """Synthetic map layers for the demo render: fires of every class (and bases, once basewatch has demo rows). No network."""
     import datetime as dt

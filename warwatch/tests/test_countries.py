@@ -84,6 +84,7 @@ class CountryTable(unittest.TestCase):
                           ("Viet Nam", "VN"), ("C\u00f4te d\u2019Ivoire", "CI"), ("United Republic of Tanzania", "TZ"),
                           ("Democratic Republic of the Congo", "CD"), ("Guinea-Bissau", "GW"), ("United States of America", "US")):
             self.assertEqual(names.get(K.norm(name)), iso, name)
+        self.assertEqual([K.names_index(K.load()).get(K.norm(n)) for n, in K.ACLED_NAME.values()], list(K.ACLED_NAME))
         self.assertEqual(K.iso_aliases([{"alpha_2": "KR", "name": "Korea, Republic of", "common_name": "South Korea"},
                                         {"alpha_2": "TW", "name": "Taiwan, Province of China", "common_name": "Taiwan"}]),
                          {"KR": ["Korea, Republic of", "South Korea", "Republic of Korea"], "TW": ["Taiwan"]})

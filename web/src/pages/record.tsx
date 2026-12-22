@@ -1113,8 +1113,8 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
                 <span className="ml-1 text-2xs font-medium text-fg3">No rule has passed</span>
               </h3>
               <p className="mt-1 text-xs leading-normal text-fg2">
-                Two ways to give such a theatre one level went through the same test. Neither passed, so these theatres
-                carry no level. They show how many of their countries stand at each one.
+                Two ways to give such a theatre one level from its countries went through the same test. Neither passed.
+                A theatre's level is its <Explain k="warning">early warning</Explain> instead.
               </p>
               <table className="mt-2 w-full text-left text-xs">
                 <thead className="text-2xs text-fg3">
@@ -1415,8 +1415,8 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
       <>
         Each country has a chance of a serious escalation within 30 days, worked out from its record of deaths in
         fighting and from its signals. <Explain k="lines">Watch</Explain> starts at 1.0%, Elevated at 2.7% and Critical
-        at 9.9%. A <Explain k="theatrelevel">theatre</Explain> with one country takes that country's level. A theatre
-        with several has none of its own.
+        at 9.9%. A <Explain k="theatrelevel">theatre</Explain> has an <Explain k="warning">early warning</Explain>{' '}
+        instead, from betting markets and the count of attacks.
       </>,
     ],
     [

@@ -96,6 +96,10 @@ THEATRE_SUMS_SINCE = "2026-12-21"
 # The day a country's level moved from its reading to its escalation chance (data/country_weights.json level_source): country level
 # moves on it and the day after are that change of method, not news (placechanges._level_quiet).
 LEVEL_CHANCE_SINCE = "2026-12-21"
+# A theatre's level is its early warning (warning.py, docs/WARNING.md) in place of its countries' chances. False puts it back.
+THEATRE_WARNING = True
+# The day that began: theatre level moves on it and the day after are the change of method, not news (placechanges._warning_quiet).
+THEATRE_WARNING_SINCE = "2026-12-22"
 # theatre -> (the question the theatre page opens with, the series that answer it, in order of preference, and how to word the
 # answer). Set by hand like CONTEXT. contract.question answers from the first series that has data, and only says what the series
 # says: "flow" compares the last 7 days with the strait's normal traffic (SEA_NORMAL) and counts the official attacks on ships in
@@ -124,6 +128,9 @@ REGIONS = [
     ("africa_r", "Africa", ["libya", "sudan", "drc"]),
     ("americas_r", "Americas", ["venezuela"]),
 ]
+# The region the board files a provisional theatre under (theatres.json); one opened by rule goes by its first core country's continent.
+NEW_REGION = {"horn": "africa_r", "lake_chad": "africa_r", "sahel": "africa_r", "car": "africa_r", "mozambique": "africa_r", "myanmar": "eastasia_r",
+              "afpak": "southasia_r", "thai_cambodia": "eastasia_r"}
 # Sub-theatres: countries drawn into a parent theatre's war rather than fronts of their own. Each answers "will this country
 # be struck, or used to strike, within 30 days?". Labels are filed by where an event happens (events.csv `site_theatre`) and
 # still count for the parent, so the parents' histories do not change. The model reads a sub-theatre's own evidence and its

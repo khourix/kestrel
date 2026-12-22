@@ -25,8 +25,20 @@ export const TERMS = {
   /* theatrelife.roll_theatres: levelFrom "chance" for one core country, "members" for several */
   theatrelevel: {
     term: "A theatre's level",
-    says: "A theatre with one country at its centre takes that country's level. A theatre with several has no level of its own: it shows how many of its countries read Critical, Elevated or Watch.",
-    from: "Two rules for one level were tested on past days, and a rule may mark at most 15% of calm days Watch or above. Taking the most dangerous country's level marked 60%. Counting only the fighting between the theatre's own sides marked 21%, because it stayed up long after a short clash ended. Neither is used.",
+    says: "A theatre's level is its early warning: Steady, Watch, Warning or Flaring up. It says whether things look likely to get worse there in the next four weeks, not how bad the fighting is now. How much is happening now is the Now mark beside it.",
+    from: "It does not come from its countries' levels. Those say how dangerous a country is, so the most dangerous one would set the whole theatre, most of the time. Its countries keep their own levels, listed on its page.",
+    see: 'warning',
+  },
+  /* warning.py: WATCH 0.05, LINE 0.15, FRESH_JUMP 4 weeks; the record is flareup.json's */
+  warning: {
+    term: 'Early warning',
+    says: 'Whether a theatre looks likely to flare up in the next four weeks. Watch starts at a 5% chance and Warning at 15%. A theatre is also on Watch for four weeks after an attack that betting markets had asked about. Flaring up means attacks have already jumped in the last four weeks counted. Deaths play no part.',
+    from: 'It rests on two signs, each shown on its own: betting markets that ask about an attack by a date, and the pattern of weekly attack counts. The higher of the two sets the state. Each was tested on past years: the markets came before attacks they ask about, and the counts before jumps in attacks. With both on, 28 of 100 weeks at Warning from 2023 to 2026 were followed by a flare-up, against 7 of 100 at Steady. Nearly half of all flare-ups came with no sign, so Steady is not a promise.',
+  },
+  flareup: {
+    term: 'Flare-up',
+    says: "What the early warning tries to see coming: a week with at least five attacks and at least three times the theatre's usual, after a quiet spell, or a strike, attack at sea or outbreak recorded by hand in one of its core countries.",
+    from: "The usual is the middle week of the year before. The quiet spell is 13 weeks without such a jump. Attacks are ACLED's weekly battles, explosions and attacks on civilians, one to two weeks late. When those are out of reach, UCDP's events stand in, three to seven weeks late.",
   },
   /* engine.logistic_score: 0 to 100, 50 at the Watch threshold and 90 at the Critical one; the thresholds are percentiles of a
      simulated calm world (engine.PCTS 0.90, 0.95, 0.99) */
@@ -146,6 +158,8 @@ export const ORDER: TermKey[] = [
   'lines',
   'quiet',
   'theatrelevel',
+  'warning',
+  'flareup',
   'provisional',
   'unusual',
   'sd',

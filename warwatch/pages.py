@@ -172,7 +172,7 @@ def build(site, dist, today=None):
     stamp = "".join(c for c in brief.get("generated", "") if c.isdigit())
     img = lambda name: f"{URL}{name}?v={stamp}"
     c = brief.get("counts") or {}
-    about = f"Early warning for {c.get('theatres', len(brief['theatres']))} war theatres, from {share.signals_phrase(dict(c, signals=c.get('signals', 0)))}. Updated every 30 minutes."
+    about = f"Early warning for {c.get('theatres', len(brief['theatres'])) + len(brief.get('newer') or [])} war theatres, from {share.signals_phrase(dict(c, signals=c.get('signals', 0)))}. Updated every 30 minutes."
     head = brief.get("headline", "")
     site_img, site_alt = img("og.jpg"), f"{NAME}: " + head
 
@@ -186,7 +186,7 @@ def build(site, dist, today=None):
     pages = {"": page(shell, "", NAME, f"{head} {about}".strip(), site_img, site_alt)}
     for t in brief["theatres"]:
         h = share.theatre_headline(t["name"], t.get("level") or "Normal", t.get("tellsOn", 0),
-                                    None if t.get("level") else t.get("memberLevels"))
+                                    None if t.get("level") else t.get("memberLevels"), t.get("levelFrom") == "warning")
         has_card = os.path.exists(os.path.join(site, "og", f"{t['id']}.jpg"))
         t_desc = " ".join(x for x in (t.get("context") and t["context"] + ".", h, about) if x)
         t_img, t_alt = (img(f"og/{t['id']}.jpg"), f"{NAME}: {h}") if has_card else (site_img, site_alt)

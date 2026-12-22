@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Search, Play, ArrowLeft } from 'lucide-react'
 import { TERMS, ORDER, type TermKey } from '../data/glossary'
-import { BoardRow } from './watch'
+import { BoardRow, byWarning } from './watch'
 import { Lnk, NowMark, Door, Opening } from '../components/ui'
 import { LightPanel, Keys } from '../components/pane'
 import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from '../data/grade'
@@ -187,8 +187,8 @@ const CALLOUTS: [string, string, string][] = [
   ['1', 'Now', 'Filled square: war. Half filled: strikes. Outline: tension. It never changes the level.'],
   [
     '2',
-    'Level',
-    'The word and chance beside the name: how likely a serious escalation is within 30 days. Steady is left out.',
+    'Early warning',
+    'The word and chance beside the name: how likely trouble is in the next four weeks, and under it what that rests on. Steady is left out.',
   ],
   ['3', 'Groups', 'Five signal groups, slowest first. Taller and warmer means further from usual. Dashed: no data.'],
   ['4', '30 days', 'How unusual the signals were on each day of the last month.'],
@@ -336,10 +336,19 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
               ))}
             </ul>
             <p className="mt-1 text-2xs leading-normal text-fg2">
-              A theatre with one country takes that country's level. A theatre with several has none of its own and
-              shows how many of its countries stand at each.{' '}
-              <Lnk to={{ v: 'glossary', term: 'theatrelevel' }} go={go} className="lnk">
-                Why
+              {byWarning(brief) ? (
+                <>
+                  A theatre has an early warning instead: Steady, Watch, Warning or Flaring up. It says what may be
+                  coming there in the next four weeks.{' '}
+                </>
+              ) : (
+                <>
+                  A theatre with one country takes that country's level. A theatre with several has none of its own and
+                  shows how many of its countries stand at each.{' '}
+                </>
+              )}
+              <Lnk to={{ v: 'glossary', term: byWarning(brief) ? 'warning' : 'theatrelevel' }} go={go} className="lnk">
+                {byWarning(brief) ? 'How it works' : 'Why'}
               </Lnk>
             </p>
             <h3 className="eyebrow mt-4">The three Now marks</h3>

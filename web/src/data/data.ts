@@ -34,11 +34,68 @@ export const isKey = (f: FeedItem) => (f.tier ? f.tier === 'key' : f.kind === 't
 export type Now = 'war' | 'strikes' | 'tension'
 /* Added 21 December 2026 (theatrelife.member_levels): how many of a theatre's core countries (n) stand at each level */
 export type MemberLevels = { n: number } & Partial<Record<Exclude<Level, 'Normal'>, number>>
+/* Added 22 December 2026 (warwatch/warning.py): a theatre's early warning, from two signs kept apart: betting markets on a coming
+   attack, and the jump in weekly attack counts. `by` is the stronger sign, `what` the attack a market names, `p` its chance within 28
+   days. A theatre flaring up has seen the jump already, so it carries no chance. Neither does one kept on Watch ("hit") because an
+   attack a market asked about landed there in the last 28 days. */
+export type WarnState = 'steady' | 'watch' | 'warning' | 'flaring'
+export type WarningRow = {
+  state: WarnState
+  p: number
+  by: 'attacks' | 'markets' | 'hit' | null
+  what: string | null
+  since?: string | null
+}
+export type WarningSource = 'UCDP' | 'ACLED'
+export type Warning = {
+  state: WarnState
+  p: number
+  by: 'attacks' | 'markets' | 'hit' | null
+  since?: string | null
+  hit?: { what: string; day: string; url: string }
+  attacks: {
+    p: number | null
+    to: string | null
+    source: WarningSource
+    last4: number
+    usual4: number
+    flaring?: boolean
+    jump?: string
+  } | null
+  markets: { what: string; p: number; q: string; price: number; by: string; url: string; n: number }[]
+  /* what past weeks at each state came to, with counts from the same source (docs/WARNING.md) */
+  record?: {
+    from: string
+    to: string
+    flareups: number
+    warned: number
+    flaring: number
+    watch: number
+    steady: number
+    notice: number
+    came: Record<WarnState, number>
+  } | null
+}
+/* a theatre with no labelled history: an early warning, and no reading of its signals */
+export type NewerTheatre = {
+  id: string
+  name: string
+  region: string
+  level: Level
+  levelFrom: 'warning'
+  warning: Warning
+  now?: Now | null
+  center: LonLat | null
+  memberLevels?: MemberLevels
+}
 export type BriefTheatre = {
+  warning?: WarningRow
+  /* on the board only: one of the brief's `newer` theatres (boardTheatres) */
+  newer?: boolean
   /* Added 21 December 2026 (theatrelife.roll_theatres): 'chance', a one-country theatre with that country's level, from its chance of
      escalation within 30 days (rollup); 'members', a theatre of several countries, which has no level of its own (level null) and
      shows memberLevels instead. ownLevel is the level its own reading would give. Absent while the level is the reading's. */
-  levelFrom?: 'chance' | 'members'
+  levelFrom?: 'chance' | 'members' | 'warning'
   memberLevels?: MemberLevels
   rollup?: number | null
   ownLevel?: Level | null
@@ -91,6 +148,9 @@ export type Brief = {
   global: { level: Level; score: number | null; lead: string }
   regions: { id: string; name: string; theatres: string[]; level: Level; lead: string }[]
   theatres: BriefTheatre[]
+  /* Added 22 December 2026: the theatres with no labelled history, and the day a theatre's level became its early warning */
+  newer?: NewerTheatre[]
+  warningSince?: string
   /* Added 21 December 2026 (share.country_levels): countries at each level today, and how many usually are (the median, and the
      10th and 90th percentiles of weeks since 2019), once levels come from the escalation chance */
   countries?: {
@@ -178,8 +238,9 @@ export type GroupDetail = {
   top: { id: string; label: string; z: number }[]
 }
 export type Theatre = {
+  warning?: Warning
   /* as BriefTheatre's */
-  levelFrom?: 'chance' | 'members'
+  levelFrom?: 'chance' | 'members' | 'warning'
   memberLevels?: MemberLevels
   rollup?: number | null
   ownLevel?: Level | null
@@ -635,7 +696,11 @@ export const useTheatre = (id: string) => useQuery(theatreQuery(id))
    instead of in its loading shape (click-through audit); the query's own cache keeps it from being asked twice */
 export function usePrefetchTheatre() {
   const qc = useQueryClient()
-  return (id: string) => void qc.prefetchQuery(theatreQuery(id))
+  /* a newer theatre has no file of its own: its warning came with the brief */
+  return (id: string) =>
+    qc.getQueryData<Brief>(['brief'])?.newer?.some(t => t.id === id)
+      ? undefined
+      : void qc.prefetchQuery(theatreQuery(id))
 }
 export const useSignals = (on = true) =>
   useQuery({ queryKey: ['signals'], queryFn: () => get<Signals>('signals/index.json'), enabled: on })
@@ -998,6 +1063,8 @@ export type PlaceRow = {
   p?: 1
   /* emerging: opened by rule (theatrelife.py), not by hand */
   e?: 1
+  /* a theatre's early warning, once its level comes from it */
+  wn?: WarningRow
   /* the level is its country's (theatrelife.one_country) */
   lm?: 1
   /* the chance of escalation within 30 days the level comes from */
@@ -1067,6 +1134,31 @@ export const LEVELS: Level[] = ['Normal', 'Watch', 'Elevated', 'Critical']
 export const levelVar = (l: string | null | undefined, steady = 'var(--fg3)') =>
   l === 'Critical' ? 'var(--crit)' : l === 'Elevated' ? 'var(--z3-text)' : l === 'Watch' ? 'var(--z2-text)' : steady
 export const levelWord = (l: string) => (l === 'Normal' ? 'Steady' : l)
+/* a theatre's level is its early warning, which has words of its own (warning.WORD) */
+export const WARN_WORD: Record<WarnState, string> = {
+  steady: 'Steady',
+  watch: 'Watch',
+  warning: 'Warning',
+  flaring: 'Flaring up',
+}
+const WARN_LEVEL: Record<string, string> = { Normal: 'Steady', Elevated: 'Warning', Critical: 'Flaring up' }
+export const warnWord = (l: string) => WARN_LEVEL[l] ?? l
+/* a theatre's level in words, now or on a past day (the level was its countries' until brief.warningSince) */
+export const theatreWord = (t: { level: Level | null; levelFrom?: string }) =>
+  !t.level ? 'no level' : t.levelFrom === 'warning' ? warnWord(t.level) : levelWord(t.level)
+export const dayWord = (l: string, day: string, since?: string | null) =>
+  since && day >= since ? warnWord(l) : levelWord(l)
+/* a warning's chance in words, or null where its state carries none */
+export const warnChance = (w: Pick<WarningRow, 'state' | 'by' | 'p'> | null | undefined) =>
+  w && w.by !== 'hit' && (w.state === 'watch' || w.state === 'warning') ? warnPct(w.p) : null
+/* what the warning rests on, in a line: "The US attacks Iran, say betting markets" */
+export function warnWhy(w: Pick<WarningRow, 'state' | 'by' | 'what'>): string | null {
+  if (w.state === 'flaring') return 'Attacks have jumped'
+  if (w.state === 'steady') return null
+  if (w.by === 'hit' && w.what) return `${w.what[0].toUpperCase()}${w.what.slice(1)} in the last four weeks`
+  if (w.by === 'markets' && w.what) return `${w.what[0].toUpperCase()}${w.what.slice(1)}, from betting markets`
+  return 'From the pattern of its recent attacks'
+}
 export const NOW_WORD: Record<Now, string> = { war: 'War', strikes: 'Strikes', tension: 'Tension' }
 /* the 7-day change of a reading, signed, to a whole number; "0" when it held */
 export const fmtChange = (d: number | null | undefined) =>
@@ -1166,6 +1258,8 @@ export const countWord = (n: number) => NUM[n] ?? String(n)
 
 /* the chance of escalation as the app prints it beside a level: 14%, 6.2% */
 export const chanceWord = (p: number) => `${p < 0.1 ? (100 * p).toFixed(1) : Math.round(100 * p)}%`
+/* a warning's chance, to a whole number: its record is not fine enough for more */
+export const warnPct = (p: number) => (p < 0.01 ? 'under 1%' : `${Math.round(100 * p)}%`)
 /* the highest level any of a theatre's countries stands at, for sorting; null when all are steady */
 export const membersTop = (m?: MemberLevels | null): Exclude<Level, 'Normal'> | null =>
   !m ? null : m.Critical ? 'Critical' : m.Elevated ? 'Elevated' : m.Watch ? 'Watch' : null
@@ -1184,18 +1278,69 @@ export const levelRank = (t: { level: Level | null; memberLevels?: MemberLevels 
 /* the board's order: the highest level first, then the highest chance. A theatre of several countries follows the one-country
    theatres at its highest member's level, since it has no chance of its own; then the readings decide */
 export const byLevel = (a: BriefTheatre, b: BriefTheatre) =>
-  levelRank(b) - levelRank(a) || (b.rollup ?? 0) - (a.rollup ?? 0) || (b.score ?? -1) - (a.score ?? -1)
-export const levelSay = (t: Pick<BriefTheatre, 'level' | 'levelFrom' | 'rollup' | 'memberLevels'>) =>
-  t.level
-    ? `${levelWord(t.level)}${t.levelFrom === 'chance' && t.rollup != null ? `, ${chanceWord(t.rollup)} chance` : ''}`
-    : (membersSay(t.memberLevels)?.replace(/^(\d+ of \d+|all \d+|both)/, '$1 countries') ?? 'no level')
+  levelRank(b) - levelRank(a) ||
+  (b.warning?.p ?? b.rollup ?? 0) - (a.warning?.p ?? a.rollup ?? 0) ||
+  (b.score ?? -1) - (a.score ?? -1)
+/* every theatre for the board: the watched ones, and the newer ones, which have a warning and no signals of their own */
+export const boardTheatres = (b: Brief): BriefTheatre[] => [
+  ...b.theatres,
+  ...(b.newer ?? []).map((n): BriefTheatre => ({
+    ...n,
+    newer: true,
+    warning: {
+      ...n.warning,
+      what:
+        (n.warning.by === 'markets' ? n.warning.markets[0]?.what : n.warning.by === 'hit' && n.warning.hit?.what) ||
+        null,
+    },
+    score: null,
+    standingRisk: null,
+    tellsOn: 0,
+    tellsTotal: 0,
+    strong: 0,
+    context: null,
+    contextChecked: null,
+    spillover: false,
+    parents: [],
+    groups: { Logistics: null, Markets: null, People: null, News: null, Physical: null },
+  })),
+]
+export const levelSay = (t: Pick<BriefTheatre, 'level' | 'levelFrom' | 'rollup' | 'memberLevels' | 'warning'>) =>
+  t.levelFrom === 'warning' && t.warning
+    ? `${WARN_WORD[t.warning.state]}${warnChance(t.warning) ? `, ${warnChance(t.warning)} chance` : ''}`
+    : t.level
+      ? `${levelWord(t.level)}${t.levelFrom === 'chance' && t.rollup != null ? `, ${chanceWord(t.rollup)} chance` : ''}`
+      : (membersSay(t.memberLevels)?.replace(/^(\d+ of \d+|all \d+|both)/, '$1 countries') ?? 'no level')
+
+/* the warning in a sentence, for the theatre's summary */
+export function warningSay(w: Warning): string {
+  const top = w.markets[0],
+    p = warnPct(w.p)
+  if (w.state === 'flaring')
+    return `It is flaring up: attacks jumped in the week of ${shortDate(w.attacks?.jump ?? '')}, to at least three times their usual.`
+  if (w.state === 'steady' && w.attacks?.jump)
+    return `Attacks jumped in the week of ${shortDate(w.attacks.jump)}, and nothing points to a new attack in the next four weeks.`
+  if (w.state === 'steady')
+    return 'Neither betting markets nor the count of attacks points to worse in the next four weeks.'
+  if (w.by === 'hit' && w.hit)
+    return `${w.hit.what[0].toUpperCase()}${w.hit.what.slice(1)} around ${shortDate(w.hit.day)}. That keeps it on Watch for four weeks, though neither sign points to more.`
+  const what =
+    w.by === 'markets' && top
+      ? `betting markets put a ${p} chance on this in the next four weeks: ${top.what}`
+      : `its recent attacks look like past run-ups, with a ${p} chance of a jump in the next four weeks`
+  return w.state === 'warning'
+    ? `A warning is on: ${what}.`
+    : `${what[0].toUpperCase()}${what.slice(1)}. That is enough for Watch.`
+}
 
 /* The theatre's summary, from its data. The line of 50 is named only while the model is off and the reading is under it
    (then it sets the level); a reading under 50 never prints as 50 (wholeScore). Otherwise the sentence gives the reading alone. */
 export function summary(t: Theatre, modelActive: boolean): string {
   const s = t.score
   let a: string
-  if (t.levelFrom === 'chance' && t.rollup != null)
+  if (t.warning)
+    a = `${warningSay(t.warning)}${s == null ? '' : ` Today's signals read ${wholeScore(s)} of 100 against their usual.`}`
+  else if (t.levelFrom === 'chance' && t.rollup != null)
     a = `A serious escalation within 30 days has a ${chanceWord(t.rollup)} chance here, which sets the level.${s == null ? '' : ` Today's signals read ${wholeScore(s)} of 100 against their usual.`}`
   else if (t.levelFrom === 'members')
     a = `${t.name} covers several countries, so each has its own level and the theatre has none.${s == null ? '' : ` Today's signals read ${wholeScore(s)} of 100 against their usual.`}`

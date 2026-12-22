@@ -40,6 +40,7 @@ FIELDS = ["iso2", "iso3", "isonum", "fips", "name", "map_name", "continent", "ca
           "us_state", "uk_fcdo", "ca_slug", "de_id", "aliases"]
 DROP = {"CS", "AN"}   # GeoNames still lists Serbia and Montenegro and the Netherlands Antilles; neither exists since 2006 and 2010
 NAME_FIX = {"PS": "Palestine"}   # GeoNames says "Palestinian Territory"; the map, the UK and the app say Palestine
+ACLED_NAME = {"CD": ["Democratic Republic of Congo"], "CG": ["Republic of Congo"], "CV": ["Cape Verde"], "TL": ["East Timor"]}   # as ACLED's files spell them
 NO_MAP = {"Kosovo": "XK"}   # the map gives Kosovo no ISO number, since XK is a user-assigned code
 UK_SLUG = {   # UK slugs no other name spells
     "naoero": ["NR"],
@@ -293,7 +294,7 @@ def build(geonames, cities, topo, us, uk, ca, de, iso=None):
     extra = iso_aliases(iso or [])
     for r in rows:   # every other name the row goes by, for feeds that name countries instead of coding them
         have = {norm(r["name"]), norm(r["map_name"])}
-        more = extra.get(r["iso2"], []) + [n for n in names[r["iso2"]]["names"] if "-" not in n]
+        more = ACLED_NAME.get(r["iso2"], []) + extra.get(r["iso2"], []) + [n for n in names[r["iso2"]]["names"] if "-" not in n]
         r["aliases"] = "; ".join(n for n in dict.fromkeys(more) if norm(n) not in have and not have.add(norm(n)))
     return rows, problems
 

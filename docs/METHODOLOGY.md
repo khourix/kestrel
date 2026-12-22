@@ -4,6 +4,11 @@ How a pile of indicators becomes one level per theatre. Code: `warwatch/engine.p
 
 The old method counted how many of five groups were over a threshold (0/5 to 5/5). That threw away how far over, treated two signals from one event as two events, let one strong group stand in for the rest, and moved in whole steps. The new method keeps the same five domains but replaces the counting.
 
+
+> Since 22 December 2026 a theatre's level on the page is its early warning, not the composite below: the chance of a flare-up in the
+> next four weeks, from betting markets and weekly attack counts (`warwatch/warning.py`, tested in `docs/WARNING.md`). The composite
+> stays on the page as "Today's signals", how unusual today is.
+
 ## The seven stages
 
 | # | Stage | What it does | Where |

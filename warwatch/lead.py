@@ -183,13 +183,19 @@ def _members_say(name, ml):
     return f"In {name}, {'both' if n == 2 else f'all {n}'} countries read steady."
 
 
-def theatre_headline(name, level, tells, members=None):
+def warned(level):
+    """A theatre's level in words, once the level is its early warning (warning.py)."""
+    return {"Watch": "has early signs of trouble ahead", "Elevated": "has a warning on for the next four weeks",
+            "Critical": "is flaring up: attacks have jumped"}.get(level, "has no early sign of worse in the next four weeks")
+
+
+def theatre_headline(name, level, tells, members=None, warning=False):
     """'Iran reads steady. No tripwires fired this week.' Also the share text on the theatre's page (pages.py). Moved here from
     share.theatre_headline unchanged; share keeps the name for its callers."""
     lv = level if level in ("Watch", "Elevated", "Critical") else "Normal"
     word = WORDS[tells] if tells < len(WORDS) else str(tells)
     name = short(name)
-    says = _members_say(name, members) if members else f"{name} reads steady." if lv == "Normal" else f"{name} reads {lv.lower()}."
+    says = f"{name} {warned(lv)}." if warning else _members_say(name, members) if members else f"{name} reads steady." if lv == "Normal" else f"{name} reads {lv.lower()}."
     return says + f" {word} tripwire{'' if tells == 1 else 's'} fired this week."
 
 
