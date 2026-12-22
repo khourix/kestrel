@@ -16,6 +16,8 @@ test('each page has its address', () => {
   assert.deepEqual(parsePath('index.html'), { v: 'brief' })
   assert.deepEqual(parsePath('signals/'), { v: 'signals', th: undefined })
   assert.deepEqual(parsePath('signals/iran/'), { v: 'signals', th: 'iran' })
+  /* a theatre's signals are read by theatre, whatever the address asks */
+  assert.deepEqual(parsePath('signals/iran/?by=country'), { v: 'signals', th: 'iran' })
   assert.deepEqual(parsePath('country/'), { v: 'places', q: { kind: 'country' } })
   assert.deepEqual(parsePath('country/cod/'), { v: 'country', id: 'cod' })
   assert.deepEqual(parsePath('country/COD/'), { v: 'notfound', kind: 'country', id: 'COD' })
@@ -65,6 +67,8 @@ test('every route goes back to the address it came from', () => {
     { v: 'theatre', id: 'iran', tab: 'signals', of: 'country' },
     { v: 'theatre', id: 'iran', tab: 'context' },
     { v: 'signals', show: 'strong' },
+    { v: 'signals', by: 'country' },
+    { v: 'signals', by: 'country', place: 'irq', group: 'news' },
     { v: 'signals', place: 'ukr', group: 'news', show: 'tripwires' },
     { v: 'places', q: { kind: 'country', sort: '-name' } },
     { v: 'record', tab: 'wires' },

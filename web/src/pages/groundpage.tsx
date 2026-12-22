@@ -1,9 +1,10 @@
-import { useMemo, useState, useEffect, useRef } from 'react'
-import { Flame, MapPin } from 'lucide-react'
+import { useMemo, useState, useEffect, useRef, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Flame, MapPin } from 'lucide-react'
 import { focusOnMap } from '../map/sat'
 import {
-  asset,
   shortDate,
+  dayYear,
+  fmtZ,
   short,
   heatColour,
   routeHref,
@@ -15,12 +16,13 @@ import {
   type MapFire,
   type LonLat,
 } from '../data/data'
-import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening } from '../components/ui'
-import { ownerOf, siteCounts, siteWords } from '../data/facts'
+import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening, Spark } from '../components/ui'
+import { siteCounts, siteWords } from '../data/facts'
 import { usePrefs, fmtDist } from '../app/settings'
-import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
+import { rankBase, plainDates, fireWord, Compare, BasePeek, BaseCell, SitePic, KIND } from './ground'
 import { useParam } from '../app/param'
-import { StatusFilter, ContactSheet, Pager, usePager, useArrowKeys, useMoreRight } from '../components/pane'
+import { StatusFilter, Pager, usePager, useArrowKeys } from '../components/pane'
+import { VList } from '../components/vlist'
 import { NAME } from '../data/brand'
 
 /* Satellite (at /ground/, its address since before it was renamed): every watched site as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
@@ -28,28 +30,51 @@ import { NAME } from '../data/brand'
 
 type Go = (r: Route, replace?: boolean) => void
 const CHANGED = ['out', 'in', 'changed']
-/* One screen (proposal 8): Sites, Sea lanes and Heat are tabs of the page. Sites is a contact sheet: a status bar across the
-   top counts every site by state and filters; the changed sites as ringed pictures; every site as a small tile grouped by theatre
-   (dashed: no recent pass); the picked site in a pane on the right, where ← → move to the next. On a phone (proposal 23) it is one
-   page: the changed sites as a grid of pictures, two rows of pictures per theatre with a count that opens that theatre, and a site
-   opens as its own page. */
+/* One screen (proposal 8): Sites, Sea lanes and Heat are tabs of the page. Sites opens with a bar that counts every site by state,
+   whose words filter; then the sites that changed at the last pass, as named pictures; then every other site as a list that sorts, a
+   row a site: 155 pictures the size of a fingernail, with no names, could not be read. The picked site is in a pane on the right,
+   where ← → move to the next. On a phone (proposal 23) it is one page in the same order, and a site opens as its own page. */
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-const RING: Record<string, string> = { out: 'var(--z3)', in: 'var(--z3)', changed: 'var(--z2)' }
-const STATES: { k: string; word: string; tone: string; open?: boolean; of: (b: MapBase) => boolean }[] = [
-  { k: 'out', word: 'far fewer', tone: 'var(--z3)', of: b => b.state === 'out' },
-  { k: 'in', word: 'far more', tone: 'color-mix(in srgb, var(--z3) 70%, var(--z2))', of: b => b.state === 'in' },
-  { k: 'changed', word: 'changed since the last image', tone: 'var(--z2)', of: b => b.state === 'changed' },
-  { k: 'normal', word: 'as usual', tone: 'var(--fg3)', of: b => b.state === 'normal' },
-  { k: 'optical', word: 'optical only', tone: 'var(--cool)', of: b => b.state === 'optical' },
-  {
-    k: 'nodata',
-    word: 'no recent pass',
-    tone: 'transparent',
-    open: true,
-    of: b => !['out', 'in', 'changed', 'normal', 'optical'].includes(b.state),
-  },
-]
+const STATES: { k: string; word: string; title: string; tone: string; open?: boolean; of: (b: MapBase) => boolean }[] =
+  [
+    { k: 'out', word: 'far fewer', title: 'Far fewer than usual', tone: 'var(--z3)', of: b => b.state === 'out' },
+    {
+      k: 'in',
+      word: 'far more',
+      title: 'Far more than usual',
+      tone: 'color-mix(in srgb, var(--z3) 70%, var(--z2))',
+      of: b => b.state === 'in',
+    },
+    {
+      k: 'changed',
+      word: 'one pass differed',
+      title: 'Changed at the last pass',
+      tone: 'var(--z2)',
+      of: b => b.state === 'changed',
+    },
+    { k: 'normal', word: 'as usual', title: 'As usual', tone: 'var(--fg3)', of: b => b.state === 'normal' },
+    { k: 'optical', word: 'optical only', title: 'Optical only', tone: 'var(--cool)', of: b => b.state === 'optical' },
+    {
+      k: 'nodata',
+      word: 'no recent pass',
+      title: 'No recent pass',
+      tone: 'transparent',
+      open: true,
+      of: b => !['out', 'in', 'changed', 'normal', 'optical'].includes(b.state),
+    },
+  ]
 const SHOWS = ['changed', ...STATES.map(s => s.k)]
+/* the list's orders: the first press of a column gives the one named here, a second turns it round (a minus in the address) */
+const ORDERS = {
+  usual: 'Furthest from usual first',
+  name: 'Name, A to Z',
+  theatre: 'By theatre',
+  kind: 'By kind',
+  last: 'Latest pass first',
+} as const
+type Order = keyof typeof ORDERS
+const ORDER_KEYS = Object.keys(ORDERS) as Order[]
+const noPass = (b: MapBase) => b.state === 'nodata'
 type GTab = 'bases' | 'chokepoints' | 'heat'
 export function GroundView({
   brief,
@@ -75,34 +100,43 @@ export function GroundView({
         .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name)),
     [inTh, f],
   )
-  const changed = useMemo(
-    () => inTh.filter(b => CHANGED.includes(b.state)).sort((a, b) => rankBase(b) - rankBase(a)),
-    [inTh],
-  )
   const known = useMemo(() => brief.theatres.map(t => t.id), [brief])
-  const groups = useMemo(
-    () =>
-      brief.theatres
-        .map(t => ({
-          id: t.id,
-          label: short(t.name),
-          tiles: shown.filter(b => ownerOf(b, known) === t.id),
-          /* counted under another theatre: named beside the count, so this page and the theatre's own agree (data/facts.ts) */
-          shared: siteCounts(shown, t.id, known).shared,
-        }))
-        .filter(g => g.tiles.length)
-        .sort((a, b) => b.tiles.length - a.tiles.length),
-    [brief, known, shown],
+  const thName = useMemo(
+    () => new Map([...brief.theatres, ...(brief.newer || [])].map(t => [t.id, short(t.name)] as const)),
+    [brief],
   )
-  const order = useMemo(
-    () => [
-      ...changed.filter(b => shown.includes(b)),
-      ...groups.flatMap(g => g.tiles).filter(b => !CHANGED.includes(b.state)),
-    ],
-    [changed, groups, shown],
+  const theatresOf = (b: MapBase) => b.theatres.map(t => thName.get(t) || t).join(', ')
+  const [sortKey, setSort] = useParam<string>(
+    'sort',
+    'usual',
+    ORDER_KEYS.flatMap(k => [k, `-${k}`]),
   )
+  const by = sortKey.replace(/^-/, '') as Order,
+    dir = sortKey.startsWith('-') ? -1 : 1
+  const cards = shown.filter(b => CHANGED.includes(b.state))
+  const rest = useMemo(() => {
+    const key = (b: MapBase): string | number =>
+      by === 'usual'
+        ? -Math.abs(b.z || 0)
+        : by === 'theatre'
+          ? theatresOf(b)
+          : by === 'kind'
+            ? KIND[b.kind] || b.kind
+            : by === 'last'
+              ? -Date.parse(b.last || '')
+              : b.name
+    /* a site with nothing in the column sorts last whichever way it runs */
+    const blank = (b: MapBase) => (by === 'usual' && (noPass(b) || b.z == null)) || (by === 'last' && !b.last)
+    return shown
+      .filter(b => !CHANGED.includes(b.state))
+      .sort((a, b) => {
+        const x = key(a),
+          y = key(b)
+        return Number(blank(a)) - Number(blank(b)) || (x < y ? -1 : x > y ? 1 : 0) * dir || a.name.localeCompare(b.name)
+      })
+  }, [shown, by, dir, thName])
+  const order = useMemo(() => [...shown.filter(b => CHANGED.includes(b.state)), ...rest], [shown, rest])
   const [pick, setPick] = useState<string | null>(null)
-  const [strip, stripMore] = useMoreRight<HTMLUListElement>()
   const cur = pick && order.some(b => b.id === pick) ? pick : (order[0]?.id ?? null)
   const at = cur ? order.findIndex(b => b.id === cur) : -1
   const step = (d: number) => order.length && setPick(order[(at + d + order.length) % order.length].id)
@@ -127,7 +161,7 @@ export function GroundView({
     nCh = bases.filter(b => CHANGED.includes(b.state)).length
   const opening = live && (
     <Opening
-      sentence={`${plural(bases.length, 'site is', 'sites are')} watched on satellite radar and ${seen} have a recent picture; ${nCh ? `${plural(nCh, 'site', 'sites')} changed at the last pass` : 'none changed at the last pass'}, and ${plural(nChecks, 'heat report was', 'heat reports were')} checked on Sentinel-2.`}
+      sentence={`${plural(bases.length, 'site is', 'sites are')} watched on satellite radar and ${seen} have a recent picture${nChecks ? ';' : ', and'} ${nCh ? `${plural(nCh, 'site', 'sites')} changed at the last pass` : 'none changed at the last pass'}${nChecks ? `, and ${plural(nChecks, 'heat report was', 'heat reports were')} checked on Sentinel-2` : ''}.`}
       how={
         <>
           Sentinel-1 radar passes most sites every two to three days, and a pass is compared with the site's own usual:
@@ -157,12 +191,17 @@ export function GroundView({
             Sea lanes <span className="num font-normal">{live?.chokepoints?.length ?? 0}</span>
           </>,
         ],
-        [
-          'heat',
-          <>
-            Heat <span className="num font-normal">{nChecks}</span>
-          </>,
-        ],
+        /* no tab for an empty page; a link that names it still finds it, with the words that say why it is empty */
+        ...(nChecks || tab === 'heat'
+          ? ([
+              [
+                'heat',
+                <>
+                  Heat <span className="num font-normal">{nChecks}</span>
+                </>,
+              ],
+            ] as [GTab, ReactNode][])
+          : []),
       ]}
     />
   )
@@ -171,7 +210,7 @@ export function GroundView({
       value={th}
       onChange={e => setTh(e.target.value)}
       aria-label="Theatre"
-      className="h-8 pointer-coarse:h-11 shrink-0 rounded-r2 border border-line bg-s1 px-2 text-xs text-fg"
+      className="h-8 pointer-coarse:h-11 min-w-0 shrink-0 max-[599px]:w-full rounded-r2 border border-line bg-s1 px-2 text-xs text-fg"
     >
       <option value="all">All theatres</option>
       {ths.map(([id, n, c]) => (
@@ -189,97 +228,94 @@ export function GroundView({
       go={go}
       place={
         CHANGED.includes(curB?.state || '')
-          ? `Changed, ${changed.findIndex(b => b.id === cur) + 1} of ${changed.length}`
+          ? `Changed, ${cards.findIndex(b => b.id === cur) + 1} of ${cards.length}`
           : `${at + 1} of ${order.length}`
       }
       prev={() => step(-1)}
       next={() => step(1)}
     />
   )
+  /* what the list under the cards holds: every site that did not change, or the one state picked above */
+  const restTitle =
+    f && f !== 'changed' ? STATES.find(s => s.k === f)!.title : cards.length ? 'Every other site' : 'Every site'
+  const cardsHead = (
+    <h2 className="eyebrow mb-2">
+      Changed at the last pass <b className="ml-1 text-fg">{cards.length}</b>
+    </h2>
+  )
+  const restHead = (
+    <h2 className="eyebrow min-w-0">
+      {restTitle} <b className="ml-1 text-fg">{rest.length}</b>
+    </h2>
+  )
+  const cols: [Order, string][] = [
+    ['name', 'Site'],
+    ['theatre', 'Theatre'],
+    ['kind', 'Kind'],
+    ['usual', 'From usual'],
+    ['last', 'Last pass'],
+  ]
+  /* one scroll holds the cards and the list, so the cards never squeeze it on a short screen */
   const sheet = (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      {changed.length > 0 && !f && (
-        <section aria-label="Changed on radar" className="shrink-0">
-          <div className="mb-2 flex items-baseline justify-between gap-3">
-            <h2 className="eyebrow">
-              Changed on radar <b className="ml-1 text-fg">{changed.length}</b>
-            </h2>
-            <span className="text-2xs text-fg3">
-              ring colour is the state · the picked site opens {phone ? 'over the sheet' : 'on the right'}
-            </span>
-          </div>
-          <ul
-            ref={strip}
-            className={`flex gap-2 overflow-x-auto px-1 pb-1 pt-1 [scrollbar-width:thin] ${stripMore ? '[mask-image:linear-gradient(to_right,black_calc(100%-48px),transparent)]' : ''}`}
-          >
-            {changed.map(b => (
-              <li key={b.id} className="w-[76px] shrink-0">
+    <div className="scroll-thin -mr-2 min-h-0 flex-1 overflow-y-auto pr-2" data-keep-scroll>
+      {cards.length > 0 && (
+        <section aria-label="Changed at the last pass" className="px-1 pb-5">
+          {cardsHead}
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-x-3 gap-y-4 pt-1">
+            {cards.map(b => (
+              <li key={b.id}>
+                <BaseCell b={b} go={go} onPick={() => setPick(b.id)} on={cur === b.id} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {rest.length > 0 && (
+        <section aria-label={restTitle}>
+          <div className="sticky top-0 z-raised border-b border-line bg-s1 px-1">
+            {restHead}
+            <div className={`grid items-center gap-3 ${ROW}`}>
+              <span />
+              {cols.map(([k, w]) => (
                 <button
+                  key={k}
+                  type="button"
+                  aria-pressed={by === k}
+                  aria-label={`Sort by ${w.toLowerCase()}${by === k ? (dir === 1 ? `, now ${ORDERS[k].toLowerCase()}` : ', now the other way round') : ''}`}
+                  onClick={() => setSort(by === k && dir === 1 ? `-${k}` : k)}
+                  className={`flex min-h-8 min-w-0 items-center gap-1 text-left text-2xs ${by === k ? 'text-fg' : 'text-fg3 hover:text-fg'}`}
+                >
+                  <span className="truncate">{w}</span>
+                  {by === k && (dir === 1 ? <ArrowDown size={11} aria-hidden /> : <ArrowUp size={11} aria-hidden />)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ul>
+            {rest.map(b => (
+              <li key={b.id} className="border-b border-line">
+                <button
+                  type="button"
                   onClick={() => setPick(b.id)}
                   aria-pressed={cur === b.id}
-                  className="group block w-full text-left"
+                  ref={el => {
+                    /* the arrow keys walk the list: the picked row stays in view under the pinned head */
+                    if (pick && cur === b.id) el?.scrollIntoView({ block: 'nearest' })
+                  }}
+                  className={`group grid h-10 w-full scroll-mt-14 items-center gap-3 px-1 text-left text-xs transition-colors duration-hover ${ROW} ${cur === b.id ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2'}`}
                 >
-                  <span
-                    className="block aspect-square overflow-hidden rounded-r1 bg-s3"
-                    style={{ boxShadow: `0 0 0 2px ${RING[b.state]}${cur === b.id ? ', 0 0 0 4px var(--sel)' : ''}` }}
-                  >
-                    {b.thumb && (
-                      <img
-                        decoding="async"
-                        src={asset(b.thumb)}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    )}
-                  </span>
-                  <span
-                    className={`mt-1 block text-2xs leading-tight ${cur === b.id ? 'font-medium text-fg' : 'text-fg2'}`}
-                  >
-                    {b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}
-                  </span>
+                  <SitePic b={b} word={false} className="h-7 w-9 overflow-hidden rounded-r1" />
+                  <span className="truncate font-medium text-fg">{b.name.split(',')[0]}</span>
+                  <span className="truncate">{theatresOf(b)}</span>
+                  <span className="truncate">{KIND[b.kind] || b.kind}</span>
+                  <FromUsual b={b} />
+                  <span className="num text-fg3">{b.last ? dayYear(b.last) : '–'}</span>
                 </button>
               </li>
             ))}
           </ul>
         </section>
       )}
-      <section
-        aria-label={`All ${shown.length} by theatre`}
-        className="flex min-h-0 flex-1 flex-col border-t border-line pt-2"
-      >
-        <div className="mb-2 flex shrink-0 items-baseline justify-between gap-3">
-          <h2 className="eyebrow">All {shown.length} by theatre</h2>
-          <span className="flex items-center gap-3 text-2xs text-fg3">
-            <span className="inline-flex items-center gap-2">
-              <i className="h-2.5 w-2.5 rounded-r1 bg-s3" />
-              usual
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <i className="h-2.5 w-2.5 rounded-r1 border border-dashed border-line2" />
-              no recent pass
-            </span>
-          </span>
-        </div>
-        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">
-          <ContactSheet
-            groups={groups.map(g => ({
-              label: g.label,
-              shared: g.shared,
-              tiles: g.tiles.map(b => ({
-                id: b.id,
-                name: b.name,
-                img: b.thumb ? asset(b.thumb) : null,
-                ring: RING[b.state],
-                dashed: b.state === 'nodata' || !b.thumb,
-              })),
-            }))}
-            picked={cur}
-            onPick={id => setPick(id)}
-            size={phone ? 24 : 26}
-          />
-        </div>
-      </section>
     </div>
   )
   const body = !live ? (
@@ -307,7 +343,66 @@ export function GroundView({
         parts={STATES.map(s => ({ k: s.k, n: inTh.filter(s.of).length, word: s.word, tone: s.tone, open: s.open }))}
       />
       {phone ? (
-        <PhoneSheet changed={f ? [] : changed} groups={groups} go={go} />
+        <>
+          {cards.length > 0 && (
+            <section aria-label="Changed at the last pass">
+              {cardsHead}
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-4 px-0.5 pt-1 min-[480px]:grid-cols-3 min-[700px]:grid-cols-4">
+                {cards.map(b => (
+                  <li key={b.id}>
+                    <BaseCell b={b} go={go} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {rest.length > 0 && (
+            <section aria-label={restTitle} className="mt-3">
+              <div className="mb-1 flex items-center justify-between gap-3">
+                {restHead}
+                <label className="relative flex h-11 shrink-0 items-center">
+                  <ArrowUpDown size={14} aria-hidden className="pointer-events-none absolute left-3 text-fg2" />
+                  <select
+                    aria-label="Sort by"
+                    value={sortKey}
+                    onChange={e => setSort(e.target.value)}
+                    className="h-11 w-48 truncate rounded-r2 border border-line bg-s1 pl-8 pr-1 text-xs text-fg2"
+                  >
+                    {ORDER_KEYS.map(k => (
+                      <option key={k} value={k}>
+                        {ORDERS[k]}
+                      </option>
+                    ))}
+                    {dir === -1 && <option value={sortKey}>{ORDERS[by]}, reversed</option>}
+                  </select>
+                </label>
+              </div>
+              <VList
+                items={rest}
+                rowH={64}
+                phone
+                label={restTitle}
+                keyOf={b => b.id}
+                row={b => (
+                  <Lnk
+                    to={{ v: 'site', id: b.id }}
+                    go={go}
+                    className="group grid h-16 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 border-t border-line text-xs"
+                  >
+                    <SitePic b={b} word={false} className="h-10 w-12 overflow-hidden rounded-r1" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-fg">{b.name.split(',')[0]}</span>
+                      <span className="block truncate text-2xs text-fg2">
+                        {[theatresOf(b), KIND[b.kind] || b.kind].join(' · ')}
+                      </span>
+                    </span>
+                    <FromUsual b={b} />
+                  </Lnk>
+                )}
+              />
+            </section>
+          )}
+        </>
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(360px,32%)] gap-3">
           <div className="flex min-h-0 flex-col rounded-r3 border border-line bg-s1 p-4">{sheet}</div>
@@ -344,7 +439,7 @@ export function GroundView({
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h1 className="text-lg font-semibold leading-none tracking-tighter">Satellite</h1>
           {tabs}
-          {tab === 'bases' && <span className="ml-auto">{select}</span>}
+          {tab === 'bases' && <span className="ml-auto max-[599px]:w-full">{select}</span>}
         </div>
         {opening && <div className="mb-3">{opening}</div>}
         {body}
@@ -369,125 +464,18 @@ export function GroundView({
   )
 }
 
-/* The phone's bases: the changed ones as a three-column grid of named pictures, then each theatre's bases as two rows of pictures
-   with a count that opens that theatre's Ground tab. A picture opens its base as a page. Nothing slides sideways. */
-type Group = { id: string; label: string; tiles: MapBase[]; shared: number }
-function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group[]; go: Go }) {
-  const PER = 24 // one row of seven, each square over 44 px, on a phone (the rest hidden, the count links on), two rows of twelve on a tablet
-  return (
-    <div className="grid gap-4">
-      {changed.length > 0 && (
-        <section aria-label="Changed on radar">
-          <h2 className="eyebrow mb-2">
-            Changed on radar <b className="ml-1 text-fg">{changed.length}</b>
-          </h2>
-          <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[600px]:grid-cols-5">
-            {changed.map(b => (
-              <li key={b.id}>
-                <Lnk to={{ v: 'site', id: b.id }} go={go} className="group block">
-                  <span
-                    className="block aspect-[4/3] overflow-hidden rounded-r1 bg-s3"
-                    style={{ boxShadow: `0 0 0 2px ${RING[b.state]}` }}
-                  >
-                    {b.thumb && (
-                      <img
-                        decoding="async"
-                        src={asset(b.thumb)}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    )}
-                  </span>
-                  <span className="mt-1 block text-2xs leading-tight text-fg">
-                    {b.name.split(/,| air base| Air Base| missile base| naval base/)[0]}
-                  </span>
-                </Lnk>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <section aria-label="Every site by theatre" className="border-t border-line pt-3">
-        <h2 className="eyebrow mb-2">All {groups.reduce((a, g) => a + g.tiles.length, 0)} by theatre</h2>
-        <div className="grid gap-3">
-          {groups.map(g => (
-            <div key={g.id}>
-              <Lnk
-                to={{ v: 'theatre', id: g.id, tab: 'ground' }}
-                go={go}
-                className="flex min-h-11 items-center justify-between gap-3 text-xs text-fg"
-              >
-                <b className="font-medium">{g.label}</b>
-                <span className="text-fg2">
-                  {g.shared
-                    ? siteWords({ own: g.tiles.length, shared: g.shared })
-                    : plural(g.tiles.length, 'site', 'sites')}{' '}
-                  ›
-                </span>
-              </Lnk>
-              <ul className="grid grid-cols-7 gap-2 @min-[600px]:grid-cols-12 @max-[599px]:[&>li:nth-child(n+8)]:hidden">
-                {g.tiles
-                  .filter(b => b.thumb && b.state !== 'nodata')
-                  .slice(0, PER)
-                  .map(b => (
-                    <li key={b.id}>
-                      <Lnk
-                        to={{ v: 'site', id: b.id }}
-                        go={go}
-                        label={b.name}
-                        className={`block aspect-square overflow-hidden rounded-r1 ${b.state === 'nodata' || !b.thumb ? 'border border-dashed border-line2' : 'bg-s3'}`}
-                        style={{ boxShadow: RING[b.state] ? `0 0 0 2px ${RING[b.state]}` : undefined }}
-                      >
-                        {b.thumb && b.state !== 'nodata' && (
-                          <img
-                            src={asset(b.thumb)}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover opacity-90"
-                            onError={e => {
-                              e.currentTarget.style.visibility = 'hidden'
-                            }}
-                          />
-                        )}
-                      </Lnk>
-                    </li>
-                  ))}
-              </ul>
-              {/* bases with no picture yet: one line that opens on a tap (audit V3) */}
-              {(() => {
-                const rest = g.tiles.filter(b => !b.thumb || b.state === 'nodata')
-                return (
-                  rest.length > 0 && (
-                    <details className="mt-1">
-                      <summary className="flex min-h-11 cursor-pointer items-center text-2xs text-fg3">
-                        {rest.length} more {rest.length === 1 ? 'site' : 'sites'}, no pass yet
-                      </summary>
-                      <ul className="grid gap-1 pb-1">
-                        {rest.map(b => (
-                          <li key={b.id}>
-                            <Lnk
-                              to={{ v: 'site', id: b.id }}
-                              go={go}
-                              className="flex min-h-11 items-center text-xs text-fg2"
-                            >
-                              {b.name}
-                            </Lnk>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )
-                )
-              })()}
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
+/* the list's columns: the picture, then the five that sort */
+const ROW = 'grid-cols-[36px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,.8fr)_112px_76px]'
+/* how far the latest pass is from the site's own usual, after its last passes as a line; a site with no recent pass says so there */
+const FromUsual = ({ b }: { b: MapBase }) =>
+  noPass(b) || b.z == null ? (
+    <span className="text-2xs text-fg3">{b.state === 'optical' ? 'Optical only' : 'No recent pass'}</span>
+  ) : (
+    <span className="flex items-center justify-between gap-2">
+      <Spark v={b.radar} w={56} h={14} stroke="var(--fg3)" dot="var(--fg2)" variant="line" />
+      <span className="num w-9 text-right text-fg">{fmtZ(b.z)}</span>
+    </span>
   )
-}
 
 /* ---------------------------------------------------------------- heat checked on Sentinel-2 */
 /* firereview.py measures the burnt ground (dNBR 0.27 or more) over the central kilometre between a clear picture before and after */

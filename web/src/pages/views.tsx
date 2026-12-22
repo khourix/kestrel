@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { Brief, FeedItem, Route, Tell } from '../data/data'
 import { Lnk, CopyLink } from '../components/ui'
+import { ListButton } from '../components/listpanel'
 import { cameFrom, goBack } from '../app/from'
 
 type Go = (r: Route, replace?: boolean) => void
@@ -89,6 +90,7 @@ export function Crumbs({
           ))}
         </ol>
       </nav>
+      <ListButton />
       {aside}
       {/* the wide layout has its one Copy link in the top bar */}
       <CopyLink className="[.ww-wide_&]:hidden" />

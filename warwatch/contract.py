@@ -7,6 +7,8 @@
     data/v1/signals/index.json         every signal, with a 40-point spark line
     data/v1/signals/series/<id>.json   one signal's full history, loaded on demand
     data/v1/signals/buildup.json       every theatre's five group histories over the last 60 days, for the Signals page (about 25 KB)
+    data/v1/signals/countries.json     every country's scored signals today and its group histories over the last 30 days, for the same
+                                       page by country (country_signals(), written by countrydata.py, added 22 December 2026)
     data/v1/map/live.json              aircraft, ships, fires, bases, warnings, places; each chokepoint says whether the dark-ship
                                        and loitering data cover it ("gfw", added November 2026)
     data/v1/bases/<id>.json            one base in full, with its radar history and image chips
@@ -74,6 +76,8 @@ SHAPES = {
              "lead": str, "health": dict, "sources": dict},
     "lanes": {"type": str, "features[]": list},
     "alerts": {"alerts[]": list, "sources": dict},
+    # every country's signals beside each other, for Signals by country (country_signals, 22 December 2026)
+    "countrysignals": {"dates": list, "families[]": list, "countries[]": list},
     "country": {"id": str, "iso2": str, "name": str, "continent": str, "capital": (str, type(None)), "ll": (list, type(None)),
                 "box": (list, type(None)), "neighbours[]": list, "theatres[]": list, "advice[]": list, "alerts[]": list, "sees[]": list,
                 "signals[]": list, "outlook": dict, "sources": dict},
@@ -1668,6 +1672,29 @@ def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None, 
         named = [(sg.get("label") or sg.get("id"), sg.get("z")) for sg in sigs if CF.domain(sg.get("id", "")) and sg.get("id") not in CF.ALWAYS_CONTEXT]
         out["lead"] = lead.country(page["name"], len(have) >= 2, have=have, now=now, signals=named, sees=sees)
     return out
+
+
+def country_signals(generated, pages, readings):
+    """data/v1/signals/countries.json: Signals by country, one file so the page needs none of the 250 country files.
+    dates: the reading's 30 days, oldest first; families: [{"id", "label", "group"}]; countries: [{"id", "name", "groups": {group: [z or
+    None on each date]}, "signals": [[family's place in families, z, 1 when it counts in the reading]]}], each z in the warning
+    direction. Only the signals scored there today, and only the countries with one. pages: countrydata.build's bodies once
+    country_extras has given their signals role, group and z; readings: countryreading.read_all()'s entries."""
+    dates = next((([d for d, _ in r["reading"]["trend"]]) for r in readings.values() if r["reading"].get("trend")), [])
+    fams, at, rows = [], {}, []
+    for p in sorted(pages, key=lambda p: p["name"]):
+        days, sigs = (readings.get(p["iso3"]) or {}).get("days") or {}, []
+        for sg in p.get("signals") or []:
+            if sg.get("z") is None or not sg.get("group"):
+                continue
+            if sg["id"] not in at:
+                at[sg["id"]] = len(fams)
+                fams.append({"id": sg["id"], "label": sg.get("label") or sg["id"], "group": sg["group"]})
+            sigs.append([at[sg["id"]], sg["z"], 1 if sg.get("role") == "reading" else 0])
+        if sigs:
+            rows.append({"id": p["id"], "name": p["name"], "signals": sigs,
+                         "groups": {name: days[d] for d, name in GROUPS.items() if any(z is not None for z in days.get(d) or [])}})
+    return _head("countrysignals", generated, dates=dates, families=fams, countries=rows)
 
 
 def country_file(generated, body, sources, extras):

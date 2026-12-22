@@ -174,6 +174,7 @@ export const ROUTES: Table = {
     view: (r, p) => (
       <SignalsView
         th={r.th}
+        by={r.by}
         place={r.place}
         group={r.group}
         show={r.show}

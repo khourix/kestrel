@@ -19,7 +19,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 function Sign({ title, on, children }: { title: ReactNode; on: boolean; children: ReactNode }) {
   return (
     <section className={`min-w-0 border-l-2 pl-3 ${on ? 'border-fg2' : 'border-line2'}`}>
-      <h4 className="text-2xs font-medium text-fg2">{title}</h4>
+      <h3 className="text-2xs font-medium text-fg2">{title}</h3>
       <div className="mt-1 grid gap-1 text-xs leading-normal text-fg">{children}</div>
     </section>
   )
@@ -88,7 +88,7 @@ export function EarlyWarning({ w }: { w: Warning }) {
                 target="_blank"
                 rel="noreferrer"
                 title={`“${m.q}” trades at ${Math.round(100 * m.price)}%, to ${shortDate(m.by)}`}
-                className="tap group flex items-baseline justify-between gap-3"
+                className="tap group -my-0.5 flex min-h-6 items-center justify-between gap-3 max-[899px]:min-h-10"
               >
                 <span className="min-w-0">
                   {cap(m.what)}

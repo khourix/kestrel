@@ -2,11 +2,12 @@
    kind, a continent, a level, what is already happening (Now) and places seen poorly, and a search box filters by name and other
    names, accents and case aside. Every choice is in the address (address.ts, PlacesQuery), so a filtered list can be shared and
    survives a reload. On a laptop the list is a table in its own scrolling pane, sortable by any column; on a phone it is a card a
-   place, and the filters fold into one "Filters" disclosure. A row opens the place. The danger and Signals columns appear only once
+   place, with the kinds in view, the other filters behind one "Filters" button beside a menu that sorts, and buttons pinned above
+   the list that jump to a letter, a level or whatever else the order makes (sectionsOf). A row opens the place. The danger and Signals columns appear only once
    some place's score is shown. With no filter it opens on the countries, highest first (address.ts, placesKind); a search looks
    through every kind. Took over the country list from pages/countrypage.tsx. */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Search, SlidersHorizontal } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Search, SlidersHorizontal } from 'lucide-react'
 import {
   PLACE_KIND,
   usePlaces,
@@ -24,6 +25,7 @@ import {
 import { placesKind, type PLACES_SORT } from '../app/address'
 import { Failed, LevelChip, NowMark, Opening, Shape, Tabs } from '../components/ui'
 import { VList } from '../components/vlist'
+import { LEVEL_RANK, sectionsOf } from '../data/sections'
 import { NAME } from '../data/brand'
 import { Absent } from '../place/parts'
 
@@ -62,10 +64,8 @@ const NOWS: [NonNullable<PlacesQuery['now']>, string][] = [
   ['tension', 'Tension'],
 ]
 const SEES: Record<Sees, string> = { good: 'Sees well', fair: 'Sees fairly', poor: 'Sees little', unknown: 'Not known' }
-/* level sorts Critical, Elevated, Watch, Steady, none */
 /* a warning's chance, where the state carries one (a theatre at Watch or with a warning on) */
 const warned = (p: PlaceRow) => warnChance(p.wn)
-const LEVEL_RANK: Record<string, number> = { Critical: 0, Elevated: 1, Watch: 2, Normal: 3 }
 type Col = (typeof PLACES_SORT)[number]
 /* what the first press of a column puts on top, said on its button */
 const FIRST: Record<Col, string> = {
@@ -77,6 +77,17 @@ const FIRST: Record<Col, string> = {
   reading: ', now highest first',
   tw: ', now most first',
   sees: ', now least seen first',
+}
+/* the same orders in the phone's Sort menu, which has no column to press */
+const SORT_WORDS: Record<Col, string> = {
+  level: 'Highest first',
+  name: 'Name, A to Z',
+  now: 'War first',
+  reading: 'Most unusual signals first',
+  tw: 'Most tripwires first',
+  sees: 'Least seen first',
+  in: 'By theatre',
+  kind: 'By kind',
 }
 const NOW_RANK: Record<string, number> = { war: 0, strikes: 1, tension: 2 }
 const SEES_RANK: Record<string, number> = { poor: 0, unknown: 1, fair: 2, good: 3 }
@@ -185,6 +196,9 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
     q.sees ||
     find.trim()
   )
+  /* the filters behind the phone's button: it says how many are on, and starts open when the address brings one */
+  const on = [q.cont, anyLevel && q.level, q.now, q.sees].filter(Boolean).length
+  const [more, setMore] = useState(!!(q.cont || q.level || q.now || q.sees))
   const levelOff = !anyLevel && !!q.level && rows.length > 0
   const conts = Object.entries(CONTINENT).filter(([k]) => rows.some(p => p.c === k))
   const sel = (
@@ -212,9 +226,20 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
     </label>
   )
   const step = STEP_WORDS[kind === 'country' || kind === 'theatre' ? kind : 'both']
+  const kinds = (
+    <Tabs
+      variant="seg"
+      size="sm"
+      label="Kind of place"
+      value={kind}
+      onChange={k => set({ kind: k })}
+      tabs={KINDS}
+      className={phone ? 'w-full [&>button]:min-h-9 [&>button]:flex-auto' : ''}
+    />
+  )
   const filters = (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
-      <Tabs variant="seg" size="sm" label="Kind of place" value={kind} onChange={k => set({ kind: k })} tabs={KINDS} />
+      {!phone && kinds}
       {sel('Continent', q.cont, conts, v => set({ cont: v || undefined }), 'Every continent')}
       {anyLevel &&
         sel(
@@ -407,12 +432,50 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
       <div className="flex flex-col px-3 pb-4 pt-3" data-places>
         {head}
         <div className="mt-3 flex items-center gap-2">{search}</div>
-        <details className="mt-2 rounded-r2 border border-line" open={filtered && !find.trim()}>
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-xs text-fg2">
+        <div className="mt-2 flex">{kinds}</div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            aria-expanded={more}
+            aria-controls="places-filters"
+            onClick={() => setMore(!more)}
+            className={`flex h-11 items-center gap-2 rounded-r2 border px-3 text-xs ${on ? 'border-fg3 text-fg' : 'border-line text-fg2'}`}
+          >
             <SlidersHorizontal size={14} aria-hidden /> Filters
-          </summary>
-          <div className="border-t border-line p-3">{filters}</div>
-        </details>
+            {on > 0 && <span className="num text-fg3">{on} on</span>}
+            <ChevronDown size={14} aria-hidden className={`ml-auto ${more ? 'rotate-180' : ''}`} />
+          </button>
+          <label className="relative flex h-11 items-center">
+            <ArrowUpDown size={14} aria-hidden className="pointer-events-none absolute left-3 text-fg2" />
+            <select
+              aria-label="Sort by"
+              value={`${sort[1] === -1 ? '-' : ''}${sort[0]}`}
+              onChange={e =>
+                setSort([e.target.value.replace(/^-/, '') as Col, e.target.value.startsWith('-') ? -1 : 1])
+              }
+              className="h-11 w-full truncate rounded-r2 border border-line bg-s1 pl-8 pr-1 text-xs text-fg2"
+            >
+              {(Object.keys(SORT_WORDS) as Col[])
+                .filter(
+                  k =>
+                    ((anyLevel || (k !== 'level' && k !== 'reading')) && (kind === 'all' || k !== 'kind')) ||
+                    k === sort[0],
+                )
+                .map(k => (
+                  <option key={k} value={k}>
+                    {SORT_WORDS[k]}
+                  </option>
+                ))}
+              {/* an order only a laptop's column gives can come with a shared address: it is named, never shown as another */}
+              {sort[1] === -1 && <option value={`-${sort[0]}`}>{SORT_WORDS[sort[0]]}, reversed</option>}
+            </select>
+          </label>
+        </div>
+        {more && (
+          <div id="places-filters" className="mt-2 rounded-r2 border border-line p-3">
+            {filters}
+          </div>
+        )}
         <p className="mt-2 text-2xs text-fg3" aria-live="polite">
           {plural(sorted.length, 'place', 'places')}
           {filtered && <> · {clear}</>}
@@ -426,6 +489,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
             rowH={64}
             phone
             label="Places"
+            sections={sectionsOf(sorted, sort[0], kind)}
             keyOf={p => p.k + p.id}
             row={p =>
               rowEl(
@@ -440,12 +504,26 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
                     )}
                   </span>
                   <span className="mt-0.5 flex items-baseline gap-2 text-2xs text-fg2">
+                    {/* one kind on show needs no word for it on every row */}
                     <span className="min-w-0 truncate">
-                      {KIND_WORD[p.k][0]}
-                      {p.in?.length ? ` · ${p.in.map(t => theatreName.get(t) || t).join(', ')}` : ''}
+                      {[
+                        (kind === 'all' || !p.in?.length) && (kind === 'country' ? 'No theatre' : KIND_WORD[p.k][0]),
+                        p.in?.map(t => theatreName.get(t) || t).join(', '),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
                     {p.now && <NowMark now={p.now} className="shrink-0" />}
-                    {(p.tw || 0) > 0 && <span className="shrink-0">{p.tw} on</span>}
+                    {(p.tw || 0) > 0 && (
+                      <span className="shrink-0">
+                        {p.tw} {p.tw === 1 ? 'tripwire' : 'tripwires'} on
+                      </span>
+                    )}
+                    {/* the figure or the word an order goes by is on the row it orders */}
+                    {sort[0] === 'reading' && p.sc != null && (
+                      <span className="num shrink-0 text-fg">Signals {p.sc}</span>
+                    )}
+                    {sort[0] === 'sees' && p.se && <span className="shrink-0 text-fg">{SEES[p.se]}</span>}
                   </span>
                 </>,
                 'block min-h-16 border-t border-line px-1 py-2',

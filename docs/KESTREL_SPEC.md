@@ -640,7 +640,10 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
 - Body on a laptop: a table in its own scrolling pane (`VList`), columns Name, Kind, Theatres, Now, Level, Reading,
   Tripwires on, Sight. Sortable by any column; level sorts Critical, Elevated, Watch, Steady,
   none. The Level and Reading columns appear only once some country's reading is shown. A row opens the place.
-- Body on a phone: one card per place (name, kind and theatre, Now, level, tripwires on), in the same order.
+- Body on a phone: one card per place (name, kind and theatre, Now, level, tripwires on), in the same order. The kinds stay in
+  view above the list; the other filters fold behind Filters, which says how many are on. A Sort menu holds the table's columns,
+  and each card shows the figure the list is sorted by. Sorted by name or level, buttons pinned over the list jump to a
+  letter or a level (`data/sections.ts`).
 - Empty state: "No place matches these filters." with "Clear filters".
 - Right pane on a laptop (from 1180 px): a small map with the filtered countries outlined, so a filter shows where they
   are. It never moves on hover.
@@ -719,12 +722,26 @@ As today, plus a place filter: a search field that takes any place from `places.
 shows that country's signals (from its file) and the theatre signals of its theatres, each labelled with its place. The
 filter is in the address (`?place=irq&group=news`), as is what the list shows (`?show=unusual`, `strong`, `off`, `tripwires`).
 
+From 22 December 2026:
+
+- A switch reads the page by theatre or by country (`?by=country`). By country, the grid shows the 17 countries with the most
+  strong signals today and the list holds each country's own signals, from `signals/countries.json`, one small file written with
+  the country dossiers. A theatre's own address (`/signals/<theatre>/`) is always by theatre.
+- A place filter acts on the whole page: the counts, the grid, the build-up chart and the list.
+- The list starts with the 50 most unusual signals and says so, with a button for the rest.
+- A group with no signal in the current view is left out of the filter.
+
 ### 8.9 Satellite (`/ground/`)
 
 Called Ground until December 2026; its address did not change, so old links work. Ground is now only a place's tab.
 
 As today, with the country tint and the theatre outlines available as layers (section 9), and sites renamed from bases in
 every reader word.
+
+From 22 December 2026 the Sites tab leads with the sites that changed, each a card with its name, its theatre and its picture;
+every other site is a row under them, sorted by name, theatre, kind or last picture (`?sort=`). The bar of states is a picture;
+the words under it, with their counts, are the buttons that filter. A site with no picture says "No picture yet", and an old
+picture carries its year. The Heat tab is left out on a day with no heat; its address still opens.
 
 ### 8.10 Record (`/record/`)
 
@@ -796,7 +813,7 @@ Rules:
 
 - Phone (under 600 px): bottom bar with World, Places, Signals, Ground, More. More opens a sheet with Record, Guide, Settings.
   A dossier is a full screen: head, lead, tabs as a scrolling segmented row, body. The map appears on World and on a
-  dossier's Ground tab only.
+  dossier's Ground tab only. The globe is drawn below the top bar, and carries only the open theatre's name.
 - Upright tablet (600 to 899): phone bars, two columns; a dossier shows Overview's strips and tripwires side by side.
 - Wide (900 up): rail, board, map, dossier pane, as today.
 - Every tap target is 44 px; the Places filters become one "Filters" sheet on a phone with the same controls.

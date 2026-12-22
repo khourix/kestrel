@@ -32,12 +32,10 @@ import {
   LightPanel,
   ScoreTile,
   StatusFilter,
-  ContactSheet,
   CoachMark,
   Keys,
   More,
   JumpChips,
-  type SheetTile,
 } from '../components/pane'
 import type { Tell, Level } from '../data/data'
 import { NAME } from '../data/brand'
@@ -57,27 +55,6 @@ const WIRES: [string, string][] = [
   ['base', 'Bases emptying'],
 ]
 const DAYS = ['Thu 26', 'Fri 27', 'Sat 28', 'Sun 29', 'Mon 30', 'Tue 1', 'Today']
-const SHEET: { label: string; tiles: SheetTile[] }[] = [
-  {
-    label: 'Iran',
-    tiles: Array.from({ length: 12 }, (_, i) => ({
-      id: `i${i}`,
-      name: `Iran base ${i + 1}`,
-      ring: i < 2 ? 'var(--crit)' : i < 4 ? 'var(--z2)' : undefined,
-      dashed: i > 9,
-    })),
-  },
-  {
-    label: 'Ukraine',
-    tiles: Array.from({ length: 8 }, (_, i) => ({
-      id: `u${i}`,
-      name: `Ukraine base ${i + 1}`,
-      ring: i === 0 ? 'var(--z3)' : undefined,
-      dashed: i > 6,
-    })),
-  },
-]
-
 export default function Kit() {
   const [lit, setLit] = useState<string[]>(['air'])
   const tells: Tell[] = WIRES.map(([id, name]) => ({
@@ -94,7 +71,6 @@ export default function Kit() {
   const [day, setDay] = useState(DAYS.length - 1)
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<string | null>(null)
-  const [pick, setPick] = useState<string | null>('i0')
   const [coach, setCoach] = useState(false)
   const [seg, setSeg] = useState<'a' | 'b'>('a')
   const q = new URLSearchParams(location.search),
@@ -251,14 +227,8 @@ export default function Kit() {
             <p className="text-2xs text-fg3">Press a lamp to light it: a newly lit lamp pops once.</p>
           </section>
 
-          <section className={part} aria-label="Contact sheet">
-            <h2 className={h}>5 · Contact sheet</h2>
-            <ContactSheet groups={SHEET} picked={pick} onPick={setPick} />
-            <p className="text-2xs text-fg3">Picked: {pick}. Ring is the state; dashed has no recent picture.</p>
-          </section>
-
           <section className={part} aria-label="Scorecard tile">
-            <h2 className={h}>6 · Scorecard tile</h2>
+            <h2 className={h}>5 · Scorecard tile</h2>
             <ScoreTile
               q="When a tripwire fired, did an event follow?"
               figure="39"
@@ -268,7 +238,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Status bar filter">
-            <h2 className={h}>7 · Status bar filter</h2>
+            <h2 className={h}>6 · Status bar filter</h2>
             <StatusFilter
               label="Base state"
               value={state}
@@ -276,7 +246,7 @@ export default function Kit() {
               parts={[
                 { k: 'fewer', n: 3, word: 'far fewer', tone: 'var(--crit)' },
                 { k: 'more', n: 2, word: 'far more', tone: 'var(--z3)' },
-                { k: 'once', n: 6, word: 'changed since the last image', tone: 'var(--z2)' },
+                { k: 'once', n: 6, word: 'one pass differed', tone: 'var(--z2)' },
                 { k: 'usual', n: 72, word: 'as usual', tone: 'var(--fg3)' },
                 { k: 'none', n: 69, word: 'no recent pass', tone: 'var(--line2)', open: true },
               ]}
@@ -286,7 +256,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Coach mark">
-            <h2 className={h}>8 · Coach mark</h2>
+            <h2 className={h}>7 · Coach mark</h2>
             <p className="text-xs text-fg2">The tour points at one part at a time, with Back, Next and a close.</p>
             <button
               data-kit-coach
@@ -313,7 +283,7 @@ export default function Kit() {
         <h2 className="mb-2 mt-6 eyebrow">Shared components, every state</h2>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-3">
           <section className={part} aria-label="Tab bar">
-            <h2 className={h}>9 · Tab bar</h2>
+            <h2 className={h}>8 · Tab bar</h2>
             <span className="k text-2xs text-fg3">line: page and dossier tabs, with counts</span>
             <Tabs
               id="kit-line"
@@ -364,7 +334,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Sparkline">
-            <h2 className={h}>10 · Sparkline</h2>
+            <h2 className={h}>9 · Sparkline</h2>
             <div className="grid grid-cols-[90px_1fr] items-center gap-x-3 gap-y-2 text-2xs text-fg3">
               <span>area</span>
               <Spark v={SERIES} w={96} h={24} />
@@ -393,7 +363,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Popover">
-            <h2 className={h}>11 · Popover</h2>
+            <h2 className={h}>10 · Popover</h2>
             <p className="text-xs text-fg2">
               panel: opens under its button; Esc, Back or a press outside closes it. card: a term's explanation, on
               hover or focus.
@@ -423,7 +393,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Buttons and links">
-            <h2 className={h}>12 · Buttons and links</h2>
+            <h2 className={h}>11 · Buttons and links</h2>
             <div className="flex flex-wrap items-center gap-2">
               <button className="tap inline-flex h-8 items-center rounded-r2 bg-sel px-3 text-xs font-medium text-selink">
                 Primary
@@ -474,7 +444,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Levels and marks">
-            <h2 className={h}>13 · Levels and marks</h2>
+            <h2 className={h}>12 · Levels and marks</h2>
             <div className="flex flex-wrap gap-2">
               {(['Normal', 'Watch', 'Elevated', 'Critical'] as Level[]).map(l => (
                 <LevelChip key={l} level={l} warning />
@@ -493,7 +463,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Tiles and blocks">
-            <h2 className={h}>14 · Tiles and blocks</h2>
+            <h2 className={h}>13 · Tiles and blocks</h2>
             <Tile title="Air picture" aside="last 24 hours">
               <p className="text-xs text-fg2">A tile with data.</p>
             </Tile>
@@ -514,7 +484,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Opening sentence">
-            <h2 className={h}>15 · Opening sentence</h2>
+            <h2 className={h}>14 · Opening sentence</h2>
             <Opening
               sentence="Three theatres read above Watch today; Taiwan rose the most."
               how="The sentence is written from the data each run. The rows under it are sorted by how far each signal sits from its usual."
@@ -523,7 +493,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Loading, empty and failed">
-            <h2 className={h}>16 · Loading, empty and failed</h2>
+            <h2 className={h}>15 · Loading, empty and failed</h2>
             <Skeleton lines={2} />
             <div className="h-[90px] overflow-hidden rounded-r2 border border-line">
               <Shape kind="rows" n={3} />
@@ -537,7 +507,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Pager states">
-            <h2 className={h}>17 · Pager states</h2>
+            <h2 className={h}>16 · Pager states</h2>
             <span className="text-2xs text-fg3">first page</span>
             <Pager {...p1} label="rows" />
             <span className="text-2xs text-fg3">a single short page</span>
@@ -545,7 +515,7 @@ export default function Kit() {
           </section>
 
           <section className={part} aria-label="Long list">
-            <h2 className={h}>18 · Long list</h2>
+            <h2 className={h}>17 · Long list</h2>
             <div className="flex h-[170px] flex-col">
               <VList
                 items={long}

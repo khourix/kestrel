@@ -421,6 +421,10 @@ button:not(:disabled) {
 .ww-strip .maplibregl-ctrl-attrib {
   display: none;
 }
+/* the credits stop short of the zoom buttons in the other corner, and take a second line on a narrow map */
+.maplibregl-map .maplibregl-ctrl-bottom-left {
+  right: 72px;
+}
 .ww-wide .maplibregl-ctrl-bottom-left {
   bottom: var(--time-h, 0px);
   left: 6px;

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react'
+import { Fragment, useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react'
 import { m, AnimatePresence, MotionConfig } from 'motion/react'
 import {
+  Info,
   Globe,
   Activity,
   ClipboardCheck,
@@ -33,7 +34,18 @@ import { focusKey, goBack, restoreFocus, restoreScroll, scrollTop, titleWord } f
 import { isTabName, PLACE_TABS } from './address'
 import { canMap } from '../map/can'
 import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline, Door } from '../components/ui'
-import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack, JumpChips, jumpTo } from '../components/pane'
+import { ListClose, ListPanel } from '../components/listpanel'
+import {
+  CoachMark,
+  Drawer,
+  EASE,
+  EASE_EXIT,
+  T,
+  useBackCloses,
+  overlayStack,
+  JumpChips,
+  jumpTo,
+} from '../components/pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -48,7 +60,6 @@ import {
   parseGen,
   shortDate,
   byLevel,
-  theatreWord,
   ROOT,
   type Brief,
   type Route,
@@ -205,8 +216,10 @@ function Shell({ brief }: { brief: Brief }) {
     switcher = bp >= 3 && !land,
     huge = bp >= 4 && !land
   /* the phone's one scroller: tapping the open tab goes to the top; a new page starts at the top */
-  const scroller = useRef<HTMLDivElement>(null),
-    [scrolled, setScrolled] = useState(false)
+  const scroller = useRef<HTMLDivElement>(null)
+  /* the list beside an open place, where it has no column of its own (components/listpanel.tsx) */
+  const [listOpen, setListOpen] = useState(false)
+  const closeList = useCallback(() => setListOpen(false), [])
   const toTop = useCallback(
     () =>
       scroller.current?.scrollTo({
@@ -686,6 +699,7 @@ function Shell({ brief }: { brief: Brief }) {
       <MapHold />
     ) : (
       <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-17'}>
+        {route.v === 'map' && <h1 className="sr-only">Map of the world</h1>}
         <Suspense fallback={<MapHold />}>
           <MapView
             brief={brief}
@@ -708,6 +722,59 @@ function Shell({ brief }: { brief: Brief }) {
         </Suspense>
       </Boundary>
     )
+  /* the list beside an open place, in its own column or opened from the crumbs' button (components/listpanel.tsx) */
+  const besides = (pick: (r: Route, replace?: boolean) => void = go) =>
+    route.v === 'site' ? (
+      <BaseList id={route.id} brief={brief} live={live} go={pick} />
+    ) : route.v === 'lane' ? (
+      <LaneList id={route.id} go={pick} />
+    ) : beside && 'id' in route ? (
+      <CountryList
+        id={(route.v === 'theatre' && countryOf(route.id)) || route.id || ''}
+        tab={'tab' in route ? route.tab : undefined}
+        go={pick}
+      />
+    ) : (
+      <Switcher
+        brief={brief}
+        sel={sel}
+        tab={route.v === 'theatre' ? route.tab : undefined}
+        go={pick}
+        keys={route.v === 'theatre' && !signal}
+      />
+    )
+  const panel =
+    dossier && !switcher
+      ? {
+          label: route.v === 'site' ? 'Sites' : route.v === 'lane' ? 'Sea lanes' : beside ? 'Countries' : 'Theatres',
+          on: listOpen,
+          toggle: () => setListOpen(x => !x),
+        }
+      : null
+  if (listOpen && !panel) setListOpen(false)
+  /* over the page a pick closes it, so the place shows; over the map it stays, to step from one place to the next */
+  const listDrawer = panel && (
+    <Drawer
+      open={listOpen}
+      onClose={closeList}
+      label={panel.label}
+      side="left"
+      width="min(300px, 100%)"
+      phone={!wide}
+      maxWidth={420}
+    >
+      <ListClose value={closeList}>
+        {besides(
+          wide
+            ? go
+            : (r, replace) => {
+                closeList()
+                go(r, replace)
+              },
+        )}
+      </ListClose>
+    </Drawer>
+  )
   /* each part of World has its own boundary: one that fails to draw leaves the others working */
   const dispatch = (
     <Boundary what="the dispatch" at="m-4">
@@ -782,6 +849,7 @@ function Shell({ brief }: { brief: Brief }) {
   const overlays = (
     <>
       {!wide && drawer('100%')}
+      {!wide && listDrawer}
       {cmdSeen && (
         <Boundary what="the search" float>
           <Suspense fallback={null}>
@@ -880,12 +948,12 @@ function Shell({ brief }: { brief: Brief }) {
      foot; a strip of map sits in the flow on World (128 px) and a theatre (96 px), and the whole strip opens the full map. A base
      has no strip: its picture is the map. The full map keeps one fixed screen. */
   if (!wide) {
-    /* the strip of map: World 128 px, a place 96 px (176 on a tablet, where a theatre has four others beside it) */
+    /* the strip of map: World 128 px, a place 96 px (144 on a tablet). It starts under the header, so no part of the globe hides there */
     /* no strip where the browser cannot draw a map: the Map tab says so once */
-    const STRIP = !canMap() ? 0 : route.v === 'brief' ? 128 : dossier ? (tab ? 176 : 96) : 0
+    const STRIP = !canMap() ? 0 : route.v === 'brief' ? 128 : dossier ? (tab ? 144 : 96) : 0
     const phoneBody =
       dossier || page ? (
-        view
+        <ListPanel value={panel}>{view}</ListPanel>
       ) : (
         <PhoneWorld dispatch={dispatch} board={lists} feed={feed} brief={brief} day={day} setDay={setDay} go={go} />
       )
@@ -893,14 +961,13 @@ function Shell({ brief }: { brief: Brief }) {
       <header
         className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center gap-3 px-3 transition-colors duration-hover`}
         style={{
-          background:
-            fixed || (STRIP && !scrolled && !land)
-              ? 'linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 0%, transparent))'
-              : 'var(--bg)',
+          background: fixed
+            ? 'linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 0%, transparent))'
+            : 'var(--bg)',
         }}
       >
         <button onClick={() => go({ v: 'brief' })} aria-label={`${NAME}, back to World`} className="tap">
-          <Wordmark size={16} compact />
+          <Wordmark size={16} compact tight={offer && tour == null} />
         </button>
         <div className="flex-1" />
         {offer && tour == null && <TourOffer start={startTour} later={notNow} phone />}
@@ -932,47 +999,17 @@ function Shell({ brief }: { brief: Brief }) {
         {label}
       </button>
     )
-    /* a tablet: four other theatres beside a theatre's map strip, so switching does not need World */
-    const others =
-      tab && route.v === 'theatre'
-        ? [...brief.theatres]
-            .filter(t => t.id !== route.id)
-            .sort(byLevel)
-            .slice(0, 4)
-        : []
     const strip = STRIP > 0 && (
-      <div className="relative -mt-14" style={{ height: 56 + STRIP }}>
+      <div className="relative" style={{ height: STRIP }}>
         {map(0, true)}
         {/* the whole strip is one button: a thumb scrolling the page is never caught by the map */}
-        <button
-          onClick={() => go({ v: 'map' })}
-          aria-label="Open the full map"
-          className={`absolute bottom-0 left-0 z-sticky ${others.length ? 'right-[240px]' : 'right-0'}`}
-          style={{ top: 56 }}
-        >
+        <button onClick={() => go({ v: 'map' })} aria-label="Open the full map" className="absolute inset-0 z-sticky">
           <span className="absolute bottom-6 right-3 flex h-8 items-center gap-2 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur">
             <MapIcon size={13} aria-hidden />
             Full map
           </span>
         </button>
-        {others.length > 0 && (
-          <nav
-            aria-label="Other theatres"
-            className="absolute bottom-3 right-3 z-sticky w-[228px] overflow-hidden rounded-r2 border border-line bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] backdrop-blur"
-            style={{ top: 64 }}
-          >
-            {others.map(t => (
-              <button
-                key={t.id}
-                onClick={() => go({ v: 'theatre', id: t.id, tab: route.v === 'theatre' ? route.tab : undefined })}
-                className="flex h-[calc((100%)/4)] min-h-9 w-full items-center justify-between gap-2 border-b border-line px-3 text-left text-xs last:border-0 hover:bg-s2"
-              >
-                <span className="truncate">{brief.theatres.find(x => x.id === t.id)?.name.split(' (')[0]}</span>
-                <span className="shrink-0 text-2xs text-fg2">{theatreWord(t)}</span>
-              </button>
-            ))}
-          </nav>
-        )}
+        <StripCredits />
       </div>
     )
     const body = (
@@ -1027,7 +1064,7 @@ function Shell({ brief }: { brief: Brief }) {
                   {route.v !== 'map' && (
                     <button
                       onClick={() => go({ v: 'map' })}
-                      className="absolute bottom-11 left-3 z-sticky flex h-9 items-center gap-2 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"
+                      className="absolute bottom-14 left-3 z-sticky flex h-9 items-center gap-2 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"
                     >
                       <MapIcon size={13} aria-hidden />
                       Full map
@@ -1039,7 +1076,6 @@ function Shell({ brief }: { brief: Brief }) {
                 <div
                   ref={scroller}
                   data-phone-scroll
-                  onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)}
                   className="@container min-h-0 overflow-y-auto overflow-x-hidden"
                   style={{ ['--ph' as string]: mapCol ? '0px' : '56px' }}
                 >
@@ -1068,7 +1104,6 @@ function Shell({ brief }: { brief: Brief }) {
               <div
                 ref={scroller}
                 data-phone-scroll
-                onScroll={e => setScrolled(e.currentTarget.scrollTop > 8)}
                 className="@container absolute inset-x-0 bottom-16 top-0 overflow-y-auto overflow-x-hidden"
                 style={{ ['--ph' as string]: '56px' }}
               >
@@ -1237,26 +1272,7 @@ function Shell({ brief }: { brief: Brief }) {
                   className="flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-line bg-s1"
                 >
                   {dossier ? (
-                    switcher &&
-                    (route.v === 'site' ? (
-                      <BaseList id={route.id} brief={brief} live={live} go={go} />
-                    ) : route.v === 'lane' ? (
-                      <LaneList id={route.id} go={go} />
-                    ) : beside && 'id' in route ? (
-                      <CountryList
-                        id={(route.v === 'theatre' && countryOf(route.id)) || route.id || ''}
-                        tab={'tab' in route ? route.tab : undefined}
-                        go={go}
-                      />
-                    ) : (
-                      <Switcher
-                        brief={brief}
-                        sel={sel}
-                        tab={route.v === 'theatre' ? route.tab : undefined}
-                        go={go}
-                        keys={route.v === 'theatre' && !signal}
-                      />
-                    ))
+                    switcher && besides()
                   ) : (
                     <>
                       {dispatch}
@@ -1272,6 +1288,7 @@ function Shell({ brief }: { brief: Brief }) {
                   style={{ ['--time-h' as string]: `${days ? TIME_H + 4 : 0}px` }}
                 >
                   {map(days ? TIME_H : 0)}
+                  {wide && listDrawer}
                   {days && (
                     <Boundary what="the 30-day timeline" at="absolute inset-x-3.5 bottom-3.5 z-raised">
                       <Timeline brief={brief} day={day} setDay={setDay} th={dossier ? thName : null} />
@@ -1283,7 +1300,11 @@ function Shell({ brief }: { brief: Brief }) {
                   inert={alone}
                   className={`min-h-0 min-w-0 overflow-hidden bg-s1 ${!alone && (dossier || roomy) ? 'border-l border-line' : ''}`}
                 >
-                  {(dossier || roomy) && <div className="h-full overflow-hidden">{dossier ? view : feed}</div>}
+                  {(dossier || roomy) && (
+                    <div className="h-full overflow-hidden">
+                      {dossier ? <ListPanel value={panel}>{view}</ListPanel> : feed}
+                    </div>
+                  )}
                 </aside>
               </div>
               {page && (
@@ -1350,6 +1371,39 @@ function TourOffer({ start, later, phone }: { start: () => void; later: () => vo
       >
         <X size={13} aria-hidden />
       </button>
+    </span>
+  )
+}
+/* the strip of map is one button that opens the full map, so its credits stand behind a button of their own */
+function StripCredits() {
+  const [on, setOn] = useState(false)
+  return (
+    <span className="absolute bottom-5 left-3 z-sticky flex h-6 items-center rounded-full bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] text-2xs text-fg2">
+      <button
+        type="button"
+        onClick={() => setOn(!on)}
+        aria-expanded={on}
+        aria-label="Map credits"
+        className="tap grid h-6 w-6 place-items-center rounded-full"
+      >
+        <Info size={14} aria-hidden />
+      </button>
+      {on && (
+        <span className="pr-3">
+          {[
+            ['OpenStreetMap', 'https://openstreetmap.org/copyright'],
+            ['Protomaps', 'https://protomaps.com'],
+            ['Natural Earth', 'https://www.naturalearthdata.com'],
+          ].map(([name, href], i) => (
+            <Fragment key={name}>
+              {i > 0 && ', '}
+              <a href={href} target="_blank" rel="noreferrer" className="tap lnk">
+                {name}
+              </a>
+            </Fragment>
+          ))}
+        </span>
+      )}
     </span>
   )
 }

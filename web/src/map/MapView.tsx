@@ -243,9 +243,11 @@ function paints() {
   }
 }
 
+/* how far the page under the phone's strip reaches up over it */
+const LIP = 12
 function worldZoom(w: number, h: number, strip = false) {
-  /* the phone's strip is a locator (audit V1): the whole globe fits in the strip under the header, so every theatre's side shows */
-  if (strip) return Math.max(-2, Math.log2((2 * Math.PI * Math.max(36, (h - 56) / 2 - 4)) / 512))
+  /* the phone's strip is a locator (audit V1): the whole globe fits in it, above the page's lip, so every theatre's side shows */
+  if (strip) return Math.max(-2, Math.log2((2 * Math.PI * Math.max(36, (h - LIP) / 2 - 4)) / 512))
   const R = Math.max(80, Math.min(w * 0.56, h * 0.5)) // globe radius in px: the globe spans the map, as in the prototype; never NaN on a zero-size first layout
   return Math.max(0, Math.log2((2 * Math.PI * R) / 512))
 }
@@ -275,8 +277,7 @@ type Props = {
   onToggle: (k: Layer) => void
   /* wall: the wall screen's map, with no controls, moving slowly between theatres (a long camera flight; a cut under reduced motion) */
   wall?: boolean
-  /* strip: the phone's strip of map above World or a theatre (audit V1): no controls, the theatre's name and two or three reference
-     places on it, and the whole strip opens the full map (App lays a button over it) */
+  /* strip: the phone's strip of map above World or a theatre (audit V1): no controls, the theatre's name on it, and the whole strip opens the full map (App lays a button over it) */
   strip?: boolean
 }
 type Peek =
@@ -589,7 +590,7 @@ export function MapView({
   const [dockH, setDockH] = useState(0)
   /* what the camera keeps clear at the top: the chips on wide screens, the header on a phone. Read through a ref, so a chip
      switched on or off (and the chips rewrapping) never moves the camera. */
-  const top = wide ? dockH + 28 : strip ? 56 : 60 + (dockH ? dockH + 8 : 0)
+  const top = wide ? dockH + 28 : strip ? 0 : 60 + (dockH ? dockH + 8 : 0)
   const topRef = useRef(top)
   topRef.current = top
   const padRef = useRef(padBottom)
@@ -1174,7 +1175,7 @@ export function MapView({
     m.flyTo({
       center: HOME,
       zoom: worldZoom(w, h, strip),
-      padding: { top: topRef.current, left: 0, bottom: padBottom, right: 0 },
+      padding: { top: topRef.current, left: 0, bottom: padBottom + (strip ? LIP : 0), right: 0 },
       duration: reduced() ? 0 : 1200,
       essential: true,
     })
@@ -1182,8 +1183,8 @@ export function MapView({
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
-    const pad = strip ? 8 : 40 // the strip is short: the theatre fills it, under the header and above the sheet's lip
-    const padding = { top: topRef.current + pad, bottom: padBottom + pad + (strip ? 12 : 0), left: pad, right: pad }
+    const pad = strip ? 8 : 40 // the strip is short: the theatre fills it, above the page's lip
+    const padding = { top: topRef.current + pad, bottom: padBottom + pad + (strip ? LIP : 0), left: pad, right: pad }
     const duration = reduced() ? 0 : wall ? 3000 : undefined // the wall: a short move, then still (wall.tsx)
     const focus = route.v === 'theatre' ? route.id : route.v === 'signals' ? route.th : undefined // Signals filtered to a theatre shows that theatre
     const b = route.v === 'site' ? live?.bases.find(x => x.id === route.id) : undefined
@@ -1223,18 +1224,10 @@ export function MapView({
         globe = !flat
       const placed: number[][] = [],
         W = m.getContainer().clientWidth,
-        Ht = wide ? dockH + 20 : strip ? 58 : 64,
+        Ht = wide ? dockH + 20 : strip ? 2 : 64,
         Hb = m.getContainer().clientHeight - padBottom - (strip ? 14 : 0)
-      /* the strip names its theatre's first three listed places, whatever the zoom */
-      const refs =
-        strip && sel
-          ? new Set(
-              (live?.cities || [])
-                .filter(c => c.theatre === sel)
-                .slice(0, 3)
-                .map(c => c.name),
-            )
-          : null
+      /* the strip is too short for more than its theatre's own name: a city there ran under it */
+      const own = strip && !!sel
       els
         .map(el => ({
           el,
@@ -1244,10 +1237,8 @@ export function MapView({
         .forEach(({ el }) => {
           const ll: LonLat = [+el.dataset.lon!, +el.dataset.lat!],
             kind = el.dataset.kind!
-          const minZ = refs ? 0 : kind === 'city' ? 4.2 : kind === 'choke' || kind === 'base' ? 3.2 : 0
-          const inStrip =
-            !refs ||
-            (kind === 'city' ? refs.has(el.dataset.name || '') : kind === 'theatre' ? el.dataset.id === sel : false)
+          const minZ = kind === 'city' ? 4.2 : kind === 'choke' || kind === 'base' ? 3.2 : 0
+          const inStrip = !own || (kind === 'theatre' && el.dataset.id === sel)
           const show =
             inStrip &&
             (!globe || dist(ll, center) < 78) &&
@@ -1266,8 +1257,8 @@ export function MapView({
           const x0 = kind === 'city' || kind === 'base' ? p.x : p.x - w / 2,
             y0 = p.y - h / 2,
             r = [x0 - 3, y0 - 2, x0 + w + 3, y0 + h + 2]
-          const own = kind === 'country' || kind === 'peek' || el.dataset.id === sel
-          const cut = (r[0] < 0 || r[2] > W || r[1] < Ht || r[3] > Hb) && !own // a label running off the edge or under the chips reads as broken; the board lists it anyway
+          const first = kind === 'country' || kind === 'peek' || el.dataset.id === sel
+          const cut = (r[0] < 0 || r[2] > W || r[1] < Ht || r[3] > Hb) && !first // a label running off the edge or under the chips reads as broken; the board lists it anyway
           if (cut || placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return hide()
           if (kind !== 'peek') placed.push(r)
           el.inert = false
@@ -1336,18 +1327,11 @@ export function MapView({
         role="region"
         aria-label="Map of the watched theatres. Every theatre on it is also listed on the board."
       />
-      {/* the strip is one button that opens the full map, so its credit is a line of text there, not MapLibre's control
-          (which the button would cover and the sheet would clip); the full map shows the control with its links */}
-      {strip && (
-        <span className="pointer-events-none absolute left-2 top-[60px] z-raised text-2xs text-fg3">
-          {basemap ? 'OpenStreetMap, Protomaps, Natural Earth' : 'Natural Earth'}
-        </span>
-      )}
       {/* on a phone the labels never draw under the header, even mid-flight while the collision pass catches up */}
       <div
         ref={ov}
         className="pointer-events-none absolute inset-0"
-        style={{ ['--lbl' as string]: labels, clipPath: wide ? undefined : 'inset(60px 0 0 0)' }}
+        style={{ ['--lbl' as string]: labels, clipPath: wide || strip ? undefined : 'inset(60px 0 0 0)' }}
       >
         {/* a ring round what the open card is about: a list can open a fire or a ship whose layer is off */}
         {peek && (

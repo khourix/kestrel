@@ -136,26 +136,6 @@ export function useNoShrink<E extends HTMLElement>(key: unknown): [(el: E | null
   return [setEl, h ? { minHeight: h } : undefined]
 }
 
-/* a row that scrolls sideways says so: while more of it sits past the right edge, its end fades (click-through audit; on a tablet
-   the scrollbar is hidden, so the last picture looked cut) */
-export function useMoreRight<E extends HTMLElement>(): [(el: E | null) => void, boolean] {
-  const [el, setEl] = useState<E | null>(null),
-    [more, setMore] = useState(false)
-  useLayoutEffect(() => {
-    if (!el) return
-    const f = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
-    f()
-    el.addEventListener('scroll', f, { passive: true })
-    const ro = new ResizeObserver(f)
-    ro.observe(el)
-    return () => {
-      el.removeEventListener('scroll', f)
-      ro.disconnect()
-    }
-  }, [el])
-  return [setEl, more]
-}
-
 /* "1–6 of 980" with two arrows; vertical: arrows up and down (a list that pages down). Both answer ← → when keys is on. */
 export function Pager({
   from,
@@ -301,6 +281,7 @@ export function Drawer({
   width = 'min(600px, 46vw)',
   className = '',
   phone = false,
+  maxWidth,
 }: {
   open: boolean
   onClose: () => void
@@ -310,6 +291,8 @@ export function Drawer({
   width?: string
   className?: string
   phone?: boolean
+  /* phone: a short list does not need the whole of a tablet's page */
+  maxWidth?: number
 }) {
   const own = useRef<HTMLElement>(null)
   const [at, setAt] = useState<{ top: number; left: number; width: number; height: number } | null>(null)
@@ -320,13 +303,13 @@ export function Drawer({
     const f = () => {
       const r = page.getBoundingClientRect(),
         head = parseFloat(getComputedStyle(page).getPropertyValue('--ph')) || 0
-      setAt({ top: r.top + head, left: r.left, width: r.width, height: r.height - head })
+      setAt({ top: r.top + head, left: r.left, width: Math.min(r.width, maxWidth ?? r.width), height: r.height - head })
     }
     f()
     const ro = new ResizeObserver(f)
     ro.observe(page)
     return () => ro.disconnect()
-  }, [open, phone])
+  }, [open, phone, maxWidth])
   const shown = open && (!phone || !!at)
   useEffect(() => {
     if (!shown || !phone) return
@@ -357,7 +340,7 @@ export function Drawer({
           initial={{ x: dx, opacity: 0 }}
           animate={{ x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }}
           exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }}
-          className={`z-chrome flex flex-col border-line bg-s1 ${phone ? '@container fixed outline-none' : `absolute inset-y-0 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'}`} ${className}`}
+          className={`z-chrome flex flex-col border-line bg-s1 ${phone ? `@container fixed outline-none ${maxWidth ? 'border-r shadow-[18px_0_40px_-18px_rgba(0,0,0,.6)]' : ''}` : `absolute inset-y-0 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'}`} ${className}`}
           style={phone ? at! : { width }}
         >
           {children}
@@ -481,7 +464,8 @@ export function ScoreTile({
 }
 
 /* ---------------------------------------------------------------- Status bar filter */
-/* A bar split by count that filters the page when you pick a part of it; picking the part again clears it */
+/* A bar split by count, and under it a button for each part, named and counted, that filters the page to it; pressed again it clears.
+   The bar is only a picture of the counts: ten pixels are too few to press, and a part had no name of its own there. */
 export function StatusFilter({
   parts,
   value,
@@ -500,11 +484,8 @@ export function StatusFilter({
         {parts
           .filter(p => p.n > 0)
           .map(p => (
-            <button
+            <i
               key={p.k}
-              type="button"
-              tabIndex={-1}
-              onClick={() => onChange(value === p.k ? null : p.k)}
               className={`h-full rounded-r1 transition-opacity duration-hover ${value && value !== p.k ? 'opacity-30' : ''}`}
               style={{
                 flexGrow: p.n,
@@ -516,7 +497,7 @@ export function StatusFilter({
             />
           ))}
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+      <div className="mt-2 flex flex-wrap gap-2">
         {parts.map(p => (
           <button
             key={p.k}
@@ -524,7 +505,7 @@ export function StatusFilter({
             aria-pressed={value === p.k}
             disabled={!p.n}
             onClick={() => onChange(value === p.k ? null : p.k)}
-            className={`tap inline-flex items-center gap-2 rounded-r1 text-xs transition-colors duration-hover ${value === p.k ? 'text-fg underline decoration-line2 underline-offset-4' : value ? 'text-fg3 hover:text-fg2' : 'text-fg2 hover:text-fg'}`}
+            className={`tap inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs transition-colors duration-hover disabled:opacity-50 ${value === p.k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 enabled:hover:text-fg'}`}
           >
             <i
               aria-hidden
@@ -534,94 +515,12 @@ export function StatusFilter({
                 boxShadow: p.open ? 'inset 0 0 0 1px var(--fg3)' : undefined,
               }}
             />
-            <b className="num font-medium text-fg">{p.n}</b>
+            <b className={`num font-medium ${value === p.k ? '' : 'text-fg'}`}>{p.n}</b>
             {p.word}
           </button>
         ))}
       </div>
       <span className="sr-only">{Math.round(total)} in all.</span>
-    </div>
-  )
-}
-
-/* ---------------------------------------------------------------- Contact sheet */
-/* Many small image tiles grouped under a label, with a ring for state. A dashed tile has no recent picture. */
-export type SheetTile = { id: string; img?: string | null; ring?: string; name: string; dashed?: boolean }
-/* bases with a picture come first; the rest of a row (dashed: no pass yet) fold into one line that opens on a tap (audit V3) */
-export function ContactSheet({
-  groups,
-  picked,
-  onPick,
-  size = 26,
-}: {
-  /* shared: how many more of the group's are listed under another group */
-  groups: { label: string; tiles: SheetTile[]; shared?: number }[]
-  picked?: string | null
-  onPick: (id: string) => void
-  size?: number
-}) {
-  const [open, setOpen] = useState<Set<string>>(() => new Set())
-  const tile = (t: SheetTile) => (
-    <button
-      key={t.id}
-      type="button"
-      onClick={() => onPick(t.id)}
-      aria-pressed={picked === t.id}
-      aria-label={t.name}
-      title={t.name}
-      className={`relative shrink-0 overflow-hidden rounded-r1 transition-transform duration-hover hover:scale-110 ${t.dashed ? 'border border-dashed border-line2' : 'bg-s3'} ${picked === t.id ? 'outline outline-2 outline-offset-1 outline-sel' : ''}`}
-      style={{ width: size, height: size, boxShadow: t.ring ? `0 0 0 2px ${t.ring}` : undefined }}
-    >
-      {t.img && !t.dashed && (
-        <img
-          src={t.img}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover opacity-90"
-          onError={e => {
-            e.currentTarget.style.visibility = 'hidden'
-          }}
-        />
-      )}
-    </button>
-  )
-  return (
-    <div
-      role="list"
-      className="grid gap-y-1"
-      style={{ gridTemplateColumns: 'minmax(84px, 128px) 26px minmax(0, 1fr)' }}
-    >
-      {groups.map(g => {
-        const seen = g.tiles.filter(t => !t.dashed),
-          rest = g.tiles.filter(t => t.dashed),
-          on = open.has(g.label) || rest.some(t => t.id === picked)
-        return (
-          <div key={g.label} role="listitem" className="contents">
-            <span className="min-w-0 pt-0.5 text-xs text-fg2">
-              <span className="block truncate">{g.label}</span>
-              {!!g.shared && <span className="block text-2xs text-fg3">plus {g.shared} shared</span>}
-            </span>
-            <span className="num pt-1 text-right text-2xs text-fg3">{g.tiles.length}</span>
-            <span className="ml-3 flex flex-wrap items-center gap-1">
-              {seen.map(tile)}
-              {rest.length > 0 &&
-                (on ? (
-                  rest.map(tile)
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setOpen(o => new Set(o).add(g.label))}
-                    className="tap ml-1 text-2xs text-fg3 underline decoration-line2 underline-offset-[3px] hover:text-fg"
-                    style={{ height: size }}
-                  >
-                    {rest.length} more {rest.length === 1 ? 'site' : 'sites'}, no pass yet
-                  </button>
-                ))}
-            </span>
-          </div>
-        )
-      })}
     </div>
   )
 }

@@ -7,6 +7,7 @@ export type { Route, PlacesQuery } from '../app/address'
 import type { Route } from '../app/address'
 import { parsePath, pathFor, isLegacyPath } from '../app/address'
 import { countryOf, onePlace, setPairs } from '../app/pairs'
+import type { CountrySignals } from './bycountry'
 export { parsePath, legacyHash, CONTINENT } from '../app/address'
 /* tier (added November 2026, contract.tier): 'key' for the few changes worth a notification, 'routine' for the rest; older data has
    none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a level change.
@@ -788,6 +789,14 @@ export type Buildup = {
 }
 export const useBuildup = (on = true) =>
   useQuery({ queryKey: ['buildup'], queryFn: () => get<Buildup>('signals/buildup.json'), retry: 1, enabled: on })
+/* every country's signals in one file (contract.country_signals); a run from before 22 December 2026 has none */
+export const useCountrySignals = (on = true) =>
+  useQuery({
+    queryKey: ['signals-countries'],
+    queryFn: () => get<CountrySignals>('signals/countries.json'),
+    retry: 1,
+    enabled: on,
+  })
 export const useRecord = (on = true) =>
   useQuery({ queryKey: ['record'], queryFn: () => get<RecordFile>('record.json'), enabled: on })
 

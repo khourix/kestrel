@@ -8,13 +8,14 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
-import { Satellite, Plane, ExternalLink, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Satellite, Plane, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   useBase,
   usePlaces,
   asset,
   baseState,
   shortDate,
+  dayYear,
   short,
   emergency,
   type Brief,
@@ -31,6 +32,7 @@ import {
 import { Spark, Lnk, Tag, Skeleton, useWidth, Explain, Shape } from '../components/ui'
 import { Tile } from './views'
 import { Keys, useArrowKeys, useGrow, More, useNoShrink } from '../components/pane'
+import { ListHead } from '../components/listpanel'
 import { Part } from '../place/parts'
 import { NAME } from '../data/brand'
 import { siteCounts, siteWords } from '../data/facts'
@@ -270,31 +272,44 @@ function NewsItem({
   )
 }
 
-/* a base as a picture: its latest radar image ringed by its state, the name and the state word (both wrap, never cut) and its radar line */
-function BaseCell({ b, go }: { b: MapBase; go: Go }) {
-  const mark = baseMark(b.state)
-  return (
-    <Lnk to={{ v: 'site', id: b.id }} go={go} className="group @container block">
-      <span
-        className="block aspect-[2/1] overflow-hidden rounded-r1 bg-s3"
-        style={{ boxShadow: mark ? `0 0 0 1.5px ${mark}` : undefined }}
-      >
-        {b.thumb ? (
-          <img
-            src={asset(b.thumb)}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover transition-opacity duration-hover group-hover:opacity-80"
-            onError={e => {
-              e.currentTarget.style.visibility = 'hidden'
-            }}
-          />
+/* A site's latest picture, at whatever size its box gives, faded when no recent pass renewed it. A site with no picture says so: a
+   blank tile read as a picture of nothing. word: the words fit in the box (a small one shows the mark alone; its row has the words) */
+export function SitePic({ b, word = true, className = '' }: { b: MapBase; word?: boolean; className?: string }) {
+  const [gone, setGone] = useState('')
+  if (!b.thumb || gone === b.thumb)
+    return (
+      <span className={`grid place-items-center border border-dashed border-line2 text-center ${className}`}>
+        {word ? (
+          <span className="px-1 text-2xs leading-tight text-fg3">No picture yet</span>
         ) : (
-          <span className="grid h-full place-items-center">
-            <Satellite size={16} className="text-fg3" aria-hidden />
-          </span>
+          <Satellite size={12} className="text-fg3" aria-hidden />
         )}
       </span>
+    )
+  return (
+    <span className={`block bg-s3 ${className}`}>
+      <img
+        src={asset(b.thumb)}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className={`h-full w-full object-cover transition-opacity duration-hover group-hover:opacity-80 ${b.state === 'nodata' ? 'opacity-50' : ''}`}
+        onError={() => setGone(b.thumb)}
+      />
+    </span>
+  )
+}
+
+/* a base as a picture: its latest radar image ringed by its state, the name and the state word (both wrap, never cut) and its radar
+   line. It opens the site's page, or with onPick picks it (the Satellite page, whose pane shows the picked one). */
+export function BaseCell({ b, go, onPick, on = false }: { b: MapBase; go: Go; onPick?: () => void; on?: boolean }) {
+  const mark = baseMark(b.state)
+  const body = (
+    <>
+      <SitePic
+        b={b}
+        className={`aspect-[2/1] overflow-hidden rounded-r1 ${mark ? '[box-shadow:0_0_0_1.5px_var(--mk)]' : ''} ${on ? 'outline outline-2 outline-offset-2 outline-sel' : ''}`}
+      />
       <span className="mt-1 block text-2xs font-medium leading-tight text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">
         {b.name.split(',')[0]}
       </span>
@@ -315,6 +330,16 @@ function BaseCell({ b, go }: { b: MapBase; go: Go }) {
           <Spark v={b.radar} w={44} h={14} stroke="var(--fg3)" dot={mark || 'var(--fg2)'} variant="line" />
         </span>
       </span>
+    </>
+  )
+  const box = { className: 'group @container block', style: { ['--mk' as string]: mark } }
+  return onPick ? (
+    <button type="button" onClick={onPick} aria-pressed={on} {...box} className={`${box.className} w-full text-left`}>
+      {body}
+    </button>
+  ) : (
+    <Lnk to={{ v: 'site', id: b.id }} go={go} {...box}>
+      {body}
     </Lnk>
   )
 }
@@ -345,16 +370,11 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
   const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || th) : ''
   return (
     <nav aria-label={`Sites in ${thName}`} className="flex h-full min-h-0 flex-col">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
-        <button
-          onClick={() => go(th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' })}
-          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-2 text-xs text-fg2 hover:bg-s2 hover:text-fg"
-        >
-          <ArrowLeft size={14} aria-hidden />
-          {thName || 'World'}
-        </button>
-        <span className="ml-auto text-2xs text-fg3">{bases.length} sites</span>
-      </div>
+      <ListHead
+        up={thName || 'World'}
+        onUp={() => go(th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' })}
+        count={`${bases.length} sites`}
+      />
       <ul className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {bases.map(b => {
           const on = b.id === id,
@@ -381,7 +401,7 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
           )
         })}
       </ul>
-      <div className="flex h-9 shrink-0 items-center border-t border-line px-3">
+      <div className="flex h-9 shrink-0 items-center border-t border-line px-3 pointer-coarse:hidden">
         <Keys items={[[['↑', '↓'], 'next site']]} />
       </div>
     </nav>
@@ -516,7 +536,7 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
 }
 
 /* ISO dates in the pipeline's sentences read as "10 Nov"; the "not yet checked" clause moves to the closing note */
-export const plainDates = (s: string) => s.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (_, d) => shortDate(d))
+export const plainDates = (s: string) => s.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (_, d) => dayYear(d))
 export const whyText = (s: string) => plainDates(s.split(/ Not yet checked/)[0])
 export function PassTile({ p, hot }: { p: BasePart; hot?: string }) {
   const r = (v: number | null) => (v == null ? '–' : Math.round(v))
@@ -568,7 +588,7 @@ export function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marke
   const label =
     h.length < 2
       ? 'Too few passes to draw.'
-      : `${PART_TITLE[p.part] || p.what} counted on each of the last ${h.length} passes, ${shortDate(h[0][0])} to ${shortDate(h[h.length - 1][0])}: ${lastV} on the latest pass${p.usual != null ? `, against a usual ${Math.round(p.usual)}` : ''}${p.low != null && p.high != null ? ` (range ${Math.round(p.low)} to ${Math.round(p.high)})` : ''}. Outside the usual range on ${out} of ${h.length} passes.`
+      : `${PART_TITLE[p.part] || p.what} counted on each of the last ${h.length} passes, ${dayYear(h[0][0])} to ${dayYear(h[h.length - 1][0])}: ${lastV} on the latest pass${p.usual != null ? `, against a usual ${Math.round(p.usual)}` : ''}${p.low != null && p.high != null ? ` (range ${Math.round(p.low)} to ${Math.round(p.high)})` : ''}. Outside the usual range on ${out} of ${h.length} passes.`
   return (
     <div ref={ref} style={{ minHeight: h.length > 1 ? hh : undefined }}>
       {h.length < 2 ? (
@@ -644,7 +664,7 @@ export function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marke
               fill="var(--fg3)"
               fontFamily="var(--font-mono)"
             >
-              {shortDate(h[0][0])}
+              {dayYear(h[0][0])}
             </text>
             <text
               x={w - R}
@@ -654,7 +674,7 @@ export function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marke
               fill="var(--fg3)"
               fontFamily="var(--font-mono)"
             >
-              {shortDate(h[h.length - 1][0])}
+              {dayYear(h[h.length - 1][0])}
             </text>
             <text
               x={geo.X(h.length - 1) - 9}
@@ -752,7 +772,7 @@ export function Compare({
       <div
         className={`${className} grid aspect-square place-items-center rounded-r2 bg-s3 px-4 text-center text-2xs text-fg2`}
       >
-        The picture of {shortDate(after.date)} is not available.
+        The picture of {dayYear(after.date)} is not available.
       </div>
     )
   const at = (e: PointerEvent) => {
@@ -792,14 +812,14 @@ export function Compare({
         <img
           decoding="async"
           src={asset(after.src)}
-          alt={`${what} of ${name}, ${shortDate(after.date)}`}
+          alt={`${what} of ${name}, ${dayYear(after.date)}`}
           loading={load}
           onError={fail(after.src)}
           onLoad={onNat}
           className={`block w-full ${fit}`}
         />
         <span className={`${label} right-2`}>
-          {words[1]} · {shortDate(after.date)}
+          {words[1]} · {dayYear(after.date)}
         </span>
       </div>,
     )
@@ -853,7 +873,7 @@ export function Compare({
       <img
         decoding="async"
         src={asset(after.src)}
-        alt={`${what} of ${name}, latest pass, ${shortDate(after.date)}`}
+        alt={`${what} of ${name}, latest pass, ${dayYear(after.date)}`}
         draggable={false}
         loading={load}
         onError={fail(after.src)}
@@ -863,7 +883,7 @@ export function Compare({
       <img
         decoding="async"
         src={asset(before.src)}
-        alt={`${what} of ${name}, earlier pass, ${shortDate(before.date)}`}
+        alt={`${what} of ${name}, earlier pass, ${dayYear(before.date)}`}
         draggable={false}
         loading={load}
         onError={fail(before.src)}
@@ -871,10 +891,10 @@ export function Compare({
         style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
       />
       <span className={`${label} left-2`}>
-        {words[0]} · {shortDate(before.date)}
+        {words[0]} · {dayYear(before.date)}
       </span>
       <span className={`${label} right-2 ${nowAt}`}>
-        {words[1]} · {shortDate(after.date)}
+        {words[1]} · {dayYear(after.date)}
       </span>
       <div
         className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-white shadow-[0_0_0_1px_rgba(0,0,0,.4)]"
@@ -887,7 +907,7 @@ export function Compare({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pos}
-          aria-valuetext={`${pos}% of the picture shows the earlier pass of ${shortDate(before.date)}, the rest the latest of ${shortDate(after.date)}`}
+          aria-valuetext={`${pos}% of the picture shows the earlier pass of ${dayYear(before.date)}, the rest the latest of ${dayYear(after.date)}`}
           onKeyDown={key}
           className="pointer-events-auto absolute left-1/2 top-1/2 h-[26px] w-[26px] -translate-x-1/2 pointer-coarse:h-11 pointer-coarse:w-11 -translate-y-1/2 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,.5)] focus-visible:shadow-[0_0_0_3px_#000,0_0_0_5px_#fff] focus-visible:outline-none"
         />
@@ -978,6 +998,9 @@ export function BasePeek({
               alt={`Latest radar image of ${name}`}
               className="block aspect-[2/1] w-full object-cover"
             />
+            {mb.last && (
+              <p className="bg-s1 pt-1 text-center text-2xs text-fg3">The latest picture, {dayYear(mb.last)}</p>
+            )}
           </div>
         ) : (
           <p className="rounded-r2 border border-dashed border-line2 px-3 py-6 text-center text-2xs text-fg3">
@@ -985,10 +1008,10 @@ export function BasePeek({
           </p>
         )}
       </div>
-      {p && (
+      {p && p.now != null && (
         <div className="mt-2 grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
           <p className="num text-xl font-medium leading-none">
-            {p.now == null ? '–' : Math.round(p.now)}
+            {Math.round(p.now)}
             <span className="mt-1 block text-2xs font-normal text-fg3">
               {PART_TITLE[p.part] || p.what}, usual {p.usual == null ? '–' : Math.round(p.usual)}
             </span>
