@@ -99,7 +99,8 @@ A chart answers one question, has a name a screen reader reads (`role="img"` and
 day), and labels its lines directly where it can. Values a chart draws but does not print are one press away in a "Table"
 popover (`components/charttable.tsx`). Bars start at zero; gridlines are few and thin. The build-up scale has one key
 (`AmberKey`, with words; `AmberRamp` where a line of words does not fit). There is no categorical palette: groups are told apart
-by name and position. Irregular samples (radar passes) are dots, not lines.
+by name and position. Irregular samples (radar passes) are dots, not lines. A line stops where the readings stop
+(`components/line.ts`) and a note under it gives the dates: a gap is never drawn as zero, and never joined up.
 
 ## Motion
 
@@ -114,6 +115,23 @@ or the app's setting, turns every move into a cut.
 - Every semantic colour has a second cue: a word, a shape, a filled or open lamp, a printed number.
 - Single-key shortcuts (`/`, `?`, and `F` on the wall) can be turned off in Settings; Ctrl or ⌘ K always opens search.
 - Focus moves into a drawer, sheet or dialog when it opens and returns to its button when it closes.
+
+## Getting around
+
+- Back (the arrow, and Escape) returns to the page you came from, as you left it: its filters, its sort and how far down it was.
+  The arrow names that page ("Places: critical countries"). A page opened by its address goes up instead: a country to World.
+- Escape closes the top thing first: a list, a card, a window, a replayed day; only then does it leave the page.
+- An address carries only its own page's settings. A filter on Places never follows you to World.
+- An address with a tab the place does not have opens the place. A word that is no page's tab is still Not found.
+- The bell opens over the page you are on and never leaves it.
+
+## The map
+
+- The key starts with the land's own colours, then the marks. The phone's layer sheet starts with them too.
+- The open place is outlined in ink and named on the map, whether it is a theatre or a country.
+- A country opens on its mainland (`web/src/map/frames.ts` holds the few whose box gives the wrong view), a newer theatre on its
+  member countries.
+- A browser that cannot draw the map is told so, with the way to the list. It is not told to reload.
 
 ## Layout
 

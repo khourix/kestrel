@@ -26,6 +26,8 @@ import {
   type Sight,
   type SignalRole,
   type Tripwire,
+  chanceWord,
+  usePlaces,
 } from '../data/data'
 import { NAME } from '../data/brand'
 
@@ -136,13 +138,17 @@ export function MembershipChips({ members, go }: { members: Membership[]; go: Go
 
 /* ---------------------------------------------------------------- MembersStrip */
 /* A theatre's countries (KESTREL_SPEC.md 5.5 and 7.5): core, then parties, then neighbours, each with its Now, its level once
-   shown, and its tripwires on. Each name opens the country. After the phase 5b sign-off a share bar in fg3 joins each core member. */
+   shown, and its tripwires on. Each name opens the country. The number beside a level is the country's own chance of a serious
+   escalation, from the list of places, as on its page and in Places. (It used to be the country's share of the theatre's signals,
+   which put "Critical 100%" beside Iran, whose chance was 16%.) */
 const MEMBER_ROLE: Record<TheatreMember['role'], [string, string]> = {
   core: ['Core', 'Core members'],
   party: ['Party', 'Parties'],
   neighbour: ['Neighbour', 'Neighbours'],
 }
 export function MembersStrip({ members, go }: { members: TheatreMember[]; go: Go }) {
+  const places = usePlaces().data?.places
+  const chance = (id: string) => places?.find(p => p.k === 'c' && p.id === id)?.ch
   if (!members.length) return null
   const groups = (['core', 'party', 'neighbour'] as const)
     .map(r => [r, members.filter(m => m.role === r)] as const)
@@ -166,15 +172,12 @@ export function MembersStrip({ members, go }: { members: TheatreMember[]; go: Go
               {m.name}
               {m.now && <NowMark now={m.now} word={false} />}
               {m.level && <LevelChip level={m.level} country />}
-              {m.tw > 0 && <span className="text-2xs text-fg2">{plural(m.tw, 'tripwire')} on</span>}
-              {m.share != null && (
-                <span
-                  aria-label={`${Math.round(m.share * 100)}% of the theatre's reading`}
-                  className="text-2xs text-fg3"
-                >
-                  {Math.round(m.share * 100)}%
+              {m.level && chance(m.id) != null && (
+                <span className="num text-2xs text-fg2" title="Chance of a serious escalation within 30 days">
+                  {chanceWord(chance(m.id)!)}
                 </span>
               )}
+              {m.tw > 0 && <span className="text-2xs text-fg2">{plural(m.tw, 'tripwire')} on</span>}
             </Lnk>
           ))}
         </p>

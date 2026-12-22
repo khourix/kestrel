@@ -242,7 +242,8 @@ body {
 }
 /* the search dialog's field is the only place to type and shows its caret; a ring around it only adds a box */
 /* a dossier's heading takes focus when it opens (KESTREL_SPEC.md 13) so a screen reader starts there; it is not a control, so no ring */
-h1[tabindex='-1']:focus-visible {
+h1[tabindex='-1']:focus-visible,
+aside[tabindex='-1']:focus-visible {
   outline: none;
 }
 [cmdk-input]:focus-visible {
@@ -320,6 +321,11 @@ button:not(:disabled) {
 .ww-hold {
   opacity: 0.6;
   animation: ww-appear var(--t-arrive) var(--ease) var(--t-leave) both;
+}
+/* the answer a press points at (Record's four questions): an outline inside its edge, so nothing moves, gone after two seconds */
+[data-pointed] {
+  outline: 2px solid var(--sel);
+  outline-offset: -2px;
 }
 /* board rows rise in, 20 ms apart, on first paint only */
 /* a plain fade in, in CSS, for marks that only appear (audit P6: the motion library is kept for what moves and leaves) */

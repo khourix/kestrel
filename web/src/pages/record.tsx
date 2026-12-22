@@ -26,7 +26,7 @@ import {
 } from '../data/data'
 import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door, Opening } from '../components/ui'
 import { recordLine } from './views'
-import { ScoreTile, Slide, useDirection, takeIntent, useGrow, More, JumpChips, pinTop } from '../components/pane'
+import { ScoreTile, Slide, useDirection, takeIntent, useGrow, More, JumpChips, pinTop, calm } from '../components/pane'
 import { VList } from '../components/vlist'
 import { usePrefs, fmtTime } from '../app/settings'
 import { StatusBar, statusRows } from '../app/health'
@@ -56,9 +56,12 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
     return i === 'wires' ? 'wires' : 'levels'
   })
   const dir = useDirection(tab, RTABS)
-  const openAt = (t: RTab) => {
+  /* a tile opens the tab that answers it and points at the answer there: two tiles share the Levels tab, which is often open
+     already, so without the mark a press on them showed nothing */
+  const openAt = (t: RTab, id?: string) => {
     setTab(t)
     setCards(false)
+    if (id) point(id)
   }
   const [cards, setCards] = useState(true)
   const lv = rq.data?.countries?.chance
@@ -100,7 +103,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   )
   const tiles = (
     <>
-      <button onClick={() => openAt('levels')} className="text-left">
+      <button onClick={() => openAt('levels', 'rec-alarms')} className="text-left">
         <ScoreTile
           className="h-full transition-colors duration-hover hover:border-line2"
           q="Do the levels raise false alarms?"
@@ -113,7 +116,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           }
         />
       </button>
-      <button onClick={() => openAt('levels')} className="text-left">
+      <button onClick={() => openAt('levels', 'rec-when')} className="text-left">
         <ScoreTile
           className="h-full transition-colors duration-hover hover:border-line2"
           q="Can the levels tell when?"
@@ -125,7 +128,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           }
         />
       </button>
-      <button onClick={() => openAt('wires')} className="text-left">
+      <button onClick={() => openAt('wires', 'rec-panel')} className="text-left">
         <ScoreTile
           className="h-full transition-colors duration-hover hover:border-line2"
           q="When a tripwire fired, did an event follow?"
@@ -165,7 +168,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           meaning="Firings followed by an event within 7 days, every rule on every theatre. A reason to look, not a forecast."
         />
       </button>
-      <button onClick={() => openAt('unseen')} className="text-left">
+      <button onClick={() => openAt('unseen', 'rec-panel')} className="text-left">
         <ScoreTile
           className="h-full transition-colors duration-hover hover:border-line2"
           q="Is the data holding up today?"
@@ -225,7 +228,9 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
                 if (!b || !b.parentElement?.hasAttribute('data-tiles')) return
                 e.stopPropagation()
                 const i = [...b.parentElement.children].indexOf(b)
-                jumpTo(['rp-levels', 'rp-levels', 'rp-wires', 'rp-unseen'][i])
+                const id = ['rec-alarms', 'rec-when', 'rp-wires', 'rp-unseen'][i]
+                jumpTo(id)
+                point(id)
               }}
             >
               {/* on a phone each tile is its question and figure; the part it opens explains it */}
@@ -338,7 +343,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               ]}
             />
           </div>
-          <div className="relative min-h-0 flex-1 overflow-hidden">
+          <div id="rec-panel" className="relative min-h-0 flex-1 overflow-hidden">
             <Slide k={tab} dir={dir} className="absolute inset-0">
               <div {...tabPanel('rec', tab)} className="h-full outline-none">
                 {body}
@@ -349,6 +354,21 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
       )}
     </div>
   )
+}
+
+/* point at an answer: it is brought into view and outlined for two seconds, once its tab has drawn */
+let pointed = 0
+function point(id: string) {
+  clearTimeout(pointed)
+  document.querySelectorAll('[data-pointed]').forEach(e => e.removeAttribute('data-pointed'))
+  pointed = window.setTimeout(() => {
+    const el = document.getElementById(id)
+    if (!el) return
+    if (!el.closest('[data-phone-scroll]'))
+      el.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+    el.setAttribute('data-pointed', '')
+    pointed = window.setTimeout(() => el.removeAttribute('data-pointed'), 2000)
+  }, 60)
 }
 
 /* a tab of the page: a short line, then its content; a body taller than the pane scrolls inside it */
@@ -1057,7 +1077,7 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
       ) : (
         <div className="grid gap-3 min-[900px]:grid-cols-2" data-levels-record>
           {x.test && (
-            <div className={`${card} px-4 py-3`}>
+            <div id="rec-alarms" className={`${card} px-4 py-3`}>
               <h3 className="text-sm font-semibold text-fg">
                 Do they raise false alarms?{' '}
                 <span className={`ml-1 text-2xs font-medium ${x.test.passes ? 'text-fg' : 'text-fg3'}`} data-gate>
@@ -1078,7 +1098,7 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
             </div>
           )}
           {x.test && (
-            <div className={`${card} px-4 py-3`}>
+            <div id="rec-when" className={`${card} px-4 py-3`}>
               <h3 className="text-sm font-semibold text-fg">
                 Can they tell when?{' '}
                 <span className="ml-1 text-2xs font-medium text-fg3">

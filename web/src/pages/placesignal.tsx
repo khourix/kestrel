@@ -18,6 +18,7 @@ import {
   type Route,
 } from '../data/data'
 import { Facts, Failed, Lnk, Shape, useWidth } from '../components/ui'
+import { gapsIn, linePath } from '../components/line'
 import { RoleTag, joinWords, sigNum } from '../place/parts'
 import { Crumbs } from './views'
 
@@ -329,7 +330,10 @@ export function PlaceChart({ s, place }: { s: CountrySignal; place: string }) {
   const X = (d: string) => 2 + ((tms(d) - t0) / (t1 - t0 || 1)) * (w - 4),
     Y = (y: number) => 6 + (1 - (Math.min(hi, Math.max(lo, y)) - lo) / r) * (H - B - 12)
   const path = (xs: [string, number][]) =>
-    xs.map((x, i) => `${i ? 'L' : 'M'}${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join('')
+    linePath(
+      xs.map(x => [X(x[0]), Y(x[1])]),
+      gapsIn(xs.map(x => tms(x[0]))),
+    ).d
   const fmt = (n: number) => sigNum(s.unit, n)
   const last = pts[pts.length - 1],
     lastM = m7[m7.length - 1]

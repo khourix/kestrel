@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { m, AnimatePresence } from 'motion/react'
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, X } from 'lucide-react'
 import { wireName, type Tell } from '../data/data'
@@ -288,7 +289,9 @@ export function Keys({ items, className = '' }: { items: [string[], string][]; c
 
 /* ---------------------------------------------------------------- Drawer */
 /* Full-height detail over the side of a pane. One at a time, closed by Esc or its ×. It slides in from the side it belongs to and
-   leaves the same way; the list behind it does not move, and the row it was opened from stays marked. */
+   leaves the same way; the list behind it does not move, and the row it was opened from stays marked.
+   phone: the page itself scrolls there, so a panel laid over the page would sit at its top, out of sight of a row further down. It
+   covers what the reader sees instead, between the header and the bar at the foot, takes the focus, and gives it back. */
 export function Drawer({
   open,
   onClose,
@@ -297,6 +300,7 @@ export function Drawer({
   side = 'right',
   width = 'min(600px, 46vw)',
   className = '',
+  phone = false,
 }: {
   open: boolean
   onClose: () => void
@@ -305,7 +309,31 @@ export function Drawer({
   side?: 'right' | 'left'
   width?: string
   className?: string
+  phone?: boolean
 }) {
+  const own = useRef<HTMLElement>(null)
+  const [at, setAt] = useState<{ top: number; left: number; width: number; height: number } | null>(null)
+  useLayoutEffect(() => {
+    if (!open || !phone) return
+    const page = document.querySelector<HTMLElement>('[data-phone-scroll]')
+    if (!page) return
+    const f = () => {
+      const r = page.getBoundingClientRect(),
+        head = parseFloat(getComputedStyle(page).getPropertyValue('--ph')) || 0
+      setAt({ top: r.top + head, left: r.left, width: r.width, height: r.height - head })
+    }
+    f()
+    const ro = new ResizeObserver(f)
+    ro.observe(page)
+    return () => ro.disconnect()
+  }, [open, phone])
+  const shown = open && (!phone || !!at)
+  useEffect(() => {
+    if (!shown || !phone) return
+    const from = document.activeElement as HTMLElement | null
+    own.current?.focus({ preventScroll: true })
+    return () => from?.focus?.({ preventScroll: true })
+  }, [shown, phone])
   useEffect(() => {
     if (!open) return
     const k = (e: KeyboardEvent) => {
@@ -318,23 +346,26 @@ export function Drawer({
     return () => removeEventListener('keydown', k, true)
   }, [open, onClose])
   const dx = side === 'right' ? 40 : -40
-  return (
+  const panel = (
     <AnimatePresence>
-      {open && (
+      {shown && (
         <m.aside
+          ref={own}
+          tabIndex={phone ? -1 : undefined}
           role="complementary"
           aria-label={label}
           initial={{ x: dx, opacity: 0 }}
           animate={{ x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }}
           exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }}
-          className={`absolute inset-y-0 z-chrome flex flex-col border-line bg-s1 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'} ${className}`}
-          style={{ width }}
+          className={`z-chrome flex flex-col border-line bg-s1 ${phone ? '@container fixed outline-none' : `absolute inset-y-0 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'}`} ${className}`}
+          style={phone ? at! : { width }}
         >
           {children}
         </m.aside>
       )}
     </AnimatePresence>
   )
+  return phone ? createPortal(panel, document.body) : panel
 }
 export function DrawerClose({ onClose, label = 'Close' }: { onClose: () => void; label?: string }) {
   return (
@@ -885,6 +916,18 @@ export const pinTop = (sc: Element | null) => {
   const v = parseFloat(getComputedStyle(sc).getPropertyValue('--ph'))
   return Number.isFinite(v) ? v : 56
 }
+export const calm = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced'
+/* scroll the phone's page to a section, its heading just under the pinned chips; false when there is no such section */
+export function jumpTo(id: string): boolean {
+  const el = document.getElementById(id),
+    sc = el?.closest<HTMLElement>('[data-phone-scroll]')
+  if (!el || !sc) return false
+  const chips = sc.querySelector<HTMLElement>('[data-jump]')?.offsetHeight || 44
+  const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc) - chips - 4
+  sc.scrollTo({ top: Math.max(0, y), behavior: calm() ? 'auto' : 'smooth' })
+  return true
+}
 export function JumpChips({ items, label }: { items: [string, ReactNode][]; label: string }) {
   const [at, setAt] = useState(items[0]?.[0])
   const ref = useRef<HTMLElement>(null)
@@ -906,28 +949,12 @@ export function JumpChips({ items, label }: { items: [string, ReactNode][]; labe
     return () => sc.removeEventListener('scroll', f)
   }, [items.map(i => i[0]).join('|')])
   const jump = (id: string) => {
-    const el = document.getElementById(id),
-      sc = ref.current?.closest('[data-phone-scroll]') as HTMLElement | null
-    if (!el || !sc) return
-    const y =
-      el.getBoundingClientRect().top -
-      sc.getBoundingClientRect().top +
-      sc.scrollTop -
-      pinTop(sc) -
-      (ref.current?.offsetHeight || 44) -
-      4
-    sc.scrollTo({
-      top: Math.max(0, y),
-      behavior:
-        matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced'
-          ? 'auto'
-          : 'smooth',
-    })
-    setAt(id)
+    if (jumpTo(id)) setAt(id)
   }
   return (
     <nav
       ref={ref}
+      data-jump
       aria-label={label}
       className="sticky top-[var(--ph,56px)] z-sticky -mx-px flex flex-wrap gap-2 border-b border-line bg-bg px-3 py-2"
     >

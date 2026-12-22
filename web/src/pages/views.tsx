@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { FeedItem, Route, Tell } from '../data/data'
 import { Lnk, CopyLink } from '../components/ui'
+import { cameFrom, goBack } from '../app/from'
 
 type Go = (r: Route, replace?: boolean) => void
 export const toRoute = (to: FeedItem['to']): Route =>
@@ -26,7 +27,9 @@ export const levelMark = (l: string) =>
 export const zMark = (z: number | null | undefined) =>
   z == null ? 'var(--fg3)' : Math.abs(z) >= 3 ? 'var(--z3)' : Math.abs(z) >= 2 ? 'var(--z2)' : 'var(--fg2)'
 
-/* Back, then where this sits: World / region / theatre, or World / region / theatre / base. aside: buttons at the end (Follow) */
+/* Back, then where this sits: World / region / theatre, or World / region / theatre / base. Back returns to the page this one was
+   opened from and names it beside the arrow when the crumbs do not already ("Places: critical countries"); a page opened by a link
+   goes up to `back`. The crumbs always go up. aside: buttons at the end (Follow) */
 export function Crumbs({
   back,
   items,
@@ -38,16 +41,21 @@ export function Crumbs({
   go: Go
   aside?: ReactNode
 }) {
+  const from = cameFrom()
+  const named = !!from && !items.some(([t]) => t === from)
   return (
     <div className="flex min-w-0 items-center gap-2 px-5 pt-3 text-xs text-fg3 max-[899px]:px-4 max-[899px]:pt-2">
       <button
-        onClick={() => go(back)}
-        aria-label="Back"
-        className="tap -ml-2 grid h-7 w-7 max-[899px]:w-9 shrink-0 place-items-center rounded-r1 hover:bg-s2 hover:text-fg"
+        onClick={() => goBack(() => go(back))}
+        aria-label={from ? `Back to ${from}` : 'Back'}
+        className={`tap -ml-2 flex min-h-7 items-center rounded-r1 hover:bg-s2 hover:text-fg ${named ? 'min-w-0 gap-1 px-2 text-left text-fg2 max-[899px]:flex-1' : 'w-7 shrink-0 justify-center max-[899px]:w-9'}`}
       >
-        <ArrowLeft size={15} />
+        <ArrowLeft size={15} className="shrink-0" aria-hidden />
+        {named && <span className="min-w-0">{from}</span>}
       </button>
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+      {named && <i aria-hidden className="h-3.5 w-px shrink-0 bg-line2 max-[899px]:hidden" />}
+      {/* on a phone the way back takes the crumbs' place: the bar at the foot already goes to World */}
+      <nav aria-label="Breadcrumb" className={`min-w-0 flex-1 ${named ? 'max-[899px]:hidden' : ''}`}>
         {/* no crumb is cut (a name is never cut): a long theatre name takes the next line instead */}
         <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 max-[899px]:[&>li:not(:last-child):not(:first-child)]:hidden">
           {items.map(([t, r], i) => (
@@ -108,7 +116,7 @@ export function Tile({
         <div className="mb-1 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="eyebrow shrink-0">{title}</h2>
           {aside && (
-            <span className="ml-auto min-w-0 flex-[1_1_0%] text-right text-2xs leading-snug text-fg3 [text-wrap:balance]">
+            <span className="ml-auto min-w-min flex-[1_1_0%] text-right text-2xs leading-snug text-fg3 [text-wrap:balance]">
               {aside}
             </span>
           )}

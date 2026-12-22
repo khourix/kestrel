@@ -253,7 +253,7 @@ export function PlaceKit({ part, h }: { part: string; h: string }) {
           ))}
         </section>
         <section className={part} aria-label="Members strip">
-          <h2 className={h}>P12 · MembersStrip: before phase 5b (no shares), and after (shares)</h2>
+          <h2 className={h}>P12 · MembersStrip: without levels, and with them</h2>
           <MembersStrip
             go={go}
             members={[
@@ -302,7 +302,6 @@ export function PlaceKit({ part, h }: { part: string; h: string }) {
                 score: 58,
                 now: 'strikes',
                 tw: 2,
-                share: 0.7,
               },
               {
                 kind: 'country',
@@ -313,7 +312,6 @@ export function PlaceKit({ part, h }: { part: string; h: string }) {
                 score: 21,
                 now: null,
                 tw: 0,
-                share: 0.3,
               },
             ]}
           />

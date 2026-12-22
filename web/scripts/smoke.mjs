@@ -1,11 +1,12 @@
 // The app's smoke check (audit proposal S1): open every route of a built site at laptop and phone size, in both themes, and fail on
 // a console error, a laptop page that scrolls as a whole, a serious or critical accessibility issue, or a script over its budget.
 //
-//   node scripts/smoke.mjs <site> [--out <dir>] [--quick]
+//   node scripts/smoke.mjs <site> [--out <dir>] [--quick] [--set <name>]
 //
 // <site> is a folder written by run.py --demo and then pages.py (the verify skill builds one). The script serves it at /warwatch/ on a
 // local port, with 404.html for an address it does not hold, as GitHub Pages does. Chrome comes from $CHROME, the Playwright cache
-// or the PATH. --out keeps a screenshot of each route and smoke.json. --quick opens the laptop dark set only.
+// or the PATH. --out keeps a screenshot of each route and smoke.json. --quick opens the laptop dark set only; --set
+// opens one of the four (laptop-dark, laptop-light, phone-dark, phone-light), so the four can run side by side.
 // Exit 0 when nothing failed. Needs the devDependencies playwright-core and axe-core; no browser download.
 import http from 'node:http'
 import fs from 'node:fs'
@@ -17,9 +18,10 @@ import { chromium } from 'playwright-core'
 
 const require = createRequire(import.meta.url)
 const args = process.argv.slice(2)
-const site = path.resolve(args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--out') || '')
+const site = path.resolve(args.find((a, i) => !a.startsWith('--') && !['--out', '--set'].includes(args[i - 1])) || '')
 const out = args.includes('--out') ? path.resolve(args[args.indexOf('--out') + 1]) : ''
 const quick = args.includes('--quick')
+const one = args.includes('--set') ? args[args.indexOf('--set') + 1] : ''
 if (!site || !fs.existsSync(path.join(site, 'index.html')) || !fs.existsSync(path.join(site, '404.html'))) {
   console.error('usage: node scripts/smoke.mjs <site written by run.py --demo and pages.py> [--out dir] [--quick]')
   process.exit(2)
@@ -313,7 +315,11 @@ console.log(
   `budget  entry ${b.entry} ${b.sizes[path.basename(b.entry || '')] ?? '?'} KB gzip${b.fails.length ? '; ' + b.fails.join('; ') : ', all scripts within budget'}`,
 )
 
-for (const set of quick ? SETS.slice(0, 1) : SETS) {
+if (one && !SETS.some(s => s.name === one)) {
+  console.error(`FAIL no set called ${one}: ${SETS.map(s => s.name).join(', ')}`)
+  process.exit(2)
+}
+for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0, 1) : SETS) {
   const ctx = await browser.newContext({
     viewport: set.vp,
     isMobile: !!set.mobile,

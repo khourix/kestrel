@@ -525,6 +525,30 @@ export function MapHold() {
   )
 }
 
+/* where the map would be, in a browser that cannot draw it (map/can.ts). Reloading would not help, so it offers what does: the
+   same places as lists */
+export function NoMap({ go }: { go: (r: Route) => void }) {
+  return (
+    <div className="absolute inset-0 grid place-items-center bg-[var(--ocean)] px-5" role="note">
+      <div className="max-w-[340px] rounded-r3 border border-line bg-s1 px-4 py-3">
+        <p className="text-sm font-medium text-fg">This browser cannot draw the map</p>
+        <p className="mt-1 text-xs leading-normal text-fg2">
+          The map needs WebGL 2, which is switched off or missing here. Turning on graphics acceleration in the
+          browser's settings, or using a newer browser, brings it back. Everything else works, and every place on the
+          map is also in the list.
+        </p>
+        <button
+          type="button"
+          onClick={() => go({ v: 'places' })}
+          className="tap mt-2 min-h-9 rounded-r2 border border-edge px-3 text-xs font-medium text-fg hover:border-fg3"
+        >
+          Open Places
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'rows' | 'block'; n?: number }) {
   /* still, never pulsing ("nothing loops", audit D4): the shape fades in once, a moment after the page asks, so a quick load shows nothing */
   const b = 'ww-hold rounded-r2 bg-[var(--line)]'

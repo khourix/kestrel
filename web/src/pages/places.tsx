@@ -3,7 +3,8 @@
    names, accents and case aside. Every choice is in the address (address.ts, PlacesQuery), so a filtered list can be shared and
    survives a reload. On a laptop the list is a table in its own scrolling pane, sortable by any column; on a phone it is a card a
    place, and the filters fold into one "Filters" disclosure. A row opens the place. The Level and Reading columns appear only once
-   some place's reading is shown. Took over the country list from pages/countrypage.tsx. */
+   some place's reading is shown. With no filter it opens on the countries, highest first (address.ts, placesKind); a search looks
+   through every kind. Took over the country list from pages/countrypage.tsx. */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Search, SlidersHorizontal } from 'lucide-react'
 import {
@@ -19,11 +20,12 @@ import {
   chanceWord,
   warnChance,
   membersSay,
+  CONTINENT,
 } from '../data/data'
+import { placesKind } from '../app/address'
 import { Failed, LevelChip, NowMark, Opening, Shape, Tabs } from '../components/ui'
 import { VList } from '../components/vlist'
 import { NAME } from '../data/brand'
-import { CONTINENT } from '../place/context'
 import { Absent } from '../place/parts'
 
 type Go = (r: Route, replace?: boolean) => void
@@ -56,6 +58,17 @@ const SEES: Record<Sees, string> = { good: 'Sees well', fair: 'Sees fairly', poo
 const warned = (p: PlaceRow) => warnChance(p.wn)
 const LEVEL_RANK: Record<string, number> = { Critical: 0, Elevated: 1, Watch: 2, Normal: 3 }
 type Col = 'name' | 'kind' | 'in' | 'now' | 'level' | 'reading' | 'tw' | 'sees'
+/* what the first press of a column puts on top, said on its button */
+const FIRST: Record<Col, string> = {
+  name: ', now A to Z',
+  kind: ', now by kind',
+  in: ', now A to Z',
+  now: ', now war first',
+  level: ', now highest first',
+  reading: ', now highest first',
+  tw: ', now most first',
+  sees: ', now least seen first',
+}
 const NOW_RANK: Record<string, number> = { war: 0, strikes: 1, tension: 2 }
 const SEES_RANK: Record<string, number> = { poor: 0, unknown: 1, fair: 2, good: 3 }
 
@@ -76,7 +89,7 @@ export function filterPlaces(rows: PlaceRow[], q: PlacesQuery = {}, levels = tru
   const lv = levels ? LEVELS.find(l => l[0] === q.level)?.[2] : undefined
   return rows.filter(
     p =>
-      (!q.kind || PLACE_KIND[p.k] === q.kind) &&
+      (!q.kind || q.kind === 'all' || PLACE_KIND[p.k] === q.kind) &&
       (!q.cont || p.c === q.cont) &&
       (!lv || (p.lv != null && lv.includes(p.lv))) &&
       (!q.now || p.now === q.now) &&
@@ -89,12 +102,18 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en
 export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go: Go; phone?: boolean }) {
   const places = usePlaces()
   const rows = useMemo(() => places.data?.places || [], [places.data])
-  const [sort, setSort] = useState<[Col, 1 | -1]>(['name', 1])
+  /* highest first; the order picked is kept in the history step, so Back from a place finds the list as it was left */
+  const [sort, setSort0] = useState<[Col, 1 | -1]>(() => history.state?.sort ?? ['level', 1])
+  const setSort = (s: [Col, 1 | -1]) => {
+    history.replaceState({ ...(history.state || {}), sort: s }, '')
+    setSort0(s)
+  }
   /* the search box answers each key at once; the address follows it in place, never as a new step in history */
   const [find, setFind] = useState(q.q || '')
   useEffect(() => setFind(q.q || ''), [q.q])
   const set = (patch: Partial<PlacesQuery>) => {
-    const next: PlacesQuery = { ...q, ...patch }
+    /* the kind on show stays when another filter is picked; a search with no kind picked looks through every kind */
+    const next: PlacesQuery = { ...q, ...('q' in patch ? {} : { kind: placesKind(q) }), ...patch }
     for (const k of Object.keys(next) as (keyof PlacesQuery)[]) if (!next[k]) delete next[k]
     go(Object.keys(next).length ? { v: 'places', q: next } : { v: 'places' }, true)
   }
@@ -102,7 +121,8 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
   /* the Level menu and the Level and Reading columns wait for the first country whose reading is shown (K2b); theatres alone do
      not bring them */
   const anyLevel = rows.some(p => p.k === 'c' && p.lv != null)
-  const shown = useMemo(() => filterPlaces(rows, { ...q, q: find }, anyLevel), [rows, q, find, anyLevel])
+  const kind = placesKind({ ...q, ...(find.trim() ? { q: find } : {}) })
+  const shown = useMemo(() => filterPlaces(rows, { ...q, kind, q: find }, anyLevel), [rows, q, kind, find, anyLevel])
   const sorted = useMemo(() => {
     const [col, dir] = sort
     const key = (p: PlaceRow): number | string => {
@@ -145,7 +165,14 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
   const counts = (['t', 'c', 'l', 's'] as const)
     .map(k => [k, rows.filter(p => p.k === k).length] as const)
     .filter(([, n]) => n)
-  const filtered = !!(q.kind || q.cont || (anyLevel && q.level) || q.now || q.sees || find.trim())
+  const filtered = !!(
+    (q.kind && q.kind !== 'country') ||
+    q.cont ||
+    (anyLevel && q.level) ||
+    q.now ||
+    q.sees ||
+    find.trim()
+  )
   const levelOff = !anyLevel && !!q.level && rows.length > 0
   const conts = Object.entries(CONTINENT).filter(([k]) => rows.some(p => p.c === k))
   const sel = (
@@ -174,14 +201,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
   )
   const filters = (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
-      <Tabs
-        variant="seg"
-        size="sm"
-        label="Kind of place"
-        value={q.kind || 'all'}
-        onChange={k => set({ kind: k === 'all' ? undefined : k })}
-        tabs={KINDS}
-      />
+      <Tabs variant="seg" size="sm" label="Kind of place" value={kind} onChange={k => set({ kind: k })} tabs={KINDS} />
       {sel('Continent', q.cont, conts, v => set({ cont: v || undefined }), 'Every continent')}
       {anyLevel &&
         sel(
@@ -231,7 +251,14 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
   const empty = (
     <div className="px-1 py-6 text-sm text-fg2" data-empty>
       <p>No place matches these filters.</p>
-      <p className="mt-2">{clear}</p>
+      <p className="mt-2 flex flex-wrap gap-4">
+        {find.trim() && kind !== 'all' && (
+          <button onClick={() => set({ kind: 'all' })} className="tap lnk text-xs text-fg">
+            Search every kind of place
+          </button>
+        )}
+        {clear}
+      </p>
     </div>
   )
   const head = (
@@ -266,9 +293,9 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
   const sortBtn = ([k, w]: [Col, string, string]) => (
     <button
       key={k}
-      onClick={() => setSort(s => (s[0] === k ? [k, s[1] === 1 ? -1 : 1] : [k, 1]))}
+      onClick={() => setSort(sort[0] === k ? [k, sort[1] === 1 ? -1 : 1] : [k, 1])}
       aria-pressed={sort[0] === k}
-      aria-label={`Sort by ${w.toLowerCase()}${sort[0] === k ? (sort[1] === 1 ? ', now ascending' : ', now descending') : ''}`}
+      aria-label={`Sort by ${w.toLowerCase()}${sort[0] === k ? (sort[1] === 1 ? FIRST[k] : ', now the other way round') : ''}`}
       className={`flex min-h-8 min-w-0 items-center gap-1 text-left text-2xs ${sort[0] === k ? 'text-fg' : 'text-fg3 hover:text-fg'}`}
     >
       <span className="truncate">{w}</span>

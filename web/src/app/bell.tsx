@@ -31,8 +31,9 @@ import {
 import { toRoute } from '../pages/views'
 
 /* The bell: the week's changes from the same stream as What changed (contract.tier), newest first, with live alerts on top
-   (emergency squawks, incidents at sea). Only key changes and live alerts from the last 48 hours that have not been opened count on
-   the badge, so it stays small enough to mean something; opening an item marks it read in this browser. */
+   (emergency squawks, incidents at sea). It opens a panel over any page, so looking at the news never leaves the page you were on.
+   Only key changes and live alerts from the last 48 hours that have not been seen count on the badge, so it stays small enough to
+   mean something. Opening the panel shows them, so it marks them read in this browser; their dots stay until it closes. */
 
 type Kind = FeedItem['kind'] | 'air' | 'sea'
 type Note = {
@@ -125,38 +126,47 @@ function notes(brief: Brief, live?: LiveMap): Note[] {
   return out.sort((a, b) => Number(!!b.live) - Number(!!a.live) || b.date.localeCompare(a.date))
 }
 
-/* onOpen: the bell opens What changed on World, showing only what is new since the last visit (proposal 12); the popover is kept
-   for the kit and any page without World */
+/* all: the way on from the panel, What changed on World, with every filter and the days before this week */
 export function NotificationBell({
   brief,
   live,
   go,
   phone = false,
-  onOpen,
+  all: openAll,
+  needLive,
 }: {
   brief: Brief
   live?: LiveMap
   go: (r: Route) => void
   phone?: boolean
-  onOpen?: () => void
+  all?: () => void
+  needLive?: () => void // squawks and reports at sea come with the live map data, which only some pages load
 }) {
   const now = parseGen(brief.generated)
   const all = useMemo(() => notes(brief, live), [brief, live])
   const [read, setRead] = useState(load)
+  /* what was read before the panel opened: the dots go by it while the panel is open */
+  const [before, setBefore] = useState(read)
   const pop = usePopover(),
     { open, setOpen, box } = pop // Back closes the list first (proposal 26)
   const [tab, setTab] = useState<(typeof TABS)[number]>('Key')
   const fresh = (n: Note) => n.live || daysBetween(now, n.date) <= 1
   const unread = all.filter(n => n.key && fresh(n) && !read.has(n.id)).length
-  const markAll = () => {
-    const s = new Set(read)
-    all.forEach(n => s.add(n.id))
-    setRead(s)
-    save(s)
+  const toggle = () => {
+    if (!open) {
+      needLive?.()
+      setBefore(read)
+      const s = new Set(read)
+      all.forEach(n => s.add(n.id))
+      setRead(s)
+      save(s)
+    }
+    setOpen(!open)
   }
   const tabs = TABS
   const list = all.filter(n => tab === 'All' || n.key)
-  const name = (id: string) => brief.theatres.find(t => t.id === id)?.name || ''
+  const name = (id: string) =>
+    (brief.theatres.find(t => t.id === id) ?? brief.newer?.find(t => t.id === id))?.name || ''
   const groups: [string, Note[]][] = [
     ['Last 48 hours', list.filter(fresh)],
     ['Earlier this week', list.filter(n => !fresh(n))],
@@ -167,13 +177,10 @@ export function NotificationBell({
   return (
     <div ref={box} className={phone ? '' : 'pointer-events-auto relative'}>
       <button
-        onClick={() => {
-          if (onOpen) {
-            markAll()
-            onOpen()
-          } else setOpen(o => !o)
-        }}
-        aria-expanded={onOpen ? undefined : open}
+        ref={pop.btn}
+        onClick={toggle}
+        aria-expanded={open}
+        aria-haspopup="dialog"
         aria-label={unread ? `What changed, ${unread} new` : 'What changed'}
         className={`${btn} relative`}
       >
@@ -188,15 +195,10 @@ export function NotificationBell({
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div>
             <div className="text-sm font-medium">What changed</div>
-            <div className="text-2xs text-fg3">This week, newest first. The badge counts new key changes only.</div>
+            <div className="text-2xs text-fg3">
+              This week, newest first. A dot marks what is new since you last looked.
+            </div>
           </div>
-          {unread > 0 ? (
-            <button onClick={markAll} className="shrink-0 text-2xs lnk">
-              Mark all as read
-            </button>
-          ) : (
-            <span className="shrink-0 text-2xs text-fg3">All read</span>
-          )}
         </div>
         <div className="shrink-0 border-b border-line px-3 py-2">
           <Tabs
@@ -223,15 +225,11 @@ export function NotificationBell({
                   <ul className="px-2">
                     {L.map(n => {
                       const [I, tone] = KIND[n.kind] ?? KIND.official,
-                        isNew = fresh(n) && !read.has(n.id)
+                        isNew = fresh(n) && !before.has(n.id)
                       return (
                         <li key={n.id}>
                           <button
                             onClick={() => {
-                              const s = new Set(read)
-                              s.add(n.id)
-                              setRead(s)
-                              save(s)
                               setOpen(false)
                               go(n.to)
                             }}
@@ -270,6 +268,17 @@ export function NotificationBell({
               ),
           )}
         </div>
+        {openAll && (
+          <button
+            onClick={() => {
+              setOpen(false)
+              openAll()
+            }}
+            className="min-h-10 shrink-0 border-t border-line px-4 text-left text-xs font-medium text-fg hover:bg-hover max-[899px]:min-h-11"
+          >
+            All changes, on World
+          </button>
+        )}
       </Popover>
     </div>
   )

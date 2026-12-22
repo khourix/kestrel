@@ -7,6 +7,7 @@ import { Lnk, Door, Spark, Tabs } from '../components/ui'
 import { ChartTable } from '../components/charttable'
 import {
   useCountry,
+  usePlaces,
   type LiveMap,
   shortDate,
   short,
@@ -17,9 +18,10 @@ import {
   type DomainGroup,
   type Route,
   chanceWord,
+  CONTINENT,
 } from '../data/data'
 import { NAME } from '../data/brand'
-import { AdviceRows, AlertRows, CONTINENT, Missing, OutlookRows, monthName, opening } from './context'
+import { AdviceRows, AlertRows, Missing, OutlookRows, monthName, opening } from './context'
 import { PlaceHead, PlaceShell, useHeadFocus, type HeadState } from './shell'
 import {
   Absent,
@@ -76,7 +78,9 @@ export function CountryDossier({
   const c = q.data
   const headRef = useHeadFocus(`${id}:${!!c}`)
   const setTab = (t: Tab) => go({ v: 'country', id, tab: t }, true)
-  const name = c?.name ?? id.toUpperCase()
+  /* until its file comes, its name from the list of places; before that, a still bar, never the code */
+  const listed = usePlaces().data?.places.find(p => p.k === 'c' && p.id === id)?.n
+  const name = c?.name ?? listed ?? 'Country'
   const crumbs: [string, Route?][] = [
     ['World', { v: 'brief' }],
     ['Countries', { v: 'places', q: { kind: 'country' } }],
@@ -92,7 +96,7 @@ export function CountryDossier({
         state="loading"
         tab={sub}
         onTab={setTab}
-        head={<PlaceHead kind="country" name={name} state="switched-off" phone={phone} />}
+        head={<PlaceHead kind="country" name={listed ?? ''} state="loading" phone={phone} />}
       />
     )
   if (!c)
@@ -213,8 +217,9 @@ function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {
               </li>
             ))}
             {(c.lanes || []).map(l => (
-              <li key={l.id} className="text-fg2">
-                {l.name} <span className="text-fg3">· sea lane off its coast</span>
+              <li key={l.id}>
+                <LaneLink id={l.id} name={l.name} go={go} />
+                <span className="text-fg3"> · sea lane off its coast</span>
               </li>
             ))}
           </ul>
@@ -277,6 +282,16 @@ function SignalsTab({ c, go }: { c: CountryFile; go: Go }) {
   )
 }
 
+const LaneLink = ({ id, name, go }: { id: string; name: string; go: Go }) => (
+  <Lnk
+    to={{ v: 'lane', id }}
+    go={go}
+    className="lnk inline-flex min-h-6 min-w-6 items-center max-[899px]:min-h-11 max-[899px]:min-w-11"
+  >
+    {name}
+  </Lnk>
+)
+
 /* ---------------------------------------------------------------- Ground */
 function GroundTab({ c, go, live }: { c: CountryFile; go: Go; live?: LiveMap }) {
   const sites = c.sites || []
@@ -315,7 +330,13 @@ function GroundTab({ c, go, live }: { c: CountryFile; go: Go; live?: LiveMap }) 
       </Part>
       {c.lanes && c.lanes.length > 0 && (
         <Part title="Sea lanes off its coast">
-          <p className="text-2xs text-fg2">{c.lanes.map(l => l.name).join(', ')}</p>
+          <ul className="flex flex-wrap gap-x-4 text-xs">
+            {c.lanes.map(l => (
+              <li key={l.id}>
+                <LaneLink id={l.id} name={l.name} go={go} />
+              </li>
+            ))}
+          </ul>
         </Part>
       )}
     </>

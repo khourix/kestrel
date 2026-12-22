@@ -18,7 +18,7 @@ export type Route =
 
 /* Places' filters (KESTREL_SPEC.md 4.4), in the address in this key order, empty keys left out */
 export type PlacesQuery = {
-  kind?: 'country' | 'theatre' | 'lane' | 'site'
+  kind?: 'country' | 'theatre' | 'lane' | 'site' | 'all'
   cont?: string
   level?: 'watch' | 'elevated' | 'critical'
   now?: 'war' | 'strikes' | 'tension'
@@ -27,7 +27,7 @@ export type PlacesQuery = {
 }
 const PQ_KEYS = ['kind', 'cont', 'level', 'now', 'sees', 'q'] as const
 const PQ_OK: { [K in keyof PlacesQuery]: (v: string) => boolean } = {
-  kind: v => ['country', 'theatre', 'lane', 'site'].includes(v),
+  kind: v => ['country', 'theatre', 'lane', 'site', 'all'].includes(v),
   cont: v => ['AF', 'AN', 'AS', 'EU', 'NA', 'OC', 'SA'].includes(v),
   level: v => ['watch', 'elevated', 'critical'].includes(v),
   now: v => ['war', 'strikes', 'tension'].includes(v),
@@ -43,6 +43,36 @@ export function placesQuery(q: URLSearchParams): PlacesQuery | undefined {
   }
   return Object.keys(out).length ? (out as PlacesQuery) : undefined
 }
+/* The kind Places lists. Opened with no filter it lists countries, highest first; a search or a filter that names no kind looks
+   through every kind, so "hormuz" typed there finds the strait. */
+export const placesKind = (q?: PlacesQuery): NonNullable<PlacesQuery['kind']> =>
+  q?.kind ?? (q && Object.keys(q).length ? 'all' : 'country')
+/* the filtered list in words, for the page's title and the Back arrow of a place opened from it: "critical countries in Africa" */
+const KIND_MANY = { country: 'countries', theatre: 'theatres', lane: 'sea lanes', site: 'sites', all: 'places' }
+const LEVEL_SAY = { watch: 'at Watch or above', elevated: 'at Elevated or above' }
+const NOW_SAY = { war: 'at war', strikes: 'under strikes', tension: 'under tension' }
+export const CONTINENT: Record<string, string> = {
+  AF: 'Africa',
+  AS: 'Asia',
+  EU: 'Europe',
+  NA: 'North America',
+  SA: 'South America',
+  OC: 'Oceania',
+  AN: 'Antarctica',
+}
+export function placesWords(q?: PlacesQuery): string {
+  return [
+    q?.level === 'critical' && 'critical',
+    KIND_MANY[placesKind(q)],
+    q?.level && q.level !== 'critical' && LEVEL_SAY[q.level],
+    q?.now && NOW_SAY[q.now],
+    q?.sees && 'with little data',
+    q?.cont && `in ${CONTINENT[q.cont]}`,
+    q?.q && `matching “${q.q.trim()}”`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
 export function placesSearch(q?: PlacesQuery) {
   const u = new URLSearchParams()
   for (const k of PQ_KEYS) if (q?.[k]) u.set(k, q[k]!)
@@ -56,6 +86,10 @@ export const COUNTRY_TABS = ['now', 'signals', 'ground', 'history', 'context']
    three-character place id is a country's code */
 const COUNTRY_ID = /^[a-z]{3}$/
 const PLACE_ID = /^[a-z0-9_]+$/
+/* The names a tab has had on some kind of place. A place that has no such tab opens on its Overview (a sea lane has no Ground tab,
+   a new theatre no Signals tab yet) instead of saying there is no such place; any other word is still an address that is wrong. */
+const TAB_NAMES = ['now', 'overview', 'signals', 'ground', 'history', 'context', 'markets', 'alerts']
+export const isTabName = (t?: string) => !!t && TAB_NAMES.includes(t)
 const okSignal = (id: string) => {
   const dot = id.indexOf('.')
   if (dot < 0) return true
@@ -92,8 +126,10 @@ export function parsePath(rel: string): Route {
     .split('/')
     .filter(x => x && x !== 'index.html')
     .map(decodeURIComponent)
+  /* a place with no tabs: its address, or a tab it does not have, which opens the place itself */
+  const noTab = !p[2] || (isTabName(p[2]) && !p[3])
   if ((p[0] === 'site' || p[0] === 'base') && p[1])
-    return PLACE_ID.test(p[1]) && !p[2] ? { v: 'site', id: p[1] } : { v: 'notfound', kind: 'site', id: p[1] }
+    return PLACE_ID.test(p[1]) && noTab ? { v: 'site', id: p[1] } : { v: 'notfound', kind: 'site', id: p[1] }
   if (p[0] === 'places') {
     if (p[1]) return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
     const pq = placesQuery(q)
@@ -115,13 +151,12 @@ export function parsePath(rel: string): Route {
     if (!p[1]) return { v: 'places', q: { kind: 'country' } }
     if (!COUNTRY_ID.test(p[1])) return { v: 'notfound', kind: 'country', id: p[1] }
     if (!p[2]) return { v: 'country', id: p[1] }
-    if (p[2] === 'now' || !COUNTRY_TABS.includes(p[2]) || p[3])
-      return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
-    return { v: 'country', id: p[1], tab: p[2] }
+    if (p[2] !== 'now' && COUNTRY_TABS.includes(p[2]) && !p[3]) return { v: 'country', id: p[1], tab: p[2] }
+    return noTab ? { v: 'country', id: p[1] } : { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
   }
   /* a sea lane (K8, 8.6): /lane/<id>/, one page with no tabs */
   if (p[0] === 'lane' && p[1])
-    return PLACE_ID.test(p[1]) && !p[2] ? { v: 'lane', id: p[1] } : { v: 'notfound', kind: 'lane', id: p[1] }
+    return PLACE_ID.test(p[1]) && noTab ? { v: 'lane', id: p[1] } : { v: 'notfound', kind: 'lane', id: p[1] }
   /* the watchlist comes later: until then its address opens Not found */
   if (p[0] === 'lane' || p[0] === 'watchlist') return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
   if (p[0] && !VIEWS.includes(p[0])) return { v: 'theatre', id: p[0], tab: p[1] }

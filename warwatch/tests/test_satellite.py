@@ -260,6 +260,31 @@ class TestFireCls(unittest.TestCase):
         self.assertEqual(len(rows), 30)                                          # 29 days of iran, one of yemen
         self.assertEqual((rows[("2026-12-19", key)], rows[("2026-12-16", key)], rows[("2026-12-15", key)]), ("2", "0", "5"))
 
+    def test_days_firms_no_longer_held_are_absent_and_come_from_the_archive_where_it_has_them(self):
+        """On 2 Nov 2026 the cache was filled from a feed that keeps about two months, and the older days it asked for came back
+        empty and were stored as 0: Iran read 0 from 24 July to 30 September. A run of five or more zero days is now no reading;
+        the archive (to 31 August) gives the days it has, and the rest stay absent. A short run of zeros is a real quiet spell."""
+        import catalog
+        import osint
+        import store
+        key = osint._fkey("iran")
+        day = lambda k: (dt.date(2026, 8, 25) + dt.timedelta(days=k)).isoformat()   # noqa: E731
+        n = [900] + [0] * 12 + [1200, 0, 0, 0, 0, 1100]                            # 26 Aug to 6 Sep empty, then a real run of four
+        rows = [[day(i), key, str(v), "1"] for i, v in enumerate(n)]
+        with mock.patch.object(store, "cache_rows", return_value=rows):
+            got = osint.firms_series("iran")
+        self.assertEqual([d for d, _ in got], [day(0)] + [day(k) for k in range(13, 19)])
+        self.assertEqual([v for _, v in got], [900.0, 1200.0, 0.0, 0.0, 0.0, 0.0, 1100.0])
+        self.assertEqual(osint.drop_empty_windows([]), [])
+        self.assertEqual(osint.drop_empty_windows([(day(k), 0.0) for k in range(5)]), [])
+        apart = [(day(k), 0.0) for k in range(0, 12, 2)]                           # zeros a day apart are not one empty window
+        self.assertEqual(osint.drop_empty_windows(apart), apart)
+        arch = [("2026-08-24", 800.0), (day(0), 1.0), (day(1), 700.0), ("2026-08-31", 600.0)]
+        sr = next(x for x in catalog.SERIES if x["id"] == "firms_iran")
+        with mock.patch.object(store, "cache_rows", return_value=rows), mock.patch.object(store, "backfill", return_value=arch):
+            out = sr["fetch"]()
+        self.assertEqual(out[:5], [("2026-08-24", 800.0), (day(0), 900.0), (day(1), 700.0), ("2026-08-31", 600.0), (day(13), 1200.0)])
+
     def test_the_lake_world_file_gives_the_theatre_box_counts_and_the_series_no_longer_call_firms(self):
         """From 20 Dec 2026 the firms_<theatre> series read the daily cache that the build fills from the lake's world file,
         instead of one area call per box. A cell counts in the box that holds its centre; the boxes' edges are whole degrees."""

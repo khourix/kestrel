@@ -680,8 +680,9 @@ def _fires(th):
         if not arch or arch[-1][0] < "2026-01-01":
             # Not scored until the NOAA-20 archive is in (backfill.yml, source firms): an S-NPP baseline would not match
             raise C.Pending("NOAA-20 archive pending: run the firms backfill (Suomi NPP stopped on 2 Nov 2026)")
-        # NOAA-20 standard-processing archive back to 2018, then the live NOAA-20 cache
-        return [(d, v) for d, v in arch if d < pts[0][0]] + pts
+        # NOAA-20's standard-processing archive back to 2018, then the live NOAA-20 cache. A day the cache lacks after it
+        # starts comes from the archive too, where the archive has it
+        return sorted({**dict(arch), **dict(pts)}.items())
     return go
 
 

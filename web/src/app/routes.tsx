@@ -8,6 +8,7 @@ import { LaneDossier } from '../place/lane'
 import { NotFound } from '../pages/notfound'
 import type { Brief, CountryIndex, LiveMap, PlacesFile, Route } from '../data/data'
 import { NAME } from '../data/brand'
+import { placesWords } from './address'
 
 const SignalsView = lazy(() => import('../pages/signals').then(m => ({ default: m.SignalsView })))
 const PlaceSignalView = lazy(() => import('../pages/placesignal').then(m => ({ default: m.PlaceSignalView })))
@@ -41,7 +42,9 @@ export type RouteSpec<R extends Route> = {
   watch: boolean // a picked day (?d=) and the map layers (?l=) belong to it
   nav: Per<R, Route['v']> // the item of the rail and the bottom bar that is lit
   title: (r: R, d: RouteData) => string // "Iran, Ground · Kestrel"
-  back: (r: R, d: RouteData) => Route | null // Escape: one level up; null does nothing
+  /* one level up: where the Back arrow and Escape go when the page was opened by a link, not from another page (from.ts); null
+     does nothing */
+  back: (r: R, d: RouteData) => Route | null
   mark: (r: R, d: RouteData) => string | null // the theatre the board marks
   key: (r: R) => string // a new key cross-fades the view; the same key keeps it (a theatre's tabs)
   view: (r: R, p: ViewProps) => ReactNode
@@ -141,7 +144,7 @@ export const ROUTES: Table = {
     live: false,
     watch: false,
     nav: 'places',
-    title: page('Places'),
+    title: r => `Places${r.q ? ': ' + placesWords(r.q) : ''} · ${NAME}`,
     back: toWorld,
     mark: none,
     key: () => 'places',

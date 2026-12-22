@@ -72,6 +72,7 @@ import {
   useTravel,
   leaveIntent,
   takeIntent,
+  calm,
   useGrow,
   More,
   pinTop,
@@ -491,8 +492,9 @@ function Overview({
   )
 }
 
-/* A pane that scrolls and says so (audit U5): rows snap so a scroll stops on whole tiles, and while tiles sit below the fold a fade
-   at the foot names how many, as a button that brings the next one into view. Nothing is cut without a cue. The module the foot
+/* A pane that scrolls and says so (audit U5): while tiles sit below the fold a fade at the foot names how many, as a button that
+   scrolls one screen down. The rows used to snap to their tops, which pulled the pane back after each press when a tile was
+   nearly as tall as the pane, so the button did nothing. Nothing is cut without a cue. The module the foot
    slices stays in view under the fade (click-through audit): hiding it left a blank hole that read as a broken page. */
 export function MoreBelow({
   children,
@@ -527,20 +529,12 @@ export function MoreBelow({
   }, [children])
   const next = () => {
     const el = box.current
-    if (!el) return
-    const bottom = el.getBoundingClientRect().bottom - 1
-    const c = [...el.children].find(c => !(c as HTMLElement).dataset.more && c.getBoundingClientRect().bottom > bottom)
-    c?.scrollIntoView({
-      block: 'end',
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-    })
+    /* a screen less the fade, so the line that was under it is read again at the top */
+    el?.scrollBy({ top: Math.max(120, el.clientHeight - 72), behavior: calm() ? 'auto' : 'smooth' })
   }
   return (
     <div className="relative h-full min-h-0">
-      <div
-        ref={box}
-        className={`scroll-thin h-full snap-y snap-proximity overflow-y-auto [&>*]:snap-start ${className}`}
-      >
+      <div ref={box} className={`scroll-thin h-full overflow-y-auto ${className}`}>
         {children}
       </div>
       {hidden > 0 && (
@@ -1178,7 +1172,7 @@ function Official({ t, phone }: { t: Theatre; phone: boolean }) {
 
 /* the countries the theatre covers, each a door to its country page: four governments' travel advice and the official alerts
    open there (December 2026) */
-/* the theatre's sea lanes and sites, as one row each: a site opens its dossier; a lane is named until its page comes (K8) */
+/* the theatre's sea lanes and sites, as one row each: each opens its page */
 function LanesAndSites({ t, go }: { t: Theatre; go: Go }) {
   const lanes = t.lanes || [],
     sites = t.sites || []
@@ -1189,9 +1183,9 @@ function LanesAndSites({ t, go }: { t: Theatre; go: Go }) {
         <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="text-2xs text-fg3">{lanes.length === 1 ? 'Sea lane' : 'Sea lanes'}</span>
           {lanes.map(l => (
-            <span key={l.id} className="text-xs text-fg">
+            <Lnk key={l.id} to={{ v: 'lane', id: l.id }} go={go} className="tap lnk text-xs text-fg">
               {l.name}
-            </span>
+            </Lnk>
           ))}
         </p>
       )}
@@ -1615,7 +1609,7 @@ export function ProvisionalTheatre({
   const headRef = useHeadFocus('theatre/' + id)
   const row = q.data?.places.find(p => p.k === 't' && p.id === id)
   if (q.isSuccess && !row) return <NotFound kind="theatre" id={id} go={go} phone={phone} />
-  const name = row?.n || id
+  const name = row?.n || brief?.newer?.find(n => n.id === id)?.name || id
   const members = (q.data?.places || []).filter(p => p.k === 'c' && p.in?.includes(id))
   const state = row?.e ? 'emerging' : row?.p ? 'provisional' : 'none'
   const w = brief?.newer?.find(n => n.id === id)?.warning

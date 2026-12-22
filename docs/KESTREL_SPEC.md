@@ -537,7 +537,7 @@ export type RouteSpec<R extends Route> = {
   layout: 'dossier' | 'page' | 'wall'     // dossier: a pane beside World's map; page: full width
   map: boolean                            // World's map stays mounted behind
   title: (r: R, d: TitleData) => string   // "Iraq, Signals · Kestrel"
-  back: (r: R, d: BackData) => Route      // Escape and the Back control
+  back: (r: R, d: BackData) => Route      // where Back and Escape go when the page was opened by its address (DESIGN.md, Getting around)
   mark: (r: R, d: BackData) => string | null   // the theatre the board marks
   view: React.LazyExoticComponent<…>
 }
@@ -627,11 +627,13 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
 ### 8.2 Places (`/places/`)
 
 - Header: "Places", then the count of each kind from `places.json` (never written by hand).
+- Opened with no filter it lists countries, highest level first (from 22 December 2026; it opened on every kind from A to Z).
+  All stays the first choice, and a search or filter that names no kind looks through every kind.
 - Filter bar, in this order: kind (All, Countries, Theatres, Sea lanes, Sites), continent, level (Watch or above, Elevated or
   above, Critical), Now (War, Strikes, Tension), sight ("Sees little"). Each is a segmented control or a menu; the choice is
   in the address (4.4). A search box filters by name and other names.
 - Body on a laptop: a table in its own scrolling pane (`VList`), columns Name, Kind, Theatres, Now, Level, Reading,
-  Tripwires on, Sight. Sorted by name by default; sortable by any column; level sorts Critical, Elevated, Watch, Steady,
+  Tripwires on, Sight. Sortable by any column; level sorts Critical, Elevated, Watch, Steady,
   none. The Level and Reading columns appear only once some country's reading is shown. A row opens the place.
 - Body on a phone: one card per place (name, kind and theatre, Now, level, tripwires on), in the same order.
 - Empty state: "No place matches these filters." with "Clear filters".
