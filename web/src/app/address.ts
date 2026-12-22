@@ -143,7 +143,7 @@ export function parsePath(rel: string): Route {
       ? {
           v: 'site',
           id: p[1],
-          ...(q.get('tab') === 'history' || p[2] === 'history' ? { tab: 'history' as const } : {}),
+          ...(q.get('tab') === 'history' ? { tab: 'history' as const } : {}),
         }
       : { v: 'notfound', kind: 'site', id: p[1] }
   if (p[0] === 'places') {

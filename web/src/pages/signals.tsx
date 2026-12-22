@@ -60,9 +60,9 @@ import { useSetWalk } from '../app/walk'
 import type { SignalsShow } from '../app/address'
 
 /* Signals: the build-up wall (every theatre against the last 60 days), where the unusual readings sit (theatre by group), and
-   every series in one virtual list (921 rows, about 25 in the DOM) with a detail panel. A signal also has a page of its own,
-   /signal/<id>/, which phones open instead of the panel. The open panel is in the address as ?s=<id>, a theatre filter as
-   /signals/<theatre>/, so a reload keeps them and Back steps through them. */
+   every series in one virtual list (921 rows, about 25 in the DOM). A row opens the signal's drawer (signaldrawer.tsx) over the
+   page, at the signal's own address, /signal/<id>/. The filters are in the address too: a theatre as /signals/<theatre>/, a place,
+   a group and what the list shows as ?place=, ?group= and ?show=. */
 
 type Go = (r: Route, replace?: boolean) => void
 /* a row of the list: a theatre's signal, or with a place filter a place's own, each labelled with its place */

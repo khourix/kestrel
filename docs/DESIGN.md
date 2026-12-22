@@ -130,14 +130,32 @@ or the app's setting, turns every move into a cut.
   The arrow names that page ("Places: critical countries"). A page opened by its address goes up instead: a country to World.
 - Escape closes the top thing first: a list, a card, a window, a replayed day; only then does it leave the page.
 - An address carries only its own page's settings. A filter on Places never follows you to World.
-- An address with a tab the place does not have opens the place. A word that is no page's tab is still Not found.
+- An address with a tab the place does not have opens the place. A word that is no page's tab is still Not found, and so is
+  anything after the name of a page that has no pages under it (`/record/foo/`).
+- A filter, a sort or a tab within a page is part of its address (`?show=strong`, `?sort=-name`, `?tab=wires`), so a reload, Back
+  and a copied link find it. Changing it is not a step back. A page as it usually opens has a bare address.
+- A signal opens in a drawer over the page you are on, at its own address. Escape, the cross and Back close it, and the page under
+  it is as it was, on the row you pressed. ↑ and ↓ step through the list it was opened from. A signal opened by a link stands over
+  the list it belongs to.
+- A tripwire in What changed opens its theatre at that tripwire.
+- One Copy link: in the top bar from 900 px, on the page itself below that. It copies the address as it is.
+- Not found is a plain page: what is missing, the search, World and Places.
+- Settings has four groups, each one screen: Display, Map, Notifications, Data.
 - The bell opens over the page you are on and never leaves it.
 
 ## The map
 
 - The land shows one scale at a time: the early warning (the default) or standing danger, with a switch beside Layers. A country
   takes the highest warning among the theatres it is at the core of.
-- The key starts with the land's own colours, then the marks. On a phone the colours and the switch stay on the full map.
+- It starts with what is new and nothing else: the sites that changed, the attacks reported, the official alerts. Everything else
+  is one press away under Layers, and a choice is kept in this browser. The open site, and the sites an open Ground tab lists, are
+  always drawn.
+- The key takes one row: the land's own colours, then the marks that are on, as many as fit. Key says what each means. On a phone
+  the colours and the switch stay on the full map.
+- The credits show for five seconds, then fold behind their button.
+- A click on any country opens it, at any zoom.
+- Coasts and borders use the detailed shapes once a place is open or the map is closer than the whole world. A small country fills
+  the view, and a ring with its name marks it.
 - The open place is outlined in ink and named on the map, whether it is a theatre or a country.
 - A country opens on its mainland (`web/src/map/frames.ts` holds the few whose box gives the wrong view), a newer theatre on its
   member countries.

@@ -57,6 +57,13 @@ test('every route goes back to the address it came from', () => {
     { v: 'places', q: { kind: 'country', cont: 'AF', level: 'watch' } },
     { v: 'signal', id: 'us_boots_awards' },
     { v: 'glossary' },
+    { v: 'theatre', id: 'ukraine', wire: 'airspace' },
+    { v: 'signals', show: 'strong' },
+    { v: 'signals', place: 'ukr', group: 'news', show: 'tripwires' },
+    { v: 'places', q: { kind: 'country', sort: '-name' } },
+    { v: 'record', tab: 'wires' },
+    { v: 'ground', show: 'changed' },
+    { v: 'site', id: 'nsa_bahrain', tab: 'history' },
   ]
   for (const r of routes) {
     const back = parsePath(pathFor(r))
@@ -71,6 +78,14 @@ test('the Guide lives at guide/, and its old address glossary/ still opens it', 
   assert.deepEqual(parsePath('glossary/'), { v: 'glossary' })
   assert.equal(pathFor({ v: 'glossary' }), 'guide/')
   assert.equal(pathFor({ v: 'glossary', term: 'sd' }), 'guide/#sd')
+})
+
+test('a filter, an order or a tab the app does not know is left out, and a path that goes on too long is not found', () => {
+  assert.deepEqual(parsePath('signals/?show=loud'), { v: 'signals', th: undefined })
+  assert.deepEqual(parsePath('places/?kind=country&sort=colour'), { v: 'places', q: { kind: 'country' } })
+  assert.equal(placesKind({ sort: 'name' }), 'country') // an order is not a filter
+  for (const x of ['record/foo/', 'map/foo/', 'guide/foo/', 'wall/foo/', 'ground/foo/', 'signals/iran/foo/'])
+    assert.deepEqual(parsePath(x), { v: 'notfound', kind: 'page', id: `/${x}` })
 })
 
 test('the not-found page keeps the address as typed', () => {

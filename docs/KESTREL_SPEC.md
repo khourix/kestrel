@@ -143,7 +143,8 @@ then `/`. The builder never writes the root by hand: `brand.SITE` (today `share.
 | `/signal/<id>/` | Signal; theatre ids as today (`firms_iran`), country ids `<family>.<iso3>` (`fires.irq`), lane ids `<family>.<lane>` | `{ v: 'signal', id }` | changed |
 | `/signals/` and `/signals/<theatre>/` | Signals, as today | `{ v: 'signals', th }` | |
 | `/signals/?place=irq&group=news` | Signals filtered to a place and a group | `{ v: 'signals', place, group }` | yes |
-| `/ground/`, `/record/`, `/guide/`, `/map/`, `/wall/` | as today | | |
+| `/ground/`, `/record/`, `/guide/`, `/map/`, `/wall/` | as today; from 22 December 2026 `/map/` is World's map over the whole window, and anything after one of these names is Not found | | |
+| `/<theatre>/?wire=<id>`, `/signals/?show=strong`, `/places/?sort=-name`, `/record/?tab=wires`, `/ground/?show=changed`, `/site/<id>/?tab=history` | that page at that tripwire, list, order or tab | the route's `wire`, `show`, `q.sort`, `tab` | 22 December 2026 |
 | `/watchlist/` | Watchlist (later) | `{ v: 'watchlist' }` | later |
 
 Ids: a country is its ISO3 code in lower case; a lane and a site keep their data ids; a signal id for a place is the family,
@@ -617,9 +618,10 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
 ### 8.1 World (`/`)
 
 - The map fills the centre as today, tinted by country (section 9).
-- The board (left on wide screens) lists theatres as today, and a new first section, **Places at Watch or above**, from
-  `brief.places.watch`: countries whose shown level is Watch or above, grouped under their theatre, then "Outside any
-  theatre". Until the country gate passes this section is absent and nothing else moves.
+- The board (left on wide screens) has two lists (from 22 December 2026; a section of Places at Watch or above stood over the
+  theatres before). **Theatres**: all 25 on one screen, one line each, with Now, the next four weeks and the signals number; the
+  highest warning first, then the steady ones by their signals, or by region. **Countries**: all 250, by standing danger or by
+  signals. Followed places of every kind come first in both, and the foot names the most unusual countries.
 - **What changed** (its own column from 1180 px, as today) reads `brief.changes`: level, Now, tripwire, travel advice and
   official alert changes for every place, newest first, place name first.
 - The health readout (8.12) sits in the header with the live dot.
@@ -694,7 +696,8 @@ no reading yet."
 
 ### 8.7 Signal (`/signal/<id>/`)
 
-As today for theatre signals. For a place signal (`fires.irq`): the head names the place first ("Iraq: fire detections"),
+A drawer over the page it was opened from, on every screen size (from 22 December 2026); a link to it opens it over the list it
+belongs to, and the old `/signals/?s=<id>` becomes this address. For a place signal (`fires.irq`): the head names the place first ("Iraq: fire detections"),
 the chart shows the series against the place's own usual with its SD bands, and a side note gives the join rule's result
 in words ("In Iraq's reading: passed its test in Asia"). The source, licence and link are as today.
 
@@ -702,7 +705,7 @@ in words ("In Iraq's reading: passed its test in Asia"). The source, licence and
 
 As today, plus a place filter: a search field that takes any place from `places.json`. With a country chosen the list
 shows that country's signals (from its file) and the theatre signals of its theatres, each labelled with its place. The
-filter is in the address (`?place=irq&group=news`).
+filter is in the address (`?place=irq&group=news`), as is what the list shows (`?show=unusual`, `strong`, `off`, `tripwires`).
 
 ### 8.9 Satellite (`/ground/`)
 
@@ -739,7 +742,8 @@ gets an anchor in `data/glossary.ts`.
 - **Follow and the bell** (`app/follow.ts`, `app/bell.tsx`): a reader can follow any place, not only theatres. A followed
   place notifies on a level change (only once shown), a Now change, and a tripwire turning on. The stored list keeps its
   key (`ww-follow`); entries gain a kind (`c:irq`, `t:iran`, `l:hormuz`, `s:al_udeid`); a bare old entry reads as a theatre.
-- **Settings** (`app/settings.tsx`): a new "Start on" choice: World (default), or any followed place.
+- **Settings** (`app/settings.tsx`): four groups, Display, Map, Notifications and Data; Display has a "Start on" choice: World
+  (default), or any followed place.
 - **Health** (`app/health.tsx`): the header readout, "Updated 22:31", carries the live dot (moved from the mark, 11.2).
   The dot lights once, for 400 ms, when a new run arrives, and does not loop. Opening it lists the open place's late
   families (6.8) above today's list.
@@ -758,11 +762,11 @@ Layers, bottom to top, in `web/src/map/layers.ts`:
 |---|---|---|---|
 | 1 | Ocean, land, graticule | as today | yes |
 | 2 | Country tint | land mixed with the level colour: Watch `z2` at 0.42, Elevated `z3` at 0.5, Critical `crit` at 0.55 (today's mixes in `MapView.tsx` `paints()`), keyed by ISO3 through `feature-state` | yes (by theatre until the country gate passes, then by country) |
-| 3 | Sight hatch | a 45 degree hatch in `fg3` at 0.35 opacity, 6 px spacing, over countries whose sight is poor or unknown; a pattern image added once at style load | yes |
+| 3 | Sight hatch | a 45 degree hatch in `fg3` at 0.35 opacity, 6 px spacing, over countries whose sight is poor or unknown; a pattern image added once at style load | off since 22 December 2026 |
 | 4 | Borders | as today | yes |
 | 5 | Theatre outlines | each theatre's core members' outer edge, 1.5 px `line2`, 2.5 px `fg2` on hover or when open | off on World, on when a theatre is open |
 | 6 | Sea lanes | lane shapes, 1 px `line2`, filled `cool` at 0.08 | off; on when a lane is open |
-| 7 | Today's layers | fires, aircraft, ships, sites, alerts, incidents, labels, as today | as today |
+| 7 | Today's layers | fires, aircraft, ships, sites, alerts, incidents, labels, as today | changed sites, reports and official alerts since 22 December 2026; the rest off |
 
 Rules:
 

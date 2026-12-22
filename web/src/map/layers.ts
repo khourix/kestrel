@@ -3,14 +3,25 @@
    before the map library has loaded. */
 
 export type Layer =
-  'bases' | 'fires' | 'aircraft' | 'ships' | 'incidents' | 'dark' | 'airports' | 'warnings' | 'alerts' | 'blind'
+  | 'bases'
+  | 'quiet'
+  | 'fires'
+  | 'aircraft'
+  | 'ships'
+  | 'incidents'
+  | 'dark'
+  | 'airports'
+  | 'warnings'
+  | 'alerts'
+  | 'blind'
 /* key, name, the map layers it switches, what it shows. Aircraft carry the diverted and turned-back flights, and dark ships the
-   loitering carrier vessels (both from Global Fishing Watch). Airports and sea warnings start hidden, as approved. Official
+   loitering carrier vessels (both from Global Fishing Watch). Official
    alerts (December 2026) cover every country, not only the theatres: the agencies' reports, drawn in neutral ink. Sees little
    (KESTREL_SPEC.md 9) hatches the countries live.json's sight names, poor or unknown (countrydata.overall: thin news, few
    aircraft heard, few internet tests), so silence there does not read as calm. */
 export const LAYERS: [Layer, string, string[], string][] = [
-  ['bases', 'Sites', ['bases', 'bases-halo', 'bases-q', 'bases-q-cluster'], 'Sites watched on satellite radar'],
+  ['bases', 'Changed sites', ['bases', 'bases-halo'], 'Sites that changed since the last satellite radar image'],
+  ['quiet', 'Other sites', ['bases-q', 'bases-q-cluster'], 'The watched sites with no change, from a closer view'],
   [
     'fires',
     'Heat',
@@ -48,7 +59,7 @@ export const LAYERS: [Layer, string, string[], string][] = [
 ]
 /* the panel groups the layers by what they are, so the list reads as places, then what happened, then what moved, then notices */
 export const LAYER_GROUPS: [string, Layer[]][] = [
-  ['Sites', ['bases', 'airports']],
+  ['Sites', ['bases', 'quiet', 'airports']],
   ['Activity', ['fires', 'incidents']],
   ['Movement', ['aircraft', 'ships', 'dark']],
   ['Warnings', ['alerts', 'warnings']],
@@ -56,7 +67,24 @@ export const LAYER_GROUPS: [string, Layer[]][] = [
 ]
 export type Layers = Record<Layer, boolean>
 const KEYS = LAYERS.map(l => l[0])
+/* what is new, and nothing else, starts on: the sites that changed, the attacks reported and the official alerts. A map that starts
+   with every mark on it (1,576 of heat, 750 dark ships) shows none of them (22 December 2026). */
 export const DEFAULT_LAYERS: Layers = {
+  bases: true,
+  quiet: false,
+  fires: false,
+  aircraft: false,
+  ships: false,
+  incidents: true,
+  dark: false,
+  airports: false,
+  warnings: false,
+  alerts: true,
+  blind: false,
+}
+const KEY = 'ww-layers'
+/* the usual set before that: a choice kept from then is read as what the reader had changed, on top of today's usual set */
+const BEFORE: Partial<Layers> = {
   bases: true,
   fires: true,
   aircraft: true,
@@ -68,11 +96,15 @@ export const DEFAULT_LAYERS: Layers = {
   alerts: true,
   blind: true,
 }
-const KEY = 'ww-layers'
+export function readLayers(kept: Partial<Layers>): Layers {
+  if ('quiet' in kept) return { ...DEFAULT_LAYERS, ...kept }
+  const changed = Object.entries(kept).filter(([k, on]) => k in BEFORE && on !== BEFORE[k as Layer])
+  return { ...DEFAULT_LAYERS, ...Object.fromEntries(changed) }
+}
 
 export function loadLayers(): Layers {
   try {
-    return { ...DEFAULT_LAYERS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }
+    return readLayers(JSON.parse(localStorage.getItem(KEY) || '{}'))
   } catch {
     return { ...DEFAULT_LAYERS }
   }

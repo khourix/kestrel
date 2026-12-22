@@ -323,7 +323,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
     <AnimatePresence>
       {open && (
         <m.div
-          className="fixed inset-0 z-overlay flex items-end justify-center bg-black/40 backdrop-blur-[2px] sm:items-center"
+          className="fixed inset-0 z-overlay flex items-end justify-center bg-black/40 backdrop-blur-[2px] sm:items-start sm:pt-[max(4dvh,calc(50dvh-360px))]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -365,7 +365,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
               tabs={GROUPS}
               className="-mx-5 border-b border-line !px-2"
             />
-            <div {...tabPanel('set', group)} className="min-h-[320px] [&>*:first-child]:border-t-0">
+            <div {...tabPanel('set', group)} className="min-h-[56dvh] sm:min-h-[320px] [&>*:first-child]:border-t-0">
               {(group === 'display' || group === 'map') &&
                 rows[group].map(([name, hint, k, opts]) => (
                   <div
