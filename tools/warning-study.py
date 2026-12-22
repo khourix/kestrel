@@ -156,6 +156,9 @@ class Given(Attacks):
         self.th = {t: v["core"] for t, v in TH.load(raw=True)["theatres"].items()}
         self.n = ((dt.date.fromisoformat(d["to"]) - F.START).days + 1) // 7
         w = {c: F.weekly(x["weeks"], self.n) for c, x in d["countries"].items()}
+        gone = sorted({c for core in self.th.values() for c in core if c not in w})
+        if gone:
+            print("theatre countries this record has no counts for:", ", ".join(gone))
         at = {c: max(1, (dt.date.fromisoformat(x["first"]) - F.START).days // 7) for c, x in d["countries"].items()}
         self.counts = {c: F.Counts(v, at[c]) for c, v in w.items() if sum(v) >= F.ALIVE}
         for t, core in self.th.items():
