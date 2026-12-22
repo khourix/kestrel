@@ -456,6 +456,14 @@ def main():
             print("theatre routes shadow record: appended", theatremodel.shadow(per=per or None), "rows")
         except Exception as e:
             print("theatre routes skipped:", str(e)[:200])
+        try:   # each theatre's own forecast from its countries' summed deaths, to its own forward record (theatreforecast.py)
+            import theatreforecast
+            import theatres as T
+            places, day = T.load()["theatres"], dt.datetime.now(dt.timezone.utc).date()
+            print("theatre forecast record: appended", theatreforecast.shadow(places, theatreforecast.forecasts(places, day), day.isoformat(),
+                                                                              theatreforecast.load()["version"]), "rows")
+        except Exception as e:
+            print("theatre forecast skipped:", str(e)[:200])
     readings = None
     try:   # every country's reading against its own usual, in shadow until the country gate passes (countryreading.py)
         import countryreading

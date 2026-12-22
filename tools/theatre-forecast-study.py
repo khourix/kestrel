@@ -3,6 +3,7 @@
 docs/THEATRE_FORECAST.md.
 
     python3 tools/theatre-forecast-study.py --ucdp DIR [--cache DIR] [--report docs/THEATRE_FORECAST.md]
+    python3 tools/theatre-forecast-study.py --fit       # warwatch/data/theatre_forecast.json, from the site's own record
 
 DIR holds UCDP's event files as downloaded from ucdp.uu.se/downloads: ged261-csv.zip (GED 26.1, to 2025) and the candidate
 releases of 2026 (GEDEvent_v26_*.csv). Only weekly sums are kept from them. --cache keeps the live country chances and the old
@@ -28,6 +29,8 @@ import countries as K  # noqa: E402
 import countrydata as D  # noqa: E402
 import countrysignals as CS  # noqa: E402
 import geo  # noqa: E402
+import escalation as E  # noqa: E402
+import theatreforecast as TF  # noqa: E402
 import theatres as TH  # noqa: E402
 
 REPORT = os.path.join(ROOT, "docs", "THEATRE_FORECAST.md")
@@ -80,6 +83,13 @@ def weekly(folder, iso3):
         with open(p, encoding="utf-8-sig", newline="") as f:
             last = max(last, take(f, yearly_end(folder)))
     return W, dt.date.fromisoformat(last)
+
+
+def recorded(rows):
+    """The same weeks from the site's own record (escalation.deaths), which is what the build reads."""
+    by, read = E.deaths()
+    n = TF.known_weeks(read)
+    return np.array([TF.weekly(by.get(r["iso2"], {}), n) for r in rows]), START + dt.timedelta(days=7 * n - 1)
 
 
 def yearly_end(folder):
@@ -210,10 +220,10 @@ def old_chances():
 
 # ------------------------------------------------------------------ the study
 class Study:
-    def __init__(self, ucdp, cache, wars=False):
+    def __init__(self, ucdp, cache, wars=False, score=True):
         rows = K.load()
         self.iso3 = [r["iso3"] for r in rows]
-        W, self.last = weekly(ucdp, self.iso3)
+        W, self.last = weekly(ucdp, self.iso3) if ucdp else recorded(rows)
         self.nw = ((self.last + dt.timedelta(days=1)) - START).days // 7
         self.th = TH.load(raw=True)["theatres"]
         if wars:                                # today's list with the linked wars whole, and Somalia
@@ -231,6 +241,8 @@ class Study:
         j = np.arange(n)
         self.f1 = {u: own_fighting(w, self.e[u], j - LATE) for u, w in self.w.items()}
         self.f2 = {u: own_fighting(w, self.e[u], known_weeks(self.mondays)) for u, w in self.w.items()}
+        if not score:
+            return
         self.ch = cached(cache, "country_chances.pkl", country_chances)
         self.old = cached(cache, "old_chances.pkl", old_chances)
         self.forecast()
@@ -353,6 +365,34 @@ def bands(p, y, rows, year, seed=20261222):
     return out
 
 
+def fit(path=TF.WEIGHTS):
+    """The weights the build reads: D2 and the size chances, fitted as in the test on every Monday since 1990 whose target is known."""
+    S = Study(None, None, score=False)
+    units, T = list(S.w), list(S.th)
+    at = lambda h: np.arange(TF.FIRST, S.nw - h + 1, 2)
+    j, k = at(H1), at(H3)
+    w = logistic(np.vstack([S.f2[u][j] for u in units]), np.concatenate([S.y1[u][j] for u in units]))
+    F, z = np.vstack([S.f2[u][k] for u in units]), np.concatenate([S.y3[u][k] for u in units])
+    mean, sd = F.mean(0), F.std(0) + 1e-9
+    Z = np.column_stack([np.ones(len(F)), (F - mean) / sd])
+    b = np.linalg.solve(Z.T @ Z + np.diag([0.] + [3.0] * F.shape[1]), Z.T @ z)
+    said = Z @ b
+    order = np.argsort(said)
+    said, came = said[order], z[order]
+    grid = np.round(np.arange(0, max(said.max(), 1) + .1, .1), 1)
+    near = [came[max(0, min(len(said) - 1000, i - 500)):][:1000] for i in np.searchsorted(said, grid)]
+    up = lambda x: [round(float(v), 4) for v in np.maximum.accumulate(x)]        # more expected deaths never mean a lower chance
+    out = {"version": "1.0.0", "fitted_through": S.last.isoformat(), "places": len(units),
+           "size": {"intercept": float(b[0]), "coef": b[1:].tolist(), "mean": mean.tolist(), "sd": sd.tolist(), "x": grid.tolist(),
+                    "p": {str(s): up([(a >= np.log1p(s) - 1e-9).mean() for a in near]) for s in SIZES},
+                    "lo": up([np.quantile(a, .1) for a in near]), "hi": up([np.quantile(a, .9) for a in near])},
+           "jump": {"intercept": float(w[0]), "coef": w[1:].tolist(), "pooled": float(np.mean([S.y1[t][j].mean() for t in T]))}}
+    with open(path, "w") as f:
+        json.dump(out, f, indent=1)
+        f.write("\n")
+    return out
+
+
 def by_size(S, rows, s):
     """The chance that the next 13 weeks reach s deaths, from the size of the last 13 known weeks alone: what followed such a
     quarter, in every country and theatre, before each year."""
@@ -439,10 +479,13 @@ yes = lambda b: "yes" if b else "**no**"
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ucdp", required=True)
+    ap.add_argument("--ucdp", default="", help="UCDP's files; without it the site's own record is read")
+    ap.add_argument("--fit", action="store_true", help="write the build's weights and stop")
     ap.add_argument("--cache", default="")
     ap.add_argument("--report", default=REPORT)
     a = ap.parse_args(argv)
+    if a.fit:
+        return print("fitted through", fit()["fitted_through"])
     S = Study(a.ucdp, a.cache)
     out = {}
 
