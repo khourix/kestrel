@@ -52,6 +52,13 @@ class Attacks(unittest.TestCase):
         self.assertTrue(c.jumped(102))
         self.assertEqual(F.chance(c, 102, None), 0.0)
 
+    def test_the_start_of_a_record_is_not_a_jump(self):
+        w = [0.0] * 300 + [20.0] * 200          # a country the record only covers from week 300
+        self.assertTrue(any(F.Counts(w).js))
+        c = F.Counts(w, 300)
+        self.assertFalse(any(c.js))
+        self.assertEqual([c.alive(403), c.alive(404)], [False, True])
+
     def test_deaths_are_never_read(self):
         src = open(os.path.join(os.path.dirname(F.__file__), "flareup.py"), encoding="utf-8").read()
         self.assertNotIn("conflict_deaths", src)

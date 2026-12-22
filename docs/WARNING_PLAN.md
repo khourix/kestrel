@@ -68,3 +68,20 @@ the week that jumped. Notice is counted back to the first Monday of the unbroken
 - Passing 1: the warning is shown on the theatre's page and the board, with what it rests on and its record on past years.
 - Failing 1: it goes to the forward record only, and the page keeps what it has.
 - Either way it is logged daily, hash-chained, and read again after a year against the same tests.
+
+## ACLED's own counts, a rule written before they were seen
+
+Added on 22 December 2026, before any of ACLED's data had been read. The test above stood in for ACLED by taking UCDP's counts as if they
+arrived in a week or two. ACLED counts more kinds of attack and starts in a different year in each country, so its counts are tested on their
+own before anything on the page uses them.
+
+- **Counts**: ACLED's battles, explosions and remote violence, and violence against civilians, by country and week. No deaths. A country's
+  first year only sets its usual, and it gets no forecast until two years are in.
+- **Weights**: fitted again on ACLED's own weeks and jumps, with nothing else changed. Same features, same ridge, same lines, refitted each year on the
+  years before.
+- **The test**: the same Mondays, the same flare-ups as in test 1 (a UCDP jump or a coded attack, so the answer does not come from ACLED), and the
+  state as built: the stronger sign alone. One whole week of counts is taken as missing.
+- **Passes** at p under 0.05 on the time-shift test. Passing, ACLED's counts set the warning. Failing, they do not, and the result is reported.
+- Reported beside it: the same against ACLED's own jumps, and how often warnings came true.
+- **What it cannot see**: ACLED adds events to recent weeks later. The test reads the counts as they stand today, so live counts will be a little
+  thinner than the ones tested.

@@ -68,9 +68,11 @@ def starts(js):
 
 
 class Counts:
-    """A place's attacks by week, read once and then asked about any week."""
-    def __init__(self, w):
-        self.w, self.js = [float(v) for v in w], jumps(w)
+    """A place's attacks by week, read once and then asked about any week. first: the week the record of this place begins. The year
+    after it only sets the usual, and a place gets no forecast until two years are in."""
+    def __init__(self, w, first=0):
+        self.w, self.js = [float(v) for v in w], [j and k >= first + BEFORE for k, j in enumerate(jumps(w))]
+        self.since = first + 2 * BEFORE if first else 0
         self.c, self.c2, self.cj = [0.0], [0.0], [0]
         self.jump_at, self.attack_at, lj, la = [None], [None], None, None
         for k, v in enumerate(self.w):
@@ -85,7 +87,7 @@ class Counts:
         return self.c[k] - self.c[max(0, k - n)]
 
     def alive(self, k):
-        return self.total(k, CAP) >= ALIVE
+        return k >= self.since and self.total(k, CAP) >= ALIVE
 
     def jumped(self, k):
         """Is a jump already known in the 13 weeks before week k?"""
