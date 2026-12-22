@@ -285,6 +285,10 @@ const placeSignalFixture = c => ({
   ),
 })
 const BRIEF = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/brief.json'), 'utf8'))
+/* the country with the highest standing danger, which World's Countries list opens with */
+const TOP = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/places.json'), 'utf8'))
+  .places.filter(p => p.k === 'c')
+  .reduce((a, b) => ((b.ch ?? 0) > (a.ch ?? 0) ? b : a))
 const th0 = (BRIEF.theatres.find(t => t.id === 'iran') || BRIEF.theatres[0]).id
 const LIVE = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/map/live.json'), 'utf8'))
 /* the early warning goes on every core country of its theatre (live.json's outlines), the highest where two theatres share one */
@@ -484,7 +488,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
           failures.push(
             `${id}: What changed does not name a place that changed today`,
           ) /* K2b: the board opens with the countries at Watch or above (the demo: Iran), each a link to its page */
-        /* all 25 theatres on the first screen, none cut by the board's foot; and the countries, highest danger first (the demo: Iran) */
+        /* all 25 theatres on the first screen, none cut by the board's foot; and the countries, highest danger first */
         const cut = await page.evaluate(() => {
           const rows = [...document.querySelectorAll('[data-list="theatres"] [data-row]')]
           const foot = document.querySelector('[data-list="theatres"]')?.getBoundingClientRect().bottom ?? 0
@@ -496,7 +500,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         await page.getByRole('tab', { name: /^Countries/ }).click()
         await page.waitForTimeout(400)
         const top = await page.evaluate(() => document.querySelector('[data-list="countries"] [data-row]')?.dataset.row)
-        if (top !== 'c:irn') failures.push(`${id}: the Countries list opens with ${top}, not Iran`)
+        if (top !== `c:${TOP.id}`) failures.push(`${id}: the Countries list opens with ${top}, not ${TOP.n}`)
       }
       if (name === 'country') {
         const ch = await page.evaluate(() =>
