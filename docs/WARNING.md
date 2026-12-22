@@ -149,3 +149,32 @@ The record the site quotes is recounted with these changes and the "end of" fix.
 
 Of 139 flare-ups, 28 had a warning a week or more ahead with late counts (43 with fresh ones), 13 (13) came in a theatre already flaring up, 45
 (34) had only a Watch and 53 (49) came out of a steady theatre. The timing test does not change, since it reads the chances and not the states.
+
+## ACLED's own counts
+
+Read for the first time on 22 December 2026, to 13 December, on the private runner; only totals leave it. The rules were in `docs/WARNING_PLAN.md`
+before each run, on the same time-shift test as above.
+
+| Test | Written | AUC inside each theatre | p | |
+|---|---|---|---|---|
+| Both signs against any flare-up, 2023 to 2026 | before any ACLED count was read | 0.523 | 0.195 | does not pass |
+| ACLED's counts against ACLED's own jumps, 2018 to 2022 | after the first failed, before its run | 0.698 | 0.001 | passes |
+
+Beside them: ACLED's counts against UCDP's jumps, p 0.42; against their own on 2023 to 2026, p 0.020.
+
+The two records count different things, so ACLED's weeks do not say when UCDP's will jump. They do say when ACLED's own will: on 2018 to 2022, 40
+of 47 jumps came a week or more after a Watch or a Warning from the counts alone, and 21% of Warning Mondays were followed by a jump, against 1%
+of Steady ones. On 2023 to 2026 it was 14 of 30 jumps, and 19% against 2%.
+
+**Looked at after both tests**, so it proves nothing by itself: what a page on ACLED's counts would promise is an attack the markets ask about,
+or a jump in the counts it shows. Against that, on 2023 to 2026, both signs together give 0.549, p 0.033, and the markets alone 0.543, p 0.012.
+
+| State | Followed by such a flare-up within 28 days |
+|---|---|
+| Steady | 7% |
+| Watch | 12% |
+| Warning | 28% |
+| Flaring up | 7% |
+
+Of 132 such flare-ups, 38 had a warning a week or more ahead (33.5 days typically), 8 came in a theatre already flaring up, 23 had only a Watch and
+63 came with no sign.
