@@ -102,3 +102,6 @@ That leaves one question open: can ACLED's counts warn of a jump in ACLED's own 
   decides whether that goes live. Failing, ACLED's counts are used for nothing but to say that attacks have already jumped.
 - Reported beside it, for 2018 to 2022 and 2023 to 2026: how many of ACLED's jumps came after a Watch or a Warning from the counts alone, and
   how often each came true.
+
+Run once on 22 December 2026: **passes**, AUC inside each theatre 0.698, p 0.001. 40 of 47 jumps came a week or more after a Watch or a Warning.
+Beside it, 2023 to 2026: 0.596, p 0.020, and 14 of 30.

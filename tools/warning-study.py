@@ -611,6 +611,13 @@ def given(path, weights):
     record = {"from": ms[0].isoformat(), "to": ms[-1].isoformat(), **page_record(as_built(st, Y, flare, ms, T))}
     print(json.dumps(record))
     own_jumps(b, np.random.default_rng(20261222))
+    # looked at after both tests: what a page on these counts would promise, a coded attack or a jump in the counts it shows
+    Yo = {t: own[t] | np.array([any(0 <= (e - d).days < 28 for e in ev[t]) for d in ms]) for t in T}
+    line("after the tests, both signs against a coded attack or its own jump", Yo, P, fb)
+    line("after the tests, the markets alone against the same", Yo, {t: np.array([m[t].get(d, (0.0, None))[0] for d in ms]) for t in T}, fb)
+    line("after the tests, the markets alone against any flare-up as first defined", Y, {t: np.array([m[t].get(d, (0.0, None))[0] for d in ms]) for t in T}, fa)
+    flare = {t: sorted(set(b.start_days(t, ms[0], ms[-1])) | {d for d in ev[t] if ms[0] <= d <= ms[-1] + dt.timedelta(days=27)}) for t in T}
+    print("as a page on its own counts:", json.dumps({"from": record["from"], "to": record["to"], **page_record(as_built(st, Yo, flare, ms, T))}))
     if weights:
         today, short = b.mon[b.n], lambda x: {k: [round(v, 6) for v in y] for k, y in x.items()}
         with open(weights, "w") as f:
