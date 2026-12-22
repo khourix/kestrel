@@ -1,7 +1,15 @@
 // Unit tests for the app's addresses (audit S1). Run: npm test (node --test with type stripping; no browser, no build).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parsePath, pathFor, legacyHash, isLegacyPath, type Route } from '../src/app/address.ts'
+import {
+  parsePath,
+  pathFor,
+  legacyHash,
+  isLegacyPath,
+  placesKind,
+  placesWords,
+  type Route,
+} from '../src/app/address.ts'
 
 test('each page has its address', () => {
   assert.deepEqual(parsePath(''), { v: 'brief' })
@@ -119,9 +127,27 @@ test('bad ids open Not found for their kind', () => {
   assert.deepEqual(parsePath('country/iraq/'), { v: 'notfound', kind: 'country', id: 'iraq' })
   assert.deepEqual(parsePath('country/ir/'), { v: 'notfound', kind: 'country', id: 'ir' })
   assert.deepEqual(parsePath('signal/fires.zz9/'), { v: 'notfound', kind: 'signal', id: 'fires.zz9' })
-  assert.deepEqual(parsePath('country/irq/now/'), { v: 'notfound', kind: 'page', id: '/country/irq/now/' })
   assert.deepEqual(parsePath('country/irq/maps/'), { v: 'notfound', kind: 'page', id: '/country/irq/maps/' })
   assert.deepEqual(parsePath('country/irq/signals/x/'), { v: 'notfound', kind: 'page', id: '/country/irq/signals/x/' })
+})
+
+test('a tab another page has, on a page without it, opens the page itself', () => {
+  assert.equal(pathFor(parsePath('country/irq/now/')), 'country/irq/')
+  assert.equal(pathFor(parsePath('lane/hormuz/ground/')), 'lane/hormuz/')
+  assert.equal(pathFor(parsePath('site/al_udeid/history/')), 'site/al_udeid/')
+  /* a word that is no page's tab is still a wrong address */
+  assert.equal(parsePath('lane/hormuz/x/').v, 'notfound')
+  assert.equal(parsePath('site/al_udeid/x/').v, 'notfound')
+})
+
+test('Places opens on countries, and a search or filter without a kind looks through every kind', () => {
+  assert.equal(placesKind(undefined), 'country')
+  assert.equal(placesKind({}), 'country')
+  assert.equal(placesKind({ kind: 'lane' }), 'lane')
+  assert.equal(placesKind({ q: 'suez' }), 'all')
+  assert.equal(placesKind({ level: 'critical' }), 'all')
+  assert.equal(pathFor(parsePath('places/?kind=all')), 'places/?kind=all')
+  assert.equal(placesWords({ kind: 'country', level: 'critical', cont: 'AF' }), 'critical countries in Africa')
 })
 
 test('Places keeps its filters in the address, in a fixed order (KESTREL_SPEC.md 4.4)', () => {

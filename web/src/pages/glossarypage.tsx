@@ -205,7 +205,7 @@ const LEVEL_ROWS: [Level, string][] = [
 const NOW_SAYS: Record<Now, string> = {
   war: 'open fighting',
   strikes: 'attacks, short of war',
-  tension: 'standoff, no fighting set',
+  tension: 'a stand-off, or little fighting',
 }
 /* a callout pressed: back to World, with the same part of the same theatre's row lit on the real board for three seconds
    (the board stays mounted under every page, so its row is there to light; styles.css [data-row][data-lit]) */
@@ -260,9 +260,18 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           id="read-h"
           className={`mt-1 max-w-[60ch] font-serif font-normal leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-md' : 'text-lg'}`}
         >
-          Every theatre gives two answers. <b className="font-semibold">Now</b> says what is already happening there.
-          <b className="font-semibold">Level</b> says how likely a serious escalation is within 30 days, worked out for
-          each country on every run.
+          Every theatre gives two answers. <b className="font-semibold">Now</b> says what is already happening there.{' '}
+          {brief && !byWarning(brief) ? (
+            <>
+              <b className="font-semibold">Level</b> says how likely a serious escalation is within 30 days.
+            </>
+          ) : (
+            <>
+              Its <b className="font-semibold">early warning</b> says how likely things are to get worse in the next
+              four weeks. A country has a <b className="font-semibold">level</b> instead: how dangerous it is, as the
+              chance of a serious escalation within 30 days.
+            </>
+          )}
         </h2>
       </section>
       {top && brief && (
@@ -317,13 +326,14 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         className={`grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-1 @min-[560px]:grid-cols-2 @min-[960px]:grid-cols-3 @min-[560px]:@max-[959px]:[&>*:nth-child(3)]:col-span-2'}`}
       >
         {brief && (
-          <section className={tiles} aria-label="The four levels">
+          <section className={tiles} aria-label="The four levels of a country">
             <div className="flex items-baseline justify-between gap-2">
-              <h3 className="eyebrow">The four levels</h3>
+              <h3 className="eyebrow">A country's four levels</h3>
               {counts && <span className="text-2xs text-fg3">countries today</span>}
             </div>
             <p className="mt-1 text-2xs leading-normal text-fg2">
-              A country's chance of a serious escalation within 30 days sets its level.
+              A country's chance of a serious escalation within 30 days sets its level. It says how dangerous the
+              country is.
             </p>
             <ul className="mt-1">
               {LEVEL_ROWS.map(([l, range]) => (
@@ -338,8 +348,8 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
             <p className="mt-1 text-2xs leading-normal text-fg2">
               {byWarning(brief) ? (
                 <>
-                  A theatre has an early warning instead: Steady, Watch, Warning or Flaring up. It says what may be
-                  coming there in the next four weeks.{' '}
+                  A theatre has an early warning instead: Steady, Watch from a 5% chance, Warning from 15%, or Flaring
+                  up once attacks have jumped. It looks four weeks ahead.{' '}
                 </>
               ) : (
                 <>
@@ -504,7 +514,7 @@ const KEYS: [string[], string][] = [
   [['?'], 'Open this guide'],
   [['⌘', 'K'], 'Search theatres, places, bases, signals and words (also /)'],
   [['F'], 'On the wall, switch full screen'],
-  [['Esc'], 'Back one step: close a drawer, leave a replayed day, then go up a level'],
+  [['Esc'], 'Back one step: close what is open, leave a replayed day, then return to the page you came from'],
 ]
 function KeysPart() {
   return (

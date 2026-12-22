@@ -871,13 +871,38 @@ def firms_from_lake(payload):
     return len(new)
 
 
+EMPTY_RUN = 5   # one FIRMS window. NOAA-20's archive (2018 to August 2026, seven boxes) never has more than 4 empty days in a row
+
+
+def drop_empty_windows(rows):
+    """[(day, count)] without the days of any run of EMPTY_RUN or more zero days on end. Those are days FIRMS no longer held, not
+    days without fires: on 2 November 2026 firms_counts asked the near-real-time feed for days older than it keeps, and cached
+    the empty answers, so Iran's box read 0 from 24 July to 30 September against its usual 1,200 a day."""
+    out, run = [], []
+    for r in list(rows) + [None]:
+        if r is not None and r[1] == 0 and (not run or day_after(run[-1][0], r[0])):
+            run.append(r)
+            continue
+        if len(run) < EMPTY_RUN:
+            out += run
+        run = [r] if r is not None and r[1] == 0 else []
+        if r is not None and not run:
+            out.append(r)
+    return out
+
+
+def day_after(a, b):
+    return dt.date.fromisoformat(b) - dt.date.fromisoformat(a) == dt.timedelta(days=1)
+
+
 def firms_series(theatre):
+    """The daily cache of one theatre box, oldest first; a day FIRMS did not hold is absent (drop_empty_windows)."""
     import store
     out = {}
     for d, th, n, mw in store.cache_rows("firms_events"):
         if th == _fkey(theatre):
             out[d] = float(n)
-    return sorted(out.items())
+    return drop_empty_windows(sorted(out.items()))
 
 
 # The map reads both working VIIRS satellites. Suomi NPP stopped on 2 Nov 2026 and its feed answers with no rows, so asking

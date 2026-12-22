@@ -6,7 +6,7 @@ export type LonLat = [number, number]
 export type { Route, PlacesQuery } from '../app/address'
 import type { Route } from '../app/address'
 import { parsePath, pathFor, isLegacyPath } from '../app/address'
-export { parsePath, legacyHash } from '../app/address'
+export { parsePath, legacyHash, CONTINENT } from '../app/address'
 /* tier (added November 2026, contract.tier): 'key' for the few changes worth a notification, 'routine' for the rest; older data has
    none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a level change.
    kind 'alert' (added December 2026, countrydata.alert_feed) is an official alert: GDACS, USGS, WHO or IODA. It names a place

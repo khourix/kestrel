@@ -21,6 +21,7 @@ import {
 } from '../data/data'
 import { usePrefs, fmtTime, reducedMotion } from '../app/settings'
 import { DEFAULT_LAYERS } from '../map/layers'
+import { canMap } from '../map/can'
 import { useAge, ageWords, lateAfter } from '../app/health'
 import { sentence, byChance, byWarning } from './watch'
 import { Mark, Boundary } from '../components/ui'
@@ -52,6 +53,7 @@ const closest = (b: Brief) => boardTheatres(b).sort(byLevel)
 export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap; go: (r: Route) => void }) {
   const { prefs, theme } = usePrefs()
   const [wide, setWide] = useState(() => innerWidth >= 900)
+  const globe = wide && canMap() // without it the board takes the whole wall
   /* a short screen (under 800 px tall, as 1280 x 720) lists fewer rows, so nothing is cut off at the foot */
   const [short_, setShort] = useState(() => innerHeight < 800)
   useEffect(() => {
@@ -184,6 +186,8 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
     const from = new Date(at.getTime() - 6 * 864e5).toISOString().slice(0, 10)
     return latestWires(brief.feed.filter(f => f.kind === 'tell' && !isWave(f) && f.date.slice(0, 10) >= from))
   }, [brief]) // a strike wave is an event, not a tripwire
+  /* the count World gives. The list is the feed's firings, which can miss one still on from before the week */
+  const fired = brief.counts.tells
   const name = (id: string) => short(brief.theatres.find(t => t.id === id)?.name || id)
   const size = wide ? 'clamp(.8125rem, min(0.9vw, 1.6vh), 2.5rem)' : 'var(--text-md)'
 
@@ -228,7 +232,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
   )
   return (
     <div
-      className={`bg-bg text-fg ${wide ? 'grid h-full grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)] overflow-hidden' : 'h-full overflow-y-auto'}`}
+      className={`bg-bg text-fg ${wide ? `grid h-full overflow-hidden ${globe ? 'grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)]' : 'grid-cols-[minmax(0,1fr)]'}` : 'h-full overflow-y-auto'}`}
       style={{ fontSize: size }}
     >
       <main className={`flex min-h-0 min-w-0 flex-col ${wide ? 'overflow-hidden px-[2.4em] py-[1.8em]' : 'px-4 py-5'}`}>
@@ -281,7 +285,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
 
         <section aria-label="Tripwires this week" className="mt-[1.2em] min-h-0 overflow-hidden">
           <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>
-            Tripwires this week{week.length ? `, ${week.length}` : ''}
+            Tripwires this week{fired ? `, ${fired}` : ''}
           </h2>
           {week.length ? (
             <ul>
@@ -294,8 +298,8 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
                   </span>
                 </li>
               ))}
-              {week.length > nWires && (
-                <li className={`pt-[.3em] ${LABEL} text-fg2`}>and {week.length - nWires} more</li>
+              {fired > Math.min(nWires, week.length) && (
+                <li className={`pt-[.3em] ${LABEL} text-fg2`}>and {fired - Math.min(nWires, week.length)} more</li>
               )}
             </ul>
           ) : (
@@ -304,7 +308,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
         </section>
       </main>
 
-      {wide && (
+      {globe && (
         <div className="relative min-h-0 min-w-0 border-l border-line" inert>
           <Boundary what="the globe" at="m-[2em]">
             <Suspense fallback={null}>

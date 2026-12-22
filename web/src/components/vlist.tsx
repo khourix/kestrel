@@ -91,7 +91,7 @@ export function VList<T>({
       </div>
     )
   return (
-    <div ref={own} className={`scroll-thin min-h-0 flex-1 overflow-y-auto ${className}`}>
+    <div ref={own} data-keep-scroll className={`scroll-thin min-h-0 flex-1 overflow-y-auto ${className}`}>
       {head && <div className="sticky top-0 z-sticky bg-s1">{head}</div>}
       {body}
     </div>

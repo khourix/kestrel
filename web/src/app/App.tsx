@@ -18,7 +18,18 @@ import {
 import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
 import { BaseList } from '../pages/ground'
 import { spec, layoutOf, mapOf, navOf, THEATRE_TABS } from './routes'
-import { Dispatch, Board, Switcher, Feed, Timeline, Status, TIME_H, type Order, type Kind } from '../pages/watch'
+import {
+  Dispatch,
+  Board,
+  Switcher,
+  Feed,
+  Timeline,
+  Status,
+  TIME_H,
+  byWarning,
+  type Order,
+  type Kind,
+} from '../pages/watch'
 import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
 import { ReplayProvider, replayWords, replayHead, replayLive } from './replay'
@@ -26,8 +37,23 @@ import { Popover, usePopover } from '../components/popover'
 import { useNotifier, useFollow, keyRoute } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
-import { Tabs, Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, useOnline, Door } from '../components/ui'
-import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack, JumpChips } from '../components/pane'
+import { goBack, restoreScroll, scrollTop, titleWord } from './from'
+import { isTabName } from './address'
+import { canMap } from '../map/can'
+import {
+  Tabs,
+  Wordmark,
+  Mark,
+  Failed,
+  copyText,
+  Boundary,
+  Shape,
+  MapHold,
+  NoMap,
+  useOnline,
+  Door,
+} from '../components/ui'
+import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack, JumpChips, jumpTo } from '../components/pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -118,6 +144,10 @@ const NAV: Nav = [
    base, the map) the picked day is ?d=2026-11-10 and the map layers, when they differ from the usual set, ?l=bases.fires.
    The address changes in place (replaceState), so these never add steps to Back. */
 const onWatch = (r: Route) => spec(r).watch
+/* the views a picked day changes: World and the theatres whose days are kept (brief.theatres). A country, a sea lane, a site and a
+   newer theatre keep no days, so the 30-day strip is not drawn beside them: a press on it there said "Replaying" and did nothing. */
+const replays = (r: Route, b: Brief) =>
+  r.v === 'brief' || r.v === 'map' || (r.v === 'theatre' && b.theatres.some(t => t.id === r.id))
 const query = () => {
   try {
     return new URLSearchParams(location.search)
@@ -186,6 +216,7 @@ type Side = 'theatres' | 'changes' | 'days'
 function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
   const live = useLiveMap(liveOn).data
+  const loadLive = useCallback(() => setLiveOn(true), [])
   const [bp, land, tab] = useBreakpoint(),
     wide = bp >= 1 && !land,
     roomy = bp >= 2 && !land,
@@ -212,6 +243,9 @@ function Shell({ brief }: { brief: Brief }) {
       ? location.pathname.slice(new URL(ROOT).pathname.length)
       : location.pathname
     const known = (id: string) => brief.theatres.some(t => t.id === id)
+    /* a tab this theatre does not have (Ground on a new theatre) opens its Overview, not "no such theatre" */
+    if (r.v === 'theatre' && isTabName(r.tab) && !(known(r.id) && THEATRE_TABS.includes(r.tab!)))
+      r = { v: 'theatre', id: r.id }
     if (!old && /^next(\/|$)/.test(rel))
       r = { v: 'brief' } // the old preview's address
     else if (r.v === 'theatre' && !known(r.id)) {
@@ -300,19 +334,28 @@ function Shell({ brief }: { brief: Brief }) {
 
   /* replace: change the address without a new history entry (a theatre's tabs, an unknown theatre) */
   const go = useCallback((r: Route, replace = false) => {
-    /* ?s=<id> is the signal open on the Signals page: it stays while the page does, and goes when the page is left */
-    const sp = new URLSearchParams(location.search)
-    if (r.v !== 'signals') sp.delete('s')
-    const qs = sp.toString(),
-      u = new URL(routeHref(r))
-    if (r.v !== 'places') u.search = qs ? '?' + qs : '' // Places' query is its filters, written by routeHref
+    /* Each page writes its own query (Places' filters, Signals' place and group: routeHref). Only what outlives a page is carried
+       over: the picked day and the map layers between the views of World's map, and ?s=, the open signal, while Signals stays.
+       Everything else in the old address (?kind=country&level=critical) belongs to the page being left. */
+    const was = new URLSearchParams(location.search),
+      u = new URL(routeHref(r)),
+      keep = onWatch(r) ? ['d', 'l'] : r.v === 'signals' && routeNowMap.current.v === 'signals' ? ['s'] : []
+    for (const k of [...keep, 'debug']) if (was.has(k)) u.searchParams.set(k, was.get(k)!)
+    u.search = u.search.replace(/%2E/g, '.')
     const href = u.href // a glossary term stays the anchor, after the query
     /* from inside something open (search, a signal, a sheet), the new page takes that open thing's step in history, so Back
        returns to the page it was opened over, not to the open thing (proposal 26) */
     if (location.href !== href) {
       if (replace) history.replaceState(history.state, '', href)
-      else if (overlayStack().length) history.replaceState(null, '', href)
-      else history.pushState(null, '', href)
+      else {
+        /* the step remembers the page it was opened from (from.ts), and that page how far it was scrolled */
+        const from = routeNowMap.current.v === 'notfound' ? null : { from: titleWord(document.title) }
+        if (overlayStack().length) history.replaceState(from, '', href)
+        else {
+          history.replaceState({ ...(history.state || {}), top: scrollTop() }, '')
+          history.pushState(from, '', href)
+        }
+      }
     }
     setRoute(r)
   }, [])
@@ -331,14 +374,14 @@ function Shell({ brief }: { brief: Brief }) {
   useEffect(() => {
     const sp = query(),
       w = onWatch(route)
-    if (w && day) sp.set('d', day)
+    if (day && replays(route, brief)) sp.set('d', day)
     else sp.delete('d')
     if (w && !isDefault(layers)) sp.set('l', layersParam(layers))
     else sp.delete('l')
     const qs = sp.toString(),
       next = location.pathname + (qs ? '?' + qs.replace(/%2E/g, '.') : '') + location.hash
     if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next)
-  }, [route, day, layers])
+  }, [route, day, layers, brief])
   /* Copy link: the address, with the layers always named on World so the link opens the map as it is here */
   const [toast, setToast] = useState<string | null>(null)
   const copyLink = useCallback(async () => {
@@ -347,7 +390,7 @@ function Shell({ brief }: { brief: Brief }) {
     const href = u.href.replace(/%2E/g, '.')
     /* what the link keeps, said for this page: the map layers and a replayed day on World, the open signal on Signals */
     const keeps = onWatch(route)
-      ? `, with the same map layers${day ? ` and ${shortDate(day)} replayed` : ''}`
+      ? `, with the same map layers${day && replays(route, brief) ? ` and ${shortDate(day)} replayed` : ''}`
       : route.v === 'signals' && u.searchParams.get('s')
         ? ', with the same signal open'
         : route.v === 'glossary' && route.term
@@ -401,14 +444,16 @@ function Shell({ brief }: { brief: Brief }) {
     wasOnline.current = online
   }, [online, qc])
 
-  /* the bell: World, What changed, only what is new since the last visit */
+  /* from the bell's panel: World, What changed, only what is new since the last visit. A phone scrolls down to it: it sits under
+     the dispatch and the theatres. */
   const openChanges = useCallback(() => {
     setDay(null)
     setKind('key')
     if (since?.fresh.size) setNewOnly(true)
     setSide('changes')
     go({ v: 'brief' })
-  }, [since, go])
+    if (!wide) requestAnimationFrame(() => requestAnimationFrame(() => jumpTo('pw-changes')))
+  }, [since, go, wide])
 
   /* The tour: four steps, once, on the first visit; the Guide can start it again (ww-tour). It starts by itself only on World. A
      first visit through a link to any other page keeps that page and offers the tour in a card (proposal 25). When the tour ends or
@@ -456,8 +501,16 @@ function Shell({ brief }: { brief: Brief }) {
     setOffer(false)
   }, [])
 
+  /* Back and Forward find the page scrolled as it was left; the effect that starts a new page at its top reads it */
+  const topNow = useRef(0)
   useEffect(() => {
-    const f = () => setRoute(fromLocation())
+    const f = () => {
+      const r = fromLocation()
+      topNow.current =
+        spec(r).key(r) === spec(routeNow.current).key(routeNow.current) ? 0 : Number(history.state?.top) || 0
+      restoreScroll(topNow.current)
+      setRoute(r)
+    }
     addEventListener('popstate', f)
     addEventListener('hashchange', f)
     return () => {
@@ -512,7 +565,7 @@ function Shell({ brief }: { brief: Brief }) {
       }
       /* a page that used the Escape first (a drawer, a filter, an explainer) prevents it; an open dialog keeps it */
       if (e.key !== 'Escape' || e.defaultPrevented || cmd || document.querySelector('[aria-modal="true"]')) return
-      if (day && onWatch(route)) {
+      if (day && replays(route, brief)) {
         setDay(null)
         return
       } // a replay goes back to now first
@@ -520,9 +573,16 @@ function Shell({ brief }: { brief: Brief }) {
         setNewOnly(false)
         return
       }
-      /* back one level (routes.tsx): a base to its theatre, a signal to Signals, a theatre or page to World */
+      /* something open over the page that has no Escape of its own (a card on the map) closes before the page is left */
+      if (overlayStack().length) {
+        e.preventDefault()
+        history.back()
+        return
+      }
+      /* back to the page this one was opened from (from.ts); opened by a link, up one level (routes.tsx): a base to its theatre,
+         a signal to Signals, a theatre or page to World. World is where Escape stops. */
       const up = spec(route).back(route, { brief, live, places })
-      if (up) go(up)
+      if (up) goBack(() => go(up))
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
@@ -545,7 +605,8 @@ function Shell({ brief }: { brief: Brief }) {
   /* a theatre's tabs slide inside the dossier; changing theatre or page cross-fades here */
   const viewKey = row.key(route)
   useEffect(() => {
-    if (!wide && scroller.current) scroller.current.scrollTop = 0
+    if (!wide && scroller.current) scroller.current.scrollTop = topNow.current
+    topNow.current = 0
   }, [viewKey, wide])
   const view = (
     <AnimatePresence mode="popLayout" initial={false}>
@@ -565,7 +626,9 @@ function Shell({ brief }: { brief: Brief }) {
     </AnimatePresence>
   )
   const map = (padBottom: number, strip = false) =>
-    !mapOn ? (
+    !canMap() ? (
+      <NoMap go={go} />
+    ) : !mapOn ? (
       <MapHold />
     ) : (
       <Boundary what="the map" at={wide ? 'm-5' : 'mx-3 mt-17'}>
@@ -688,7 +751,7 @@ function Shell({ brief }: { brief: Brief }) {
   )
 
   /* replaying a day: what replays and what does not, and the way back (the timeline has the same button) */
-  const replaying = !!day && onWatch(route)
+  const replaying = !!day && replays(route, brief)
   const back = (
     <button
       onClick={() => setDay(null)}
@@ -727,7 +790,8 @@ function Shell({ brief }: { brief: Brief }) {
      has no strip: its picture is the map. The full map keeps one fixed screen. */
   if (!wide) {
     /* the strip of map: World 128 px, a theatre 96 px (176 on a tablet, beside four other theatres), a base none */
-    const STRIP = route.v === 'brief' ? 128 : route.v === 'theatre' ? (tab ? 176 : 96) : 0
+    /* no strip where the browser cannot draw a map: the Map tab says so once */
+    const STRIP = !canMap() ? 0 : route.v === 'brief' ? 128 : route.v === 'theatre' ? (tab ? 176 : 96) : 0
     const phoneBody =
       dossier || page ? (
         view
@@ -752,7 +816,7 @@ function Shell({ brief }: { brief: Brief }) {
         <Boundary what="data health" float>
           <HealthReadout brief={brief} go={go} phone />
         </Boundary>
-        <NotificationBell brief={brief} live={live} go={go} phone onOpen={openChanges} />
+        <NotificationBell brief={brief} live={live} go={go} phone all={openChanges} needLive={loadLive} />
         <button onClick={() => setCmd(true)} aria-label="Search" className={ROUND}>
           <Search size={16} />
         </button>
@@ -839,7 +903,7 @@ function Shell({ brief }: { brief: Brief }) {
 
     /* a phone on its side: a 64 px rail, the map in a column with the header over it, the page scrolling beside it (proposal 31) */
     if (land) {
-      const mapCol = route.v === 'map' || onWatch(route)
+      const mapCol = route.v === 'map' || (onWatch(route) && canMap())
       return (
         <MotionConfig reducedMotion={mc}>
           <ReplayProvider brief={brief} day={replaying ? day : null}>
@@ -872,7 +936,7 @@ function Shell({ brief }: { brief: Brief }) {
                   {route.v !== 'map' && (
                     <button
                       onClick={() => go({ v: 'map' })}
-                      className="absolute bottom-3 right-3 z-sticky flex h-9 items-center gap-2 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"
+                      className="absolute bottom-11 left-3 z-sticky flex h-9 items-center gap-2 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"
                     >
                       <MapIcon size={13} aria-hidden />
                       Full map
@@ -1001,6 +1065,7 @@ function Shell({ brief }: { brief: Brief }) {
   const icon =
     'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
   const thName = sel ? (brief.theatres.find(t => t.id === sel)?.id ?? null) : null
+  const days = replays(route, brief)
   return (
     <MotionConfig reducedMotion={mc}>
       <ReplayProvider brief={brief} day={replaying ? day : null}>
@@ -1058,7 +1123,7 @@ function Shell({ brief }: { brief: Brief }) {
               >
                 <Link2 size={15} />
               </button>
-              <NotificationBell brief={brief} live={live} go={go} onOpen={openChanges} />
+              <NotificationBell brief={brief} live={live} go={go} all={openChanges} needLive={loadLive} />
               <Boundary what="data health" float>
                 <HealthReadout brief={brief} go={go} />
               </Boundary>
@@ -1111,12 +1176,14 @@ function Shell({ brief }: { brief: Brief }) {
                 </aside>
                 <div
                   className="relative min-h-0 min-w-0 overflow-hidden"
-                  style={{ ['--time-h' as string]: `${TIME_H + 4}px` }}
+                  style={{ ['--time-h' as string]: `${days ? TIME_H + 4 : 0}px` }}
                 >
-                  {map(TIME_H)}
-                  <Boundary what="the 30-day timeline" at="absolute inset-x-3.5 bottom-3.5 z-raised">
-                    <Timeline brief={brief} day={day} setDay={setDay} th={dossier ? thName : null} />
-                  </Boundary>
+                  {map(days ? TIME_H : 0)}
+                  {days && (
+                    <Boundary what="the 30-day timeline" at="absolute inset-x-3.5 bottom-3.5 z-raised">
+                      <Timeline brief={brief} day={day} setDay={setDay} th={dossier ? thName : null} />
+                    </Boundary>
+                  )}
                 </div>
                 <aside
                   aria-label={dossier ? 'Details' : 'What changed'}
@@ -1315,7 +1382,9 @@ function Tour({
     [
       '[data-tour="board"]',
       'The board',
-      'Every theatre on one line. The word after the name is its level, with the chance of a serious escalation within 30 days. The grey bar says how unusual its signals are today.',
+      byWarning(brief)
+        ? 'Every theatre on one line. The word after the name is its early warning: how likely things are to get worse there in the next four weeks. The grey bar says how unusual its signals are today.'
+        : 'Every theatre on one line. The word after the name is its level, with the chance of a serious escalation within 30 days. The grey bar says how unusual its signals are today.',
       () => {
         setSide('theatres')
         go({ v: 'brief' })
@@ -1324,7 +1393,7 @@ function Tour({
     [
       phone ? '[data-tour="timeline"]' : '[data-tour="timeline"]',
       'The map and 30 days',
-      'Pick a day on the strip to replay the board as it was, or press play to watch the month go by. Today is live.',
+      `Pick a day on the strip to see ${brief.newer?.length ? `${brief.theatres.length} of the theatres` : 'the board'} as it was, or press play to watch the month go by. Today is live.`,
       () => {
         if (phone) setSide('days')
         go({ v: 'brief' })
@@ -1333,7 +1402,7 @@ function Tour({
     [
       '[data-tour="tabs"]',
       "A theatre's tabs",
-      'Open a theatre for its countries, tripwires and figures. Ground, Signals and History sit on pinned tabs, so nothing is below the fold.',
+      'Open a theatre for its early warning, its countries and its tripwires. Ground, Signals and History are the tabs beside Overview, and the arrow at the top takes you back to where you were.',
       () => go({ v: 'theatre', id: top.id }),
     ],
   ]

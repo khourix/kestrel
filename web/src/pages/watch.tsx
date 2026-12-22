@@ -1577,7 +1577,7 @@ export const TIME_H = 150 // px the timeline takes at the foot of the map, with 
 /* The timeline is also the replay: picking a day (a click or tap, a drag across the days, or the arrow keys) shows that day on the
    board, the dispatch, the tripwires and the feed (replay.tsx). Today is live. "Today" or Escape returns to it. The play
    button replays the month a day at a time, and the board re-ranks in place as it goes. th: count one theatre's changes only (a
-   theatre or base is open). inline: drawn in the flow of a column (the phone) instead of over the foot of the map. */
+   theatre is open). inline: drawn in the flow of a column (the phone) instead of over the foot of the map. */
 export function Timeline({
   brief,
   day,
@@ -1668,11 +1668,14 @@ export function Timeline({
     return `${i === 29 ? 'Today, live, ' : ''}${shortDate(days[i])}: ${parts.length ? parts.join(', ') : 'nothing logged'}${gaps.length ? `; ${gaps.join(', ')}` : ''}`
   }
   const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || '') : ''
+  /* what the strip covers: the theatres whose days are kept. The newer ones have no days yet, so it does not say "all". */
+  const some = !!brief.newer?.length
+  const covers = th ? thName : some ? `${brief.theatres.length} theatres` : 'all theatres'
   /* the strip's counts as a table, newest day first (04-charts 4): a strike wave is its own column only when one began */
   const anyWave = waves.some(Boolean)
   const table = (
     <ChartTable
-      label={`Last 30 days, ${th ? thName : 'all theatres'}`}
+      label={`Last 30 days, ${covers}`}
       head={['Day', 'Tripwires', ...(anyWave ? ['Strike waves'] : []), 'Bases', 'Heat', 'Official']}
       rows={days
         .map((d, i): [string, ...(number | null)[]] => [
@@ -1716,7 +1719,14 @@ export function Timeline({
             )}
           </button>
           {/* on a narrow strip the dates under it say "30 days", so the title keeps only what it covers and no name is cut */}
-          <span className="eyebrow min-w-0 truncate">
+          <span
+            className="eyebrow min-w-0 truncate"
+            title={
+              !th && some
+                ? `A picked day shows ${brief.theatres.length} theatres. The ${brief.newer!.length} newer ones have no record of past days yet.`
+                : undefined
+            }
+          >
             {day ? (
               <>
                 Replaying<span className="@max-[479px]:hidden"> {shortDate(day)}</span>
@@ -1724,7 +1734,7 @@ export function Timeline({
             ) : (
               <>
                 <span className="@max-[479px]:hidden">Last 30 days, </span>
-                {th ? thName : 'all theatres'}
+                {covers}
               </>
             )}
           </span>

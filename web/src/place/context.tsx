@@ -15,15 +15,6 @@ import { NAME } from '../data/brand'
    advice in their own words, the official alerts open there (GDACS, WHO, IODA, USGS) and the outside outlook, as the country
    dossier's Context tab shows them (place/country.tsx). None of it is the app's own judgement, so none of it takes a level colour:
    marks are ink, and a hazard is told by its glyph and its word (DESIGN.md). */
-export const CONTINENT: Record<string, string> = {
-  AF: 'Africa',
-  AS: 'Asia',
-  EU: 'Europe',
-  NA: 'North America',
-  SA: 'South America',
-  OC: 'Oceania',
-  AN: 'Antarctica',
-}
 const GOV: Record<Advice['gov'], string> = { us: 'United States', uk: 'United Kingdom', ca: 'Canada', de: 'Germany' }
 export const SOURCE: Record<string, string> = {
   travel_us: 'US advice',

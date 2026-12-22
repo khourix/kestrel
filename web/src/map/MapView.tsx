@@ -30,9 +30,11 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { feature, mesh } from 'topojson-client'
 import type { FeatureCollection } from 'geojson'
 import coarse from 'world-atlas/countries-110m.json'
+import { FRAMES, labelPoint } from './frames'
 import {
   levelVar,
   levelWord,
+  warnWord,
   short,
   asset,
   baseState,
@@ -135,6 +137,13 @@ function bboxOf(g: GeoJSON.Geometry): [[number, number], [number, number]] | nul
       ]
     : null
 }
+/* one country's shape from an outlines file, by the name the file gives it */
+function shapeOf(topo: any, name: string): GeoJSON.Feature | null {
+  const g = topo?.objects.countries.geometries.find((x: any) => x.properties?.name === name)
+  return g
+    ? (toFC({ ...topo, objects: { countries: { type: 'GeometryCollection', geometries: [g] } } }).features[0] ?? null)
+    : null
+}
 /* a theatre's outline (KESTREL_SPEC.md 9, layer 5): the outer edge of its core members, the borders between two of them left out,
    from the same coarse outlines the land is drawn from */
 function outlineOf(names: Set<string>): GeoJSON.MultiLineString | null {
@@ -164,7 +173,8 @@ const GRATICULE: FeatureCollection = {
 }
 export const HOME: LonLat = [42, 24] // decision 3: the world view is a globe centred on the Middle East
 const RANK: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
-const LV_WORD = ['', levelWord('Watch'), levelWord('Elevated'), levelWord('Critical')]
+const LV_NAME = ['', 'Watch', 'Elevated', 'Critical']
+const LV_WORD = LV_NAME.map(l => l && levelWord(l))
 
 /* hex colour a mixed into b at weight w (0..1) */
 function mix(a: string, b: string, w: number) {
@@ -369,7 +379,8 @@ export function MapView({
   const sel = route.v === 'theatre' ? route.id : null
   /* an open country flies the map to its box (KESTREL_SPEC.md 7.2); the dossier has already asked for the file */
   const countryId = route.v === 'country' && route.id ? route.id : ''
-  const countryBox = useCountry(countryId, !!countryId).data?.box ?? null
+  const countryFile = useCountry(countryId, !!countryId).data
+  const countryBox = FRAMES[countryId] ?? countryFile?.box ?? null
   /* an open sea lane (KESTREL_SPEC.md 9, layer 6): its shape, drawn and fitted, and its incidents as ivory points */
   const laneId = route.v === 'lane' ? route.id : ''
   const laneShapes = useLaneShapes(!!laneId).data
@@ -433,6 +444,39 @@ export function MapView({
     }
     return o
   }, [brief, live, byIso])
+  /* the open country's own shape, outlined and named: the coarse one at once, the detailed one (243 KB, asked for only when a
+     country opens) as soon as it is there. A small territory is in neither file, and is named at its capital. */
+  const openName = countryId ? (byIso[countryId.toUpperCase()]?.map ?? '') : ''
+  const [fine, setFine] = useState<any>(null)
+  useEffect(() => {
+    if (!openName || fine || small) return
+    let on = true
+    import('world-atlas/countries-50m.json').then(
+      m => on && setFine(m.default),
+      () => undefined,
+    )
+    return () => {
+      on = false
+    }
+  }, [openName, fine, small])
+  const countryShape = useMemo(
+    () => (openName ? (shapeOf(fine, openName) ?? shapeOf(coarse, openName)) : null),
+    [openName, fine],
+  )
+  const countryLabel = useMemo(() => {
+    if (!countryId) return null
+    const name = countryFile?.name ?? byIso[countryId.toUpperCase()]?.name
+    const box = countryBox
+    const ll = (countryFile?.ll ?? null) as LonLat | null
+    /* a place the view does not hold is no place for the name: Kiribati's largest island is an ocean away from its capital */
+    const seen = (p: LonLat | null) =>
+      p && (!box || (p[0] >= box[0] && p[0] <= box[2] && p[1] >= box[1] && p[1] <= box[3])) ? p : null
+    const at =
+      seen(countryShape && labelPoint(countryShape.geometry, ll)) ??
+      seen(ll) ??
+      (box ? ([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] as LonLat) : null)
+    return name && at ? { name, at } : null
+  }, [countryId, countryFile, countryBox, countryShape, byIso])
   /* each theatre's outline, by theatre id */
   const outlines = useMemo(() => {
     const fs: GeoJSON.Feature[] = []
@@ -459,6 +503,16 @@ export function MapView({
       )
       .sort((a, b) => a[0].localeCompare(b[0]))
   }, [byMap, blind, tintBy])
+  /* the land's own colours, first in the legend and in the layer list: the steps on the map now, highest first, in the words of
+     whichever scale is drawn (a country's level, or a theatre's early warning until countries have levels) */
+  const tones = useMemo(
+    () =>
+      [3, 2, 1]
+        .filter(lv => Object.values(tintBy).includes(lv))
+        .map(lv => ({ lv, word: byCountry ? LV_WORD[lv] : warnWord(LV_NAME[lv]) })),
+    [tintBy, byCountry],
+  )
+  const land = { tones, byCountry, rim: byCountry && live?.tintStyle === 'outline' }
   const byCountryRef = useRef(byCountry)
   byCountryRef.current = byCountry
   const blindRef = useRef(new Set<CountryRow>())
@@ -603,6 +657,14 @@ export function MapView({
         source: 'outlines',
         filter: ['==', ['get', 'id'], ''],
         paint: { 'line-color': paints().line2, 'line-width': 1.5 },
+      })
+      /* the open country: the same line as an open theatre's */
+      m.addSource('country', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      m.addLayer({
+        id: 'country',
+        type: 'line',
+        source: 'country',
+        paint: { 'line-color': paints().fg2, 'line-width': 2 },
       })
       m.addSource('lane', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       m.addSource('lane-incidents', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
@@ -792,6 +854,7 @@ export function MapView({
     m.setPaintProperty('tint-rim', 'line-color', p.rim as any)
     m.setPaintProperty('watched', 'line-color', p.fg3)
     m.setPaintProperty('selected', 'line-color', p.fg2)
+    m.setPaintProperty('country', 'line-color', p.fg2)
     m.setPaintProperty('lane-fill', 'fill-color', p.cool)
     m.setPaintProperty('lane-line', 'line-color', p.line2)
     m.setPaintProperty('lane-incidents', 'circle-color', p.happened)
@@ -1002,6 +1065,14 @@ export function MapView({
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
+    ;(m.getSource('country') as maplibregl.GeoJSONSource)?.setData({
+      type: 'FeatureCollection',
+      features: countryShape ? [countryShape] : [],
+    })
+  }, [countryShape, ready])
+  useEffect(() => {
+    const m = map.current
+    if (!m || !ready) return
     ;(m.getSource('lane') as maplibregl.GeoJSONSource)?.setData({
       type: 'FeatureCollection',
       features: laneShape ? [laneShape] : [],
@@ -1069,12 +1140,14 @@ export function MapView({
           { padding, maxZoom: 6, duration: duration ?? 1100, essential: true },
         )
     } else if (focus) {
-      const v = live?.theatres[focus]?.view,
-        c = th[focus]?.center
+      /* a newer theatre has no view of its own in live.json yet: it is framed from its member countries' outline */
+      const shape = outlines.features.find(f => f.properties!.id === focus)
+      const v = live?.theatres[focus]?.view ?? (shape && bboxOf(shape.geometry)),
+        c = th[focus]?.center ?? brief.newer?.find(t => t.id === focus)?.center
       if (v) m.fitBounds([v[0], v[1]], { padding, maxZoom: 6, duration: duration ?? 1100, essential: true })
       else if (c) m.flyTo({ center: c, zoom: 4, padding, duration, essential: true })
     } else if (route.v !== 'site') home()
-  }, [route, ready, padBottom, live, route.v === 'site' && basemap, countryBox, laneBox])
+  }, [route, ready, padBottom, live, outlines, route.v === 'site' && basemap, countryBox, laneBox])
 
   /* labels: positioned every frame the camera moves */
   useEffect(() => {
@@ -1101,7 +1174,10 @@ export function MapView({
             )
           : null
       els
-        .map(el => ({ el, pr: el.dataset.id === sel ? 1e3 : +(el.dataset.prio || 0) }))
+        .map(el => ({
+          el,
+          pr: el.dataset.kind === 'country' || el.dataset.id === sel ? 1e3 : +(el.dataset.prio || 0),
+        }))
         .sort((a, b) => b.pr - a.pr)
         .forEach(({ el }) => {
           const ll: LonLat = [+el.dataset.lon!, +el.dataset.lat!],
@@ -1128,11 +1204,12 @@ export function MapView({
           const x0 = kind === 'city' || kind === 'base' ? p.x : p.x - w / 2,
             y0 = p.y - h / 2,
             r = [x0 - 3, y0 - 2, x0 + w + 3, y0 + h + 2]
-          const cut = (r[0] < 0 || r[2] > W || r[1] < Ht || r[3] > Hb) && el.dataset.id !== sel // a label running off the edge or under the chips reads as broken; the board lists it anyway
+          const own = kind === 'country' || el.dataset.id === sel
+          const cut = (r[0] < 0 || r[2] > W || r[1] < Ht || r[3] > Hb) && !own // a label running off the edge or under the chips reads as broken; the board lists it anyway
           if (cut || placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return hide()
           placed.push(r)
           el.inert = false
-          el.style.opacity = kind === 'theatre' && sel && el.dataset.id !== sel ? '.55' : '1'
+          el.style.opacity = kind === 'theatre' && (sel || countryId) && el.dataset.id !== sel ? '.55' : '1'
           el.style.pointerEvents = kind === 'theatre' ? 'auto' : 'none' // city and strait names never take a click meant for the dot under them
           el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`
         })
@@ -1144,7 +1221,7 @@ export function MapView({
       m.off('move', place)
       m.off('resize', place)
     }
-  }, [ready, sel, brief, live, flat, padBottom, dockH, wide, labels, strip])
+  }, [ready, sel, brief, live, flat, padBottom, dockH, wide, labels, strip, countryId, countryLabel])
 
   /* the count on each cluster of quiet bases, laid over the map (the map has no font of its own); redrawn when the camera rests */
   const [counts, setCounts] = useState<{ k: number; x: number; y: number; n: number }[]>([])
@@ -1209,8 +1286,23 @@ export function MapView({
         className="pointer-events-none absolute inset-0"
         style={{ ['--lbl' as string]: labels, clipPath: wide ? undefined : 'inset(60px 0 0 0)' }}
       >
+        {/* the open country's name, on it. A theatre of the same name steps aside: one place, one name */}
+        {countryLabel && !small && (
+          <span
+            data-kind="country"
+            data-lon={countryLabel.at[0]}
+            data-lat={countryLabel.at[1]}
+            className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-arrive"
+            style={{ opacity: 0 }}
+          >
+            <span className="flex h-[calc(22px*var(--lbl))] items-center whitespace-nowrap rounded-full border border-sel bg-sel px-2 text-[calc(var(--text-2xs)*var(--lbl))] font-medium text-selink">
+              {countryLabel.name}
+            </span>
+          </span>
+        )}
         {boardTheatres(brief)
           .filter(t => t.center && (!t.newer || t.level !== 'Normal' || sel === t.id))
+          .filter(t => short(t.name) !== countryLabel?.name)
           .map(t => {
             const on = sel === t.id,
               lit = !on && hovered === t.id
@@ -1332,6 +1424,7 @@ export function MapView({
             className="inline-flex min-h-[28px] max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-3 py-1 text-2xs leading-snug text-fg2 backdrop-blur-[10px]"
             aria-label="Legend"
           >
+            <LandKey {...land} />
             {LAYERS.filter(([k]) => count[k] > 0 && layers[k]).map(([k, name]) => (
               <span key={k} className="inline-flex items-center gap-1">
                 <Swatch k={k} off={false} />
@@ -1380,7 +1473,14 @@ export function MapView({
         </button>
       )}
       {!wide && (
-        <LayerSheet open={sheet} onClose={() => setSheet(false)} layers={layers} toggle={toggle} count={count} />
+        <LayerSheet
+          open={sheet}
+          onClose={() => setSheet(false)}
+          layers={layers}
+          toggle={toggle}
+          count={count}
+          land={land}
+        />
       )}
       {imgs.length > 0 && !strip && (
         <div
@@ -1482,6 +1582,40 @@ export function MapView({
 }
 
 /* below tablet width: the layer switches as a sheet from the foot of the screen, each row a switch tall enough for a thumb */
+/* what the land's colours mean. A reader meets the coloured countries before any mark, so this comes first */
+type Land = { tones: { lv: number; word: string }[]; byCountry: boolean; rim: boolean }
+const LV_VAR = ['', '--z2', '--z3', '--crit'],
+  LV_MIX = [0, 42, 50, 55] // the same shares as paints()
+function LandKey({ tones, byCountry, rim, sheet = false }: Land & { sheet?: boolean }) {
+  if (!tones.length) return null
+  const what = byCountry ? 'Country level' : 'Early warning'
+  return (
+    <span className={`inline-flex flex-wrap items-center gap-x-3 gap-y-1 ${sheet ? 'text-xs text-fg2' : ''}`}>
+      <span className={sheet ? 'w-full text-fg2' : ''}>
+        {sheet
+          ? byCountry
+            ? 'A coloured country has a raised chance of a serious escalation in the next 30 days:'
+            : 'A coloured country has a theatre with an early warning:'
+          : `${what}:`}
+      </span>
+      {tones.map(({ lv, word }) => (
+        <span key={lv} className="inline-flex items-center gap-1">
+          <i
+            aria-hidden
+            className="h-2.5 w-3.5 rounded-r1"
+            style={
+              rim
+                ? { border: `1.5px solid var(${LV_VAR[lv]})` }
+                : { background: `color-mix(in srgb, var(${LV_VAR[lv]}) ${LV_MIX[lv]}%, var(--land))` }
+            }
+          />
+          {word}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 /* the layer switches, grouped (layers.ts LAYER_GROUPS). Each row has a fixed height and only its colours change, so nothing moves
    under the pointer. Used by the phone sheet and the desktop panel alike. */
 function LayerList({
@@ -1497,7 +1631,7 @@ function LayerList({
 }) {
   const by = Object.fromEntries(LAYERS.map(l => [l[0], l]))
   return (
-    <div className={dense ? 'grid gap-3' : 'grid gap-3 pb-1'}>
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${dense ? '' : 'pb-1'}`}>
       {LAYER_GROUPS.map(([g, ks]) => {
         const on = ks.filter(k => count[k] > 0)
         if (!on.length) return null
@@ -1594,12 +1728,14 @@ function LayerSheet({
   layers,
   toggle,
   count,
+  land,
 }: {
   open: boolean
   onClose: () => void
   layers: Layers
   toggle: (k: Layer) => void
   count: Record<Layer, number>
+  land: Land
 }) {
   const box = useRef<HTMLDivElement>(null),
     close = useRef<HTMLButtonElement>(null)
@@ -1654,6 +1790,12 @@ function LayerSheet({
                 <X size={17} />
               </button>
             </div>
+            {land.tones.length > 0 && (
+              <section aria-label="Colours" className="mb-3">
+                <h3 className="eyebrow mb-1 !text-fg3">Colours</h3>
+                <LandKey {...land} sheet />
+              </section>
+            )}
             <LayerList layers={layers} toggle={toggle} count={count} />
           </m.div>
         </m.div>

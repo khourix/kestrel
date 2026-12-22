@@ -53,6 +53,7 @@ import {
   OpeningHold,
   AmberKey,
 } from '../components/ui'
+import { gapsIn, linePath, type Gap } from '../components/line'
 import { Drawer, Keys, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from '../components/pane'
 import { VList } from '../components/vlist'
 import { NotFound } from './notfound'
@@ -413,7 +414,7 @@ export function SignalsView({
       />
     )
   const drawer = (
-    <Drawer open={!!open} onClose={close} label="The selected signal" width={phone ? '100%' : 'min(520px, 40vw)'}>
+    <Drawer open={!!open} onClose={close} label="The selected signal" width="min(520px, 40vw)" phone={phone}>
       {open && (
         <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto">
           {open.ps && cq.data ? (
@@ -469,11 +470,11 @@ export function SignalsView({
             ]}
           />
         </div>
-        <div className="@min-[600px]:grid @min-[600px]:grid-cols-[300px_minmax(0,1fr)] @min-[600px]:items-start">
+        <div className="@min-[740px]:grid @min-[740px]:grid-cols-[400px_minmax(0,1fr)] @min-[740px]:items-start">
           <div id="sg-where" className="px-3 pt-2">
             {matrix}
           </div>
-          <div id="sg-wall" className="px-3 pt-3 @min-[600px]:pt-2">
+          <div id="sg-wall" className="px-3 pt-3 @min-[740px]:pt-2">
             <Wall go={go} theatres={brief.theatres.length} />
           </div>
         </div>
@@ -1100,9 +1101,15 @@ const Matrix = memo(function Matrix({
         Where it is unusual
       </h2>
       <div className="scroll-thin overflow-x-auto">
-        <div ref={ref} role="grid" aria-labelledby="mx-h" className="min-w-[236px]">
+        {/* the names' column is as wide as the longest name in it, so no square ever covers one; the rows share the columns */}
+        <div
+          ref={ref}
+          role="grid"
+          aria-labelledby="mx-h"
+          className="grid grid-cols-[minmax(max-content,1fr)_repeat(5,28px)] gap-x-1 max-[899px]:grid-cols-[minmax(max-content,1fr)_repeat(5,44px)]"
+        >
           <div
-            className="grid h-[18px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-1 text-center font-mono text-2xs text-fg3"
+            className="col-span-full grid h-[18px] grid-cols-subgrid items-center text-center font-mono text-2xs text-fg3"
             aria-hidden
           >
             <span />
@@ -1118,7 +1125,7 @@ const Matrix = memo(function Matrix({
               <div
                 key={id}
                 role="row"
-                className="grid h-[27px] grid-cols-[minmax(0,1fr)_repeat(5,28px)] mid:h-[24px] max-[899px]:h-[47px] max-[899px]:grid-cols-[minmax(0,1fr)_repeat(5,44px)] items-center gap-1"
+                className="col-span-full grid h-[27px] grid-cols-subgrid items-center mid:h-[24px] max-[899px]:h-[47px]"
               >
                 <span role="rowheader" className="whitespace-nowrap text-2xs text-fg2">
                   {name}
@@ -1669,6 +1676,12 @@ const evWords = (s: Signal, n: number) =>
     : `${plural(n, s.kind === 'monthly' ? 'month' : 'day', s.kind === 'monthly' ? 'months' : 'days')} ${s.id.startsWith('crisiswatch') ? 'rated' : 'reading'} above zero`
 const tms = (d: string) => Date.parse((d.length === 7 ? d + '-01' : d.slice(0, 10)) + 'T00:00Z')
 
+/* "from 1 to 30 September 2026", for each stretch without readings; past two, how many there are */
+const gapWords = (gaps: Gap[], p: [string, number][], ld: (d: string) => string) =>
+  gaps.length > 2
+    ? `in ${gaps.length} stretches`
+    : gaps.map(g => `between ${ld(p[g.from][0])} and ${ld(p[g.to][0])}`).join(', and ')
+
 /* the series' values on a time axis (at most 500 points drawn), past events as quiet ivory ticks, and under it the distance from
    usual over time as a strip of the same width */
 function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
@@ -1689,7 +1702,12 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
     r = hi - lo || 1
   const X = (d: string) => 2 + ((tms(d) - t0) / (t1 - t0 || 1)) * (w - 4),
     Y = (y: number) => 6 + (1 - (y - lo) / r) * (H - B - 12)
-  const d = p.map((x, i) => `${i ? 'L' : 'M'}${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join('')
+  const gaps = gapsIn(p.map(x => tms(x[0])))
+  const { d, area } = linePath(
+    p.map(x => [X(x[0]), Y(x[1])]),
+    gaps,
+    H - B,
+  )
   const fmt = (n: number) =>
     Math.abs(n) >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : Math.abs(n) >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : num(n)
   const last = p[p.length - 1]
@@ -1705,7 +1723,7 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
           height={H}
           className="block"
           role="img"
-          aria-label={`${s.label}: values from ${ld(p[0][0])} to ${ld(last[0])}, between ${fmt(lo)} and ${fmt(hi)}; latest ${fmt(last[1])}.${shownEv.length ? ` ${evWords(s, shownEv.length)} marked.` : ''}`}
+          aria-label={`${s.label}: values from ${ld(p[0][0])} to ${ld(last[0])}, between ${fmt(lo)} and ${fmt(hi)}; latest ${fmt(last[1])}.${gaps.length ? ` No readings ${gapWords(gaps, p, ld)}.` : ''}${shownEv.length ? ` ${evWords(s, shownEv.length)} marked.` : ''}`}
         >
           {shownEv.map((e, i) => (
             <line
@@ -1719,7 +1737,7 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
               strokeWidth={1}
             />
           ))}
-          <path d={`${d}L${X(last[0])},${H - B}L${X(p[0][0])},${H - B}Z`} fill="var(--fg2)" opacity={0.07} />
+          <path d={area} fill="var(--fg2)" opacity={0.07} />
           <path d={d} fill="none" stroke="var(--fg)" strokeWidth={1.3} strokeLinejoin="round" />
           <circle cx={X(last[0])} cy={Y(last[1])} r={3} fill={zMark(s.z) === 'var(--fg2)' ? 'var(--fg)' : zMark(s.z)} />
           {/* the value labels sit on the plot with a halo of the drawer's surface, so the line never runs through them */}
@@ -1761,6 +1779,11 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
             {ld(last[0])}
           </text>
         </svg>
+      )}
+      {gaps.length > 0 && (
+        <p className="mt-1 text-2xs leading-normal text-fg3">
+          The line stops where there are no readings: {gapWords(gaps, p, ld)}.
+        </p>
       )}
       {shownEv.length > 0 && (
         <p className="mt-1 text-2xs leading-normal text-fg3">

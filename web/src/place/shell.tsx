@@ -12,8 +12,12 @@ const KIND_WORD: Record<PlaceKind, string> = { country: 'Country', theatre: 'The
 /* ---------------------------------------------------------------- PlaceHead */
 /* The kind in mono above the name, Now beside it, then the level and the reading once the place's gate has passed; until then the
    words "Reading not yet switched on" instead of a number (rule 4: a number whose lines show is a level in all but name). A place
-   with no score says "Not enough to read", gate or no gate. */
-export type HeadState = 'shown' | 'switched-off' | 'not-enough' | 'provisional' | 'emerging' | 'none'
+   with no score says "Not enough to read", gate or no gate. While its file is on the way (loading), still bars stand in for what is
+   not known yet: it never says a reading is off before it has looked. */
+export type HeadState = 'loading' | 'shown' | 'switched-off' | 'not-enough' | 'provisional' | 'emerging' | 'none'
+const Hold = ({ w }: { w: string }) => (
+  <span aria-hidden className={`ww-hold inline-block h-[0.8em] rounded-r1 bg-[var(--line)] align-baseline ${w}`} />
+)
 export function PlaceHead({
   kind,
   where,
@@ -59,7 +63,12 @@ export function PlaceHead({
           tabIndex={-1}
           className={`font-semibold leading-tight tracking-tighter outline-none ${phone ? 'text-lg' : 'text-xl'}`}
         >
-          {name}
+          {name || (
+            <>
+              <span className="sr-only">Loading</span>
+              <Hold w="w-[9ch]" />
+            </>
+          )}
         </h1>
         {now && <NowMark now={now} className="text-xs" />}
         {/* a country whose level is its escalation chance has one even when too little is live to read */}
@@ -72,7 +81,11 @@ export function PlaceHead({
         )}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {state === 'none' ? null : state === 'shown' ? (
+        {state === 'none' ? null : state === 'loading' ? (
+          <span className="text-2xs">
+            <Hold w="w-[22ch]" />
+          </span>
+        ) : state === 'shown' ? (
           <ReadingBar score={score ?? null} lines={lines ?? null} trend={trend} label={name} />
         ) : (
           <span className="text-2xs text-fg3">

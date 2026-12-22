@@ -32,9 +32,12 @@ import {
   type LiveMap,
   type PlaceRow,
   type Route,
+  type PlacesQuery,
   levelSay,
   byLevel,
+  boardTheatres,
 } from '../data/data'
+import { OTHER_NAMES, SIGNAL_WORDS } from '../data/othernames'
 import { TERMS, ORDER as TERM_ORDER, type TermKey } from '../data/glossary'
 import { useDialogFocus } from './settings'
 import { Skeleton } from '../components/ui'
@@ -45,8 +48,10 @@ import { NAME } from '../data/brand'
 
 /* The command menu (⌘K, Ctrl+K or /): pages and actions first, then what was picked lately, theatres, bases, signals and glossary
    terms. Once typing, every place in places.json comes first (KESTREL_SPEC.md 8.12): countries, theatres, sea lanes, then sites,
-   at most PLACE_MAX of each, matched on the name and other names with case and accents ignored ("cote" finds Côte d'Ivoire).
-   Typing ranks a name that starts with the words first, then a word inside it. Arrow keys move, Enter opens, Escape closes.
+   at most PLACE_MAX of each, matched on the name and other names with case and accents ignored ("cote" finds Côte d'Ivoire,
+   "UK" the United Kingdom, "Houthis" Yemen: data/othernames.ts). Typing ranks a name that is exactly the words first, then one
+   that starts with them, then a word inside it. A filtered list is found by its words too ("critical countries").
+   Arrow keys move, Enter opens, Escape closes.
    Recent picks are kept in this browser ("ww-recent"); with storage blocked the list simply stays empty. */
 
 type Pick = { k: 'theatre' | 'base' | 'signal' | 'term' | 'country'; id: string; label: string }
@@ -92,8 +97,9 @@ const SIG_MAX = 40
 const BASE_MAX = 12
 const PLACE_MAX = 8
 /* Matching is done here, not by cmdk (its filter scores every item on every key): each searchable thing has its words lowercased
-   once, and a query ranks it 4 when the name starts with the query, 3 when a word in it does, 2 when the query is inside it, and 1
-   when every word of the query is somewhere in it ("crisiswatch south china" finds "CrisisWatch rating, South China Sea region"). */
+   once, and a query ranks it 5 when one of its names is the query ("uk" is the United Kingdom before it is the start of Ukraine), 4
+   when the name starts with the query, 3 when a word in it does, 2 when the query is inside it, and 1 when every word of the query
+   is somewhere in it ("crisiswatch south china" finds "CrisisWatch rating, South China Sea region"). */
 const rank = (hay: string, q: string, words: string[]) =>
   hay.startsWith(q)
     ? 4
@@ -106,7 +112,7 @@ const rank = (hay: string, q: string, words: string[]) =>
           : 0
 type Hit<T> = { r: number; x: T }
 function search<T>(
-  index: { hay: string; x: T }[],
+  index: { hay: string; names?: string[]; x: T }[],
   q: string,
   max = Infinity,
   tie: (a: T, b: T) => number = () => 0,
@@ -115,7 +121,7 @@ function search<T>(
   const words = q.split(/\s+/).filter(Boolean),
     out: Hit<T>[] = []
   for (const i of index) {
-    const r = rank(i.hay, q, words)
+    const r = i.names?.includes(q) ? 5 : rank(i.hay, q, words)
     if (r) out.push({ r, x: i.x })
   }
   return out
@@ -180,7 +186,12 @@ export default function CommandMenu({
      source or id, from two letters, at most SIG_MAX shown, best first */
   const dq = useDeferredValue(q.trim().toLowerCase())
   const sigIndex = useMemo(
-    () => (sigs.data?.signals || []).map(x => ({ hay: `${x.label} ${x.sub} ${x.id}`.toLowerCase(), x })),
+    () =>
+      (sigs.data?.signals || []).map(x => {
+        const hay = `${x.label} ${x.sub} ${x.id}`
+        const more = SIGNAL_WORDS.filter(([re]) => re.test(hay)).map(([, w]) => w)
+        return { hay: [hay, ...more].join(' ').toLowerCase(), x }
+      }),
     [sigs.data],
   )
   const sigHits = useMemo(
@@ -196,23 +207,33 @@ export default function CommandMenu({
     run({ v: 'glossary', term: k }, { k: 'term', id: k, label: TERMS[k].term })
   }
   const region = (id: string) => brief.regions.find(r => r.id === id)?.name || ''
-  const theatreIndex = useMemo(
-    () =>
-      [...brief.theatres].sort(byLevel).map(t => ({
-        hay: `${t.name} ${region(t.region)} ${(live?.theatres[t.id]?.countries || []).join(' ')} ${t.id}`.toLowerCase(),
-        x: t,
-      })),
-    [brief, live],
-  )
-  const named = useMemo(() => search(theatreIndex, dq), [theatreIndex, dq])
   /* every place (places.json, asked for once the menu has opened); without it, the countries from countries.json and the
      watched bases as before */
   const pq = usePlaces(open)
   const fq = useMemo(() => fold(dq), [dq])
+  /* all 25 theatres, the eight newer ones included, highest first; one is also found by its core countries ("mali" lists Central
+     Sahel after Mali) */
+  const theatreIndex = useMemo(() => {
+    const core = (id: string) =>
+      (pq.data?.places || []).filter(p => p.k === 'c' && p.r === 'core' && p.in?.includes(id)).map(p => p.n)
+    return boardTheatres(brief)
+      .sort(byLevel)
+      .map(t => {
+        const other = OTHER_NAMES[`t:${t.id}`] || []
+        return {
+          hay: fold([t.name, ...other, region(t.region), ...core(t.id), t.id].join(' ')),
+          names: [t.name, t.id, ...other].map(fold),
+          x: t,
+        }
+      })
+  }, [brief, pq.data])
+  const named = useMemo(() => search(theatreIndex, fq), [theatreIndex, fq])
+  const others = (p: PlaceRow) => [...(OTHER_NAMES[`${p.k}:${p.id}`] || []), ...(p.a || [])]
   const placeRows = useMemo(
     () =>
       (pq.data?.places || []).map(x => ({
-        hay: fold(`${x.n} ${(x.a || []).join(' ')} ${x.id}`.replace(/_/g, ' ')),
+        hay: fold([x.n, ...others(x), x.id].join(' ').replace(/_/g, ' ')),
+        names: [x.n, x.id, ...others(x)].map(fold),
         x,
       })),
     [pq.data],
@@ -228,13 +249,11 @@ export default function CommandMenu({
   const placeC = useMemo(() => hitsOf('c'), [placeRows, fq])
   /* the other name that matched, shown beside the name, when the name itself does not hold the query */
   const alias = (p: PlaceRow) =>
-    fq.length >= 2 && !fold(p.n).includes(fq) ? (p.a || []).find(x => fold(x).includes(fq)) : undefined
+    fq.length >= 2 && !fold(p.n).includes(fq) ? others(p).find(x => fold(x).includes(fq)) : undefined
   /* a watched site keeps its radar state on the right, as the bases group showed */
   const watchedSite = useMemo(() => Object.fromEntries((live?.bases || []).map(b => [b.id, b.state])), [live])
   const placeS = useMemo(() => hitsOf('s'), [placeRows, fq])
   const placeL = useMemo(() => hitsOf('l'), [placeRows, fq])
-  /* provisional theatres have no brief row: they come from places.json */
-  const placeT = useMemo(() => hitsOf('t').filter(t => t.p), [placeRows, fq])
   /* before typing: the bases that changed on radar; once typing: any base that matches, at most BASE_MAX */
   const baseIndex = useMemo(
     () => (live?.bases || []).map(b => ({ hay: `${b.name} base ${b.side} ${b.id}`.toLowerCase(), x: b })),
@@ -309,7 +328,32 @@ export default function CommandMenu({
     [],
   )
   const terms = useMemo(() => (dq ? search(termIndex, dq, 12) : []), [termIndex, dq])
-  type Act = { v: string; on: () => void; node: React.ReactNode }
+  /* only: 'typed' is listed once its words are typed, not in the menu as it opens */
+  type Act = { v: string; on: () => void; node: React.ReactNode; only?: 'typed' }
+  /* Places, filtered, by the words for it: "critical countries", "countries at war", "sea lanes" */
+  const list = (words: string, label: string, q: PlacesQuery): Act => ({
+    v: words,
+    only: 'typed',
+    on: () => run({ v: 'places', q }),
+    node: (
+      <>
+        <MapPin size={15} aria-hidden />
+        {label}
+        <span className="ml-auto text-2xs text-fg2 max-[459px]:hidden">in Places</span>
+      </>
+    ),
+  })
+  const lists: Act[] = [
+    list('Critical countries most dangerous highest risk', 'Critical countries', {
+      kind: 'country',
+      level: 'critical',
+    }),
+    list('Countries at Watch or above risk level', 'Countries at Watch or above', { kind: 'country', level: 'watch' }),
+    list('Countries at war wars now', 'Countries at war', { kind: 'country', now: 'war' }),
+    list('Theatres every theatre list', 'Every theatre', { kind: 'theatre' }),
+    list('Sea lanes straits chokepoints canals shipping list', 'Every sea lane', { kind: 'lane' }),
+    list('Sites bases airfields ports list', 'Every site', { kind: 'site' }),
+  ]
   const acts: Act[] = [
     {
       v: 'World home board map watch',
@@ -433,14 +477,13 @@ export default function CommandMenu({
     },
   ]
   const actHits = search(
-    acts.map(a => ({ hay: a.v.toLowerCase(), x: a })),
+    [...acts, ...lists].filter(a => dq || a.only !== 'typed').map(a => ({ hay: a.v.toLowerCase(), x: a })),
     dq,
   )
   /* the matching is ours, so the first item is selected here each time the results change: Enter opens the best match */
   const first =
     (typed && placeC[0] && `pc ${placeC[0].id}`) ||
     (typed && theatres[0] && `theatre ${theatres[0].id}`) ||
-    (typed && placeT[0] && `pt ${placeT[0].id}`) ||
     (typed && placeL[0] && `pl ${placeL[0].id}`) ||
     (typed && placeS[0] && `ps ${placeS[0].id}`) ||
     (actHits[0] && actHits[0].v) ||
@@ -525,7 +568,6 @@ export default function CommandMenu({
                   !actHits.length &&
                   !theatres.length &&
                   !placeC.length &&
-                  !placeT.length &&
                   !placeS.length &&
                   !placeL.length &&
                   !countryHits.length &&
@@ -560,7 +602,7 @@ export default function CommandMenu({
                     ))}
                   </Command.Group>
                 )}
-                {typed && (theatres.length > 0 || placeT.length > 0) && (
+                {typed && theatres.length > 0 && (
                   <Command.Group heading="Theatres" className={grp}>
                     {theatres.map(t => (
                       <Command.Item
@@ -577,18 +619,6 @@ export default function CommandMenu({
                           <span className="ml-2 text-2xs text-fg2">{region(t.region)}</span>
                         </span>
                         <span className={side}>{levelSay(t)}</span>
-                      </Command.Item>
-                    ))}
-                    {placeT.map(t => (
-                      <Command.Item
-                        key={t.id}
-                        value={`pt ${t.id}`}
-                        onSelect={() => run({ v: 'theatre', id: t.id }, { k: 'theatre', id: t.id, label: t.n })}
-                        className={item}
-                      >
-                        <Globe size={15} aria-hidden />
-                        <span className="min-w-0 flex-1 truncate">{t.n}</span>
-                        <span className={side}>Provisional</span>
                       </Command.Item>
                     ))}
                   </Command.Group>
