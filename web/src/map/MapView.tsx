@@ -34,6 +34,7 @@ import type { FeatureCollection } from 'geojson'
 import coarse from 'world-atlas/countries-110m.json'
 import { FRAMES, labelPoint } from './frames'
 import { warningByCountry } from '../data/facts'
+import { useReplay } from '../app/replay'
 import {
   levelVar,
   levelWord,
@@ -370,7 +371,7 @@ const coarsePointer = () => matchMedia('(pointer: coarse)').matches
 const glass = 'border border-line bg-[color-mix(in_oklab,var(--bg)_86%,transparent)] backdrop-blur-[10px]'
 
 export function MapView({
-  brief,
+  brief: today,
   live,
   route,
   theme,
@@ -393,6 +394,26 @@ export function MapView({
     dock = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const [ready, setReady] = useState(false)
+  /* a replayed day shows that day's levels and tripwires, as the board beside it does; the newer theatres' are not kept by the day,
+     so they go plain */
+  const rp = useReplay()
+  const brief = useMemo<Brief>(
+    () =>
+      rp
+        ? {
+            ...today,
+            theatres: today.theatres.map(t => ({
+              ...t,
+              level: rp.theatres[t.id]?.level ?? null,
+              tellsOn: rp.theatres[t.id]?.wires?.length ?? 0,
+              warning: undefined,
+              memberLevels: undefined,
+            })),
+            newer: today.newer?.map(t => ({ ...t, level: 'Normal' as const })),
+          }
+        : today,
+    [today, rp],
+  )
   const sel = route.v === 'theatre' ? route.id : null
   /* an open country flies the map to its box (KESTREL_SPEC.md 7.2); the dossier has already asked for the file */
   const countryId = route.v === 'country' && route.id ? route.id : ''
@@ -446,7 +467,7 @@ export function MapView({
     [byMap, byIso, live, small],
   )
   /* the land's colour (layer 2), as map name to 1, 2 or 3, in one of two scales: the early warning, on every core country of a
-     theatre that has one, or each country's own standing danger (live.json's tint) */
+     theatre that has one, or each country's own standing danger (live.json's tint), which is not kept by the day and stays today's */
   const byCountry = !!live?.tint
   /* standing danger can be shown only once live.json carries it; until then the land shows the warning, whatever was picked */
   const shade: Shade = byCountry ? picked : 'warning'

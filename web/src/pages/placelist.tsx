@@ -1,7 +1,8 @@
-/* The list beside an open country or sea lane, on a wide screen: the countries in World's order with this one's neighbours first, or
-   the 16 sea lanes by name. A theatre keeps the list of theatres (board.tsx, Switcher) and a site its theatre's sites (ground.tsx).
+/* The list beside an open country or sea lane, on a wide screen: one country's neighbours, then the rest in World's order, or the 16
+   sea lanes by name. The neighbours are those of the country the list was opened on, and stay as they are while the list itself is
+   stepped or pressed, so ↓ then ↑ comes back to the same place; a country opened any other way brings its own. A theatre keeps the list of theatres (board.tsx, Switcher) and a site its theatre's sites (ground.tsx).
    ↑ ↓ step through it, each in place of the last, so Back still leaves the list in one step. */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { chanceWord, useCountry, usePlaces, type PlaceRow, type Route } from '../data/data'
 import { LevelChip, NowMark } from '../components/ui'
@@ -11,25 +12,29 @@ type Go = (r: Route, replace?: boolean) => void
 const byDanger = (a: PlaceRow, b: PlaceRow) =>
   (b.ch ?? -1) - (a.ch ?? -1) || (b.sc ?? -1) - (a.sc ?? -1) || a.n.localeCompare(b.n)
 
-export function CountryList({ id, go }: { id: string; go: Go }) {
+export function CountryList({ id, tab, go }: { id: string; tab?: string; go: Go }) {
   const places = usePlaces().data?.places
-  const near = useCountry(id).data?.neighbours
+  const [at, setAt] = useState({ from: id, picked: '' })
+  if (id !== at.from && id !== at.picked) setAt({ from: id, picked: '' })
+  const from = at.from
+  const near = useCountry(from).data?.neighbours
   const [next, rest] = useMemo(() => {
     const all = (places ?? []).filter(p => p.k === 'c').sort(byDanger)
     const ids = new Set(near?.map(n => n.id))
-    const here = all.filter(p => p.id === id)
-    return [[...here, ...all.filter(p => ids.has(p.id))], all.filter(p => p.id !== id && !ids.has(p.id))]
-  }, [places, near, id])
+    const here = all.filter(p => p.id === from)
+    return [[...here, ...all.filter(p => ids.has(p.id))], all.filter(p => p.id !== from && !ids.has(p.id))]
+  }, [places, near, from])
   return (
     <PlaceList
       label="Countries"
       count={`${next.length + rest.length || ''} countries`}
       groups={[
-        [next.length > 1 ? 'This country and its neighbours' : 'This country', next],
+        [next.length > 1 ? `${next[0].n} and its neighbours` : 'This country', next],
         ['Every other country, highest danger first', rest],
       ]}
       sel={id}
-      open={p => ({ v: 'country', id: p.id })}
+      open={p => ({ v: 'country', id: p.id, ...(tab ? { tab } : {}) })}
+      pick={p => setAt({ from, picked: p.id })}
       go={go}
     />
   )
@@ -56,6 +61,7 @@ function PlaceList({
   groups,
   sel,
   open,
+  pick,
   go,
 }: {
   label: string
@@ -63,14 +69,19 @@ function PlaceList({
   groups: [string | null, PlaceRow[]][]
   sel: string
   open: (p: PlaceRow) => Route
+  pick?: (p: PlaceRow) => void
   go: Go
 }) {
+  const step = (p: PlaceRow, replace?: boolean) => {
+    pick?.(p)
+    go(open(p), replace)
+  }
   const rows = groups.flatMap(g => g[1]),
     at = rows.findIndex(p => p.id === sel)
   useArrowKeys(
     rows.length > 1,
-    () => at > 0 && go(open(rows[at - 1]), true),
-    () => at < rows.length - 1 && go(open(rows[at + 1]), true),
+    () => at > 0 && step(rows[at - 1], true),
+    () => at < rows.length - 1 && step(rows[at + 1], true),
     'y',
   )
   return (
@@ -99,7 +110,7 @@ function PlaceList({
                     return (
                       <li key={p.id} data-row={`${p.k}:${p.id}`} className="border-b border-line">
                         <button
-                          onClick={() => go(open(p))}
+                          onClick={() => step(p)}
                           aria-current={on ? 'true' : undefined}
                           ref={el => {
                             if (on && el) el.scrollIntoView({ block: 'nearest' })

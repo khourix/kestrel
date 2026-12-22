@@ -1243,9 +1243,19 @@ function Shell({ brief }: { brief: Brief }) {
                     ) : route.v === 'lane' ? (
                       <LaneList id={route.id} go={go} />
                     ) : beside && 'id' in route ? (
-                      <CountryList id={(route.v === 'theatre' && countryOf(route.id)) || route.id || ''} go={go} />
+                      <CountryList
+                        id={(route.v === 'theatre' && countryOf(route.id)) || route.id || ''}
+                        tab={'tab' in route ? route.tab : undefined}
+                        go={go}
+                      />
                     ) : (
-                      <Switcher brief={brief} sel={sel} go={go} keys={route.v === 'theatre' && !signal} />
+                      <Switcher
+                        brief={brief}
+                        sel={sel}
+                        tab={route.v === 'theatre' ? route.tab : undefined}
+                        go={go}
+                        keys={route.v === 'theatre' && !signal}
+                      />
                     ))
                   ) : (
                     <>
@@ -1486,8 +1496,8 @@ function Tour({
     ],
     [
       '[data-tour="tabs"]',
-      "A theatre's tabs",
-      'Open a theatre for its early warning, its countries and its tripwires. Ground, Signals and History are the tabs beside Overview, and the arrow at the top takes you back to where you were.',
+      "A place's tabs",
+      'Open a theatre or a country for its early warning, its tripwires and who is involved. Signals, Ground, History and Context are the tabs beside Overview, and the arrow at the top takes you back to where you were.',
       () => go({ v: 'theatre', id: top.id }),
     ],
   ]
