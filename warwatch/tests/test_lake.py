@@ -263,6 +263,9 @@ class LakeSecondWave(unittest.TestCase):
         self.assertEqual(n, 3)
         self.assertIn("/VIIRS_NOAA20_NRT/world/1/2026-12-10", seen[0])
         self.assertEqual(payload["fields"][0], "lat")
+        # each detection too, for the map's fire layer: not the low-confidence one, not the 9 December one
+        self.assertEqual(payload["point_fields"], ["lat", "lon", "hhmm", "frp", "daynight", "bright_ti4"])
+        self.assertEqual(payload["points"], [[48.51, 37.99, "0042", 12.5, "N", 330.1], [48.62, 37.8, "1102", 3.5, "D", 320.0]])
 
         def boom(url, **k):
             raise RuntimeError("HTTP Error 500 body @ https://firms.modaps.eosdis.nasa.gov/api/area/csv/SECRETKEY123/V")

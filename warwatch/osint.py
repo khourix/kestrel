@@ -885,8 +885,124 @@ def firms_series(theatre):
 MAP_SOURCES = ("VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT")
 
 
-def fetch_fires(key, boxes, top=300, days=7, today=None, sources=MAP_SOURCES, budget_s=None, left_out=None, clock=time.monotonic):
+def firms_world_url(key, source, day):
+    return f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{key}/{source}/world/1/{day}"
+
+
+LAKE_MIN_POINTS = 1000   # a lake world file with fewer detections than this is a broken read, not a day without fires
+
+
+def lake_fire_points(today, days, boxes, sources=MAP_SOURCES, get=None, manifests=None, repo=None, stop=lambda: False):
+    """The detections inside the theatre boxes from the lake's daily world files (lake.firms_points), the `days` days before
+    today -> {(day, satellite): [detection]}, the newest file of each day. A file stored before the lake kept detections
+    (22 December 2026), or one too small to be a whole day, gives nothing, so that day is not counted as read. No file is
+    fetched once stop() is true."""
+    import csv
+    import countrydata as D
+    import lake
+    want = {"firms_" + src.split("_")[1].lower().replace("noaa", "n"): src.split("_")[1] for src in sources}   # firms_n20 -> NOAA20
+    cut = (today - dt.timedelta(days=days + 1)).isoformat()
+    rows = []
+    for p in (lake._manifests() if manifests is None else manifests):
+        with open(p, newline="", encoding="utf-8") as f:
+            rows += [r for r in csv.DictReader(f) if r["source"] in want and r["stored_at"] >= cut]
+    out = {}
+    for r in sorted(rows, key=lambda r: r["stored_at"]):
+        if stop():
+            break
+        try:
+            payload = D.fetch(r, repo or os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch"), get or (lambda u: D._get(u, timeout=30, tries=2)))
+        except Exception as e:
+            print(f"fires: lake file {r['asset']} not read: {str(e)[:80]}", flush=True)
+            continue
+        pf, pts, day = payload.get("point_fields"), payload.get("points"), payload.get("day")
+        if not pf or not day or len(pts or []) < LAKE_MIN_POINTS or day >= today.isoformat():
+            continue
+        ix = {k: i for i, k in enumerate(pf)}
+        got = []
+        for q in pts:
+            lat, lon = float(q[ix["lat"]]), float(q[ix["lon"]])
+            if not any(s <= lat <= n and w <= lon <= e for s, n, w, e in boxes.values()):
+                continue
+            hm = str(q[ix["hhmm"]]).zfill(4)
+            got.append({"lat": lat, "lon": lon, "date": day, "ts": f"{day}T{hm[:2]}:{hm[2:]}Z", "frp": float(q[ix["frp"]] or 0),
+                        "daynight": q[ix["daynight"]], "bright_ti4": float(q[ix["bright_ti4"]] or 0), "sat": want[r["source"]]})
+        out[(day, want[r["source"]])] = got
+    return out
+
+
+def fetch_fires(key, boxes, top=300, days=7, today=None, sources=MAP_SOURCES, budget_s=None, left_out=None, failed=None, read=None,
+                clock=time.monotonic, lake=None):
     """Last `days` days of detections across the theatre boxes for the map layer, classed by firecls (anomaly, unexplained,
+    industrial, seasonal...). Per box: every anomaly (up to `top`), then unexplained ones by score, then the strongest
+    explained ones.
+
+    Today, and yesterday until the lake has stored it (about 12:20 UTC), come from one whole-world call to FIRMS per satellite
+    and day, cut by the boxes here: two to four calls. Every day before comes from the lake's daily world files
+    (lake_fire_points; `lake` stands in for it in tests), and a day the lake does not have is left out, never asked for. Until
+    22 December 2026 the layer asked FIRMS 28 times a build, one box at a time (fetch_fires_by_box), and on the nights FIRMS
+    answered slowly it ran past its budget.
+
+    budget_s: no new call starts once that many seconds have gone, and each call's timeout is cut to what is left; then every
+    box goes into left_out, since each misses the same days. failed: a line for each call that failed. read: the
+    (day, satellite) pairs this run has whole, so firecls.save_daily recounts only those."""
+    import firecls
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    t0 = clock()
+    failed = [] if failed is None else failed
+    read = set() if read is None else read
+    left = (lambda: None) if budget_s is None else (lambda: budget_s - (clock() - t0))
+    if lake is None:
+        lake = lake_fire_points(today, days - 1, boxes, sources, stop=lambda: left() is not None and left() < 5)
+    first = (today - dt.timedelta(days=days - 1)).isoformat()
+    raw, short = [], False
+    for (d, sat), got in lake.items():
+        if first <= d < today.isoformat():
+            raw += got
+            read.add((d, sat))
+    for src in sources:
+        sat = src.split("_")[1]
+        for d in (today.isoformat(), (today - dt.timedelta(days=1)).isoformat()):
+            if (d, sat) in read:      # yesterday, once the lake has stored it
+                continue
+            rest = left()
+            if rest is not None and rest < 5:
+                short = True
+                break
+            try:
+                t = S.get(firms_world_url(key, src, d), raw=True, retries=2 if rest is None or rest > 150 else 1,
+                          wait=4, timeout=None if rest is None else max(5, min(S.TIMEOUT, rest)))
+                raw += [dict(p, sat=sat) for p in parse_firms(t.decode("utf-8", "replace") if isinstance(t, bytes) else t)
+                        if p["date"] == d and any(s <= p["lat"] <= n and w <= p["lon"] <= e for s, n, w, e in boxes.values())]
+                read.add((d, sat))
+            except Exception as e:   # S.get's message ends with the URL, and the key is in the path
+                failed.append(f"{sat} {d}: {str(e).split(' @ ')[0].replace(key, '***')[:80]}")
+    if short and left_out is not None:
+        left_out.extend(th for th in boxes if th not in left_out)
+    pts, seen = [], set()
+    for th, (s, n, w, e) in boxes.items():
+        got = []
+        for p in raw:
+            if not (s <= p["lat"] <= n and w <= p["lon"] <= e):
+                continue
+            k = (round(p["lat"], 3), round(p["lon"], 3), p["date"], p.get("ts", ""))
+            if k in seen:
+                continue
+            seen.add(k)
+            got.append(dict(p, th=theatre_at(p["lat"], p["lon"]) or th))
+        firecls.classify(got, th, today)
+        an = sorted((p for p in got if p["c"] in firecls.ANOMALY), key=lambda p: (-p["a"], -p["frp"]))
+        un = sorted((p for p in got if p["c"] == "unex"), key=lambda p: (-p["a"], -p["frp"]))
+        ok = sorted((p for p in got if p["c"] in firecls.EXPLAINED), key=lambda p: -p["frp"])
+        for p in an[:top] + un[:2 * top // 3] + ok[:top // 3]:
+            p["box"] = th
+            pts.append(p)
+    return pts
+
+
+def fetch_fires_by_box(key, boxes, top=300, days=7, today=None, sources=MAP_SOURCES, budget_s=None, left_out=None, clock=time.monotonic):
+    """The map layer as it was read until 22 December 2026, one theatre box at a time (extras.FIRES_BY_BOX turns it back on):
+    the last `days` days of detections across the theatre boxes, classed by firecls (anomaly, unexplained,
     industrial, seasonal...). FIRMS serves at most 5 days per call, so 7 days take two calls per box and satellite.
     Per box: every anomaly (up to `top`), then unexplained ones by score, then the strongest explained ones.
 

@@ -599,12 +599,15 @@ def save_anoms(pts, today=None):
     return len(out)
 
 
-def save_daily(pts, today=None, days=7):
+def save_daily(pts, today=None, days=7, read=None):
     """Daily NOAA-20 anomaly counts per box for the firms_anom_<box> series. The last `days` full days are recounted each run
-    (later passes and clusters can change a class); older days are kept as they were."""
+    (later passes and clusters can change a class); older days are kept as they were, and so are the days not in `read`
+    (the days the map layer read whole this run, when it says)."""
     import store
     today = today or dt.datetime.now(dt.timezone.utc).date()
     window = {(today - dt.timedelta(days=k)).isoformat() for k in range(1, days + 1)}
+    if read is not None:
+        window &= set(read)
     boxes = {p.get("box") for p in pts if p.get("box")}
     cnt = {(d, b): 0 for d in window for b in boxes}
     for p in pts:

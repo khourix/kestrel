@@ -24,7 +24,7 @@ detection and triage are built. Nothing on the page reads the lake yet.
 | `views` | VIEWS conflict fatality forecasts by country and month, the current run | daily, stored when it changes |
 | `ucdp_candidate` | The newest monthly UCDP candidate release, as first published | daily, stored when it changes |
 | `reliefweb` | ReliefWeb's newest disasters and reports (waits for an approved app name) | daily |
-| `firms_n20`, `firms_n21` | Yesterday's VIIRS fire detections on NOAA-20 and NOAA-21, counted on a 0.25° world grid | daily |
+| `firms_n20`, `firms_n21` | Yesterday's VIIRS fire detections on NOAA-20 and NOAA-21, counted on a 0.25° world grid, and each detection that is not low confidence (position to 4 decimals, pass time, FRP, day or night, brightness), which the map's fire layer reads for every day before yesterday (from 22 December 2026) | daily |
 | `gdelt` | Yesterday's GDELT events by country, first-level region, CAMEO root code and quad class | daily |
 | `gdelt_tr` | Yesterday's GDELT 2.0 translated events (news in 65 languages other than English), counted the same way from the day's 96 files | daily |
 | `conflictforecast` | conflictforecast.org's newest month for every country: chances of armed conflict and of any violence starting, and expected deaths, 3 and 12 months ahead | daily, stored when it changes |

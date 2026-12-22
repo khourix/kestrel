@@ -778,20 +778,27 @@ def hazard_layer(errors, today=None):
         return out
 
 
-FIRES_BUDGET_S = 6 * 60     # the FIRMS map layer: 28 calls, under a minute on a normal day (osint.fetch_fires)
+FIRES_BUDGET_S = 6 * 60     # the FIRMS map layer: two to four whole-world calls and the lake's files (osint.fetch_fires)
+FIRES_BY_BOX = False        # True: the layer asks FIRMS once per theatre box again, 28 calls (osint.fetch_fires_by_box), as until 22 Dec 2026
 LAYER_LIMIT_S = 8 * 60      # any other map layer; past it the layer is left empty and the build goes on to deploy
 
 
 def fires_layer(key, errors, budget, boxes=None):
     """The FIRMS map layer, inside FIRES_BUDGET_S, and the fire caches it feeds. A box the budget cut short keeps its old
-    daily counts (firecls.save_daily recounts every box it is given, so a half-read box would count low)."""
+    daily counts (firecls.save_daily recounts every box it is given, so a half-read box would count low), and so does a day
+    this run did not read whole (a FIRMS call that failed, a lake file not stored yet)."""
     if not key:
         return []
     import firecls
     import osint
-    short = []
+    short, failed, read = [], [], set()
+    if FIRES_BY_BOX:
+        fetch = lambda: osint.fetch_fires_by_box(key, boxes or C.FIRMS_BOX, budget_s=FIRES_BUDGET_S, left_out=short)
+    else:
+        fetch = lambda: osint.fetch_fires(key, boxes or C.FIRMS_BOX, budget_s=FIRES_BUDGET_S, left_out=short, failed=failed, read=read)
+    t0 = time.monotonic()
     try:      # a hard stop past the soft budget, in case one slow answer outlasts it
-        pts = S.bounded(lambda: osint.fetch_fires(key, boxes or C.FIRMS_BOX, budget_s=FIRES_BUDGET_S, left_out=short), FIRES_BUDGET_S + 90)
+        pts = S.bounded(fetch, FIRES_BUDGET_S + 90)
     except S.TooLong:
         errors.append(f"fires: FIRMS took over {FIRES_BUDGET_S // 60 + 1} minutes; layer left empty this run")
         budget.append((f"fires layer {FIRES_BUDGET_S // 60} min", "firms.modaps.eosdis.nasa.gov", FIRES_BUDGET_S + 90, "all"))
@@ -799,9 +806,15 @@ def fires_layer(key, errors, budget, boxes=None):
     if short:
         errors.append(f"fires: FIRMS slow, {', '.join(short)} not finished in {FIRES_BUDGET_S // 60} minutes")
         budget.append((f"fires layer {FIRES_BUDGET_S // 60} min", "firms.modaps.eosdis.nasa.gov", FIRES_BUDGET_S, " ".join(short)))
+    if failed:
+        errors.append(("fires: FIRMS failed for " + "; ".join(failed))[:200])
+    if not FIRES_BY_BOX:
+        print(f"fires: {len(pts)} detections, days read {len(read)} (NOAA-20 and NOAA-21), {len(failed)} failed, "
+              f"{time.monotonic() - t0:.0f} s", flush=True)
     try:   # caches for the imagery review and the unusual-fires series; never break the map
         firecls.save_anoms(pts)
-        firecls.save_daily([p for p in pts if p.get("box") not in short])
+        firecls.save_daily([p for p in pts if p.get("box") not in short],
+                           read=None if FIRES_BY_BOX else {d for d, sat in read if sat == firecls.DAILY_SAT})
     except Exception as e:
         errors.append(f"fire caches: {str(e)[:80]}")
     return pts
