@@ -300,6 +300,10 @@ class TestFireCls(unittest.TestCase):
         F.save_daily(pts, today)
         self.assertEqual(dict(F.daily_series("iran"))["2026-10-14"], 1.0)    # NOAA-20 only (S-NPP stopped on 2 Nov 2026)
         self.assertEqual(dict(F.daily_series("iran"))["2026-10-13"], 0.0)
+        F.save_daily([], today, read={"2026-10-13"})                          # a run that read nothing for the box keeps it
+        F.save_daily([dict(pts[1], date="2026-10-13")], today, read={"2026-10-13"})
+        self.assertEqual(dict(F.daily_series("iran"))["2026-10-14"], 1.0)    # not read whole this run: kept as it was
+        self.assertEqual(dict(F.daily_series("iran"))["2026-10-13"], 1.0)
         import store
         from unittest import mock
         with mock.patch.object(store, "cache_rows", return_value=[]), mock.patch.object(store, "cache_rows_save"):

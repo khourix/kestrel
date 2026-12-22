@@ -37,8 +37,9 @@ Sources (every one free and public):
   views      VIEWS (Uppsala and PRIO) conflict fatality forecasts by country and month, the current run.
   ucdp_candidate  The newest monthly UCDP candidate release, as first published (needs UCDP_TOKEN).
   reliefweb  ReliefWeb's newest disasters and reports (needs an approved RELIEFWEB_APPNAME).
-  firms_n20, firms_n21  Yesterday's VIIRS fire detections on NOAA-20 and NOAA-21, counted on a 0.25 degree world grid (needs
-             FIRMS_MAP_KEY). Two satellites, never one: each is its own source with its own health.
+  firms_n20, firms_n21  Yesterday's VIIRS fire detections on NOAA-20 and NOAA-21, counted on a 0.25 degree world grid, and each
+             detection that is not low confidence, for the map's fire layer (needs FIRMS_MAP_KEY). Two satellites, never one:
+             each is its own source with its own health.
   gdelt      Yesterday's GDELT 1.0 events counted by country, first-level region, CAMEO root code and quad class.
   gdelt_tr   Yesterday's GDELT 2.0 translated events (news in 65 other languages), counted the same way.
   conflictforecast  conflictforecast.org's newest monthly forecasts for every country: conflict and violence onset, deaths.
@@ -285,6 +286,7 @@ def fetch_travel_de(get, now):
 FIRMS_API = "https://firms.modaps.eosdis.nasa.gov/api/area/csv/{key}/{source}/world/1/{day}"
 FIRMS_CELL = 0.25
 FIRMS_FIELDS = ["lat", "lon", "points", "high_confidence", "night", "frp_sum", "frp_max"]
+FIRMS_POINT_FIELDS = ["lat", "lon", "hhmm", "frp", "daynight", "bright_ti4"]
 
 
 def firms_grid(text, day, cell=FIRMS_CELL):
@@ -312,6 +314,22 @@ def firms_grid(text, day, cell=FIRMS_CELL):
     return [[k[0], k[1], a[0], a[1], a[2], round(a[3], 1), round(a[4], 1)] for k, a in sorted(by.items())], n
 
 
+def firms_points(text, day):
+    """FIRMS CSV -> each detection on `day` that is not low confidence, as FIRMS_POINT_FIELDS rows: latitude and longitude to 4
+    decimals (about 10 m), the pass time as HHMM UTC, FRP and brightness to one decimal. The map's fire layer reads them for
+    every day before yesterday (osint.lake_fire_points), so the build no longer asks FIRMS for them one theatre box at a time."""
+    out = []
+    for r in csv.DictReader(io.StringIO(text)):
+        if r.get("acq_date") != day or str(r.get("confidence", "")).lower() in ("l", "low"):
+            continue
+        try:
+            out.append([round(float(r["latitude"]), 4), round(float(r["longitude"]), 4), str(r.get("acq_time") or "").strip().zfill(4),
+                        round(float(r.get("frp") or 0), 1), str(r.get("daynight") or "").strip(), round(float(r.get("bright_ti4") or 0), 1)])
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
 def _firms(source):
     def fetch(get, now, key=None):
         key = _key("FIRMS_MAP_KEY", key)
@@ -321,7 +339,8 @@ def _firms(source):
         except Exception as e:   # S.get's message ends with the URL, and the key is in the path
             raise RuntimeError(f"FIRMS {source} {day}: {scrub(str(e).split(' @ ')[0], [key])}") from None
         rows, n = firms_grid(text, day)
-        return {"day": day, "source": source, "cell_deg": FIRMS_CELL, "fields": FIRMS_FIELDS, "cells": rows}, n
+        return {"day": day, "source": source, "cell_deg": FIRMS_CELL, "fields": FIRMS_FIELDS, "cells": rows,
+                "point_fields": FIRMS_POINT_FIELDS, "points": firms_points(text, day)}, n
     fetch.__name__ = f"fetch_firms_{source.lower()}"
     return fetch
 

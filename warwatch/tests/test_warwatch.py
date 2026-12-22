@@ -957,29 +957,108 @@ class TestOsint(unittest.TestCase):
         osint.S.get = get
         try:
             short = []
-            self.assertEqual(osint.fetch_fires("k", {"a": (0, 1, 0, 1), "b": (2, 3, 2, 3)}, budget_s=250, left_out=short,
-                                               clock=lambda: clock[0]), [])
+            self.assertEqual(osint.fetch_fires_by_box("k", {"a": (0, 1, 0, 1), "b": (2, 3, 2, 3)}, budget_s=250, left_out=short,
+                                                      clock=lambda: clock[0]), [])
             self.assertEqual((calls, short), ([(2, 60), (1, 60), (1, 50)], ["a", "b"]))
             calls[:], clock[0] = [], 0.0
-            osint.fetch_fires("k", {"a": (0, 1, 0, 1), "b": (2, 3, 2, 3)}, clock=lambda: clock[0])
+            osint.fetch_fires_by_box("k", {"a": (0, 1, 0, 1), "b": (2, 3, 2, 3)}, clock=lambda: clock[0])
             self.assertEqual(calls, [(2, None)] * 8)         # no budget: every call (2 boxes, 2 satellites, 2 windows)
         finally:
             osint.S.get = old
         saved = (osint.fetch_fires, firecls.save_anoms, firecls.save_daily)
         daily, errors, budget = [], [], []
 
-        def fetch(key, boxes, budget_s=None, left_out=None):
+        def fetch(key, boxes, budget_s=None, left_out=None, failed=None, read=None):
             left_out.append("iran")
+            failed.append("NOAA21 2026-12-22: HTTP Error 503")
+            read.update({("2026-12-21", "NOAA20"), ("2026-12-21", "NOAA21")})
             return [{"box": "iraq", "n": 1}, {"box": "iran", "n": 2}]
-        osint.fetch_fires, firecls.save_anoms, firecls.save_daily = fetch, lambda pts: None, daily.extend
+        days_read = []
+        osint.fetch_fires, firecls.save_anoms = fetch, lambda pts: None
+        firecls.save_daily = lambda pts, read=None: (daily.extend(pts), days_read.append(read))
         try:
             pts = extras.fires_layer("k", errors, budget)
             self.assertEqual(extras.fires_layer(None, errors, budget), [])
         finally:
             osint.fetch_fires, firecls.save_anoms, firecls.save_daily = saved
-        self.assertEqual((len(pts), daily), (2, [{"box": "iraq", "n": 1}]))
-        self.assertEqual(errors, ["fires: FIRMS slow, iran not finished in 6 minutes"])
+        self.assertEqual((len(pts), daily, days_read), (2, [{"box": "iraq", "n": 1}], [{"2026-12-21"}]))   # NOAA-20's days only
+        self.assertEqual(errors, ["fires: FIRMS slow, iran not finished in 6 minutes", "fires: FIRMS failed for NOAA21 2026-12-22: HTTP Error 503"])
         self.assertEqual(budget, [("fires layer 6 min", "firms.modaps.eosdis.nasa.gov", 360, "iran")])
+
+    FIRMS_CSV = ("latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,instrument,confidence,version,bright_ti5,frp,daynight\n"
+                 "0.5,0.5,330.1,0.4,0.4,{d},{t},N20,VIIRS,n,2.0NRT,290.1,12.5,N\n"         # in box a
+                 "0.6,0.6,320.0,0.4,0.4,{d},0130,N20,VIIRS,l,2.0NRT,288.0,3.5,N\n"         # low confidence: left out
+                 "40.0,40.0,320.0,0.4,0.4,{d},0130,N20,VIIRS,h,2.0NRT,288.0,3.5,N\n")      # in no box
+
+    def test_the_fires_map_layer_reads_the_lake_and_asks_firms_only_for_the_newest_days_of_the_whole_world(self):
+        """22 Dec 2026: the layer asked FIRMS 28 times a build, one theatre box at a time, and ran past its 6 minutes on slow
+        nights. Now every day before yesterday comes from the lake's world files, and today (and yesterday until the lake has
+        it) from one whole-world call per satellite and day, cut by the boxes here."""
+        import osint
+        today, boxes = dt.date(2026, 12, 22), {"a": (0, 1, 0, 1), "b": (2, 3, 2, 3)}
+        lake = {(f"2026-12-{d}", "NOAA20"): [{"lat": 2.5, "lon": 2.5, "date": f"2026-12-{d}", "ts": f"2026-12-{d}T01:00Z", "frp": 5.0,
+                                              "daynight": "N", "bright_ti4": 330.0, "sat": "NOAA20"}] for d in range(16, 22)}
+        lake[("2026-12-14", "NOAA20")] = lake[("2026-12-16", "NOAA20")]       # outside the 7 days: left out
+        calls = []
+
+        def get(url, raw=False, retries=3, wait=6, timeout=None, **k):
+            calls.append(url)
+            if "NOAA21_NRT/world/1/2026-12-21" in url:
+                raise RuntimeError("HTTP Error 503: busy @ " + url)
+            return self.FIRMS_CSV.format(d=url[-10:], t="0042" if "NOAA20" in url else "0135")
+        old = osint.S.get
+        osint.S.get = get
+        try:
+            failed, read = [], set()
+            pts = osint.fetch_fires("SECRETKEY9", boxes, today=today, failed=failed, read=read, lake=lake)
+            self.assertEqual([u.split("/csv/")[1] for u in calls],
+                             ["SECRETKEY9/VIIRS_NOAA20_NRT/world/1/2026-12-22", "SECRETKEY9/VIIRS_NOAA21_NRT/world/1/2026-12-22",
+                              "SECRETKEY9/VIIRS_NOAA21_NRT/world/1/2026-12-21"])      # NOAA-20's yesterday is in the lake
+            self.assertEqual(sorted((p["box"], p["date"], p["sat"]) for p in pts),
+                             sorted([("a", "2026-12-22", "NOAA20"), ("a", "2026-12-22", "NOAA21")]
+                                    + [("b", f"2026-12-{d}", "NOAA20") for d in range(16, 22)]))
+            self.assertEqual(read, {(f"2026-12-{d}", "NOAA20") for d in range(16, 23)} | {("2026-12-22", "NOAA21")})
+            self.assertEqual(len(failed), 1)
+            self.assertIn("NOAA21 2026-12-21: HTTP Error 503", failed[0])
+            self.assertNotIn("SECRETKEY9", failed[0])
+            clock, short, calls[:] = [0.0], [], []
+
+            def slow(url, **k):
+                clock[0] += 400
+                return get(url, **k)
+            osint.S.get = slow
+            osint.fetch_fires("k", boxes, today=today, budget_s=360, left_out=short, lake=lake, clock=lambda: clock[0])
+            self.assertEqual((len(calls), short), (1, ["a", "b"]))   # past the budget: no new call, every box misses a day
+        finally:
+            osint.S.get = old
+
+    def test_the_lake_fire_points_are_cut_by_the_boxes_and_a_broken_file_is_not_a_day(self):
+        import csv
+        import gzip
+        import hashlib
+        import json as J
+        import osint
+        files = {}
+
+        def put(asset, day, pts, source="firms_n20"):
+            body = J.dumps({"day": day, "source": "VIIRS_NOAA20_NRT", "point_fields": ["lat", "lon", "hhmm", "frp", "daynight", "bright_ti4"],
+                            "points": pts}).encode()
+            files[asset] = gzip.compress(body)
+            return [f"{day}T12:20:00Z", source, f"lake-{source}-2026-12", asset, len(pts), len(body), 0, hashlib.sha256(body).hexdigest()]
+        whole = [[0.5, 0.5, "0042", 12.5, "N", 330.1]] + [[40.0, 40.0, "0130", 3.5, "D", 300.0]] * 1500
+        rows = [put("a.json.gz", "2026-12-20", whole), put("b.json.gz", "2026-12-21", whole[:10]),
+                put("c.json.gz", "2026-12-10", whole)]
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "manifest-2026.csv")
+        with open(p, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["stored_at", "source", "release", "asset", "rows", "json_bytes", "gz_bytes", "sha256"])
+            w.writerows(rows)
+        got = osint.lake_fire_points(dt.date(2026, 12, 22), 6, {"a": (0, 1, 0, 1)}, manifests=[p], repo="x/y",
+                                     get=lambda u: files[u.rsplit("/", 1)[1]])
+        self.assertEqual(list(got), [("2026-12-20", "NOAA20")])      # 21 Dec too small to be a day, 10 Dec too old
+        self.assertEqual(got[("2026-12-20", "NOAA20")], [{"lat": 0.5, "lon": 0.5, "date": "2026-12-20", "ts": "2026-12-20T00:42Z",
+                                                          "frp": 12.5, "daynight": "N", "bright_ti4": 330.1, "sat": "NOAA20"}])
 
     def test_digitraffic_military(self):
         import osint

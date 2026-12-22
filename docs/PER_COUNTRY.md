@@ -244,8 +244,14 @@ the file keeps one row per day and box, and the map's fire layer no longer asks 
 by the same boxes from its 0.25-degree cells), so the series now read the lake instead: each NOAA-20 file the build reads
 for the country record is also cut by the boxes into the same daily cache (`osint.firms_from_lake`), and no series calls
 FIRMS. The newest day arrives when the lake stores it, usually between 12:15 and 14:15 UTC the next day, rather than shortly
-after midnight. The map's fire layer still asks FIRMS for each box, since it needs the last hours' detections themselves;
-it is a layer, not a series, and stops at its 6 minutes.
+after midnight. The map's fire layer kept asking FIRMS for each box, since it needs the last hours' detections themselves,
+and it still ran past its 6 minutes on slow nights (01:11 UTC on 22 December), which spoils that day for part 2. From 22
+December the lake's two FIRMS files also keep each detection that is not low confidence (about 44,000 a day per satellite,
+roughly 0.7 MB gzipped each), and the layer reads every day before yesterday from them, cut by the boxes in the build
+(`osint.lake_fire_points`). Only today, and yesterday until the lake stores it, come from FIRMS: one whole-world call per
+satellite and day, two to four calls instead of 28. The layer fills back to its 7 days as the lake stores them, by 29
+December; until then a day it has not read keeps its old unusual-fire counts (`firecls.save_daily`). `extras.FIRES_BY_BOX`
+turns the box calls back on.
 
 ## Known gaps
 
