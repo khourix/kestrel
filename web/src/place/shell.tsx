@@ -3,18 +3,17 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Failed, LevelChip, NowMark, Shape, Tabs, tabPanel } from '../components/ui'
 import { Crumbs } from '../pages/views'
-import type { Level, Lines, NowTier, PlaceKind, Route } from '../data/data'
-import { ReadingBar } from './parts'
+import type { Level, NowTier, PlaceKind, Route } from '../data/data'
 
 type Go = (r: Route) => void
 const KIND_WORD: Record<PlaceKind, string> = { country: 'Country', theatre: 'Theatre', lane: 'Sea lane', site: 'Site' }
 
 /* ---------------------------------------------------------------- PlaceHead */
-/* The kind in mono above the name, Now beside it, then the level and the reading once the place's gate has passed; until then the
-   words "Reading not yet switched on" instead of a number (rule 4: a number whose lines show is a level in all but name). A place
-   with no score says "Not enough to read", gate or no gate. While its file is on the way (loading), still bars stand in for what is
-   not known yet: it never says a reading is off before it has looked. */
+/* The kind in mono above the name, then the place's three facts (facts.tsx). How unusual its signals read is on its Signals tab, not
+   here: beside a danger of Critical, "near their usual" read as a contradiction. While its file is on the way (loading), still bars
+   stand in for what is not known yet. */
 export type HeadState = 'loading' | 'shown' | 'switched-off' | 'not-enough' | 'provisional' | 'emerging' | 'none'
+const STATE_WORD: Partial<Record<HeadState, string>> = { emerging: 'Emerging', provisional: 'Provisional' }
 const Hold = ({ w }: { w: string }) => (
   <span aria-hidden className={`ww-hold inline-block h-[0.8em] rounded-r1 bg-[var(--line)] align-baseline ${w}`} />
 )
@@ -25,14 +24,10 @@ export function PlaceHead({
   members,
   state,
   level,
-  warning = false,
   now,
-  score,
-  lines,
-  trend,
+  facts,
   phone = false,
   headRef,
-  note,
 }: {
   kind: PlaceKind
   where?: string
@@ -40,16 +35,11 @@ export function PlaceHead({
   members?: ReactNode
   state: HeadState
   level?: Level | null
-  /* the level is a theatre's early warning */
-  warning?: boolean
   now?: NowTier | null
-  score?: number | null
-  lines?: Lines | null
-  trend?: (number | null)[]
+  /* Now, Next four weeks, Standing danger (facts.tsx); a head without them keeps the mark and the level beside the name */
+  facts?: ReactNode
   phone?: boolean
   headRef?: React.Ref<HTMLHeadingElement>
-  /* one short line under the reading, such as where the level comes from */
-  note?: ReactNode
 }) {
   return (
     <div data-head={state}>
@@ -70,37 +60,22 @@ export function PlaceHead({
             </>
           )}
         </h1>
-        {now && <NowMark now={now} className="text-xs" />}
-        {/* a country whose level is its escalation chance has one even when too little is live to read */}
-        {(state === 'shown' || (kind === 'country' && state === 'not-enough')) && level && (
-          <LevelChip level={level} country={kind === 'country'} />
-        )}
-        {/* a theatre with no labelled history takes its countries' level (docs/ROLLUP.md) */}
-        {state !== 'shown' && kind === 'theatre' && level && (
-          <LevelChip level={level} country={!warning} warning={warning} />
-        )}
+        {!facts && now && <NowMark now={now} className="text-xs" />}
+        {!facts && level && <LevelChip level={level} />}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-        {state === 'none' ? null : state === 'loading' ? (
-          <span className="text-2xs">
-            <Hold w="w-[22ch]" />
-          </span>
-        ) : state === 'shown' ? (
-          <ReadingBar score={score ?? null} lines={lines ?? null} trend={trend} label={name} />
-        ) : (
-          <span className="text-2xs text-fg3">
-            {state === 'switched-off'
-              ? 'Reading not yet switched on'
-              : state === 'not-enough'
-                ? 'Not enough to read'
-                : state === 'emerging'
-                  ? 'Emerging'
-                  : 'Provisional'}
-          </span>
-        )}
-        {members}
-      </div>
-      {note && <p className="mt-2 max-w-prose text-2xs text-fg2">{note}</p>}
+      {facts}
+      {(state === 'loading' || STATE_WORD[state] || members) && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {state === 'loading' ? (
+            <span className="text-2xs">
+              <Hold w="w-[22ch]" />
+            </span>
+          ) : (
+            STATE_WORD[state] && <span className="text-2xs text-fg3">{STATE_WORD[state]}</span>
+          )}
+          {members}
+        </div>
+      )}
     </div>
   )
 }

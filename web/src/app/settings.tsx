@@ -21,6 +21,8 @@ import { NAME } from '../data/brand'
 export type Prefs = {
   theme: 'dark' | 'light' | 'system'
   map: 'globe' | 'flat'
+  /* what colours the land: each theatre's early warning, or each country's standing danger (the switch on the map) */
+  shade: 'warning' | 'danger'
   labels: number
   tz: 'utc' | 'local'
   motion: 'on' | 'reduced'
@@ -34,6 +36,7 @@ export type Prefs = {
 const DEFAULTS: Prefs = {
   theme: 'dark',
   map: 'globe',
+  shade: 'warning',
   labels: 1,
   tz: 'utc',
   motion: 'on',
@@ -264,7 +267,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
       'The order the board opens in.',
       'order',
       [
-        ['closest', 'Highest level first'],
+        ['closest', 'Highest warning first'],
         ['region', 'By region'],
       ],
     ],
@@ -643,7 +646,7 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
               : 'It is kept in this browser only, and you can start on it from Settings. '}
             {id?.startsWith('s:')
               ? 'You can also be notified when a tripwire turns on there.'
-              : 'You can also be notified when its level rises to Watch or above, what is happening there changes, or a tripwire turns on there.'}
+              : 'You can also be notified when its early warning or standing danger rises to Watch or above, what is happening there changes, or a tripwire turns on there.'}
           </p>
           <NotifySwitch compact />
         </m.div>

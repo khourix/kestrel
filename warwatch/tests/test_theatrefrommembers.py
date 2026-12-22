@@ -32,6 +32,12 @@ def _record(rise=("IL",)):
     return vals, {"gdelt": DAYS, "gpsjam": DAYS, "radar": DAYS}
 
 
+class Names(unittest.TestCase):
+    def test_every_family_a_theatre_sums_has_a_name_in_plain_words(self):
+        for fam in TFM.TM._json(TFM.TM.WEIGHTS)["families"]:
+            self.assertNotRegex(TFM.family_name(fam), r"_", fam)
+
+
 class Build(unittest.TestCase):
     def test_one_summed_series_per_family_for_the_17_only(self):
         summed, parts = TFM.build(_record(), END, m=M, spec=SPEC)

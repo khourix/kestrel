@@ -125,5 +125,5 @@ export const isWave = (f: FeedItem) => f.kind === 'tell' && f.title === 'Strike 
 /* the replay line: the day, and everything that stays live beside it */
 export const replayHead = (day: string) => `Replaying ${shortDate(day)}`
 export const replayLive =
-  "Levels, tripwires, signal groups and the feed are that day's. Still live: the map's marks, the 0 to 100 readings, context tags, the dossier's tabs and the data health readout."
+  "Levels, tripwires, signal groups and the feed are that day's. Still live: the map's marks, the 0 to 100 signals numbers, context numbers, the tabs of a place's page and data health."
 export const replayWords = (day: string) => `${replayHead(day)}. ${replayLive}`

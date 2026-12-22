@@ -20,7 +20,7 @@ import {
 import { Facts, Failed, Lnk, Shape, useWidth } from '../components/ui'
 import { gapsIn, linePath } from '../components/line'
 import { RoleTag, joinWords, sigNum } from '../place/parts'
-import { Crumbs } from './views'
+import { Crumbs, zWord } from './views'
 
 type Go = (r: Route, replace?: boolean) => void
 
@@ -123,16 +123,7 @@ export function PlaceSignalDetail({
   const late = isLate(c.health, s.id)
   const role = s.role ?? 'sight'
   const z = s.z ?? null
-  const word =
-    z == null
-      ? role === 'sight'
-        ? 'not scored: sight only'
-        : 'not scored here'
-      : Math.abs(z) >= 3
-        ? 'strong'
-        : Math.abs(z) >= 2
-          ? 'unusual'
-          : 'in its usual range'
+  const word = z == null ? (role === 'sight' ? 'not scored: sight only' : 'not scored here') : zWord(z)
   const host = hostOf(s.url)
   return (
     <div className={page ? 'pb-6' : 'pb-4'} data-place-signal={`${s.id}.${c.id}`}>
@@ -183,7 +174,7 @@ export function PlaceSignalDetail({
               {c.name}
             </Lnk>,
           ],
-          ['Series id', <span className="font-mono text-2xs text-fg">{`${s.id}.${c.id}`}</span>],
+          ['Series id', <code className="font-mono text-2xs text-fg">{`${s.id}.${c.id}`}</code>],
           ['Source', <Source name={s.source} url={s.url} host={host} />],
         ]}
       />
@@ -258,7 +249,7 @@ function LaneSignalDetail({ s, l, go }: { s: LaneSignal; l: LaneFile; go: Go }) 
               {l.name}
             </Lnk>,
           ],
-          ['Series id', <span className="font-mono text-2xs text-fg">{`${s.id}.${l.id}`}</span>],
+          ['Series id', <code className="font-mono text-2xs text-fg">{`${s.id}.${l.id}`}</code>],
           ['Source', <span className="text-fg">{s.src}</span>],
         ]}
       />

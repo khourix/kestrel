@@ -30,6 +30,7 @@ import { ScoreTile, Slide, useDirection, takeIntent, useGrow, More, JumpChips, p
 import { VList } from '../components/vlist'
 import { usePrefs, fmtTime } from '../app/settings'
 import { StatusBar, statusRows } from '../app/health'
+import { Troubles } from '../components/trouble'
 import { EASE, T } from '../app/motion'
 import { NAME } from '../data/brand'
 
@@ -81,7 +82,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   const opening = (
     <>
       {lv?.test
-        ? `Each country's level comes from its chance of a serious escalation within 30 days. In the test ${pc(lv.test.watch)} of calm days read Watch or above, and it has not shown that it can tell when an escalation will come. `
+        ? `A country's standing danger is its chance of a serious escalation within 30 days. In the test ${pc(lv.test.watch)} of calm days read Watch or above, and it has not shown that it can tell when an escalation will come. `
         : ''}
       {!wiresIn ? (
         <>
@@ -106,7 +107,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
       <button onClick={() => openAt('levels', 'rec-alarms')} className="text-left">
         <ScoreTile
           className="h-full transition-colors duration-hover hover:border-line2"
-          q="Do the levels raise false alarms?"
+          q="Does standing danger raise false alarms?"
           figure={lv?.test ? pc(lv.test.watch) : rq.isPending ? hold('w-[4ch]') : '–'}
           scale={lv?.test && <LimitBar v={lv.test.watch} limit={lv.limits.watch} />}
           meaning={
@@ -119,11 +120,11 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
       <button onClick={() => openAt('levels', 'rec-when')} className="text-left">
         <ScoreTile
           className="h-full transition-colors duration-hover hover:border-line2"
-          q="Can the levels tell when?"
+          q="Can it tell when?"
           figure={lv?.test ? (tellsWhen(lv.test) ? 'Yes' : 'Not shown') : rq.isPending ? hold('w-[4ch]') : '–'}
           meaning={
             lv?.test
-              ? `They tell dangerous countries from calm ones, ${lv.test.auc} out of 1. The same chance a year out of date scores ${lv.test.shifted}.`
+              ? `It tells dangerous countries from calm ones, ${lv.test.auc} out of 1. The same chance a year out of date scores ${lv.test.shifted}.`
               : 'The test is not in this data run.'
           }
         />
@@ -211,7 +212,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               label="Parts of Record"
               items={[
                 ['rp-card', 'Scorecard'],
-                ['rp-levels', 'Levels'],
+                ['rp-levels', 'Standing danger'],
                 ['rp-past', 'Events'],
                 ['rp-wires', 'Tripwires'],
                 ['rp-unseen', 'Cannot see'],
@@ -334,7 +335,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               onChange={k => setTab(k as RTab)}
               panel
               tabs={[
-                ['levels', 'Levels'],
+                ['levels', 'Standing danger'],
                 ['past', 'Before past events', rq.data?.past?.length],
                 ['wires', 'Tripwires', tells.length || undefined],
                 ['model', 'The theatre model'],
@@ -755,7 +756,7 @@ function Past({ brief, past, go }: { brief: Brief; past?: PastEvent[]; go: Go })
         <>
           The newest events {NAME} is tested on, and what came before each in that theatre: the{' '}
           <Explain k="tripwire">tripwires</Explain> that started firing in the 7 days before, and each{' '}
-          <Explain k="group">signal group</Explain>'s highest reading that week.
+          <Explain k="group">signal group</Explain>'s highest point that week.
         </>
       }
     >
@@ -812,8 +813,8 @@ function Past({ brief, past, go }: { brief: Brief; past?: PastEvent[]; go: Go })
               How this list is built
             </summary>
             <p>
-              Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for
-              60 days, so older events show the tripwires alone. They use the data as it stands today, including figures
+              Group figures are rebuilt from each signal's own score history, with today's grouping, and are kept for 60
+              days, so older events show the tripwires alone. They use the data as it stands today, including figures
               published or revised after the event. A tripwire counts when its replay on the stored history covers that
               date. An event that struck another theatre's ground is listed under the theatre that acted, with where it
               struck; the tripwire record counts it in both.
@@ -821,7 +822,7 @@ function Past({ brief, past, go }: { brief: Brief; past?: PastEvent[]; go: Go })
           </details>
         ) : (
           <p className="mt-2 shrink-0 text-2xs leading-normal text-fg3">
-            Group readings are rebuilt from each signal's own score history, with today's grouping, and are kept for 60
+            Group figures are rebuilt from each signal's own score history, with today's grouping, and are kept for 60
             days, so older events show the tripwires alone. They use the data as it stands today, including figures
             published or revised after the event. A tripwire counts when its replay on the stored history covers that
             date. An event that struck another theatre's ground is listed under the theatre that acted, with where it
@@ -1069,17 +1070,17 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
   return (
     <Part
       id="rec-levels"
-      title="How the levels have done"
-      lede="A country's level comes from its chance of a serious escalation within 30 days. This is how that chance did on past days it had not seen, and the count since it went live."
+      title="How standing danger has done"
+      lede="A country's standing danger is its chance of a serious escalation within 30 days. This is how that chance did on past days it had not seen, and the count since it went live."
     >
       {!x ? (
-        <p className="text-xs text-fg3">The levels' record is not in this data run.</p>
+        <p className="text-xs text-fg3">This record is not in this data run.</p>
       ) : (
         <div className="grid gap-3 min-[900px]:grid-cols-2" data-levels-record>
           {x.test && (
             <div id="rec-alarms" className={`${card} px-4 py-3`}>
               <h3 className="text-sm font-semibold text-fg">
-                Do they raise false alarms?{' '}
+                Does it raise false alarms?{' '}
                 <span className={`ml-1 text-2xs font-medium ${x.test.passes ? 'text-fg' : 'text-fg3'}`} data-gate>
                   {x.test.passes ? 'Passed' : 'Not passed'}
                 </span>
@@ -1100,7 +1101,7 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
           {x.test && (
             <div id="rec-when" className={`${card} px-4 py-3`}>
               <h3 className="text-sm font-semibold text-fg">
-                Can they tell when?{' '}
+                Can it tell when?{' '}
                 <span className="ml-1 text-2xs font-medium text-fg3">
                   {tellsWhen(x.test) ? 'Yes, in the test' : 'Not shown'}
                 </span>
@@ -1118,8 +1119,8 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
                 ) : (
                   <>
                     The same chance from a year earlier scores almost as well,{' '}
-                    <span className="num text-fg">{x.test.shifted}</span>. So a level says how dangerous a country is.
-                    It does not say that an escalation is getting closer.
+                    <span className="num text-fg">{x.test.shifted}</span>. So it says how dangerous a country is. It
+                    does not say that an escalation is getting closer.
                   </>
                 )}
               </p>
@@ -1134,7 +1135,7 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
               </h3>
               <p className="mt-1 text-xs leading-normal text-fg2">
                 Two ways to give such a theatre one level from its countries went through the same test. Neither passed.
-                A theatre's level is its <Explain k="warning">early warning</Explain> instead.
+                A theatre has an <Explain k="warning">early warning</Explain> instead.
               </p>
               <table className="mt-2 w-full text-left text-xs">
                 <thead className="text-2xs text-fg3">
@@ -1147,7 +1148,7 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
                 <tbody>
                   {(
                     [
-                      ["The most dangerous country's level", x.theatres.highest],
+                      ["Its most dangerous country's", x.theatres.highest],
                       ['Only the fighting between its own sides', x.theatres.own],
                     ] as [string, RuleTest | null][]
                   ).map(
@@ -1180,7 +1181,7 @@ function LevelsForward({ f }: { f: NonNullable<LevelsChance['forward']> }) {
   const judged = f.levels.reduce((a, l) => a + l.judged, 0)
   return (
     <div className={`${card} px-4 py-3`}>
-      <h3 className="text-sm font-semibold text-fg">Since they went live</h3>
+      <h3 className="text-sm font-semibold text-fg">Since it went live</h3>
       <p className="mt-1 text-xs leading-normal text-fg2">
         Every country's chance is written to a public log each day before anything happens. {f.countries} countries over{' '}
         {f.days} {f.days === 1 ? 'day' : 'days'} since {shortDate(f.since)}.{' '}
@@ -1191,7 +1192,7 @@ function LevelsForward({ f }: { f: NonNullable<LevelsChance['forward']> }) {
       <table className="mt-2 w-full text-left text-xs" data-country-before>
         <thead className="text-2xs text-fg3">
           <tr>
-            <th className="py-1 font-normal">Level</th>
+            <th className="py-1 font-normal">Standing danger</th>
             <th className="num py-1 pl-3 text-right font-normal">Country-days</th>
             <th className="num py-1 pl-3 text-right font-normal">Judged</th>
             <th className="num py-1 pl-3 text-right font-normal">Escalated</th>
@@ -1226,8 +1227,8 @@ function SignalsRecord({ c }: { c: CountryRecord }) {
         The signals number's own record
       </summary>
       <p className="mt-1 max-w-[760px] text-xs leading-normal text-fg2">
-        Each country's signals number says how unusual its day is and sets no level. It is written each day to a public
-        log that cannot be changed afterwards without it showing: {c.days.toLocaleString('en-GB')}{' '}
+        Each country's signals number says how unusual its day is. It does not set its standing danger. It is written
+        each day to a public log that cannot be changed afterwards without it showing: {c.days.toLocaleString('en-GB')}{' '}
         {c.days === 1 ? 'day' : 'days'}, {c.countries.toLocaleString('en-GB')} countries
         {c.first ? `, since ${shortDate(c.first)}` : ''}.
       </p>
@@ -1367,16 +1368,7 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
                   ? `${sources.length} ${sources.length === 1 ? 'source' : 'sources'} reported a problem this run`
                   : 'No source reported a problem this run'}
               </h3>
-              {sources.length > 0 && (
-                <ul className="mt-2">
-                  {sources.map((s, i) => (
-                    <li key={i} className="border-t border-line py-2 text-xs leading-normal first:border-0">
-                      <b className="font-medium text-fg">{s.source || 'Unnamed source'}</b>
-                      <span className="block text-fg2">{s.why}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {sources.length > 0 && <Troubles sources={sources} className="mt-2" />}
               <p className="mt-2 text-2xs text-fg2">The next run tries every source again.</p>
             </div>
           </div>
@@ -1426,12 +1418,12 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
     [
       'Groups combine into one number per theatre',
       <>
-        The <Explain k="unusual">reading</Explain>, shown under Signals, runs from 0 to 100. It says how unusual today
-        is. It is not a chance of war and sets no level.
+        <Explain k="unusual">Signals</Explain>, from 0 to 100, says how unusual today is. It is not a chance of war, and
+        it sets neither the early warning nor the standing danger.
       </>,
     ],
     [
-      'Levels come from each country',
+      'Standing danger comes from each country',
       <>
         Each country has a chance of a serious escalation within 30 days, worked out from its record of deaths in
         fighting and from its signals. <Explain k="lines">Watch</Explain> starts at 1.0%, Elevated at 2.7% and Critical
@@ -1442,20 +1434,21 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
     [
       'Tripwires are separate',
       <>
-        Fixed yes or no rules over 7 days on costly, hard to reverse steps. They never set a level or enter the model.
+        Fixed yes or no rules over 7 days on costly, hard to reverse steps. They never set the early warning or the
+        standing danger, and never enter the model.
       </>,
     ],
     [
-      'Bases on satellite radar',
+      'Sites on satellite radar',
       <>
         Sentinel-1 radar passes every few days at 10 m. {NAME} counts <Explain k="bright">bright objects</Explain> on
-        each base and compares the count with that base's own usual range. One pass far outside it marks the base as
+        each site and compares the count with that site's own usual range. One pass far outside it marks the site as
         changed.
       </>,
     ],
     [
       'Context lines',
-      'Lines such as "War under way" are counted every month from recorded deaths and attacks, unless a fresh one is set by hand. They say what is already happening; they never change a level.',
+      'Lines such as "War under way" are counted every month from recorded deaths and attacks, unless a fresh one is set by hand. They say what is already happening; they change neither the early warning nor the standing danger.',
     ],
   ]
   return (

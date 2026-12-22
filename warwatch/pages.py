@@ -277,7 +277,7 @@ def build(site, dist, today=None):
     pages["wall/"] = page(shell, "wall/", f"Wall · {NAME}", WALL, site_img, site_alt)
     n = len(bases)
     watched = (f"{n} {'base is' if n == 1 else 'bases are'}" if n else "Bases are") + " watched on satellite images; most are passed by Sentinel-1 radar every two to three days."
-    pages["ground/"] = page(shell, "ground/", f"Ground · {NAME}", f"{watched} Unusual heat is checked on Sentinel-2 pictures, and the page counts what is near the sea chokepoints. {about}",
+    pages["ground/"] = page(shell, "ground/", f"Satellite · {NAME}", f"{watched} Unusual heat is checked on Sentinel-2 pictures, and the page counts what is near the sea chokepoints. {about}",
                             site_img, site_alt)
     not_found = page(shell, "", NAME, about, site_img, site_alt, noindex=True)
 

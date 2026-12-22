@@ -256,7 +256,7 @@ export default function CommandMenu({
   const placeL = useMemo(() => hitsOf('l'), [placeRows, fq])
   /* before typing: the bases that changed on radar; once typing: any base that matches, at most BASE_MAX */
   const baseIndex = useMemo(
-    () => (live?.bases || []).map(b => ({ hay: `${b.name} base ${b.side} ${b.id}`.toLowerCase(), x: b })),
+    () => (live?.bases || []).map(b => ({ hay: `${b.name} site base ${b.side} ${b.id}`.toLowerCase(), x: b })),
     [live],
   )
   const bases = useMemo(
@@ -348,7 +348,10 @@ export default function CommandMenu({
       kind: 'country',
       level: 'critical',
     }),
-    list('Countries at Watch or above risk level', 'Countries at Watch or above', { kind: 'country', level: 'watch' }),
+    list('Countries at Watch or above risk level standing danger', 'Countries in standing danger: Watch or above', {
+      kind: 'country',
+      level: 'watch',
+    }),
     list('Countries at war wars now', 'Countries at war', { kind: 'country', now: 'war' }),
     list('Theatres every theatre list', 'Every theatre', { kind: 'theatre' }),
     list('Sea lanes straits chokepoints canals shipping list', 'Every sea lane', { kind: 'lane' }),
@@ -376,12 +379,12 @@ export default function CommandMenu({
       ),
     },
     {
-      v: 'Ground bases fires heat chokepoints',
+      v: 'Satellite ground sites bases fires heat sea lanes chokepoints',
       on: () => run({ v: 'ground' }),
       node: (
         <>
           <GroundIcon />
-          Ground<span className="ml-auto text-2xs text-fg2">bases, heat and chokepoints</span>
+          Satellite<span className="ml-auto text-2xs text-fg2">sites, heat and sea lanes</span>
         </>
       ),
     },
@@ -543,7 +546,7 @@ export default function CommandMenu({
                   autoFocus
                   value={q}
                   onValueChange={setQ}
-                  placeholder="Go to a theatre, place, base, signal or report"
+                  placeholder="Go to a theatre, country, site, signal or report"
                   className="h-12 min-w-0 flex-1 bg-transparent text-md text-fg outline-none placeholder:text-fg2"
                 />
                 {/* a way out you can press: Cancel on a phone, the esc key's label as a button on a laptop (proposal 26) */}
@@ -580,7 +583,7 @@ export default function CommandMenu({
                     <div className="px-3 py-6 text-center text-xs leading-normal text-fg2" role="status">
                       Nothing matches “{q.trim()}”.
                       <br />
-                      Try a country, a base, a source such as NOTAM, or a word such as tripwire.
+                      Try a country, a site, a source such as NOTAM, or a word such as tripwire.
                     </div>
                   )}
                 {typed && placeC.length > 0 && (
@@ -679,7 +682,7 @@ export default function CommandMenu({
                         <span className="min-w-0 flex-1 truncate">{p.label}</span>
                         <span className="text-2xs text-fg2">
                           {
-                            { theatre: 'Theatre', base: 'Base', signal: 'Signal', term: 'Term', country: 'Country' }[
+                            { theatre: 'Theatre', base: 'Site', signal: 'Signal', term: 'Term', country: 'Country' }[
                               p.k
                             ]
                           }

@@ -54,7 +54,7 @@ type Note = {
    with its words. */
 const KIND: Record<Kind, [typeof Bell, string, string]> = {
   tell: [ShieldAlert, 'var(--z2)', 'Tripwires'],
-  base: [Satellite, 'var(--z3)', 'Bases'],
+  base: [Satellite, 'var(--z3)', 'Sites'],
   fire: [Flame, 'var(--z3)', 'Heat'],
   official: [FileText, 'var(--fg2)', 'Official'],
   level: [TrendingUp, 'var(--z2)', 'Levels'],
@@ -213,8 +213,8 @@ export function NotificationBell({
           {list.length === 0 && (
             <p className="px-4 py-6 text-xs text-fg3">
               {tab === 'Key'
-                ? 'No key change this week: no ship attack, tripwire, level change, base changed on two passes or raised advice.'
-                : 'Nothing new this week: no tripwire, base change, unusual fire, official step or live alert.'}
+                ? 'No key change this week: no ship attack, tripwire, change of early warning, site changed on two passes or raised advice.'
+                : 'Nothing new this week: no tripwire, site change, unusual fire, official step or live alert.'}
             </p>
           )}
           {groups.map(

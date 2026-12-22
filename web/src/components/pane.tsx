@@ -554,7 +554,8 @@ export function ContactSheet({
   onPick,
   size = 26,
 }: {
-  groups: { label: string; tiles: SheetTile[] }[]
+  /* shared: how many more of the group's are listed under another group */
+  groups: { label: string; tiles: SheetTile[]; shared?: number }[]
   picked?: string | null
   onPick: (id: string) => void
   size?: number
@@ -597,7 +598,10 @@ export function ContactSheet({
           on = open.has(g.label) || rest.some(t => t.id === picked)
         return (
           <div key={g.label} role="listitem" className="contents">
-            <span className="truncate pt-0.5 text-xs text-fg2">{g.label}</span>
+            <span className="min-w-0 pt-0.5 text-xs text-fg2">
+              <span className="block truncate">{g.label}</span>
+              {!!g.shared && <span className="block text-2xs text-fg3">plus {g.shared} shared</span>}
+            </span>
             <span className="num pt-1 text-right text-2xs text-fg3">{g.tiles.length}</span>
             <span className="ml-3 flex flex-wrap items-center gap-1">
               {seen.map(tile)}
@@ -611,7 +615,7 @@ export function ContactSheet({
                     className="tap ml-1 text-2xs text-fg3 underline decoration-line2 underline-offset-[3px] hover:text-fg"
                     style={{ height: size }}
                   >
-                    {rest.length} more {rest.length === 1 ? 'base' : 'bases'}, no pass yet
+                    {rest.length} more {rest.length === 1 ? 'site' : 'sites'}, no pass yet
                   </button>
                 ))}
             </span>

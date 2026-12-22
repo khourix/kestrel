@@ -13,6 +13,7 @@ import {
   levelVar,
   levelWord,
   warnWord,
+  chanceWord,
   zColor,
   routeHref,
   shortDate,
@@ -107,28 +108,34 @@ export function CopyLink({ className = '' }: { className?: string }) {
   )
 }
 
-/* country: a country's level. Until country levels show skill (docs/ROLLUP_PLAN.md; brief.places.colour) it is drawn grey, word
-   and bars in ink, as Anthony chose on 21 December 2026; a theatre's level keeps its colour. */
+/* A level in one of the two scales, which never share a colour. warning: a theatre's early warning, amber to red, in its own words.
+   Otherwise a country's standing danger: one cool colour (--risk) at every step, told apart by the bars and the word, with its
+   chance beside it. Until country levels show skill (docs/ROLLUP_PLAN.md; brief.places.colour) danger is drawn grey. */
 export function LevelChip({
   level,
   size = 'sm',
-  country = false,
   warning = false,
+  chance,
+  plain = false,
 }: {
   level: Level
   size?: 'sm' | 'lg'
-  country?: boolean
+  /* the chance the level comes from: 0 to 1, or in words */
+  chance?: number | string | null
+  /* without the pill, where the place it stands in is a frame already */
+  plain?: boolean
   /* a theatre's early warning, in its own words */
   warning?: boolean
 }) {
   const colour = useBrief().data?.places?.colour !== false
   const i = ['Normal', 'Watch', 'Elevated', 'Critical'].indexOf(level)
-  const grey = country && !colour
+  const grey = !warning && !colour
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full border border-line2 ${size === 'lg' ? 'px-3 py-1 text-xs' : 'px-2 py-0.5 text-2xs'} font-medium`}
-      style={{ color: grey ? 'var(--fg2)' : levelVar(level) }}
-      data-grey={grey || undefined}
+      className={`inline-flex items-center gap-x-2 whitespace-nowrap font-medium ${plain ? 'flex-wrap text-xs' : `rounded-full border border-line2 ${size === 'lg' ? 'px-3 py-1 text-xs' : 'px-2 py-0.5 text-2xs'}`}`}
+      style={{ color: warning ? levelVar(level) : grey ? 'var(--fg2)' : 'var(--risk)' }}
+      data-scale={warning ? 'warning' : 'danger'}
+      title={warning ? undefined : 'Standing danger: the chance of a serious escalation within 30 days'}
     >
       <span className="flex gap-1" aria-hidden>
         {[0, 1, 2, 3].map(k => (
@@ -140,6 +147,7 @@ export function LevelChip({
         ))}
       </span>
       <span>{warning ? warnWord(level) : levelWord(level)}</span>
+      {chance != null && <span className="num">{typeof chance === 'number' ? chanceWord(chance) : chance}</span>}
     </span>
   )
 }
@@ -1080,6 +1088,12 @@ export function AmberKey({ className = '', brief = false }: { className?: string
           )}
         </span>
       ))}
+      {!brief && (
+        <span className="inline-flex items-center gap-2" title="Far from usual in the way that does not warn">
+          <i aria-hidden className="h-2.5 w-2.5 rounded-r1 bg-[color-mix(in_oklab,var(--fg3)_55%,transparent)]" />
+          far from usual, calm side
+        </span>
+      )}
     </div>
   )
 }

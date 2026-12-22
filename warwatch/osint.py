@@ -302,6 +302,16 @@ UKMTO_API = "https://sccd.royalnavy.mod.uk/api/ukmto/all"   # the endpoint the u
 UKMTO_STAMP = "ukmto_feed"   # store.ok_stamp of the last fetch that returned incidents
 
 
+NOT_NAMES = {"", "tkr", "tanker", "cargo", "bulk", "bulker", "bulk carrier", "container", "mv", "mt", "ship", "vessel", "merchant vessel",
+             "unknown", "unnamed", "tbc", "tba", "n/a", "na", "none", "nil", "not known"}   # what the feed's name field holds when no ship is named
+
+
+def ship_name(row):
+    """The ship's name from a UKMTO row, or "" where the field only repeats what kind of ship it is (seen: "tkr", "cargo")."""
+    name = re.sub(r"\s+", " ", row.get("vesselName") or "").strip(". ")
+    return "" if name.lower() in NOT_NAMES or name.lower() == (row.get("vesselType") or "").strip().lower() else name
+
+
 def parse_ukmto(rows, today=None, days=120):
     """Official UKMTO incident list -> map markers, newest first."""
     today = today or dt.date.today()
@@ -316,7 +326,7 @@ def parse_ukmto(rows, today=None, days=120):
             continue
         kind = (r.get("incidentTypeName") or "Incident").strip()
         vt = (r.get("vesselType") or "").strip()
-        vn = (r.get("vesselName") or "").strip(". ")
+        vn = ship_name(r)
         det = re.sub(r"\s+", " ", (r.get("otherDetails") or "")).strip()
         m = re.search(r"UKMTO has received.*", det)
         det = (m.group(0) if m else det)[:700]

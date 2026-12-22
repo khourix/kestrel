@@ -1,3 +1,4 @@
+import { trouble } from '../data/trouble'
 import { Glyph } from '../components/glyph'
 import {
   shortDate,
@@ -85,7 +86,10 @@ export function Missing({ sources, keys }: { sources: Record<string, LakeSource>
   if (!gone.length) return null
   return (
     <p className="mt-2 text-2xs leading-snug text-fg3">
-      Not read this run: {gone.map(k => `${SOURCE[k] || k} (${sources[k].why})`).join('; ')}.
+      Not read this run:{' '}
+      {gone
+        .map(k => `${SOURCE[k] || k.replace(/_/g, ' ')}: ${trouble({ source: k, why: sources[k].why || '' }).says}`)
+        .join(' ')}
     </p>
   )
 }

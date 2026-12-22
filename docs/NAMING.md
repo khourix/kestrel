@@ -11,12 +11,15 @@ page titles and addresses. When a new place needs a name, add it here first.
 | A theatre's other tabs | Ground, Signals, History | Markets, Alerts |
 | The page of every signal | Signals | Series, public series, indicators |
 | One public data series Kestrel reads | signal | series, indicator |
-| The satellite page | Ground | Bases, Imagery |
+| The satellite page (its address stays `/ground/`) | Satellite | Ground, Bases, Imagery |
 | The record of past calls | Record | Track record |
 | How to read Kestrel | Guide | Glossary |
 | The list of what moved | What changed | Changes, Notifications, This week |
 | A fixed yes or no rule | tripwire | tell, trigger |
-| The 0 to 100 number | reading | score, index |
+| The 0 to 100 number | Signals, or the signals number | reading, index |
+| A theatre's outlook for the next four weeks | early warning: Steady, Watch, Warning, Flaring up | level, risk |
+| A country's chance of a serious escalation within 30 days | standing danger: Steady, Watch, Elevated, Critical | level, warning, risk |
+| One value a sensor or a source gave | reading (a radar reading) | |
 | Any country, theatre, sea lane or site | place | area, location |
 | The index of every place | Places | Countries, Directory |
 | A country a theatre is about | core member | primary |

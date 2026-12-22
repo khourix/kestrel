@@ -31,8 +31,9 @@ import { Spark, Lnk, Tag, Skeleton, useWidth, Explain, Shape } from '../componen
 import { Tile } from './views'
 import { Pager, Keys, usePager, useArrowKeys, useGrow, More, useNoShrink } from '../components/pane'
 import { NAME } from '../data/brand'
+import { siteCounts, siteWords } from '../data/facts'
 
-/* What is physically happening in a theatre (its Ground tab), and the base dossier. Everything here reads map/live.json,
+/* What is physically happening in a theatre (its Ground tab), and the site dossier. Everything here reads map/live.json,
    theatres/<id>.json (aircraft48h) and bases/<id>.json. */
 
 type Go = (r: Route, replace?: boolean) => void
@@ -93,6 +94,7 @@ export function GroundTab({
   id,
   t,
   live,
+  brief,
   go,
   phone = false,
 }: {
@@ -112,6 +114,11 @@ export function GroundTab({
         : [],
     [live, id],
   )
+  const count = siteCounts(
+    bases,
+    id,
+    brief.theatres.map(x => x.id),
+  )
   const news = useMemo(
     () =>
       live
@@ -130,9 +137,9 @@ export function GroundTab({
   /* empty, with the one next step: the Ground page lists every watched base */
   const noBases = (
     <>
-      No base in this theatre is watched yet.{' '}
+      No site in this theatre is watched yet.{' '}
       <button type="button" className="tap lnk" onClick={() => go({ v: 'ground' })}>
-        See every watched base
+        See every watched site
       </button>
     </>
   )
@@ -140,7 +147,7 @@ export function GroundTab({
   if (phone)
     return (
       <div className="grid gap-3">
-        <Tile title="Watched bases" aside="changed first" empty={bases.length === 0 && noBases}>
+        <Tile title="Watched sites" aside={`${siteWords(count)}, changed first`} empty={bases.length === 0 && noBases}>
           {bases.length === 0 ? null : (
             <ul className="grid grid-cols-3 gap-x-2 gap-y-2 @min-[600px]:grid-cols-5">
               {bg.shown.map(b => (
@@ -156,7 +163,7 @@ export function GroundTab({
               onClick={bg.grow}
               className="tap mt-2 flex h-11 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3"
             >
-              Show the other {bg.more} bases
+              Show the other {bg.more} sites
             </button>
           )}
         </Tile>
@@ -184,16 +191,17 @@ export function GroundTab({
     )
   const basesTile = (
     <Tile
-      title="Watched bases"
+      title="Watched sites"
       aside={
         phone ? (
-          bp.pages > 1 && <Pager {...bp} label="bases" />
+          bp.pages > 1 && <Pager {...bp} label="sites" />
         ) : (
           <span className="flex items-center justify-end gap-3">
             <span>
-              changed first · <span className="whitespace-nowrap">Sentinel-1 radar</span> about every two days
+              {siteWords(count)} · changed first · <span className="whitespace-nowrap">Sentinel-1 radar</span> about
+              every two days
             </span>
-            <Pager {...bp} label="bases" dots keys />
+            <Pager {...bp} label="sites" dots keys />
           </span>
         )
       }
@@ -249,7 +257,7 @@ export function GroundTab({
       <Keys
         className="px-1"
         items={[
-          [['←', '→'], 'bases'],
+          [['←', '→'], 'sites'],
           [['↑', '↓'], 'switch theatre'],
         ]}
       />
@@ -372,7 +380,7 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
   )
   const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || th) : ''
   return (
-    <nav aria-label={`Bases in ${thName}`} className="flex h-full min-h-0 flex-col">
+    <nav aria-label={`Sites in ${thName}`} className="flex h-full min-h-0 flex-col">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
         <button
           onClick={() => go(th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' })}
@@ -381,7 +389,7 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
           <ArrowLeft size={14} aria-hidden />
           {thName || 'World'}
         </button>
-        <span className="ml-auto text-2xs text-fg3">{bases.length} bases</span>
+        <span className="ml-auto text-2xs text-fg3">{bases.length} sites</span>
       </div>
       <ul className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {bases.map(b => {
@@ -410,7 +418,7 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
         })}
       </ul>
       <div className="flex h-9 shrink-0 items-center border-t border-line px-3">
-        <Keys items={[[['↑', '↓'], 'next base']]} />
+        <Keys items={[[['↑', '↓'], 'next site']]} />
       </div>
     </nav>
   )
@@ -969,10 +977,10 @@ export function BasePeek({
       <div className="flex shrink-0 items-center justify-between gap-2">
         <span className="text-2xs text-fg3">{place}</span>
         <span className="flex gap-1">
-          <button onClick={prev} aria-label="Previous base" className={btn}>
+          <button onClick={prev} aria-label="Previous site" className={btn}>
             <ChevronLeft size={13} />
           </button>
-          <button onClick={next} aria-label="Next base" className={btn}>
+          <button onClick={next} aria-label="Next site" className={btn}>
             <ChevronRight size={13} />
           </button>
         </span>
@@ -1012,7 +1020,7 @@ export function BasePeek({
           </div>
         ) : (
           <p className="rounded-r2 border border-dashed border-line2 px-3 py-6 text-center text-2xs text-fg3">
-            No recent radar pass of this base.
+            No recent radar pass of this site.
           </p>
         )}
       </div>
@@ -1032,7 +1040,7 @@ export function BasePeek({
         </div>
       )}
       <p className="mt-2 shrink-0 text-xs leading-normal text-fg2">
-        {whyText(b?.why || mb?.why || '') || 'No radar reading for this base yet.'}
+        {whyText(b?.why || mb?.why || '') || 'No radar reading for this site yet.'}
       </p>
       <div className="mt-2 flex shrink-0 flex-wrap items-center gap-2">
         <Lnk
@@ -1040,7 +1048,7 @@ export function BasePeek({
           go={go}
           className="inline-flex h-8 items-center rounded-r2 bg-sel px-3 text-xs font-medium text-selink"
         >
-          Open the base
+          Open the site
         </Lnk>
         {(b?.ll || mb?.ll) && (
           <a
@@ -1052,7 +1060,7 @@ export function BasePeek({
             Copernicus Browser <ExternalLink size={12} aria-hidden />
           </a>
         )}
-        <Keys className="ml-auto" items={[[['←', '→'], 'next base']]} />
+        <Keys className="ml-auto" items={[[['←', '→'], 'next site']]} />
       </div>
     </div>
   )

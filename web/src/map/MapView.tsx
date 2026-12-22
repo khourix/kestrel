@@ -31,6 +31,7 @@ import { feature, mesh } from 'topojson-client'
 import type { FeatureCollection } from 'geojson'
 import coarse from 'world-atlas/countries-110m.json'
 import { FRAMES, labelPoint } from './frames'
+import { warningByCountry } from '../data/facts'
 import {
   levelVar,
   levelWord,
@@ -77,7 +78,7 @@ import { reducedMotion as reduced, usePrefs, fmtAlt, fmtSpeed, useDialogFocus } 
 import { m, AnimatePresence } from 'motion/react'
 import { ChartTable } from '../components/charttable'
 import { LAYERS, LAYER_GROUPS, type Layer, type Layers } from './layers'
-import { hoverTheatre, useHoveredTheatre } from '../components/ui'
+import { hoverTheatre, useHoveredTheatre, Tabs } from '../components/ui'
 // the map's own styles load with the map, not with the first paint
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { EASE, T } from '../app/motion'
@@ -172,9 +173,26 @@ const GRATICULE: FeatureCollection = {
   ],
 }
 export const HOME: LonLat = [42, 24] // decision 3: the world view is a globe centred on the Middle East
-const RANK: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
 const LV_NAME = ['', 'Watch', 'Elevated', 'Critical']
 const LV_WORD = LV_NAME.map(l => l && levelWord(l))
+/* The land is coloured by one of two scales, never both, and they never share a colour (docs/DESIGN.md): the early warning of the
+   theatre a country is in, amber to red, or the country's own standing danger, three depths of one cool colour. Each step's
+   token, and its share over the land; the key draws the same mixes. */
+export type Shade = 'warning' | 'danger'
+const SHADES: Record<Shade, { token: string; share: number }[]> = {
+  warning: [
+    { token: '--land', share: 0 },
+    { token: '--z2-text', share: 0.42 },
+    { token: '--z3-text', share: 0.55 },
+    { token: '--crit', share: 0.62 },
+  ],
+  danger: [
+    { token: '--land', share: 0 },
+    { token: '--risk', share: 0.2 },
+    { token: '--risk', share: 0.4 },
+    { token: '--risk', share: 0.66 },
+  ],
+}
 
 /* hex colour a mixed into b at weight w (0..1) */
 function mix(a: string, b: string, w: number) {
@@ -198,25 +216,18 @@ function paints() {
   return {
     land: [
       'case',
-      ['==', ['feature-state', 'lv'], 3],
-      mix(css('--crit'), land, 0.55),
-      ['==', ['feature-state', 'lv'], 2],
-      mix(css('--z3'), land, 0.5),
-      ['==', ['feature-state', 'lv'], 1],
-      mix(css('--z2'), land, 0.42),
+      ...(['warning', 'danger'] as const).flatMap(s =>
+        [3, 2, 1].flatMap(lv => [
+          ['==', ['feature-state', s], lv],
+          mix(css(SHADES[s][lv].token), land, SHADES[s][lv].share),
+        ]),
+      ),
       ['boolean', ['feature-state', 'sel'], false],
       css('--land2'),
       land,
     ],
     /* the same levels as a rim (lvo), for country levels that have not shown skill: docs/ROLLUP_PLAN.md, an outline, not a fill */
-    rim: [
-      'case',
-      ['==', ['feature-state', 'lvo'], 3],
-      css('--crit'),
-      ['==', ['feature-state', 'lvo'], 2],
-      css('--z3'),
-      css('--z2'),
-    ],
+    rim: css('--risk'),
     border: css('--border'),
     ocean: css('--ocean'),
     grat: css('--grat'),
@@ -253,6 +264,8 @@ type Props = {
   onPick: (r: Route) => void
   flat?: boolean
   onFlat?: (flat: boolean) => void
+  shade?: Shade
+  onShade?: (s: Shade) => void
   day?: string | null
   labels?: number
   layers: Layers
@@ -364,6 +377,8 @@ export function MapView({
   onPick,
   flat = false,
   onFlat,
+  shade: picked = 'warning',
+  onShade,
   day = null,
   labels = 1,
   layers,
@@ -428,22 +443,22 @@ export function MapView({
           : Object.values(byMap).filter(c => c.sees === 'poor'),
     [byMap, byIso, live, small],
   )
-  /* the tint (layer 2), as map name to 1, 2 or 3. Once country levels are shown, live.json carries tint and each country takes
-     its own level. Until then a theatre's level goes on its first country, as before K7 */
+  /* the land's colour (layer 2), as map name to 1, 2 or 3, in one of two scales: the early warning, on every core country of a
+     theatre that has one, or each country's own standing danger (live.json's tint) */
   const byCountry = !!live?.tint
+  /* standing danger can be shown only once live.json carries it; until then the land shows the warning, whatever was picked */
+  const shade: Shade = byCountry ? picked : 'warning'
   const tintBy = useMemo(() => {
     const o: Record<string, number> = {}
     if (!live) return o
-    if (live.tint) {
-      for (const [i, lv] of Object.entries(live.tint)) if (byIso[i]?.map) o[byIso[i].map!] = lv
-      return o
-    }
-    for (const t of brief.theatres) {
-      const c = live.theatres[t.id]?.countries?.[0]
-      if (c && t.level && RANK[t.level]) o[c] = Math.max(o[c] || 0, RANK[t.level])
-    }
+    const all = [...brief.theatres, ...(brief.newer ?? [])]
+    const iso =
+      shade === 'danger'
+        ? (live.tint ?? {})
+        : warningByCountry(live.outlines ?? [], id => all.find(t => t.id === id)?.level)
+    for (const [i, lv] of Object.entries(iso)) if (byIso[i]?.map) o[byIso[i].map!] = lv
     return o
-  }, [brief, live, byIso])
+  }, [brief, live, byIso, shade])
   /* the open country's own shape, outlined and named: the coarse one at once, the detailed one (243 KB, asked for only when a
      country opens) as soon as it is there. A small territory is in neither file, and is named at its capital. */
   const openName = countryId ? (byIso[countryId.toUpperCase()]?.map ?? '') : ''
@@ -495,24 +510,26 @@ export function MapView({
     return keys
       .map(
         k =>
-          [name[k] || k, tintBy[k] ? LV_WORD[tintBy[k]] : '–', hatched.has(k) ? 'Sees little' : '–'] as [
+          [name[k] || k, tintBy[k] ? shadeWord(shade, tintBy[k]) : '–', hatched.has(k) ? 'Sees little' : '–'] as [
             string,
             string,
             string,
           ],
       )
       .sort((a, b) => a[0].localeCompare(b[0]))
-  }, [byMap, blind, tintBy])
-  /* the land's own colours, first in the legend and in the layer list: the steps on the map now, highest first, in the words of
-     whichever scale is drawn (a country's level, or a theatre's early warning until countries have levels) */
-  const tones = useMemo(
-    () =>
-      [3, 2, 1]
-        .filter(lv => Object.values(tintBy).includes(lv))
-        .map(lv => ({ lv, word: byCountry ? LV_WORD[lv] : warnWord(LV_NAME[lv]) })),
-    [tintBy, byCountry],
+  }, [byMap, blind, tintBy, shade])
+  const rim = shade === 'danger' && live?.tintStyle === 'outline'
+  const landKey = <LandKey shade={shade} rim={rim} />
+  const shadeSwitch = onShade && byCountry && (
+    <Tabs
+      variant="seg"
+      size="sm"
+      label="What the colours on the map show"
+      value={shade}
+      onChange={onShade}
+      tabs={SHADE_TABS}
+    />
   )
-  const land = { tones, byCountry, rim: byCountry && live?.tintStyle === 'outline' }
   const byCountryRef = useRef(byCountry)
   byCountryRef.current = byCountry
   const blindRef = useRef(new Set<CountryRow>())
@@ -536,16 +553,9 @@ export function MapView({
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null)
   /* the legend chips wrap to one or two rows: labels, pictures and the camera keep clear of them */
   const [dockH, setDockH] = useState(0)
-  useEffect(() => {
-    const el = dock.current
-    if (!el) return
-    const o = new ResizeObserver(() => setDockH(el.offsetHeight))
-    o.observe(el)
-    return () => o.disconnect()
-  }, [wide, live])
   /* what the camera keeps clear at the top: the chips on wide screens, the header on a phone. Read through a ref, so a chip
      switched on or off (and the chips rewrapping) never moves the camera. */
-  const top = wide ? dockH + 28 : strip ? 56 : 60
+  const top = wide ? dockH + 28 : strip ? 56 : 60 + (dockH ? dockH + 8 : 0)
   const topRef = useRef(top)
   topRef.current = top
   const padRef = useRef(padBottom)
@@ -559,6 +569,15 @@ export function MapView({
     () => (fire ? fireImages(fire) : selBase && baseQ.data ? baseImages(baseQ.data) : []),
     [focusKey, baseQ.data],
   )
+  /* the phone's colour key gives its place to the pictures of an open site or fire */
+  const keyed = !imgs.length
+  useEffect(() => {
+    const el = dock.current
+    if (!el) return setDockH(0)
+    const o = new ResizeObserver(() => setDockH(el.offsetHeight))
+    o.observe(el)
+    return () => o.disconnect()
+  }, [wide, live, strip, keyed])
   const [imgKey, setImgKey] = useState('') // '' the first picture, 'off' none
   useEffect(() => setImgKey(''), [focusKey])
   const shown = imgKey === 'off' ? null : imgs.find(i => i.key === imgKey) || imgs[0] || null
@@ -783,7 +802,7 @@ export function MapView({
           const id = f.layer.id
           if (id === 'aircraft-cluster') text = `${f.properties!.point_count} aircraft · click to zoom in`
           else if (id === 'bases-q-cluster')
-            text = `${f.properties!.point_count} bases, none changed · click to zoom in`
+            text = `${f.properties!.point_count} sites, none changed · click to zoom in`
           else {
             const x = JSON.parse(f.properties!.json)
             text =
@@ -1046,9 +1065,8 @@ export function MapView({
     const m = map.current
     if (!m || !ready || !live) return
     m.removeFeatureState({ source: 'countries' })
-    const rim = live.tint && live.tintStyle === 'outline'
     for (const [c, lv] of Object.entries(tintBy))
-      m.setFeatureState({ source: 'countries', id: c }, rim ? { lvo: lv } : { lv })
+      m.setFeatureState({ source: 'countries', id: c }, rim ? { lvo: lv } : { [shade]: lv })
     /* the open theatre: its outline where live.json carries outlines, else today's lines (its first country, the rest dashed) */
     const drawn = outlines.features.some(f => f.properties!.id === sel)
     if (sel && !drawn)
@@ -1056,7 +1074,7 @@ export function MapView({
         m.setFeatureState({ source: 'countries', id: c }, i === 0 ? { sel: true } : { w: true }),
       )
     for (const c of blind) m.setFeatureState({ source: 'countries', id: c.map! }, { blind: true })
-  }, [brief, live, sel, ready, blind, tintBy, outlines])
+  }, [brief, live, sel, ready, blind, tintBy, outlines, shade, rim])
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
@@ -1240,13 +1258,13 @@ export function MapView({
     const clear = () => setCounts([])
     m.on('moveend', draw)
     m.on('movestart', clear)
-    m.on('sourcedata', e => {
-      if (e.sourceId === 'bases-q' && e.isSourceLoaded) draw()
-    })
+    /* the clusters are drawn a moment after their data loads, and only a drawn one can be asked for */
+    m.on('idle', draw)
     draw()
     return () => {
       m.off('moveend', draw)
       m.off('movestart', clear)
+      m.off('idle', draw)
     }
   }, [ready, layers.bases])
   const zoom = (d: number) => map.current?.easeTo({ zoom: map.current.getZoom() + d, duration: reduced() ? 0 : 320 })
@@ -1341,7 +1359,7 @@ export function MapView({
                     </span>
                   )}
                 </span>
-                <span className="sr-only">{`${t.name}, ${levelSay(t)}${t.score != null && !t.levelFrom ? `, reading ${wholeScore(t.score)}` : ''}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} fired` : ''}`}</span>
+                <span className="sr-only">{`${t.name}, ${levelSay(t)}${t.score != null && !t.levelFrom ? `, signals ${wholeScore(t.score)} of 100` : ''}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} fired` : ''}`}</span>
               </button>
             )
           })}
@@ -1418,13 +1436,14 @@ export function MapView({
           className="absolute inset-x-3.5 top-3.5 z-raised flex flex-wrap content-start gap-1"
         >
           <LayerPanel layers={layers} toggle={toggle} count={count} />
+          {shadeSwitch && <span className={`rounded-full ${glass}`}>{shadeSwitch}</span>}
           {/* the legend: only the marks now drawn, as plain labels on one flat strip. Square corners and no outline, unlike the Layers
             button beside it, so it never reads as something to press (the switches live in the panel) */}
           <span
             className="inline-flex min-h-[28px] max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-3 py-1 text-2xs leading-snug text-fg2 backdrop-blur-[10px]"
             aria-label="Legend"
           >
-            <LandKey {...land} />
+            {landKey}
             {LAYERS.filter(([k]) => count[k] > 0 && layers[k]).map(([k, name]) => (
               <span key={k} className="inline-flex items-center gap-1">
                 <Swatch k={k} off={false} />
@@ -1434,16 +1453,9 @@ export function MapView({
             {shadeRows.length > 0 && (
               <ChartTable
                 flat
-                label={
-                  byCountry ? 'Countries by level and sight' : 'Theatre countries by level, and countries by sight'
-                }
-                head={['Country', 'Level', 'Sight']}
+                label={`Countries by ${shade === 'danger' ? 'standing danger' : 'early warning'} and sight`}
+                head={['Country', shade === 'danger' ? 'Standing danger' : 'Early warning', 'Sight']}
                 rows={shadeRows}
-                note={
-                  byCountry
-                    ? undefined
-                    : "Until country levels are shown, a theatre's level is drawn on its first country."
-                }
               />
             )}
             {/* the two base keys wrap together, so neither is left alone on a line */}
@@ -1460,6 +1472,18 @@ export function MapView({
               </span>
             )}
           </span>
+        </div>
+      )}
+      {/* the phone's full map always says what its colours mean, with the switch between the two scales beside it */}
+      {!wide && live && !wall && !strip && keyed && shadeSwitch && (
+        <div
+          ref={dock}
+          role="group"
+          aria-label="What the colours show"
+          className={`absolute left-4 top-[66px] z-raised flex max-w-[calc(100%-84px)] flex-wrap items-center gap-x-3 gap-y-1 rounded-r3 px-2 py-2 text-2xs text-fg2 shadow-[var(--shadow)] ${glass}`}
+        >
+          {shadeSwitch}
+          <span className="px-1">{landKey}</span>
         </div>
       )}
       {!wide && live && !wall && !strip && (
@@ -1479,7 +1503,8 @@ export function MapView({
           layers={layers}
           toggle={toggle}
           count={count}
-          land={land}
+          land={landKey}
+          shades={shadeSwitch}
         />
       )}
       {imgs.length > 0 && !strip && (
@@ -1582,36 +1607,40 @@ export function MapView({
 }
 
 /* below tablet width: the layer switches as a sheet from the foot of the screen, each row a switch tall enough for a thumb */
-/* what the land's colours mean. A reader meets the coloured countries before any mark, so this comes first */
-type Land = { tones: { lv: number; word: string }[]; byCountry: boolean; rim: boolean }
-const LV_VAR = ['', '--z2', '--z3', '--crit'],
-  LV_MIX = [0, 42, 50, 55] // the same shares as paints()
-function LandKey({ tones, byCountry, rim, sheet = false }: Land & { sheet?: boolean }) {
-  if (!tones.length) return null
-  const what = byCountry ? 'Country level' : 'Early warning'
+/* what the land's colours mean. A reader meets the coloured countries before any mark, so this comes first, and all three steps
+   always show, whichever are on the map now */
+const SHADE_TABS = [
+  ['warning', 'Early warning'],
+  ['danger', 'Standing danger'],
+] as const satisfies readonly (readonly [Shade, string])[]
+const shadeWord = (s: Shade, lv: number) => (s === 'danger' ? LV_WORD[lv] : warnWord(LV_NAME[lv]))
+function LandKey({ shade, rim }: { shade: Shade; rim: boolean }) {
   return (
-    <span className={`inline-flex flex-wrap items-center gap-x-3 gap-y-1 ${sheet ? 'text-xs text-fg2' : ''}`}>
-      <span className={sheet ? 'w-full text-fg2' : ''}>
-        {sheet
-          ? byCountry
-            ? 'A coloured country has a raised chance of a serious escalation in the next 30 days:'
-            : 'A coloured country has a theatre with an early warning:'
-          : `${what}:`}
-      </span>
-      {tones.map(({ lv, word }) => (
-        <span key={lv} className="inline-flex items-center gap-1">
-          <i
-            aria-hidden
-            className="h-2.5 w-3.5 rounded-r1"
-            style={
-              rim
-                ? { border: `1.5px solid var(${LV_VAR[lv]})` }
-                : { background: `color-mix(in srgb, var(${LV_VAR[lv]}) ${LV_MIX[lv]}%, var(--land))` }
-            }
-          />
-          {word}
-        </span>
-      ))}
+    <span
+      className="inline-flex flex-wrap items-center gap-x-3 gap-y-1"
+      title={
+        shade === 'danger'
+          ? "Each country's chance of a serious escalation within 30 days"
+          : 'How likely the theatre a country is in looks to get worse in the next four weeks'
+      }
+    >
+      {[3, 2, 1].map(lv => {
+        const { token, share } = SHADES[shade][lv]
+        return (
+          <span key={lv} className="inline-flex items-center gap-1">
+            <i
+              aria-hidden
+              className="h-2.5 w-3.5 rounded-r1"
+              style={
+                rim
+                  ? { border: `1.5px solid var(${token})` }
+                  : { background: `color-mix(in srgb, var(${token}) ${share * 100}%, var(--land))` }
+              }
+            />
+            {shadeWord(shade, lv)}
+          </span>
+        )
+      })}
     </span>
   )
 }
@@ -1729,13 +1758,15 @@ function LayerSheet({
   toggle,
   count,
   land,
+  shades,
 }: {
   open: boolean
   onClose: () => void
   layers: Layers
   toggle: (k: Layer) => void
   count: Record<Layer, number>
-  land: Land
+  land: React.ReactNode
+  shades?: React.ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null),
     close = useRef<HTMLButtonElement>(null)
@@ -1790,12 +1821,11 @@ function LayerSheet({
                 <X size={17} />
               </button>
             </div>
-            {land.tones.length > 0 && (
-              <section aria-label="Colours" className="mb-3">
-                <h3 className="eyebrow mb-1 !text-fg3">Colours</h3>
-                <LandKey {...land} sheet />
-              </section>
-            )}
+            <section aria-label="Colours" className="mb-3 grid gap-2 text-xs text-fg2">
+              <h3 className="eyebrow !text-fg3">Colours</h3>
+              {shades}
+              {land}
+            </section>
             <LayerList layers={layers} toggle={toggle} count={count} />
           </m.div>
         </m.div>
@@ -2317,7 +2347,7 @@ function PeekCard({
         <p className={row}>{b.why}</p>
       </div>
     )
-    action = ['Open base', { v: 'site', id: b.id }]
+    action = ['Open site', { v: 'site', id: b.id }]
   } else if (p.kind === 'fire') {
     const f = p.x,
       imgs = fireImages(f),

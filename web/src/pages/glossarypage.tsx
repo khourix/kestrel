@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Search, Play, ArrowLeft } from 'lucide-react'
 import { TERMS, ORDER, type TermKey } from '../data/glossary'
-import { BoardRow, byWarning } from './watch'
+import { BoardRow } from './watch'
 import { Lnk, NowMark, Door, Opening } from '../components/ui'
 import { LightPanel, Keys } from '../components/pane'
 import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from '../data/grade'
@@ -13,8 +13,10 @@ import {
   short,
   shortDate,
   NOW_WORD,
+  boardTheatres,
   levelVar,
   levelWord,
+  warnWord,
   type Brief,
   type Level,
   type Route,
@@ -23,8 +25,8 @@ import {
 import { NAME, FORMER } from '../data/brand'
 
 /* The Guide on one screen (proposal 10): an index on the left with a search, and the part picked on the right. "How to read it"
-   is a live board row with six callouts (pointing at a callout lights its part in the row), the four levels with the chance each
-   starts at and how many countries read it, the three Now marks, the tripwire light panel and the evidence grades on a real report. A word opens in place. The
+   is a live board row with six callouts (pointing at a callout lights its part in the row), the two scales with the chance each
+   step starts at and how many places stand on it, the three Now marks, the tripwire light panel and the evidence grades on a real report. A word opens in place. The
    tour plays again from here. Every term keeps its address (#sd, #tripwire), so a link or the search opens it. */
 type Go = (r: Route) => void
 export function GlossaryView({
@@ -184,7 +186,7 @@ export function GlossaryView({
 
 /* ---------------------------------------------------------------- how to read it */
 const CALLOUTS: [string, string, string][] = [
-  ['1', 'Now', 'Filled square: war. Half filled: strikes. Outline: tension. It never changes the level.'],
+  ['1', 'Now', 'Filled square: war. Half filled: strikes. Outline: tension.'],
   [
     '2',
     'Early warning',
@@ -192,11 +194,17 @@ const CALLOUTS: [string, string, string][] = [
   ],
   ['3', 'Groups', 'Five signal groups, slowest first. Taller and warmer means further from usual. Dashed: no data.'],
   ['4', '30 days', 'How unusual the signals were on each day of the last month.'],
-  ['5', 'Signals', 'How unusual today is, from 0 to 100. It does not set the level and is not a chance of war.'],
+  ['5', 'Signals', 'How unusual today is, from 0 to 100. It is not a chance of war.'],
   ['7', '7 d', 'How far that number moved in a week.'],
 ]
-/* theatrelife.CHANCE_LINES */
-const LEVEL_ROWS: [Level, string][] = [
+/* the two scales, highest first, each with the chance its steps start at: warning.py (WATCH, LINE) and theatrelife.CHANCE_LINES */
+const WARNING_ROWS: [Level, string][] = [
+  ['Critical', 'attacks have jumped'],
+  ['Elevated', '15% or more'],
+  ['Watch', '5% to 15%'],
+  ['Normal', 'below 5%'],
+]
+const DANGER_ROWS: [Level, string][] = [
   ['Critical', '9.9% or more'],
   ['Elevated', '2.7% to 9.9%'],
   ['Watch', '1.0% to 2.7%'],
@@ -248,9 +256,9 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         .find(x => g.get(x) === 'official') || live.incidents[0]
     return x ? { x, g: g.get(x) || ('single' as Grade) } : null
   }, [live])
-  const nows = brief
-    ? (['war', 'strikes', 'tension'] as Now[]).map(k => [k, brief.theatres.filter(t => t.now === k).length] as const)
-    : []
+  /* every theatre on the board, the newer ones too: World counts all of them */
+  const all = brief ? boardTheatres(brief) : []
+  const nows = (['war', 'strikes', 'tension'] as Now[]).map(k => [k, all.filter(t => t.now === k).length] as const)
   const tiles = 'rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3'
   return (
     <div className="grid gap-4">
@@ -260,18 +268,9 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           id="read-h"
           className={`mt-1 max-w-[60ch] font-serif font-normal leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-md' : 'text-lg'}`}
         >
-          Every theatre gives two answers. <b className="font-semibold">Now</b> says what is already happening there.{' '}
-          {brief && !byWarning(brief) ? (
-            <>
-              <b className="font-semibold">Level</b> says how likely a serious escalation is within 30 days.
-            </>
-          ) : (
-            <>
-              Its <b className="font-semibold">early warning</b> says how likely things are to get worse in the next
-              four weeks. A country has a <b className="font-semibold">level</b> instead: how dangerous it is, as the
-              chance of a serious escalation within 30 days.
-            </>
-          )}
+          Every place leads with three facts. <b className="font-semibold">Now</b> says what is already happening there.{' '}
+          <b className="font-semibold">Next four weeks</b> is the early warning: whether things look likely to get worse
+          soon. <b className="font-semibold">Standing danger</b> is how dangerous a country is at any time.
         </h2>
       </section>
       {top && brief && (
@@ -326,60 +325,59 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         className={`grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-1 @min-[560px]:grid-cols-2 @min-[960px]:grid-cols-3 @min-[560px]:@max-[959px]:[&>*:nth-child(3)]:col-span-2'}`}
       >
         {brief && (
-          <section className={tiles} aria-label="The four levels of a country">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="eyebrow">A country's four levels</h3>
-              {counts && <span className="text-2xs text-fg3">countries today</span>}
-            </div>
-            <p className="mt-1 text-2xs leading-normal text-fg2">
-              A country's chance of a serious escalation within 30 days sets its level. It says how dangerous the
-              country is.
-            </p>
-            <ul className="mt-1">
-              {LEVEL_ROWS.map(([l, range]) => (
-                <li key={l} className="grid grid-cols-[14px_64px_minmax(0,1fr)_auto] items-center gap-2 py-1 text-xs">
-                  <i aria-hidden className="h-2 w-2 rounded-full" style={{ background: levelVar(l) }} />
-                  <b className="font-medium text-fg">{levelWord(l)}</b>
-                  <span className="num text-fg2">{range}</span>
-                  <span className="num text-fg3">{counts && (l === 'Normal' ? 'all others' : counts[l])}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-2xs leading-normal text-fg2">
-              {byWarning(brief) ? (
-                <>
-                  A theatre has an early warning instead: Steady, Watch from a 5% chance, Warning from 15%, or Flaring
-                  up once attacks have jumped. It looks four weeks ahead.{' '}
-                </>
-              ) : (
-                <>
-                  A theatre with one country takes that country's level. A theatre with several has none of its own and
-                  shows how many of its countries stand at each.{' '}
-                </>
-              )}
-              <Lnk to={{ v: 'glossary', term: byWarning(brief) ? 'warning' : 'theatrelevel' }} go={go} className="lnk">
-                {byWarning(brief) ? 'How it works' : 'Why'}
-              </Lnk>
-            </p>
-            <h3 className="eyebrow mt-4">The three Now marks</h3>
-            <ul className="mt-1">
-              {nows.map(([k, n]) => (
-                <li key={k} className="grid grid-cols-[14px_64px_minmax(0,1fr)_auto] items-center gap-2 py-1 text-xs">
-                  <NowMark now={k} word={false} />
-                  <b className="font-medium text-fg">{NOW_WORD[k]}</b>
-                  <span className="text-fg2">{NOW_SAYS[k]}</span>
-                  <span className="num text-fg3">
-                    {n} {n === 1 ? 'theatre' : 'theatres'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-2xs leading-normal text-fg2">
-              Neither the Now mark nor the signals number changes a level.
-            </p>
+          <section className={tiles} aria-label="The two scales">
+            <Scale
+              title="Next four weeks: early warning"
+              says="A theatre's chance of a flare-up in the next four weeks. Amber, orange and red mean this and nothing else."
+              aside="theatres"
+              rows={WARNING_ROWS.map(([l, range]) => [
+                warnWord(l),
+                range,
+                String(all.filter(t => t.level === l).length),
+                { background: levelVar(l) },
+              ])}
+              more={
+                <Lnk to={{ v: 'glossary', term: 'warning' }} go={go} className="lnk">
+                  How it works
+                </Lnk>
+              }
+            />
+            <Scale
+              className="mt-4"
+              title="Standing danger"
+              says="A country's chance of a serious escalation within 30 days. Always violet, and stronger the higher it is."
+              aside="countries"
+              rows={DANGER_ROWS.map(([l, range], i) => [
+                levelWord(l),
+                range,
+                l === 'Normal' ? 'all others' : counts ? String(counts[l]) : '',
+                l === 'Normal'
+                  ? { background: 'var(--fg3)' }
+                  : { background: `color-mix(in srgb, var(--risk) ${[100, 66, 38][i]}%, var(--land))` },
+              ])}
+              more={
+                <Lnk to={{ v: 'glossary', term: 'buildup' }} go={go} className="lnk">
+                  How it works
+                </Lnk>
+              }
+            />
           </section>
         )}
-        <section className={tiles} aria-label="Tripwires">
+        <section className={tiles} aria-label="Now marks and tripwires">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="eyebrow">Now: three marks</h3>
+            <span className="text-2xs text-fg3">of {all.length} theatres</span>
+          </div>
+          <ul className="mb-4 mt-1">
+            {nows.map(([k, n]) => (
+              <li key={k} className="grid grid-cols-[14px_64px_minmax(0,1fr)_auto] items-center gap-2 py-1 text-xs">
+                <NowMark now={k} word={false} />
+                <b className="font-medium text-fg">{NOW_WORD[k]}</b>
+                <span className="text-fg2">{NOW_SAYS[k]}</span>
+                <span className="num text-fg3">{n}</span>
+              </li>
+            ))}
+          </ul>
           <h3 className="eyebrow mb-2">Tripwires</h3>
           {tq.data ? (
             <>
@@ -460,6 +458,45 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
   )
 }
 
+/* one scale: what it measures, and its steps from the highest with where each starts and how many places stand there today */
+function Scale({
+  title,
+  says,
+  aside,
+  rows,
+  more,
+  className = '',
+}: {
+  title: string
+  says: string
+  aside: string
+  rows: [word: string, range: string, count: string, mark: CSSProperties][]
+  more: ReactNode
+  className?: string
+}) {
+  return (
+    <div className={className}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="eyebrow">{title}</h3>
+        <span className="shrink-0 text-2xs text-fg3">{aside} today</span>
+      </div>
+      <p className="mt-1 text-2xs leading-normal text-fg2">
+        {says} {more}
+      </p>
+      <ul className="mt-1">
+        {rows.map(([word, range, count, mark]) => (
+          <li key={word} className="grid grid-cols-[14px_64px_minmax(0,1fr)_auto] items-center gap-2 py-1 text-xs">
+            <i aria-hidden className="h-2 w-2 rounded-full" style={mark} />
+            <b className="font-medium text-fg">{word}</b>
+            <span className="num text-fg2">{range}</span>
+            <span className="num text-fg3">{count}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 /* ---------------------------------------------------------------- a word, in place */
 function Term({ k, go }: { k: TermKey; go: Go }) {
   const t = TERMS[k],
@@ -507,12 +544,12 @@ function Term({ k, go }: { k: TermKey; go: Go }) {
 const KEYS: [string[], string][] = [
   [
     ['↑', '↓'],
-    'Move through rows on the board; on a theatre, the next theatre; on a base, the next base; in a signal drawer, the next signal',
+    'Move through rows on the board; on a theatre, the next theatre; on a site, the next site; in a signal drawer, the next signal',
   ],
   [['←', '→'], 'Step a day in What changed and on the 30-day strip; turn a page of a list'],
   [['↵'], 'Open the highlighted row'],
   [['?'], 'Open this guide'],
-  [['⌘', 'K'], 'Search theatres, places, bases, signals and words (also /)'],
+  [['⌘', 'K'], 'Search theatres, countries, sites, signals and words (also /)'],
   [['F'], 'On the wall, switch full screen'],
   [['Esc'], 'Back one step: close what is open, leave a replayed day, then return to the page you came from'],
 ]
@@ -556,7 +593,7 @@ function KeysPart() {
 const SOURCES: [string, string, string, string][] = [
   [
     'Copernicus Sentinel-1 and Sentinel-2',
-    'Radar and optical pictures of watched bases and heat',
+    'Radar and optical pictures of watched sites and heat',
     'Copernicus open licence',
     'https://dataspace.copernicus.eu',
   ],

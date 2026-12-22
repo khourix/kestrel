@@ -190,7 +190,7 @@ export const ROUTES: Table = {
     live: true,
     watch: false,
     nav: 'ground',
-    title: page('Ground'),
+    title: page('Satellite'),
     back: toWorld,
     mark: none,
     key: same,

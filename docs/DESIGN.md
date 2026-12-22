@@ -7,15 +7,17 @@ The rules the app (`web/`) is built to. The tokens live in `web/src/styles.css` 
 Settled rules, from the earlier design rounds, come first and win over everything below:
 
 - One screen per page on a laptop. Lists scroll inside their own pane; the page never does.
-- If it has colour, it is data. Amber and orange are only for build-up, slate (`cool`) only for aircraft and ships, ivory
-  (`happened`) for what happened, red (`crit`) only for an alarm, always with its word.
+- If it has colour, it is data. On the map's land and beside a place's name, amber, orange and red mean one thing: an early
+  warning. On a signal they mean how far above its usual it is. Violet (`risk`) means standing danger and nothing else. Slate
+  (`cool`) is only for aircraft and ships, ivory (`happened`) for what happened, red (`crit`) only for an alarm, always with
+  its word.
 - Count numbers are ink. A warning colour appears only once a line is passed.
 - Nothing lifts or changes height on hover. Nothing loops. No name is cut.
 - A card never inverts against its theme. Two themes: midnight (dark, the default) and paper (light).
 
 ## Places
 
-Kestrel's four rules for every place page (country, theatre, sea lane, site; `docs/KESTREL_SPEC.md` section 2). They come
+Kestrel's five rules for every place page (country, theatre, sea lane, site; `docs/KESTREL_SPEC.md` section 2). They come
 after the settled rules above and before everything below.
 
 1. **Name the place first.** Every lead sentence, share card, tooltip and notification starts with the place's name.
@@ -25,9 +27,13 @@ after the settled rules above and before everything below.
    (`.ww-hatch`, thin diagonal lines in `line2`). Silence is never shown as calm.
 4. **Colour must be earned.** A level gets its colour only after its gate passed (countries: the calm-day check in
    `COUNTRY_LINES_PLAN.md`). Until then a country shows its signals and kinds of signal, but no reading, no lines and no
-   level, and the head says "Reading not yet switched on". A place with too few live kinds of signal to read says "Not enough
-   to read" instead, gate or no gate: that is a fact about coverage, not about the gate. A reading, when shown, is grey at
-   every value (`ReadingBar`).
+   level, and the Signals tab says "Not yet switched on". A place with too few live kinds of signal says "Not enough signals
+   to score" instead, gate or no gate: that is a fact about coverage, not about the gate. The signals number, when shown, is
+   grey at every value (`ReadingBar`).
+5. **Three facts, one order.** Under every name (`ThreeFacts`, `web/src/place/facts.tsx`): Now, Next four weeks (the early
+   warning), Standing danger (the 30-day chance, always with its percentage). A theatre has a warning and a country has a danger;
+   each borrows the other's and names the place it comes from. A fact nobody keeps says so. Every other number is on the
+   Signals tab.
 
 Every place opens in the same frame (`web/src/place/shell.tsx`: crumbs, head, lead, tabs, a body that scrolls in its own
 pane), beside World's map, which flies to the place. Each part in `web/src/place/parts.tsx` draws all its states, missing
@@ -42,14 +48,16 @@ ones included, and each state is on the `?kit` page.
 | Text: primary, secondary, tertiary | `fg`, `fg2`, `fg3` | #e8ecf2, #a3adbb, #7f8c9e | #161a20, #4f5560, #5f656f |
 | Divider, strong divider, control edge | `line`, `line2`, `edge` | 8.5 %, 17 %, #64707f | 11 %, 24 %, #767b84 |
 | Selected, focus | `sel`, `focus` | the text colour | the text colour |
-| Build-up: usual, raised, unusual, strong | `z0` to `z3` | tint, #86702c, #f0b03c, #e77947 | tint, #a37c2a, #9a5000, #7f2407 |
+| Above usual: usual, raised, unusual, strong | `z0` to `z3` | tint, #86702c, #f0b03c, #e77947 | tint, #b87400, #a03a00, #560a20 |
+| Early warning: watch, warning, flaring up | `z2-text`, `z3-text`, `crit` | as text, and mixed into the land on the map | the same |
+| Standing danger | `risk` | #a594f9 | #5b45b8 |
 | Alarm | `crit` | #ff4a45 | #b0201a |
 | What happened | `happened` | #f4ecdc | #3a3526 |
 | Aircraft and ships | `cool` | #9fb9d6 | #51657a |
 | Data health | `ok` | #52cf9d | #1c7049 |
 
-The four build-up steps stay apart in grayscale and under protanopia, deuteranopia and tritanopia (CIEDE2000 10 or more between
-neighbours, both themes). In light they run lightest (usual) to darkest (strong). Every text token is at least 4.5:1 and every mark
+The four steps above usual stay apart in grayscale and under protanopia, deuteranopia and tritanopia (CIEDE2000 10 or more
+between neighbours, 15 in the light theme). A signal below its usual is grey, however far. In light they run lightest (usual) to darkest (strong). Every text token is at least 4.5:1 and every mark
 at least 3:1 on every surface. Hairlines (`line`, `line2`) are decoration and never the only edge of a control; `edge` is.
 
 ## Type
@@ -127,7 +135,9 @@ or the app's setting, turns every move into a cut.
 
 ## The map
 
-- The key starts with the land's own colours, then the marks. The phone's layer sheet starts with them too.
+- The land shows one scale at a time: the early warning (the default) or standing danger, with a switch beside Layers. A country
+  takes the highest warning among the theatres it is at the core of.
+- The key starts with the land's own colours, then the marks. On a phone the colours and the switch stay on the full map.
 - The open place is outlined in ink and named on the map, whether it is a theatre or a country.
 - A country opens on its mainland (`web/src/map/frames.ts` holds the few whose box gives the wrong view), a newer theatre on its
   member countries.

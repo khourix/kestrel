@@ -57,7 +57,7 @@ import { gapsIn, linePath, type Gap } from '../components/line'
 import { Drawer, Keys, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from '../components/pane'
 import { VList } from '../components/vlist'
 import { NotFound } from './notfound'
-import { Crumbs, zMark } from './views'
+import { Crumbs, kindOf, zMark, zWord } from './views'
 import { PlaceSignalDetail } from './placesignal'
 
 /* Signals: the build-up wall (every theatre against the last 60 days), where the unusual readings sit (theatre by group), and
@@ -362,8 +362,8 @@ export function SignalsView({
   const how = (
     <>
       Each public signal is scored against its own history, mostly in standard deviations (SD). The grid shows where the
-      unusual readings sit, by theatre and group; the build-up wall shows how many groups read high each day; the list
-      holds every signal, most unusual first. A signal is one input, never a verdict.
+      unusual signals sit, by theatre and group; the wall shows how many groups were unusual each day; the list holds
+      every signal, most unusual first. A signal is one input, never a verdict.
     </>
   )
   const opening = all.length ? <Opening sentence={ledeOf(all)} how={how} /> : null
@@ -487,12 +487,7 @@ export function SignalsView({
           {lst}
         </div>
         <div className="px-3">
-          <Door
-            to={{ v: 'ground' }}
-            go={go}
-            label="Ground"
-            sub="Bases on satellite radar, heat and the sea chokepoints"
-          />
+          <Door to={{ v: 'ground' }} go={go} label="Satellite" sub="Sites on satellite radar, heat and the sea lanes" />
         </div>
         {drawer}
       </div>
@@ -643,14 +638,14 @@ function wallRows(b: Buildup, view: WallView, n: number): Row[] {
       const cells: Cell[] = Array.from({ length: n }, (_, i) => {
         if (view !== 'Breadth') {
           const z = hs[view][i]
-          return { v: z, text: z == null ? 'No reading' : `${view} reads ${stepFixed(z)}, ${groupWord(z)}` }
+          return { v: z, text: z == null ? 'No data' : `${view} reads ${stepFixed(z)}, ${groupWord(z)}` }
         }
         const read = GROUPS.filter(gr => hs[gr][i] != null),
           high = read.filter(gr => hs[gr][i]! >= HIGH)
         return {
           v: read.length ? high.length : null,
           text: !read.length
-            ? 'No reading'
+            ? 'No data'
             : high.length
               ? `${high.length} of 5 groups high: ${high.join(', ')}`
               : 'No group high',
@@ -673,7 +668,7 @@ function wallSummary(rows: Row[], view: WallView, day: string): string {
   const lit = rows.filter(r => (r.last ?? 0) >= (view === 'Breadth' ? 1 : HIGH))
   if (!lit.length)
     return view === 'Breadth'
-      ? `On ${day}, no theatre had a group reading high.`
+      ? `On ${day}, no theatre had a group far from its usual.`
       : `On ${day}, no theatre read high in ${view}.`
   if (view === 'Breadth') {
     const top = rows.filter(r => r.last === rows[0].last),
@@ -808,7 +803,7 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
         )}
         <span className="inline-flex items-center gap-2">
           <i aria-hidden className="h-2.5 w-2.5 rounded-r1 shadow-[inset_0_0_0_1px_var(--line2)]" />
-          no reading
+          no data
         </span>
       </div>
       <p className="sr-only">{wallSummary(rows, view, day)}</p>
@@ -1043,7 +1038,7 @@ const Matrix = memo(function Matrix({
       if (!scoring(s)) continue
       const c = (out[s.theatre + '|' + s.group] ||= { n: 0, unusual: 0, strong: 0, top: 0 })
       c.n++
-      c.top = Math.max(c.top, Math.abs(s.z!))
+      c.top = Math.max(c.top, s.z!) // the calm side takes no colour
       if (Math.abs(s.z!) >= 3) c.strong++
       else if (Math.abs(s.z!) >= 2) c.unusual++
     }
@@ -1285,15 +1280,14 @@ function SignalList({
                   <span className="min-w-0">
                     <span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere]">{s.label}</span>
                     <span className="mt-0.5 block truncate text-2xs leading-tight text-fg3">
-                      {s.place ?? where(brief, s.theatre)} · {s.group ?? 'Sight only'}
-                      {s.sub ? ` · ${s.sub}` : ''}
+                      {s.place ?? where(brief, s.theatre)} · {kindOf({ group: s.group ?? 'Sight only', sub: s.sub })}
                       {s.untested ? ' · not tested' : ''}
                       {s.basis === 'summed'
                         ? s.context
-                          ? ' · members’ sum, beside the box'
-                          : ' · summed over core members'
+                          ? ' · its countries added up, shown for comparison'
+                          : ' · its countries added up'
                         : s.replacedBy
-                          ? " · replaced by the members' sum"
+                          ? ' · not scored: its countries added up are used instead'
                           : ''}
                       {!scoring(s) ? ` · ${STATUS[s.status] || s.status}` : s.stale ? ' · last good copy' : ''}
                     </span>
@@ -1501,13 +1495,7 @@ function SignalDetail({
   const hq = useSeries(s.id)
   const theatre = brief.theatres.find(t => t.id === s.theatre)
   const z = s.z
-  const word = !scoring(s)
-    ? STATUS[s.status] || s.status
-    : Math.abs(z!) >= 3
-      ? 'strong'
-      : Math.abs(z!) >= 2
-        ? 'unusual'
-        : 'in its usual range'
+  const word = !scoring(s) ? STATUS[s.status] || s.status : zWord(z!)
   const H = page ? 'h1' : 'h2'
   const host = (() => {
     try {
@@ -1537,11 +1525,11 @@ function SignalDetail({
           <p className="mt-2 text-2xs text-fg3" data-basis={s.basis}>
             {s.basis === 'summed'
               ? s.context
-                ? "Summed over the theatre's core member countries. It does not yet track the theatre's own box (the phase 3 gate), so the box stays in the score and this sum is shown beside it."
-                : "Summed over the theatre's core member countries, from each country's own record."
+                ? "The theatre's core countries added up. It does not yet move closely enough with the count over the theatre's whole area, so that count stays in the score and this one is shown for comparison."
+                : "The theatre's core countries added up, from each country's own record."
               : s.replacedBy
-                ? "The theatre's own box. Its reading now comes from the members' sum, so this one is kept out of the score."
-                : "The theatre's own box: no member country files this signal yet."}
+                ? "Counted over the theatre's area. The theatre is now scored on its countries added up, so this one is kept out of the score."
+                : "Counted over the theatre's area: none of its countries has this signal on its own yet."}
           </p>
         )}
         <Facts
@@ -1583,7 +1571,7 @@ function SignalDetail({
                 where(brief, s.theatre)
               ),
             ],
-            ['Series id', <span className="font-mono text-2xs text-fg">{s.id}</span>],
+            ['Series id', <code className="font-mono text-2xs text-fg">{s.id}</code>],
             ...(s.url
               ? [
                   [
@@ -1804,13 +1792,15 @@ function SeriesChart({ s, f }: { s: Signal; f: SeriesFile }) {
                 className="rounded-r1"
                 style={{
                   background:
-                    Math.abs(v) >= 3
-                      ? 'var(--z3)'
-                      : Math.abs(v) >= 2
-                        ? 'var(--z2)'
-                        : Math.abs(v) >= 1
-                          ? 'var(--z1)'
-                          : 'var(--z0)',
+                    v <= -2
+                      ? 'color-mix(in oklab, var(--fg3) 55%, transparent)'
+                      : v >= 3
+                        ? 'var(--z3)'
+                        : v >= 2
+                          ? 'var(--z2)'
+                          : v >= 1
+                            ? 'var(--z1)'
+                            : 'var(--z0)',
                 }}
               />
             ))}

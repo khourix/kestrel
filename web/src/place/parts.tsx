@@ -26,7 +26,6 @@ import {
   type Sight,
   type SignalRole,
   type Tripwire,
-  chanceWord,
   usePlaces,
 } from '../data/data'
 import { NAME } from '../data/brand'
@@ -47,7 +46,7 @@ export function absentWords(
         ? `Not watched here. ${d.what} comes from ${d.source}, which does not cover ${d.name}.`
         : 'Not watched here.'
     case 'not-enough':
-      return `Not enough to read. A reading needs two kinds of signal, and ${NAME} has only ${d.have || 'one'} here.`
+      return `Not enough to score. A score needs two kinds of signal, and ${NAME} has only ${d.have || 'one'} here.`
     case 'not-tested':
       return 'Not yet tested. Shown as a context number until it passes its test (Guide).'
     case 'provisional':
@@ -55,7 +54,7 @@ export function absentWords(
     case 'late':
       return `${d.source || 'This source'} is late: its newest day is ${d.date ? shortDate(d.date) : 'unknown'}.`
     case 'switched-off':
-      return 'Reading not yet switched on. It turns on once its calm-day check passes (Guide).'
+      return 'Its signals number is not yet switched on. It turns on once its calm-day check passes (Guide).'
   }
 }
 export function Absent({
@@ -91,14 +90,14 @@ export function ReadingBar({
   trend?: (number | null)[]
   label: string
 }) {
-  if (score == null) return <span className="text-2xs text-fg3">No reading</span>
+  if (score == null) return <span className="text-2xs text-fg3">Not scored</span>
   const at = (v: number) => `${Math.max(0, Math.min(100, v))}%`
   return (
     <span className="flex min-w-0 items-center gap-3">
       <span className="num text-md font-semibold leading-none text-fg">{Math.round(score)}</span>
       <span
         role="img"
-        aria-label={`${label}: reading ${Math.round(score)} of 100${lines ? `, Watch line ${Math.round(lines.watch)}` : ''}`}
+        aria-label={`${label}: signals ${Math.round(score)} of 100${lines ? `, Watch line ${Math.round(lines.watch)}` : ''}`}
         className="relative h-2 w-32 shrink-0 rounded-full bg-line"
       >
         <i className="absolute inset-y-0 left-0 rounded-full bg-fg3" style={{ width: at(score) }} />
@@ -171,12 +170,7 @@ export function MembersStrip({ members, go }: { members: TheatreMember[]; go: Go
             >
               {m.name}
               {m.now && <NowMark now={m.now} word={false} />}
-              {m.level && <LevelChip level={m.level} country />}
-              {m.level && chance(m.id) != null && (
-                <span className="num text-2xs text-fg2" title="Chance of a serious escalation within 30 days">
-                  {chanceWord(chance(m.id)!)}
-                </span>
-              )}
+              {m.level && <LevelChip level={m.level} chance={chance(m.id)} />}
               {m.tw > 0 && <span className="text-2xs text-fg2">{plural(m.tw, 'tripwire')} on</span>}
             </Lnk>
           ))}
@@ -188,7 +182,7 @@ export function MembersStrip({ members, go }: { members: TheatreMember[]; go: Go
 
 /* ---------------------------------------------------------------- RoleTag */
 const ROLE_TAG: Record<SignalRole | 'untested' | 'unlive', string> = {
-  reading: 'In the reading',
+  reading: 'Scored',
   context: 'Context number',
   sight: 'Sight only',
   untested: 'Not yet tested',
@@ -206,10 +200,10 @@ const CONT: Record<string, string> = {
 }
 export function roleHint(role: SignalRole, test?: { pass: boolean | null; where: string }, live?: boolean) {
   const where = test?.where ? CONT[test.where] || test.where : ''
-  if (role === 'sight') return 'Tells how well the app sees here; never part of a reading'
+  if (role === 'sight') return 'Tells how well the app sees here; never scored'
   if (test?.where === 'always') return 'Always a context number: it counts what has already happened'
   if (role === 'reading' && live === false)
-    return `Passed in ${where}, but not live here: its source is late or has shown one value all through, so it is not in today's reading`
+    return `Passed in ${where}, but not live here: its source is late or has shown one value all through, so it is not scored today`
   if (!test || test.pass == null) return 'Not yet tested, so shown as a context number'
   return test.pass ? `Passed in ${where}` : `Failed in ${where}, so shown as context`
 }
@@ -221,16 +215,15 @@ export function joinWords(
   live?: boolean,
 ) {
   const where = test?.where ? CONT[test.where] || test.where : ''
-  if (role === 'sight')
-    return `Not in ${place}'s reading: it tells how well the app sees here, and is never part of a reading.`
+  if (role === 'sight') return `Not scored for ${place}: it tells how well the app sees here, and is never scored.`
   if (test?.where === 'always')
-    return `Not in ${place}'s reading: it counts what has already happened, so it is always a context number.`
+    return `Not scored for ${place}: it counts what has already happened, so it is always a context number.`
   if (role === 'reading' && live === false)
-    return `Passed its test in ${where}, but not live in ${place}: its source is late or has shown one value all through, so it is not in today's reading.`
-  if (!test || test.pass == null) return `Not in ${place}'s reading: not yet tested, so shown as a context number.`
+    return `Passed its test in ${where}, but not live in ${place}: its source is late or has shown one value all through, so it is not scored today.`
+  if (!test || test.pass == null) return `Not scored for ${place}: not yet tested, so shown as a context number.`
   return test.pass
-    ? `In ${place}'s reading: passed its test in ${where}.`
-    : `Not in ${place}'s reading: failed its test in ${where}, so shown as a context number.`
+    ? `Scored for ${place}: passed its test in ${where}.`
+    : `Not scored for ${place}: failed its test in ${where}, so shown as a context number.`
 }
 export function RoleTag({
   role,
@@ -409,7 +402,7 @@ export function TripwirePanel({ rows, scope }: { rows: Tripwire[]; scope: PlaceK
             <p className="mt-0.5 truncate text-2xs text-fg3">{tripLine(t, scope)}</p>
             {t.on != null && t.record && t.record.episodes > 0 && t.record.hits != null && (
               <p className="truncate text-2xs text-fg3">
-                {t.record.hits} of {plural(t.record.episodes, 'past firing')} came before an event
+                {t.record.hits} of {t.record.episodes} before an event
               </p>
             )}
           </li>
@@ -470,7 +463,7 @@ export function NeighboursRow({ neighbours, go, more }: { neighbours: Neighbour[
           >
             {n.name}
             {n.now && <NowMark now={n.now} word={false} />}
-            {n.level && <LevelChip level={n.level} country />}
+            {n.level && <LevelChip level={n.level} />}
           </Lnk>
         </li>
       ))}

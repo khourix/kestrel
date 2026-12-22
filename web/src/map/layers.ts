@@ -10,7 +10,7 @@ export type Layer =
    (KESTREL_SPEC.md 9) hatches the countries live.json's sight names, poor or unknown (countrydata.overall: thin news, few
    aircraft heard, few internet tests), so silence there does not read as calm. */
 export const LAYERS: [Layer, string, string[], string][] = [
-  ['bases', 'Bases', ['bases', 'bases-halo', 'bases-q', 'bases-q-cluster'], 'Bases watched on satellite radar'],
+  ['bases', 'Sites', ['bases', 'bases-halo', 'bases-q', 'bases-q-cluster'], 'Sites watched on satellite radar'],
   [
     'fires',
     'Heat',

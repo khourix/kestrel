@@ -1,6 +1,7 @@
 /* The place parts on the ?kit page (KESTREL_SPEC.md 7.5): every state of every new component, fed sample data, so a reviewer
    sees each one without finding live data for it. Links here go nowhere. */
 import type { Route, Tripwire, CountrySignal } from '../data/data'
+import { ThreeFacts } from './facts'
 import { PlaceHead, PlaceShell } from './shell'
 import {
   Absent,
@@ -66,9 +67,14 @@ export function PlaceKit({ part, h }: { part: string; h: string }) {
             state="shown"
             level="Watch"
             now="strikes"
-            score={56}
-            lines={LINES}
-            trend={TREND}
+            facts={
+              <ThreeFacts
+                now="strikes"
+                next={{ level: 'Elevated', says: 'Warning', chance: '19%' }}
+                danger={{ level: 'Critical', chance: 0.16 }}
+                go={go}
+              />
+            }
           />
           <PlaceHead kind="country" where="Asia" name="Iraq" state="switched-off" now="strikes" />
           <PlaceHead kind="country" where="Antarctica" name="Antarctica" state="not-enough" />
