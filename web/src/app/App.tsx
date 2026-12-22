@@ -135,7 +135,7 @@ const NAV: Nav = [
   ['brief', 'World', Globe],
   ['places', 'Places', MapPin],
   ['signals', 'Signals', Activity],
-  ['ground', 'Ground', GroundIcon],
+  ['ground', 'Satellite', GroundIcon],
   ['record', 'Record', ClipboardCheck],
   ['glossary', 'Guide', BookOpen],
 ]
@@ -642,6 +642,8 @@ function Shell({ brief }: { brief: Brief }) {
             day={null}
             flat={prefs.map === 'flat'}
             onFlat={f => set({ map: f ? 'flat' : 'globe' })}
+            shade={prefs.shade}
+            onShade={shade => set({ shade })}
             labels={prefs.labels}
             wide={wide}
             padBottom={padBottom}

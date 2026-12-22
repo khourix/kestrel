@@ -20,7 +20,6 @@ import {
   short,
   fmtZ,
   fmtChange,
-  NOW_WORD,
   shortDate,
   useCountries,
   usePlaces,
@@ -32,19 +31,18 @@ import {
   type Theatre,
   type Tell,
   type Group,
-  levelVar,
-  membersSay,
-  chanceWord,
   dayWord,
   theatreWord,
   warnChance,
   type WarningRow,
 } from '../data/data'
 import { GroundTab } from '../pages/ground'
-import { Crumbs, Tile, recordLine, zMark } from '../pages/views'
+import { Crumbs, Tile, kindOf, recordLine, zMark } from '../pages/views'
 import { FollowButton, MembersStrip } from './parts'
 import { EarlyWarning } from './warning'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
+import { ThreeFacts, dangerFact } from './facts'
+import { figures } from '../data/facts'
 import { NotFound } from '../pages/notfound'
 import { NAME } from '../data/brand'
 import {
@@ -55,7 +53,6 @@ import {
   Failed,
   useWidth,
   Explain,
-  NowMark,
   Shape,
   Door,
   AmberKey,
@@ -90,7 +87,7 @@ const TABS = ['now', 'ground', 'signals', 'history']
 const NEXT_SAYS: Record<string, string> = {
   ground: 'Bases on satellite radar, reports on the ground and the air picture',
   signals: 'Its most unusual signals now',
-  history: 'Standing risk and every event since 2018',
+  history: 'The test model and every event since 2018',
 }
 
 /* One screen (proposal 3): a header of about 160 px (crumbs, the name with its two answers as chips, the question in the serif
@@ -137,6 +134,41 @@ export function TheatreView({
   }, [sub, phone])
   const setTab = (s: string) => go({ v: 'theatre', id, tab: s }, true)
   const nBases = live ? live.bases.filter(b => b.theatres.includes(id)).length : undefined
+  /* its core countries, from the file once it is here and from the list of places before that */
+  const places = usePlaces().data?.places
+  const core = q.data?.members
+    ? q.data.members.filter(m => m.role === 'core').map(m => m.id)
+    : (places ?? []).filter(p => p.k === 'c' && p.r === 'core' && p.in?.includes(id)).map(p => p.id)
+  const danger = dangerFact(places, core, bt?.name)
+  const facts = (t: FactSource) => {
+    const lv = rp && day ? day.level : t.level,
+      [what, more] = (t.context ?? '').split(/: (.*)/)
+    return (
+      <>
+        <ThreeFacts
+          now={rp ? null : t.now}
+          nowSays={rp ? 'Not kept for past days' : what || null}
+          nowTitle={
+            t.now
+              ? `${t.nowBy === 'members' ? 'Counted from recorded deaths and attacks' : 'Set by hand'}${t.contextChecked ? `, ${t.nowBy === 'members' ? 'to' : 'checked'} ${shortDate(t.contextChecked)}` : ''}. It never changes the early warning.`
+              : 'No fighting or stand-off is on record for its core countries.'
+          }
+          next={
+            lv
+              ? {
+                  level: lv,
+                  says: rp ? dayWord(lv, rp.day, brief.warningSince) : theatreWord({ ...t, level: lv }),
+                  chance: rp ? null : warnChance(t.warning),
+                }
+              : null
+          }
+          danger={rp ? null : danger}
+          go={go}
+        />
+        {!rp && more && <p className="mt-1 text-2xs text-fg3">{more}</p>}
+      </>
+    )
+  }
   /* the wide header, the same element tree loading and loaded (click-through audit): the name, its two answers from the brief, the
      question's two lines held in place and the tabs are all there on the first frame, so the tabs never drop when the file lands */
   const wideHead = (t?: Theatre) => {
@@ -155,15 +187,8 @@ export function TheatreView({
             <h1 ref={title} className="text-xl font-semibold leading-tight tracking-tighter">
               {t?.name ?? bt?.name ?? id}
             </h1>
-            {a && (
-              <AnswerChips
-                t={a}
-                on={t ? modelOn(brief, t) : brief.model.active}
-                day={rp && day ? day.level : undefined}
-                word={rp ? l => dayWord(l, rp.day, brief.warningSince) : undefined}
-              />
-            )}
           </div>
+          {a && facts(a)}
           {!t ? (
             <div className="mt-2 flex h-11 flex-col justify-center gap-2" aria-hidden>
               <div className="ww-hold h-3.5 w-[92%] rounded-r1 bg-[var(--line)]" />
@@ -251,13 +276,8 @@ export function TheatreView({
             <h1 ref={title} className="text-lg font-semibold leading-tight tracking-tighter">
               {t.name}
             </h1>
-            <AnswerChips
-              t={t}
-              on={on}
-              day={rp && day ? day.level : undefined}
-              word={rp ? l => dayWord(l, rp.day, brief.warningSince) : undefined}
-            />
           </div>
+          {facts(t)}
           {rp && day ? (
             <p className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">
               {daySummary(t.name, rp.day, day.level, dayLit && dayLit.map(x => wireName(x)), brief.warningSince)}
@@ -305,86 +325,9 @@ export function TheatreView({
   )
 }
 
-/* The two answers as chips beside the name: Now (ivory, never warning colour) and Level (the level, with the
-   reading). A war under way can read Steady; the pair says so plainly instead of one word answering both. Once the level is its
-   country's chance of escalation (levelFrom), the chip carries that chance and the reading stays in its own card; a theatre of
-   several countries says how many of them stand highest, in ink, for it has no level of its own. */
-/* t: the theatre's file, or its brief row while the file loads (both carry what the chips show) */
-type ChipSource = Pick<
-  Theatre,
-  | 'level'
-  | 'levelFrom'
-  | 'rollup'
-  | 'memberLevels'
-  | 'warning'
-  | 'score'
-  | 'lines'
-  | 'now'
-  | 'nowBy'
-  | 'context'
-  | 'contextChecked'
->
-function AnswerChips({
-  t,
-  on,
-  day,
-  word = levelWord,
-}: {
-  t: Omit<ChipSource, 'warning'> & { warning?: Pick<WarningRow, 'state' | 'by' | 'p'> }
-  on: boolean
-  day?: string | null
-  /* a replayed day's level in the words of that day */
-  word?: (l: string) => string
-}) {
-  const replay = day !== undefined,
-    lv = replay ? day : t.level
-  const chip = 'inline-flex h-7 items-center gap-2 rounded-full border border-line2 px-3 text-xs leading-none'
-  const s = t.score == null ? null : wholeAt(Math.max(0, Math.min(100, t.score)), [t.lines?.watch ?? 50])
-  return (
-    <span className="flex flex-wrap items-center gap-2" role="group" aria-label="Two answers">
-      <span
-        className={chip}
-        title={
-          t.now
-            ? `${t.nowBy === 'members' ? `Counted from recorded deaths and attacks${t.contextChecked ? `, to ${shortDate(t.contextChecked)}` : ''}` : `Set by hand${t.contextChecked ? `, checked ${shortDate(t.contextChecked)}` : ''}`}. It never changes the level.`
-            : 'No fighting or stand-off is on record for its core countries.'
-        }
-      >
-        <span className="eyebrow !text-2xs">
-          <Explain k="now">Now</Explain>
-        </span>
-        {t.now && !replay ? (
-          <>
-            <NowMark now={t.now} word={false} />
-            <span className="text-happened">{t.context || NOW_WORD[t.now]}</span>
-          </>
-        ) : (
-          <span className="text-fg2">{replay ? 'not kept' : 'nothing set'}</span>
-        )}
-      </span>
-      <span className={chip}>
-        <span className="eyebrow !text-2xs">
-          {t.levelFrom === 'warning' && !replay ? (
-            <Explain k="warning">Ahead</Explain>
-          ) : (
-            <Explain k="buildup">Level</Explain>
-          )}
-        </span>
-        {!replay && t.levelFrom === 'members' ? (
-          <span className="text-fg">{membersSay(t.memberLevels) ?? 'by country'}</span>
-        ) : (
-          <b className="font-medium" style={{ color: levelVar(lv, 'var(--fg)') }}>
-            {!lv ? 'none that day' : replay ? word(lv) : theatreWord(t)}
-          </b>
-        )}
-        {!replay && warnChance(t.warning) && <span className="num text-fg2">{warnChance(t.warning)}</span>}
-        {!replay && t.levelFrom === 'chance' && t.rollup != null && (
-          <span className="num text-fg2">{chanceWord(t.rollup)} chance</span>
-        )}
-        {!replay && !t.levelFrom && s != null && !on && <span className="num text-fg3">{s} of 100</span>}
-      </span>
-    </span>
-  )
+/* the theatre's file, or its brief row while the file loads: both carry what its three facts show */
+type FactSource = Pick<Theatre, 'level' | 'levelFrom' | 'now' | 'nowBy' | 'context' | 'contextChecked'> & {
+  warning?: Pick<WarningRow, 'state' | 'by' | 'p'>
 }
 
 /* The question the theatre opens with (config.QUESTIONS) and its one-line answer from a named series. Context: not in the reading. */
@@ -402,7 +345,7 @@ function QuestionLine({ q, phone }: { q: NonNullable<Theatre['question']>; phone
         ) : (
           'source'
         )}{' '}
-        · {shortDate(q.last.slice(0, 10))} · <Explain k="context">context</Explain>, not in the reading
+        · {shortDate(q.last.slice(0, 10))} · <Explain k="context">context</Explain>, not scored
       </span>
     </p>
   )
@@ -432,20 +375,20 @@ function Overview({
       Confidence is {(t.confidence || 'not rated').toLowerCase()}: {t.signals.scored} of {t.signals.total} signals for{' '}
       {t.name} are scored today.{' '}
       {t.levelFrom === 'warning'
-        ? "The early warning comes from betting markets and from the count of attacks, not from this number. The reading here says how unusual today's signals are. It is not a chance of war."
+        ? "The early warning comes from betting markets and from the count of attacks, not from this number. This number says how unusual today's signals are. It is not a chance of war."
         : t.levelFrom === 'chance'
-          ? `The level is ${t.name}'s chance of a serious escalation within 30 days, most of it from recent fighting and past escalations. The reading here is something else: how unusual today's signals are, not a chance of war.`
+          ? `The level is ${t.name}'s chance of a serious escalation within 30 days, most of it from recent fighting and past escalations. This number is something else: how unusual today's signals are, not a chance of war.`
           : t.levelFrom === 'members'
-            ? "Each of its countries has a level of its own, above. The theatre has none, because one country's own war would set it for all. The reading here says how unusual today's signals are, and is not a chance of war."
+            ? "Each of its countries has a level of its own, above. The theatre has none, because one country's own war would set it for all. This number says how unusual today's signals are, and is not a chance of war."
             : on
-              ? 'The level comes from the 30-day model, which has passed its checks. The reading measures how unusual today is and is not a chance of war.'
+              ? 'The level comes from the 30-day model, which has passed its checks. The signals number measures how unusual today is and is not a chance of war.'
               : held(brief, t)
-                ? 'The level comes from the reading alone. The 30-day model has passed its checks overall but not yet for this theatre, so it gives no chance here.'
-                : 'The level comes from the reading alone, which measures how unusual today is and is not a chance of war. A 30-day chance model runs in shadow: its figures are on the History tab.'}
+                ? 'The level comes from the signals number alone. The 30-day model has passed its checks overall but not yet for this theatre, so it gives no chance here.'
+                : 'The level comes from the signals number alone, which measures how unusual today is and is not a chance of war. A 30-day chance model runs in shadow: its figures are on the History tab.'}
     </>
   )
   const tiles: [string, ReactNode][] = [
-    ['Reading', <Reading t={t} active={on} today={!!rp} sure={sure} />],
+    ['Signals', <Reading t={t} active={on} today={!!rp} sure={sure} />],
     ['Tripwires', <WireTile t={t} bt={bt} phone={phone} />],
     ["What makes up today's signals", <MakeUp t={t} brief={brief} go={go} setTab={setTab} phone={phone} />],
     ...((t.situation?.length ?? 0) > 0
@@ -609,7 +552,7 @@ function Reading({
   }
   const say: ReactNode =
     s == null || w == null ? (
-      'No reading today'
+      'No signals number today'
     ) : t.levelFrom ? (
       <>{w >= 90 ? 'Very unusual' : w >= 50 ? 'Unusual' : 'Near usual'} for these signals</>
     ) : !line || !t.level ? (
@@ -680,7 +623,7 @@ function Reading({
     <Tile
       title={
         <>
-          <Explain k="unusual">{t.levelFrom ? "Today's signals" : 'Reading'}</Explain>, 0 to 100{today && ', live'}
+          <Explain k="unusual">Signals</Explain>, 0 to 100{today && ', live'}
         </>
       }
       /* the view's primary card sits one level up (docs/DESIGN.md, elevation): a stronger edge, and in light one soft shadow */
@@ -793,7 +736,7 @@ function TrendLine({ t, W }: { t: Theatre; W: number }) {
         className="block w-full"
         style={{ height: H }}
         role="img"
-        aria-label={`Reading over the last ${v.length} days, from ${Math.round(known[0])} to ${Math.round(known[known.length - 1])}.${line ? ` The dashed line is Watch at ${lineWhole(W)}.` : ''}`}
+        aria-label={`Signals over the last ${v.length} days, from ${Math.round(known[0])} to ${Math.round(known[known.length - 1])}.${line ? ` The dashed line is Watch at ${lineWhole(W)}.` : ''}`}
       >
         {w > 0 && (
           <svg width={w} height={H} className="overflow-visible" aria-hidden>
@@ -971,7 +914,7 @@ function MakeUp({
           }),
         ]
       })}
-      note="In SD from each group's usual level; – no reading that day."
+      note="In SD from each group's usual level; – no data that day."
       phone={phone}
       width={440}
     />
@@ -1016,7 +959,7 @@ function MakeUp({
                 <span className="num text-right text-fg">{Math.round(p)}%</span>
                 {!phone && cells(h)}
                 <span className="num text-right text-fg2">{d?.z == null ? '–' : stepFixed(d.z)}</span>
-                <span className="sr-only">{`: ${Math.round(p)}% of the reading, ${d?.z == null ? 'no reading today' : `${stepFixed(d.z)} standard deviations from usual today`}. Open its signals.`}</span>
+                <span className="sr-only">{`: ${Math.round(p)}% of the score, ${d?.z == null ? 'no data today' : `${stepFixed(d.z)} standard deviations from usual today`}. Open its signals.`}</span>
               </button>
             </li>
           )
@@ -1066,7 +1009,7 @@ const fmtN = (x: number) =>
       ? x.toFixed(0)
       : x.toFixed(1).replace(/\.0$/, '')
 function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean }) {
-  const L = t.situation || []
+  const L = useMemo(() => figures(t.situation || []), [t])
   const p = usePager(L, per, t.id)
   if (!L.length) return <Tile title="Situation" empty="No context figure for this theatre in this run." />
   return (
@@ -1075,12 +1018,12 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
       aside={
         phone ? (
           <>
-            <Explain k="context">context</Explain>, not in the reading
+            <Explain k="context">context</Explain>, not scored
           </>
         ) : (
           <span className="flex items-center justify-end gap-3">
             <span>
-              <Explain k="context">context</Explain>, not in the reading
+              <Explain k="context">context</Explain>, not scored
             </span>
             <Pager {...p} label="figures" dots />
           </span>
@@ -1090,12 +1033,16 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
       <ul className={`grid gap-2 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>
         {p.slice.map(c => {
           const u = c.usual,
-            hi = u ? Math.max(u.high, c.value) * 1.1 || 1 : 1
+            /* the figure the theatre's question answers from is given as the question gives it, the mean of the last week, with
+               the newest day under it */
+            week = t.question?.series === c.id && t.question.value != null ? t.question.value : null,
+            v = week ?? c.value,
+            hi = u ? Math.max(u.high, v) * 1.1 || 1 : 1
           return (
             <li key={c.id} className="flex min-w-0 flex-col gap-0.5 rounded-r2 border border-line bg-s1 px-3 py-1">
               <span className="flex items-baseline gap-2">
-                <b className="num text-lg font-medium leading-none tracking-tighter">{fmtN(c.value)}</b>
-                {c.change7 != null && c.change7 !== 0 && (
+                <b className="num text-lg font-medium leading-none tracking-tighter">{fmtN(v)}</b>
+                {week == null && c.change7 != null && c.change7 !== 0 && (
                   <span className="num text-2xs text-fg3">
                     {(c.change7 > 0 ? '+' : '−') + fmtN(Math.abs(c.change7))} in 7 d
                   </span>
@@ -1103,7 +1050,17 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
               </span>
               <span className="text-2xs leading-snug text-fg2" title={c.label}>
                 {figName(c)}
+                {week != null && `, past week`}
               </span>
+              {(week != null || c.also.length > 0) && (
+                <span className="text-2xs leading-snug text-fg3">
+                  {[
+                    ...(week != null ? [`${fmtN(c.value)} on ${shortDate(c.last.slice(0, 10))}`] : []),
+                    ...c.also.map(a => `${a.source} counts ${fmtN(a.value)} on ${shortDate(a.last.slice(0, 10))}`),
+                  ].join('. ')}
+                  .
+                </span>
+              )}
               <span className="flex-1" />
               {u ? (
                 <span className="relative mt-1 block h-1 rounded-full bg-z0" aria-hidden>
@@ -1113,7 +1070,7 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
                   />
                   <i
                     className="absolute -inset-y-1 w-[2px] bg-fg"
-                    style={{ left: `${Math.min(99, (c.value / hi) * 100)}%` }}
+                    style={{ left: `${Math.min(99, (v / hi) * 100)}%` }}
                   />
                 </span>
               ) : (
@@ -1383,7 +1340,7 @@ function SignalRow({ s, go }: { s: Signal; go: Go }) {
           {s.label}
         </span>
         <span className="block text-2xs text-fg3">
-          {s.group} · {s.sub}
+          {kindOf(s)}
           {s.lagging ? ' · confirms' : ''}
           {s.stale ? ' · last good copy' : ''}
         </span>
@@ -1425,7 +1382,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
     <section className="shrink-0 rounded-r3 border border-line bg-s2 px-4 pb-2 pt-2">
       <div className="mb-1 flex items-baseline justify-between gap-3">
         <h2 className="eyebrow">
-          <Explain k="standing">Standing risk</Explain>, since {shortDate(rows[0][0])}
+          <Explain k="standing">The test model against its usual</Explain>, since {shortDate(rows[0][0])}
         </h2>
         <span className="num text-2xs text-fg2">
           <b className="font-medium text-fg">{last[1].toFixed(2)}×</b> usual, today
@@ -1433,7 +1390,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
       </div>
       <span
         role="img"
-        aria-label={`Standing risk since ${shortDate(rows[0][0])}, from ${hs[0]} to ${last[1]} times the usual chance.`}
+        aria-label={`The test model against its usual since ${shortDate(rows[0][0])}, from ${hs[0]} to ${last[1]} times the usual chance.`}
         className="block"
       >
         <Spark v={hs} w="fill" h={phone ? 40 : 52} variant="line" />
@@ -1612,10 +1569,15 @@ export function ProvisionalTheatre({
   const name = row?.n || brief?.newer?.find(n => n.id === id)?.name || id
   const members = (q.data?.places || []).filter(p => p.k === 'c' && p.in?.includes(id))
   const state = row?.e ? 'emerging' : row?.p ? 'provisional' : 'none'
+  const danger = dangerFact(
+    q.data?.places,
+    members.filter(m => m.r === 'core').map(m => m.id),
+    name,
+  )
   const w = brief?.newer?.find(n => n.id === id)?.warning
   const level = row?.wn || row?.lm ? row.lv : null
   const how = w
-    ? 'it has an early warning, and no reading of its signals yet'
+    ? 'it has an early warning, and its signals are not scored yet'
     : row?.ml
       ? 'each of its countries has its own level and the theatre has none'
       : level
@@ -1639,11 +1601,26 @@ export function ProvisionalTheatre({
           kind="theatre"
           name={name}
           state={state}
-          level={level}
-          warning={!!row?.wn}
-          now={row?.now}
           phone={phone}
           headRef={headRef}
+          facts={
+            row && (
+              <ThreeFacts
+                now={row.now}
+                next={
+                  row.wn && row.lv
+                    ? {
+                        level: row.lv,
+                        says: theatreWord({ level: row.lv, levelFrom: 'warning' }),
+                        chance: warnChance(row.wn),
+                      }
+                    : null
+                }
+                danger={danger}
+                go={go}
+              />
+            )
+          }
           members={
             state !== 'none' && (
               <Lnk to={{ v: 'glossary', term: 'provisional' }} go={go} className="tap lnk text-2xs text-fg2">

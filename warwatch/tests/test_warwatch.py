@@ -751,6 +751,11 @@ class TestOsint(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertIn("Suspicious Activity", out[0]["t"])
         self.assertTrue(out[0]["tx"].startswith("UKMTO has received"))
+        for kind, name, says in (("Tanker", "tkr", "Attack, Tanker near Gulf of Oman"), ("Cargo", "cargo", "Attack, Cargo near Gulf of Oman"),
+                                 ("Tanker", "Sea Star", "Attack, Tanker Sea Star near Gulf of Oman")):
+            row = {"incidentNumber": 261, "utcDateOfIncident": "2026-10-01T11:22:00Z", "incidentTypeName": "Attack", "locationLatitude": 25.1,
+                   "locationLongitude": 57.2, "place": "Gulf of Oman", "vesselName": name, "vesselType": kind}
+            self.assertEqual(osint.parse_ukmto([row], today=dt.date(2026, 10, 5))[0]["t"], "UKMTO 261: " + says)
 
     def test_market_history(self):
         h = extras.parse_poly_history({"history": [{"t": 1762387203 + i * 21600, "p": 0.1 + i / 1000} for i in range(300)]})
@@ -3040,7 +3045,7 @@ class Pages(unittest.TestCase):
         for path in ("signals", "ground", "record", "map"):
             self.assertIn('<base href="/warwatch/">', self._read(site, path, "index.html"))
         ground = self._read(site, "ground", "index.html")     # added November 2026: the Ground page, with the site's share image
-        self.assertIn("<title>Ground · Kestrel</title>", ground)
+        self.assertIn("<title>Satellite · Kestrel</title>", ground)
         self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/ground/">', ground)
         self.assertIn('<meta property="og:image" content="https://khourix.github.io/warwatch/og.jpg?v=202610240117">', ground)
         nb = len(self.files["map/live.json"]["bases"])

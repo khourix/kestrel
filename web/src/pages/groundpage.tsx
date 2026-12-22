@@ -16,20 +16,21 @@ import {
   type LonLat,
 } from '../data/data'
 import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening } from '../components/ui'
+import { ownerOf, siteCounts, siteWords } from '../data/facts'
 import { usePrefs, fmtDist } from '../app/settings'
 import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
 import { StatusFilter, ContactSheet, Pager, usePager, useArrowKeys, takeIntent, useMoreRight } from '../components/pane'
 import { NAME } from '../data/brand'
 
-/* Ground: every watched base as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
+/* Satellite (at /ground/, its address since before it was renamed): every watched site as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
    holds near each sea chokepoint. Everything here reads map/live.json. */
 
 type Go = (r: Route, replace?: boolean) => void
 const CHANGED = ['out', 'in', 'changed']
-/* One screen (proposal 8): Bases, Chokepoints and Heat are tabs of the page. Bases is a contact sheet: a status bar across the
-   top counts every base by state and filters; the changed bases as ringed pictures; every base as a small tile grouped by theatre
-   (dashed: no recent pass); the picked base in a pane on the right, where ← → move to the next. On a phone (proposal 23) it is one
-   page: the changed bases as a grid of pictures, two rows of pictures per theatre with a count that opens that theatre, and a base
+/* One screen (proposal 8): Sites, Sea lanes and Heat are tabs of the page. Sites is a contact sheet: a status bar across the
+   top counts every site by state and filters; the changed sites as ringed pictures; every site as a small tile grouped by theatre
+   (dashed: no recent pass); the picked site in a pane on the right, where ← → move to the next. On a phone (proposal 23) it is one
+   page: the changed sites as a grid of pictures, two rows of pictures per theatre with a count that opens that theatre, and a site
    opens as its own page. */
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const RING: Record<string, string> = { out: 'var(--z3)', in: 'var(--z3)', changed: 'var(--z2)' }
@@ -76,21 +77,20 @@ export function GroundView({
     () => inTh.filter(b => CHANGED.includes(b.state)).sort((a, b) => rankBase(b) - rankBase(a)),
     [inTh],
   )
+  const known = useMemo(() => brief.theatres.map(t => t.id), [brief])
   const groups = useMemo(
     () =>
       brief.theatres
         .map(t => ({
           id: t.id,
           label: short(t.name),
-          tiles: shown.filter(
-            b =>
-              b.theatres[0] === t.id ||
-              (!brief.theatres.some(x => x.id === b.theatres[0]) && b.theatres.includes(t.id)),
-          ),
+          tiles: shown.filter(b => ownerOf(b, known) === t.id),
+          /* counted under another theatre: named beside the count, so this page and the theatre's own agree (data/facts.ts) */
+          shared: siteCounts(shown, t.id, known).shared,
         }))
         .filter(g => g.tiles.length)
         .sort((a, b) => b.tiles.length - a.tiles.length),
-    [brief, shown],
+    [brief, known, shown],
   )
   const order = useMemo(
     () => [
@@ -112,9 +112,9 @@ export function GroundView({
   const ths = useMemo(
     () =>
       brief.theatres
-        .map(t => [t.id, short(t.name), bases.filter(b => b.theatres.includes(t.id)).length] as const)
-        .filter(x => x[2] > 0),
-    [brief, bases],
+        .map(t => [t.id, short(t.name), siteCounts(bases, t.id, known)] as const)
+        .filter(x => x[2].own + x[2].shared > 0),
+    [brief, bases, known],
   )
   const nChecks = useMemo(
     () => new Set((live?.fires || []).filter(x => x.images?.a).map(x => x.images!.a)).size,
@@ -125,13 +125,13 @@ export function GroundView({
     nCh = bases.filter(b => CHANGED.includes(b.state)).length
   const opening = live && (
     <Opening
-      sentence={`${plural(bases.length, 'base is', 'bases are')} watched on satellite radar and ${seen} have a recent picture; ${nCh ? `${plural(nCh, 'base', 'bases')} changed at the last pass` : 'none changed at the last pass'}, and ${plural(nChecks, 'heat report was', 'heat reports were')} checked on Sentinel-2.`}
+      sentence={`${plural(bases.length, 'site is', 'sites are')} watched on satellite radar and ${seen} have a recent picture; ${nCh ? `${plural(nCh, 'site', 'sites')} changed at the last pass` : 'none changed at the last pass'}, and ${plural(nChecks, 'heat report was', 'heat reports were')} checked on Sentinel-2.`}
       how={
         <>
-          Sentinel-1 radar passes most bases every two to three days, and a pass is compared with the base's own usual:
-          a ring marks a base that changed. Heat from NASA VIIRS that looked unusual is checked on a Sentinel-2 picture
-          for burnt ground. Chokepoints lists what the map data holds near each strait. A picture is evidence to look
-          at, not a verdict.
+          Sentinel-1 radar passes most sites every two to three days, and a pass is compared with the site's own usual:
+          a ring marks a site that changed. Heat from NASA VIIRS that looked unusual is checked on a Sentinel-2 picture
+          for burnt ground. Sea lanes lists what the map data holds near each strait. A picture is evidence to look at,
+          not a verdict.
         </>
       }
     />
@@ -139,20 +139,20 @@ export function GroundView({
   const tabs = (
     <Tabs
       variant="seg"
-      label="Ground"
+      label="Satellite"
       value={tab}
       onChange={setTab}
       tabs={[
         [
           'bases',
           <>
-            Bases <span className="num font-normal">{bases.length}</span>
+            Sites <span className="num font-normal">{bases.length}</span>
           </>,
         ],
         [
           'chokepoints',
           <>
-            Chokepoints <span className="num font-normal">{live?.chokepoints?.length ?? 0}</span>
+            Sea lanes <span className="num font-normal">{live?.chokepoints?.length ?? 0}</span>
           </>,
         ],
         [
@@ -174,7 +174,7 @@ export function GroundView({
       <option value="all">All theatres</option>
       {ths.map(([id, n, c]) => (
         <option key={id} value={id}>
-          {n} ({c})
+          {n} ({siteWords(c)})
         </option>
       ))}
     </select>
@@ -203,7 +203,7 @@ export function GroundView({
               Changed on radar <b className="ml-1 text-fg">{changed.length}</b>
             </h2>
             <span className="text-2xs text-fg3">
-              ring colour is the state · the picked base opens {phone ? 'over the sheet' : 'on the right'}
+              ring colour is the state · the picked site opens {phone ? 'over the sheet' : 'on the right'}
             </span>
           </div>
           <ul
@@ -263,6 +263,7 @@ export function GroundView({
           <ContactSheet
             groups={groups.map(g => ({
               label: g.label,
+              shared: g.shared,
               tiles: g.tiles.map(b => ({
                 id: b.id,
                 name: b.name,
@@ -298,7 +299,7 @@ export function GroundView({
   ) : (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <StatusFilter
-        label="Bases by state"
+        label="Sites by state"
         value={f}
         onChange={setF}
         parts={STATES.map(s => ({ k: s.k, n: inTh.filter(s.of).length, word: s.word, tone: s.tone, open: s.open }))}
@@ -310,12 +311,12 @@ export function GroundView({
           <div className="flex min-h-0 flex-col rounded-r3 border border-line bg-s1 p-4">{sheet}</div>
           {/* on a short screen the pane scrolls rather than cut the words and the way on under the picture */}
           <aside
-            aria-label="The picked base"
+            aria-label="The picked site"
             className="scroll-thin min-h-0 overflow-y-auto rounded-r3 border border-line bg-s1 p-4"
           >
             {pane || (
               <p className="text-xs text-fg3">
-                No base matches.{' '}
+                No site matches.{' '}
                 {(f || th !== 'all') && (
                   <button
                     type="button"
@@ -339,7 +340,7 @@ export function GroundView({
     return (
       <div className="px-3 pb-4 pt-3">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-lg font-semibold leading-none tracking-tighter">Ground</h1>
+          <h1 className="text-lg font-semibold leading-none tracking-tighter">Satellite</h1>
           {tabs}
           {tab === 'bases' && <span className="ml-auto">{select}</span>}
         </div>
@@ -356,7 +357,7 @@ export function GroundView({
   return (
     <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pb-2 pt-3' : 'px-5 pb-4 pt-4'}`}>
       <div className="mb-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Ground</h1>
+        <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Satellite</h1>
         {tabs}
         {tab === 'bases' && <span className="ml-auto">{select}</span>}
       </div>
@@ -368,7 +369,7 @@ export function GroundView({
 
 /* The phone's bases: the changed ones as a three-column grid of named pictures, then each theatre's bases as two rows of pictures
    with a count that opens that theatre's Ground tab. A picture opens its base as a page. Nothing slides sideways. */
-type Group = { id: string; label: string; tiles: MapBase[] }
+type Group = { id: string; label: string; tiles: MapBase[]; shared: number }
 function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group[]; go: Go }) {
   const PER = 24 // one row of seven, each square over 44 px, on a phone (the rest hidden, the count links on), two rows of twelve on a tablet
   return (
@@ -405,7 +406,7 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
           </ul>
         </section>
       )}
-      <section aria-label="Every base by theatre" className="border-t border-line pt-3">
+      <section aria-label="Every site by theatre" className="border-t border-line pt-3">
         <h2 className="eyebrow mb-2">All {groups.reduce((a, g) => a + g.tiles.length, 0)} by theatre</h2>
         <div className="grid gap-3">
           {groups.map(g => (
@@ -417,7 +418,10 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
               >
                 <b className="font-medium">{g.label}</b>
                 <span className="text-fg2">
-                  {g.tiles.length} {g.tiles.length === 1 ? 'base' : 'bases'} ›
+                  {g.shared
+                    ? siteWords({ own: g.tiles.length, shared: g.shared })
+                    : plural(g.tiles.length, 'site', 'sites')}{' '}
+                  ›
                 </span>
               </Lnk>
               <ul className="grid grid-cols-7 gap-2 @min-[600px]:grid-cols-12 @max-[599px]:[&>li:nth-child(n+8)]:hidden">
@@ -456,7 +460,7 @@ function PhoneSheet({ changed, groups, go }: { changed: MapBase[]; groups: Group
                   rest.length > 0 && (
                     <details className="mt-1">
                       <summary className="flex min-h-11 cursor-pointer items-center text-2xs text-fg3">
-                        {rest.length} more {rest.length === 1 ? 'base' : 'bases'}, no pass yet
+                        {rest.length} more {rest.length === 1 ? 'site' : 'sites'}, no pass yet
                       </summary>
                       <ul className="grid gap-1 pb-1">
                         {rest.map(b => (
@@ -679,7 +683,7 @@ function Chokepoints({ live, brief, go, phone }: { live: LiveMap; brief: Brief; 
   return (
     <section aria-labelledby="g-choke" className={phone ? 'flex flex-col' : 'flex min-h-0 flex-1 flex-col'}>
       <h2 id="g-choke" className="sr-only">
-        Chokepoints
+        Sea lanes
       </h2>
       <p className="shrink-0 max-w-[110ch] text-xs leading-normal text-fg2">
         What the map data holds within {fmtDist(NM, units)} of each strait or canal. These are counts now, with no usual

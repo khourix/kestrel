@@ -40,7 +40,7 @@ export function LaneDossier({ id, go, phone = false }: { id: string; go: Go; pho
       members={
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-2xs text-fg3" data-lane-reading>
-            Sea lanes have no reading yet.
+            Sea lanes are not scored yet.
           </span>
           {theatres.map(t => (
             <Lnk key={t.id} to={{ v: 'theatre', id: t.id }} go={go} className={chip}>

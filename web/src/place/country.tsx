@@ -6,8 +6,12 @@ import { useMemo, useState } from 'react'
 import { Lnk, Door, Spark, Tabs } from '../components/ui'
 import { ChartTable } from '../components/charttable'
 import {
+  useBrief,
   useCountry,
   usePlaces,
+  useTheatre,
+  briefTells,
+  wireName,
   type LiveMap,
   shortDate,
   short,
@@ -23,11 +27,12 @@ import {
 import { NAME } from '../data/brand'
 import { AdviceRows, AlertRows, Missing, OutlookRows, monthName, opening } from './context'
 import { PlaceHead, PlaceShell, useHeadFocus, type HeadState } from './shell'
+import { ThreeFacts, nextFact } from './facts'
 import {
   Absent,
   ChangeList,
   GroupStrips,
-  MembershipChips,
+  ReadingBar,
   NeighboursRow,
   Part,
   SightBlock,
@@ -79,7 +84,8 @@ export function CountryDossier({
   const headRef = useHeadFocus(`${id}:${!!c}`)
   const setTab = (t: Tab) => go({ v: 'country', id, tab: t }, true)
   /* until its file comes, its name from the list of places; before that, a still bar, never the code */
-  const listed = usePlaces().data?.places.find(p => p.k === 'c' && p.id === id)?.n
+  const places = usePlaces().data?.places
+  const listed = places?.find(p => p.k === 'c' && p.id === id)?.n
   const name = c?.name ?? listed ?? 'Country'
   const crumbs: [string, Route?][] = [
     ['World', { v: 'brief' }],
@@ -87,6 +93,11 @@ export function CountryDossier({
     [name],
   ]
   const tabs = TABS.map(t => [t, COUNTRY_TAB_WORD[t]] as const)
+  const next = nextFact(
+    places,
+    (c?.members ?? []).filter(m => m.role === 'core').map(m => m.theatre),
+    name,
+  )
   const notFound = !c && q.error && /404/.test(String((q.error as Error)?.message ?? q.error))
   const common = { kind: 'country' as const, tid: 'ct', crumbs, back: { v: 'brief' } as Route, go, name, tabs, phone }
   if (q.isPending)
@@ -127,17 +138,15 @@ export function CountryDossier({
           name={c.name}
           headRef={headRef}
           state={state}
-          level={rd?.level}
-          now={c.now?.tier}
-          score={rd?.score}
-          lines={rd?.levelFrom === 'chance' ? null : rd?.lines}
-          trend={rd?.trend.map(p => p[1])}
           phone={phone}
-          members={c.members && c.members.length > 0 ? <MembershipChips members={c.members} go={go} /> : undefined}
-          note={
-            state !== 'switched-off' && rd?.levelFrom === 'chance' && rd.chance != null
-              ? chanceNote(rd.chance, rd.score != null)
-              : undefined
+          facts={
+            <ThreeFacts
+              now={c.now?.tier}
+              next={next}
+              danger={state !== 'switched-off' && rd?.level ? { level: rd.level, chance: rd.chance } : null}
+              dangerNone={state === 'switched-off' ? 'Not yet switched on' : undefined}
+              go={go}
+            />
           }
         />
       }
@@ -168,8 +177,8 @@ export function CountryDossier({
 }
 
 /* the level is the escalation chance (docs/ROLLUP.md, round 2), the bar the reading against the country's own usual */
-const chanceNote = (p: number, bar: boolean) =>
-  `The level is the chance of a serious escalation within 30 days: ${chanceWord(p)}, most of it from recent fighting and past escalations.${bar ? " The bar is something else: how unusual today's signals are." : ''}`
+const chanceNote = (p: number) =>
+  `How unusual today's signals are, from 0 to 100. It is not the standing danger: that is the chance of a serious escalation within 30 days, ${chanceWord(p)}, most of it from recent fighting and past escalations.`
 
 /* ---------------------------------------------------------------- Overview */
 function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {
@@ -192,6 +201,11 @@ function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {
         ) : (
           <Absent why="not-watched" detail={{ what: 'Tripwires', source: 'the place replay', name: c.name }} />
         )}
+        {(c.members || [])
+          .filter(m => m.role === 'core')
+          .map(m => (
+            <TheatreWires key={m.theatre} id={m.theatre} country={c.name} go={go} />
+          ))}
       </Part>
       {c.changes && (
         <Part title="What changed here" aside="the last 7 days">
@@ -229,6 +243,43 @@ function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {
   )
 }
 
+/* What is lit in a theatre the country is at the core of. A theatre's tripwires watch its whole area, so one can be lit beside a
+   country whose own are all off: it is named here with the place that lit it, and never counted as the country's. */
+function TheatreWires({ id, country, go }: { id: string; country: string; go: Go }) {
+  const row = useBrief().data?.theatres.find(t => t.id === id)
+  const t = useTheatre(row?.tellsOn ? id : '').data
+  if (!row) return null
+  const name = short(row.name)
+  const lit = (t?.tells ?? briefTells(row.tellsLit)).filter(x => x.on)
+  return (
+    <div className="mt-3 border-t border-line pt-2" data-theatre-wires={id}>
+      <p className="text-2xs text-fg2">
+        <b className="font-medium text-fg">
+          {lit.length ? `${lit.length} lit` : 'None lit'} in the {name === country ? 'wider ' : ''}
+          {name} theatre
+        </b>
+        {lit.length > 0 && `, not counted as ${country}'s own`}
+      </p>
+      {lit.length > 0 && (
+        <ul className="mt-1 grid gap-1">
+          {lit.map(x => (
+            <li key={x.id} className="flex items-baseline gap-2 text-2xs" title={x.says || undefined}>
+              <i aria-hidden className="h-2 w-2 shrink-0 self-center rounded-full border border-fg bg-fg" />
+              <span className="min-w-0 text-fg3">
+                <b className="font-medium text-fg">{wireName(x)}</b>
+                {x.line ? x.line.replace(/^On/, '') : x.date ? `, last met ${shortDate(x.date)}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Lnk to={{ v: 'theatre', id }} go={go} className="tap lnk mt-1 inline-block text-2xs text-fg2">
+        See the {name} theatre
+      </Lnk>
+    </div>
+  )
+}
+
 /* ---------------------------------------------------------------- Signals */
 function SignalsTab({ c, go }: { c: CountryFile; go: Go }) {
   const [span, setSpan] = useState<Span>('days')
@@ -254,6 +305,23 @@ function SignalsTab({ c, go }: { c: CountryFile; go: Go }) {
         <p className="text-2xs text-fg3">Each against its own usual, never against another country.</p>
         <Tabs tabs={SPANS} value={span} onChange={setSpan} label="How far back the lines go" variant="seg" size="sm" />
       </div>
+      <Part title="Today's signals together">
+        {c.reading?.score != null && c.reading.shown ? (
+          <ReadingBar
+            score={c.reading.score}
+            lines={c.reading.levelFrom === 'chance' ? null : c.reading.lines}
+            trend={c.reading.trend.map(p => p[1])}
+            label={c.name}
+          />
+        ) : (
+          <p className="text-xs text-fg2">
+            {c.reading?.score == null ? 'Not enough signals to score' : 'Not yet switched on'}
+          </p>
+        )}
+        {c.reading?.levelFrom === 'chance' && c.reading.chance != null && (
+          <p className="mt-2 max-w-prose text-2xs text-fg2">{chanceNote(c.reading.chance)}</p>
+        )}
+      </Part>
       {groups.map(([k, xs]) => (
         <Part key={k} title={k === 'sight' ? 'Sight only' : k} aside={`${xs.length}`}>
           <ul>
@@ -274,7 +342,7 @@ function SignalsTab({ c, go }: { c: CountryFile; go: Go }) {
       {missing.length > 0 && (
         <Part title="Not watched here">
           <p className="text-2xs text-fg2">
-            {missing.join(', ')}: no live signal for {c.name}, so these groups add nothing to its reading.
+            {missing.join(', ')}: no live signal for {c.name}, so these groups add nothing to its score.
           </p>
         </Part>
       )}
@@ -354,22 +422,22 @@ function HistoryTab({ c, phone }: { c: CountryFile; phone: boolean }) {
     <>
       {rd?.shown && rd.score != null ? (
         <Part
-          title="Reading, the last 30 days"
+          title="Signals, 0 to 100, over the last 30 days"
           aside={
             <ChartTable
-              label={`${c.name}: reading, the last 30 days`}
-              head={['Day', 'Reading']}
+              label={`${c.name}: signals, 0 to 100, over the last 30 days`}
+              head={['Day', 'Signals']}
               rows={rd.trend.map(([d, v]) => [d, v == null ? null : Math.round(v)])}
               phone={phone}
               flat
             />
           }
         >
-          <Spark v={rd.trend.map(p => p[1])} w="fill" h={64} variant="trend" label={`${c.name}: reading, 30 days`} />
+          <Spark v={rd.trend.map(p => p[1])} w="fill" h={64} variant="trend" label={`${c.name}: signals, 30 days`} />
         </Part>
       ) : (
         <Part
-          title="The signals in its reading, the last year"
+          title="Its scored signals, the last year"
           aside={
             reading.length ? (
               <ChartTable

@@ -30,6 +30,7 @@ import {
   type Route,
   wholeScore,
   levelVar,
+  usePlaces,
   usePrefetchTheatre,
 } from '../data/data'
 import { usePrefs, fmtTime } from '../app/settings'
@@ -180,7 +181,7 @@ export function sentence(brief: Brief, full = true): ReactNode {
     ) : (
       <>
         {up.length ? 'Of the rest, ' : ''}
-        <em>{short(near.name)}</em> has the highest reading, at {wholeScore(near.score!)} of 100.{' '}
+        <em>{short(near.name)}</em> has the most unusual signals, at {wholeScore(near.score!)} of 100.{' '}
       </>
     )
   if (!full)
@@ -266,7 +267,7 @@ export function Dispatch({
         ],
         [
           c.bases,
-          c.bases === 1 ? 'base changed on radar' : 'bases changed on radar',
+          c.bases === 1 ? 'site changed on radar' : 'sites changed on radar',
           c.basesWatched ? <>of {c.basesWatched} watched</> : null,
           () => {
             leaveIntent('ground', 'changed')
@@ -275,7 +276,7 @@ export function Dispatch({
         ],
         [
           c.strong,
-          <>{c.strong === 1 ? 'signal' : 'signals'} reading strong</>,
+          <>strong {c.strong === 1 ? 'signal' : 'signals'}</>,
           scoring ? <>of {scoring} scored</> : null,
           () => {
             leaveIntent('only', 'strong')
@@ -426,8 +427,8 @@ function replayFacts(rp: Replay): [number | null, ReactNode][] {
     [
       n('base'),
       rp.partial
-        ? `${n('base') === 1 ? 'base change' : 'base changes'} on radar from ${shortDate(rp.feedFrom)} to ${d}`
-        : `${n('base') === 1 ? 'base change' : 'base changes'} on radar in the week to ${d}`,
+        ? `${n('base') === 1 ? 'site change' : 'site changes'} on radar from ${shortDate(rp.feedFrom)} to ${d}`
+        : `${n('base') === 1 ? 'site change' : 'site changes'} on radar in the week to ${d}`,
     ],
     heat,
   ]
@@ -577,7 +578,9 @@ const MAX_WATCH = 12 /* the board names at most this many; the rest are one link
    laptop it stops at 160 px and scrolls, so a busy day never pushes the theatres off the board. */
 function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolean }) {
   const list = brief.places?.watch ?? []
+  const places = usePlaces().data?.places
   if (!list.length) return null
+  const chance = (id: string) => places?.find(p => p.k === 'c' && p.id === id)?.ch
   const name: Record<string, string> = Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))
   const order = brief.regions.flatMap(r => r.theatres)
   /* a country's first theatre on the board; one whose theatres are all provisional goes under the first of them */
@@ -602,11 +605,11 @@ function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolea
   if (none) groups.set('', none)
   return (
     <section
-      aria-label="Countries at Watch or above"
+      aria-label="Standing danger, by country"
       data-places-watch
       className={`shrink-0 border-t border-line pb-1 pt-2 ${flow ? '' : 'scroll-thin max-h-32 overflow-y-auto'}`}
     >
-      <h2 className="px-4 pb-1 text-sm font-semibold tracking-tight">Countries at Watch or above</h2>
+      <h2 className="px-4 pb-1 text-sm font-semibold tracking-tight">Standing danger, by country</h2>
       {[...groups].map(
         ([tid, xs]) =>
           xs.length > 0 && (
@@ -620,7 +623,7 @@ function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolea
                   className="tap lnk inline-flex min-h-6 items-baseline gap-2 text-xs text-fg max-[899px]:min-h-11"
                 >
                   {c.name}
-                  {c.level && <LevelChip level={c.level} country />}
+                  {c.level && <LevelChip level={c.level} chance={chance(c.id)} />}
                 </Lnk>
               ))}
             </p>
@@ -743,18 +746,18 @@ export function Board({
           <span title="The five signal groups, slowest to move first: Logistics, Markets, People, News, Physical. Taller and warmer is further from usual.">
             Groups
           </span>
-          <span title="The reading over the last 30 days">30 days</span>
+          <span title="How unusual the signals were, over the last 30 days">30 days</span>
           <span
             className="col-span-2"
             title={
               rp
-                ? 'The 0 to 100 reading is not kept per day.'
+                ? 'The signals number, 0 to 100, is not kept per day.'
                 : `How unusual today's signals are, 0 to 100.${line ? ' The tick is the Watch line at 50.' : ''}`
             }
           >
-            {rp ? 'Not kept' : byChance(brief) ? 'Signals' : 'Reading'}
+            {rp ? 'Not kept' : 'Signals'}
           </span>
-          <span className="text-right" title="The reading's change over the last 7 days">
+          <span className="text-right" title="The change in that number over the last 7 days">
             7 d
           </span>
         </div>
@@ -803,7 +806,7 @@ export function Board({
                 Which <Explain k="tripwire">tripwires</Explain> were lit that day was not kept.
               </>
             )}{' '}
-            The 0 to 100 reading is not kept per day.
+            The signals number, 0 to 100, is not kept per day.
           </p>
         )}
       </div>
@@ -937,7 +940,7 @@ export function BoardRow({
   const lvSay = !day ? levelSay(t) : level ? dayIs(level).toLowerCase() : 'none for this day'
   const w = day ? null : t.warning,
     why = w && (w.state !== 'watch' || w.by === 'hit' || w.by === 'few') ? warnWhy(w) : null
-  const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. Level ${lvSay}.${why ? ` ${why}.` : ''} ${t.newer ? 'Its signals are not read yet' : groups ? groupWords(groups) : 'Group readings not kept for this day'}.${day ? '' : ` Reading ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
+  const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. ${day ? 'That day' : 'Next four weeks'}: ${lvSay}.${why ? ` ${why}.` : ''} ${t.newer ? 'Its signals are not read yet' : groups ? groupWords(groups) : 'Signal groups not kept for this day'}.${day ? '' : ` Signals ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
   return (
     <m.div
       layout={st ? false : 'position'}
@@ -1189,7 +1192,7 @@ export function Switcher({
 export type Kind = 'key' | 'all'
 const KIND_WORD: Record<FeedItem['kind'], string> = {
   tell: 'Tripwire',
-  base: 'Base',
+  base: 'Site',
   fire: 'Heat',
   official: 'Official',
   level: 'Level',
@@ -1562,13 +1565,13 @@ export function SinceBlock({
 /* ---------------------------------------------------------------- the 30-day timeline */
 const LANES: [Exclude<FeedItem['kind'], 'level' | 'alert' | 'attack' | 'place' | 'method'>, string, string][] = [
   ['tell', 'Tripwires', 'var(--z2)'],
-  ['base', 'Bases', 'var(--z3)'],
+  ['base', 'Sites', 'var(--z3)'],
   ['fire', 'Heat', 'color-mix(in srgb, var(--z3) 55%, var(--z0))'],
   ['official', 'Official', 'var(--fg2)'],
 ]
 const WORD_OF: Record<string, [string, string]> = {
   tell: ['tripwire', 'tripwires'],
-  base: ['base change', 'base changes'],
+  base: ['site change', 'site changes'],
   fire: ['heat report', 'heat reports'],
   official: ['official step', 'official steps'],
 }

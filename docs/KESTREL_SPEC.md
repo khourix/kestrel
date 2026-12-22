@@ -549,9 +549,9 @@ export const ROUTES: { [K in Route['v']]: RouteSpec<Extract<Route, { v: K }>> } 
 
 ### 7.2 Every place is a dossier
 
-Theatres and bases already open as a pane beside World's map; countries open as a full page. In Kestrel every place opens
+Theatres and sites already open as a pane beside World's map; countries open as a full page. In Kestrel every place opens
 the same way: a **dossier** pane beside the map, the map fitted to the place's box (`CountryFile.box`, the theatre's view,
-the lane's shape, the site's point). Places, Signals, Ground, Record and Guide are pages. On a phone a dossier is a full
+the lane's shape, the site's point). Places, Signals, Satellite, Record and Guide are pages. On a phone a dossier is a full
 screen with a map strip on its Ground tab (section 10).
 
 ### 7.3 Files
@@ -592,7 +592,8 @@ New components live in `web/src/place/parts.tsx` unless named otherwise. Every o
 | Component | Props | States it must draw | Notes |
 |---|---|---|---|
 | `PlaceShell` | `kind, id, head, lead, tabs, tab, onTab, children` | loading (shape of the final layout after 180 ms), failed (`Failed`), not found | The one frame of every place. Head, lead, tabs, body; the body scrolls in its own pane |
-| `PlaceHead` | `kind, name, members?, level, shown, now, score, lines, asOf` | reading shown; reading not switched on; not enough to read; provisional | Kind in mono above the name (`COUNTRY · AFRICA`). Name in `text-xl`. `NowMark` beside it. When `shown`: `LevelChip` and `ReadingBar` (grey, with its lines). When there is no score (too few live kinds of signal), the words "Not enough to read", whether or not the gate has passed. When a score exists but the gate has not passed, the words "Reading not yet switched on". Both in `fg3` |
+| `PlaceHead` | `kind, name, facts, state` | loading; the three facts | Kind in mono above the name (`COUNTRY · AFRICA`). Name in `text-xl`. Under it `ThreeFacts` |
+| `ThreeFacts` | `now, next, danger` | each fact its own; borrowed (names its place); nobody keeps it | Always three, always in this order. The warning in its colour, the danger in violet with its chance |
 | `ReadingBar` | `score, lines, trend` | normal; no lines; null | Extracted from today's theatre Reading card so country and theatre draw it the same way. Grey at every value |
 | `MembershipChips` | `members: Membership[]` | none; one; several | "Core member of Iran", "Party in Ukraine". Each a link to the theatre. Words, no colour |
 | `TripwirePanel` | `rows: Tripwire[], scope: PlaceKind` | on; off; not watched here; not yet tested; rolled up (shows `place`) | Today's lamps, with the place line under an on lamp on a theatre ("On in Qatar since 12 Dec") |
@@ -642,12 +643,13 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
 
 ### 8.3 Country (`/country/<iso3>/`)
 
-A dossier (7.2). Head (`PlaceHead`): kind and continent, name, membership chips, Now, and the level and reading when shown.
-Lead sentence under it. Tabs: **Overview, Signals, Ground, History, Context**.
+A dossier (7.2). Head (`PlaceHead`): kind and continent, name, membership chips, and the three facts every place leads with (`ThreeFacts`, DESIGN.md rule 5): Now, Next four weeks,
+Standing danger. Lead sentence under it. The signals number is at the top of the Signals tab. Tabs: **Overview, Signals, Ground, History, Context**.
 
 - **Overview**, top to bottom:
   1. `GroupStrips` for the live groups, and a hatched strip for each missing group.
-  2. `TripwirePanel` with the country's tripwires (`scope: 'country'`).
+  2. `TripwirePanel` with the country's tripwires (`scope: 'country'`), then what is lit in each theatre it is at the core of,
+     named with the place that lit it and not counted as the country's.
   3. What changed here (`ChangeList`, its own 7 days).
   4. `NeighboursRow`.
   5. A `Door` to each theatre it belongs to, with its role, and to each lane off its coast.
@@ -702,7 +704,9 @@ As today, plus a place filter: a search field that takes any place from `places.
 shows that country's signals (from its file) and the theatre signals of its theatres, each labelled with its place. The
 filter is in the address (`?place=irq&group=news`).
 
-### 8.9 Ground (`/ground/`)
+### 8.9 Satellite (`/ground/`)
+
+Called Ground until December 2026; its address did not change, so old links work. Ground is now only a place's tab.
 
 As today, with the country tint and the theatre outlines available as layers (section 9), and sites renamed from bases in
 every reader word.

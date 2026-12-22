@@ -163,10 +163,10 @@ function routes() {
           ['base-old', `base/${base}/`],
         ]
       : []),
-    /* the map (K7, section 9): the tint by theatre while country levels are off, the tint by country from a fixture live.json
-       that carries tint, and the open theatre's outline; ?debug hands the map to the check */
-    ['map-tint-theatre', '?debug'],
-    ['map-tint-country', '?debug'],
+    /* the map: the land opens on the early warning, on every core country of a theatre that has one; the switch shows each
+       country's standing danger, from a fixture live.json; and the open theatre's outline; ?debug hands the map to the check */
+    ['map-warning', '?debug'],
+    ['map-danger', '?debug'],
     ['map-outline', `${th}/?debug`],
     /* follow any place (K7, 8.12): an old list of bare theatre ids still pins its theatre, a country can be followed, Start on
        opens a followed place from the home address in the same step, and search finds a country without its accents */
@@ -279,12 +279,18 @@ const placeSignalFixture = c => ({
 const BRIEF = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/brief.json'), 'utf8'))
 const th0 = (BRIEF.theatres.find(t => t.id === 'iran') || BRIEF.theatres[0]).id
 const LIVE = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/map/live.json'), 'utf8'))
-/* under the theatre rule a theatre's level goes on its first country, the highest where two share one */
-const THEATRE_TINT = {}
-for (const t of BRIEF.theatres) {
-  const c = LIVE.theatres[t.id]?.countries?.[0],
-    v = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }[t.level] || 0
-  if (c && v) THEATRE_TINT[c] = Math.max(THEATRE_TINT[c] || 0, v)
+/* the early warning goes on every core country of its theatre (live.json's outlines), the highest where two theatres share one */
+const MAP_NAME = Object.fromEntries(
+  JSON.parse(fs.readFileSync(path.join(site, 'data/v1/countries.json'), 'utf8')).countries.map(c => [
+    c.id.toUpperCase(),
+    c.map,
+  ]),
+)
+const WARNED = {}
+for (const t of [...BRIEF.theatres, ...(BRIEF.newer || [])]) {
+  const v = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }[t.level] || 0
+  for (const i of (v && LIVE.outlines?.find(o => o.id === t.id)?.members) || [])
+    if (MAP_NAME[i]) WARNED[MAP_NAME[i]] = Math.max(WARNED[MAP_NAME[i]] || 0, v)
 }
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
@@ -361,14 +367,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         const res = await rt.fetch()
         await rt.fulfill({ response: res, json: placeSignalFixture(await res.json()) })
       })
-    /* from K2b the run's live.json carries a tint, so the theatre rule (no tint) and the hidden reading are fixtures */
-    if (name === 'map-tint-theatre')
-      await page.route('**/data/v1/map/live.json', async rt => {
-        const res = await rt.fetch()
-        const live = await res.json()
-        delete live.tint
-        await rt.fulfill({ response: res, json: live })
-      })
+    /* from K2b the run's countries have a score, so a hidden one is a fixture */
     if (name.startsWith('country-hidden'))
       await page.route('**/data/v1/country/irn.json', async rt => {
         const res = await rt.fetch()
@@ -376,7 +375,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         await rt.fulfill({ response: res, json: { ...c, reading: c.reading && { ...c.reading, shown: false } } })
       })
     let tintStyle = 'fill'
-    if (name === 'map-tint-country')
+    if (name === 'map-danger')
       await page.route('**/data/v1/map/live.json', async rt => {
         const res = await rt.fetch()
         const j = await res.json()
@@ -490,10 +489,10 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         )
           failures.push(`${id}: the page does not list its travel advice change (${JSON.stringify(ch)})`)
       }
-      /* the Record's additions (K8, 8.10): the Levels tab gives the test of the chance that sets the levels, its count since it
+      /* the Record's additions (K8, 8.10): the Standing danger tab gives the test of the chance that sets the levels, its count since it
          went live and the signals number's own record; the Tripwires tab adds the record by place kind */
       if (name === 'record' && !set.mobile) {
-        await page.getByRole('tab', { name: 'Levels' }).click()
+        await page.getByRole('tab', { name: 'Standing danger' }).click()
         await page.waitForTimeout(500)
         const rc = await page.evaluate(() => ({
           rec: !!document.querySelector('[data-levels-record]') && !!document.querySelector('[data-country-record]'),
@@ -502,13 +501,13 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         }))
         rc.before = await page.locator('[data-country-before] tbody tr').count()
         if (!rc.rec || !rc.gate || rc.before !== 4)
-          failures.push(`${id}: the Levels tab shows no test, count or signals record (${JSON.stringify(rc)})`)
+          failures.push(`${id}: the Standing danger tab shows no test, count or signals record (${JSON.stringify(rc)})`)
         await page.getByRole('tab', { name: /^Tripwires/ }).click()
         await page.waitForTimeout(500)
         if (!(await page.locator('[data-place-wires] tbody tr').count()))
           failures.push(`${id}: the Tripwires tab has no record by place kind`)
         if (out) await page.screenshot({ path: path.join(out, `${set.name}-record-wires.png`) })
-        await page.getByRole('tab', { name: 'Levels' }).click()
+        await page.getByRole('tab', { name: 'Standing danger' }).click()
         await page.waitForTimeout(400)
         if (out) await page.screenshot({ path: path.join(out, `${set.name}-record-levels.png`) })
       }
@@ -521,7 +520,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         if (!ps.h1.startsWith('Iraq: fire detections'))
           failures.push(`${id}: the head reads "${ps.h1}", not the place first`)
         if (!ps.bands) failures.push(`${id}: the chart draws no SD bands`)
-        if (!ps.join.includes("In Iraq's reading: passed its test in Asia"))
+        if (!ps.join.includes('Scored for Iraq: passed its test in Asia'))
           failures.push(`${id}: the join note reads "${ps.join}"`)
       }
       if (name === 'signal-summed') {
@@ -552,8 +551,8 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
           transitsLate: !!document.querySelector('[data-signal="transits"][data-late]'),
           share: document.querySelector('[data-signal="transits"]')?.textContent?.includes('of usual') ?? false,
         }))
-        if (!l.head.includes('Sea lanes have no reading yet'))
-          failures.push(`${id}: the lane's head does not say it has no reading`)
+        if (!l.head.includes('Sea lanes are not scored yet'))
+          failures.push(`${id}: the lane's head does not say it is not scored`)
         if (l.incidents !== 1) failures.push(`${id}: the lane lists ${l.incidents} incidents, not the demo's one`)
         if (!l.tripwires) failures.push(`${id}: the lane shows no tripwires`)
         /* the demo's transits end on 5 Oct, which the lane's health marks late: the row says so and gives no share of usual */
@@ -576,42 +575,50 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
             failures.push(`${id}: the map does not draw the lane and its incident (${JSON.stringify(drawn)})`)
         }
       }
+      if (name === 'map-danger' && set.laptop)
+        await page
+          .getByRole('group', { name: 'What the colours on the map show' })
+          .getByRole('button', { name: 'Standing danger' })
+          .click()
       if (name.startsWith('map-') && set.laptop) {
         const st = await page
           .waitForFunction(
             names => {
               const m = window.__map
               if (!m || !m.getSource('outlines') || !m.isStyleLoaded()) return null
-              /* a fill (lv) once country levels show skill, a rim (lvo) until then (docs/ROLLUP_PLAN.md) */
+              /* danger is a fill once country levels show skill, a rim (lvo) until then (docs/ROLLUP_PLAN.md) */
               const fs = n => m.getFeatureState({ source: 'countries', id: n }) || {}
-              const lv = n => fs(n).lv || fs(n).lvo || 0
+              const lv = n => fs(n).warning || fs(n).danger || fs(n).lvo || 0
               const feats = m.getSource('outlines').serialize().data.features
               if (!feats.length) return null
               return {
                 lv: Object.fromEntries(names.map(n => [n, lv(n)])),
+                both: names.filter(n => fs(n).warning && (fs(n).danger || fs(n).lvo)).length,
                 rims: names.filter(n => fs(n).lvo).length,
                 outlines: feats.length,
                 shown: JSON.stringify(m.getFilter('outlines')),
               }
             },
-            ['Iraq', 'Iran', 'Saudi Arabia', 'Israel', 'Dem. Rep. Congo', ...Object.keys(THEATRE_TINT)],
+            ['Iraq', 'Iran', 'Saudi Arabia', 'Israel', 'Dem. Rep. Congo', ...Object.keys(WARNED)],
             { timeout: 15000 },
           )
           .then(h => h.jsonValue())
           .catch(() => null)
         if (!st) failures.push(`${id}: the map did not load its outlines`)
-        else if (name === 'map-tint-country') {
+        else if (st.both) failures.push(`${id}: ${st.both} countries carry a warning and a danger at once`)
+        else if (name === 'map-danger') {
           const want = { Iraq: 1, Iran: 3, 'Saudi Arabia': 2, Israel: 0, 'Dem. Rep. Congo': 0 }
           if (Object.entries(want).some(([n, v]) => st.lv[n] !== v))
-            failures.push(`${id}: the tint by country reads ${JSON.stringify(st.lv)}, not ${JSON.stringify(want)}`)
+            failures.push(
+              `${id}: the land by standing danger reads ${JSON.stringify(st.lv)}, not ${JSON.stringify(want)}`,
+            )
           else if ((tintStyle === 'outline') !== st.rims > 0)
             failures.push(`${id}: live.json asks for ${tintStyle}, but ${st.rims} countries are drawn as rims`)
-        } else if (name === 'map-tint-theatre') {
-          /* every theatre above Normal tints its first country (the demo: Ukraine Critical, DR Congo Watch) */
-          const off = Object.entries(THEATRE_TINT).filter(([n, v]) => st.lv[n] !== v)
-          if (!Object.keys(THEATRE_TINT).length || off.length)
+        } else if (name === 'map-warning') {
+          const off = Object.entries(WARNED).filter(([n, v]) => st.lv[n] !== v)
+          if (!Object.keys(WARNED).length || off.length)
             failures.push(
-              `${id}: under the theatre rule ${off.map(([n, v]) => `${n} carries ${st.lv[n]}, not ${v}`).join('; ') || 'no theatre is above Normal'}`,
+              `${id}: by early warning ${off.map(([n, v]) => `${n} carries ${st.lv[n]}, not ${v}`).join('; ') || 'no theatre is above Steady'}`,
             )
         } else if (!st.shown.includes(`"${th0}"`))
           failures.push(`${id}: the open theatre's outline is not drawn (${st.shown})`)
@@ -619,32 +626,31 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
       if (name === 'country-shown') {
         const h = await page.evaluate(() => {
           const head = document.querySelector('[data-head]')
+          const fact = k => head?.querySelector(`[data-fact="${k}"] dd`)?.textContent || ''
           return {
             state: head?.getAttribute('data-head'),
-            text: head?.textContent || '',
-            bar: !!head?.querySelector('[role=img]'),
+            now: fact('now'),
+            next: fact('next'),
+            danger: fact('danger'),
           }
         })
-        if (h.state !== 'shown' || !h.bar || !h.text.includes('Critical') || !h.text.includes('30 days: 17%'))
-          failures.push(`${id}: Iran's head does not show its level, its chance and its signals (${JSON.stringify(h)})`)
+        if (h.state !== 'shown' || !h.now || !h.next || !h.danger.includes('Critical') || !h.danger.includes('17%'))
+          failures.push(`${id}: Iran's head does not lead with its three facts (${JSON.stringify(h)})`)
       }
       if (name.startsWith('country-hidden')) {
         const h = await page.evaluate(() => {
           const head = document.querySelector('[data-head]')
           return {
             state: head?.getAttribute('data-head'),
-            text: head?.textContent || '',
-            bar: !!head?.querySelector('[role=img]'),
+            danger: head?.querySelector('[data-fact="danger"] dd')?.textContent || '',
             main: document.body.innerText,
           }
         })
-        if (h.state !== 'switched-off' || !h.text.includes('Reading not yet switched on'))
-          failures.push(`${id}: the head reads ${JSON.stringify(h.state)}, not "Reading not yet switched on"`)
-        if (h.bar || /\d/.test(h.text) || /\b(Normal|Watch|Elevated|Critical)\b/.test(h.text))
-          failures.push(`${id}: the head shows a number, a level or a bar while the reading is hidden`)
+        if (h.state !== 'switched-off' || h.danger !== 'Not yet switched on')
+          failures.push(`${id}: the standing danger reads ${JSON.stringify(h.danger)}, not "Not yet switched on"`)
         if (
           name.endsWith('history') &&
-          (!h.main.includes('The signals in its reading') || h.main.includes('Reading, the last 30 days'))
+          (!h.main.includes('Its scored signals, the last year') || h.main.includes('over the last 30 days'))
         )
           failures.push(`${id}: History does not draw the signals' strips in place of the trend`)
       }
@@ -664,6 +670,24 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         const seen = await page.evaluate(() => [document.title, document.body.innerText])
         const shown = (seen[0] + '\n' + seen[1]).replace(/was called WarWatch until/g, '')
         if (/WarWatch/.test(shown)) failures.push(`${id}: shows the old name "WarWatch"`)
+      }
+      /* words: no raw name from the code or the data ("tr_preforce"), no word said twice ("Cargo cargo"), and one name for each
+         thing (docs/NAMING.md). What a source sent back is folded away as code, and a report's headline is the outlet's own */
+      if (name !== 'kit') {
+        const said = await page.evaluate(() => {
+          const own = document.body.cloneNode(true)
+          for (const e of own.querySelectorAll('code,script,style,[data-verbatim]')) e.remove()
+          const w = document.createTreeWalker(own, NodeFilter.SHOW_TEXT)
+          const out = []
+          while (w.nextNode()) out.push(w.currentNode.data)
+          return out
+        })
+        const raw = said.flatMap(t => [
+          ...(t.match(/\b[a-z]{2,}_[a-z0-9_]+\b/g) || []),
+          ...(t.match(/\b([A-Za-z]{4,}) \1\b/gi) || []),
+          ...(t.match(/\bmembers['’] sum\b|\bbeside the box\b/g) || []),
+        ])
+        if (raw.length) failures.push(`${id}: raw or doubled words: ${[...new Set(raw)].slice(0, 6).join(', ')}`)
       }
       /* links: none empty or undefined, and every link inside Kestrel answers with a page (not the Not found page) */
       const hrefs = await page.evaluate(() => [...document.querySelectorAll('a')].map(a => a.getAttribute('href')))

@@ -20,12 +20,15 @@ export const toRoute = (to: FeedItem['to']): Route =>
             ? { v: 'glossary' }
             : { v: 'brief' }
 
-/* the level as a data mark (the dot before a tag); Steady has none */
-export const levelMark = (l: string) =>
-  l === 'Critical' ? 'var(--crit)' : l === 'Elevated' ? 'var(--z3)' : l === 'Watch' ? 'var(--z2)' : undefined
-/* how unusual a signal reads, as a mark (the end of a sparkline); its number stays ink */
+/* How unusual a signal reads, as a mark (the end of a sparkline); its number stays ink. The app's z already points the way that
+   warns (dashboard.py: a fall in airliners is a rise here), so a minus is unusual on the calm side: grey, however far. */
 export const zMark = (z: number | null | undefined) =>
-  z == null ? 'var(--fg3)' : Math.abs(z) >= 3 ? 'var(--z3)' : Math.abs(z) >= 2 ? 'var(--z2)' : 'var(--fg2)'
+  z == null ? 'var(--fg3)' : z >= 3 ? 'var(--z3)' : z >= 2 ? 'var(--z2)' : 'var(--fg2)'
+export const zWord = (z: number) =>
+  z >= 3 ? 'strong' : z >= 2 ? 'unusual' : z <= -2 ? 'far from usual, on the calm side' : 'in its usual range'
+/* "Physical, Satellite": a signal's group and what in it, once when the two are the same word */
+export const kindOf = (s: { group: string; sub?: string | null }) =>
+  [s.group, s.sub].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')
 
 /* Back, then where this sits: World / region / theatre, or World / region / theatre / base. Back returns to the page this one was
    opened from and names it beside the arrow when the crumbs do not already ("Places: critical countries"); a page opened by a link

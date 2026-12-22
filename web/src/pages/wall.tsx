@@ -82,7 +82,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
     const i = setInterval(() => setK(n => (n + 1) % tour.length), still ? EVERY_STILL : EVERY)
     return () => clearInterval(i)
   }, [tour.length, still])
-  /* a theatre picked in the bar holds the globe on it; "Highest level, in turn" goes back to the slow tour */
+  /* a theatre picked in the bar holds the globe on it; "Highest warning, in turn" goes back to the slow tour */
   const [pin, setPin] = useState<string>('')
   const now = pin || tour[k % Math.max(1, tour.length)],
     nowT = brief.theatres.find(t => t.id === now)
@@ -219,7 +219,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
           }}
           className={`${ctl} max-w-[14em] bg-s1 px-[.8em]`}
         >
-          <option value="">Highest level, in turn</option>
+          <option value="">Highest warning, in turn</option>
           {closest(brief).map(t => (
             <option key={t.id} value={t.id}>
               {short(t.name)}
@@ -260,7 +260,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
 
         <section aria-label="Theatres closest to Watch" className="mt-[1.3em] min-h-0">
           <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>
-            {byWarning(brief) ? 'Warnings first' : byChance(brief) ? 'Highest level first' : 'Closest to Watch'}
+            {byWarning(brief) ? 'Warnings first' : byChance(brief) ? 'Highest first' : 'Closest to Watch'}
           </h2>
           <div role="group" aria-label="Theatres closest to Watch">
             {rows.map(t => (
@@ -278,7 +278,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
               ? 'Percent: the chance of a flare-up within four weeks. Grey bar: how unusual its signals are, 0 to 100.'
               : byChance(brief)
                 ? 'Percent: the chance of a serious escalation within 30 days. Grey bar: how unusual its signals are, 0 to 100.'
-                : 'Reading, 0 to 100, grey: not a chance of war.'}{' '}
+                : 'Grey bar: how unusual its signals are, 0 to 100, not a chance of war.'}{' '}
             Five cells: Logistics, Markets, People, News, Physical.
           </p>
         </section>

@@ -109,8 +109,17 @@ def family_points(fam, spec, pool, core2, vals, read, cut):
                      {iso: _pts(vals, read, den, "count", iso, cut) for iso in core2}, mn, cut), None
 
 
+# families the country pages do not list, named here for the sums that read them
+NAMES = {"tr_preforce": "Threats and shows of force in other-language news"}
+
+
+def family_name(fam):
+    """The family's name in plain words. A family with neither a line nor a name here stops the build's tests, not the reader."""
+    return CS.METRICS[fam][1] if fam in CS.METRICS else NAMES[fam]
+
+
 def _series(t, fam, spec, pts, members, strongest, names):
-    lab = CS.METRICS.get(fam, (None, fam))[1]
+    lab = family_name(fam)
     met = CS.METRICS.get(fam) or ((), fam, "", "", "", "", "")
     who = [names.get(c, c) for c in members]
     if strongest:

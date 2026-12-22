@@ -149,7 +149,7 @@ export function SiteDossier({
     >
       {unwatched ? (
         <div className="px-5 py-4 max-[899px]:px-4">
-          <Absent why="not-watched" detail={{ what: 'The radar count', source: 'the Sentinel-1 base watch', name }} />
+          <Absent why="not-watched" detail={{ what: 'The radar count', source: 'the Sentinel-1 site watch', name }} />
           {row?.ll && <p className="mt-3 text-2xs text-fg3">Coordinates {coords(row.ll)}</p>}
         </div>
       ) : tab === 'history' ? (
@@ -270,7 +270,7 @@ function SiteOverview({
     </p>
   )
   const parts = b.parts.length > 1 && (
-    <ul aria-label="Parts of the base" className="mt-2 shrink-0 rounded-r2 border border-line px-3 py-1">
+    <ul aria-label="Parts of the site" className="mt-2 shrink-0 rounded-r2 border border-line px-3 py-1">
       {b.parts.map((q, i) => {
         const m = baseMark(q.state)
         return (
@@ -351,7 +351,7 @@ function SiteOverview({
           />
         </div>
       ) : (
-        <p className="text-xs text-fg3">No image of this base yet. Images arrive with the next imagery run.</p>
+        <p className="text-xs text-fg3">No image of this site yet. Images arrive with the next imagery run.</p>
       )}
       {!phone && parts}
       {!phone && caveat}
@@ -369,7 +369,7 @@ function SiteOverview({
           variant="line"
           band={[-1, 1]}
           dot={baseMark(b.state) || 'var(--fg)'}
-          label={`Radar reading against this base's usual on the last ${b.radar.length} passes; latest ${b.radar[b.radar.length - 1]?.toFixed(1)} standard deviations`}
+          label={`Radar reading against this site's usual on the last ${b.radar.length} passes; latest ${b.radar[b.radar.length - 1]?.toFixed(1)} standard deviations`}
         />
       </Tile>
     )
@@ -440,7 +440,7 @@ function SiteOverview({
               to={{ v: 'site', id: next.id }}
               go={go}
               label={next.name.split(',')[0]}
-              sub={`Next base in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`}
+              sub={`Next site in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`}
               className="!mt-1 @min-[600px]:col-span-2"
             />
           )}

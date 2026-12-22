@@ -42,6 +42,7 @@
   --z3-text: #e77947;
   --happened: #f4ecdc;
   --cool: #9fb9d6;
+  --risk: #a594f9;
   --ok: #52cf9d;
   --ocean: #06090e;
   --land: #0f151e;
@@ -74,14 +75,15 @@
   --ink-line: rgba(22, 30, 44, 0.15);
   /* the build-up steps run lightest to darkest, 3:1 or better on every light surface, apart in grayscale and colour blindness */
   --z0: rgba(22, 30, 44, 0.07);
-  --z1: #a37c2a;
-  --z2: #9a5000;
-  --z3: #7f2407;
+  --z1: #b87400;
+  --z2: #a03a00;
+  --z3: #560a20;
   --crit: #b0201a;
   --z2-text: #855b0f;
   --z3-text: #a33a12;
   --happened: #3a3526;
   --cool: #51657a;
+  --risk: #5b45b8;
   --ok: #1c7049;
   --ocean: #d9e1e4;
   --land: #f8f6f0;
@@ -130,6 +132,7 @@
   --color-z2: var(--z2);
   --color-z3: var(--z3);
   --color-crit: var(--crit);
+  --color-risk: var(--risk);
   --color-z2t: var(--z2-text);
   --color-z3t: var(--z3-text);
   --color-happened: var(--happened);

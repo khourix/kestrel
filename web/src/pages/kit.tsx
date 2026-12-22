@@ -178,7 +178,7 @@ export default function Kit() {
           <section className={part} aria-label="Pane">
             <h2 className={h}>1 · Pane</h2>
             <Pane
-              title="Watched bases"
+              title="Watched sites"
               aside="changed first"
               foot={<Keys items={[[['←', '→'], 'page']]} />}
               className="h-[170px]"
@@ -478,12 +478,12 @@ export default function Kit() {
             <h2 className={h}>13 · Levels and marks</h2>
             <div className="flex flex-wrap gap-2">
               {(['Normal', 'Watch', 'Elevated', 'Critical'] as Level[]).map(l => (
-                <LevelChip key={l} level={l} />
+                <LevelChip key={l} level={l} warning />
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
               {(['Normal', 'Watch', 'Elevated', 'Critical'] as Level[]).map(l => (
-                <LevelChip key={l} level={l} size="lg" />
+                <LevelChip key={l} level={l} size="lg" chance={0.16} />
               ))}
             </div>
             <Strip h={Array.from({ length: 60 }, (_, i) => (i % 9) / 4)} />
@@ -498,7 +498,7 @@ export default function Kit() {
             <Tile title="Air picture" aside="last 24 hours">
               <p className="text-xs text-fg2">A tile with data.</p>
             </Tile>
-            <Tile title="Ground" empty="No base changed this week." />
+            <Tile title="Sites" empty="No site changed this week." />
             <Facts
               items={[
                 ['42', 'signals'],
@@ -518,7 +518,7 @@ export default function Kit() {
             <h2 className={h}>15 · Opening sentence</h2>
             <Opening
               sentence="Three theatres read above Watch today; Taiwan rose the most."
-              how="The sentence is written from the data each run. The rows under it are sorted by how far each reading sits from Watch."
+              how="The sentence is written from the data each run. The rows under it are sorted by how far each signal sits from its usual."
             />
             <Note>A note: a short aside under a part.</Note>
           </section>

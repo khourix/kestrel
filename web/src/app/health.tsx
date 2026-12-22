@@ -1,3 +1,4 @@
+import { Troubles } from '../components/trouble'
 import { useEffect, useState } from 'react'
 import { Popover, usePopover } from '../components/popover'
 import { useRecord, parseGen, type Brief, type Route } from '../data/data'
@@ -128,21 +129,14 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
             <section className="mt-2 border-t border-line pt-3">
               {sources.length > 0 && (
                 <p className="mb-1 text-2xs leading-normal text-fg2">
-                  Not all of these lost data: some fell back to another feed, and some are {NAME}'s own caches.
+                  Not all of these lost data: some fell back to another feed, and some are copies {NAME} keeps itself.
                 </p>
               )}
               <h3 className="eyebrow mb-1 !text-fg2">
                 {sources.length ? `Sources that reported a problem, ${sources.length}` : 'Sources'}
               </h3>
               {sources.length ? (
-                <ul>
-                  {sources.map((s, i) => (
-                    <li key={i} className="py-1 text-xs leading-normal">
-                      <b className="font-medium text-fg">{s.source || 'Unnamed source'}</b>
-                      <span className="block text-fg2">{s.why}</span>
-                    </li>
-                  ))}
-                </ul>
+                <Troubles sources={sources} />
               ) : (
                 <p className="text-xs text-fg2">No source reported a problem this run.</p>
               )}

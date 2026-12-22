@@ -647,7 +647,7 @@ export const GROUP_HINT: Record<Group, string> = {
   Markets: 'Defence stocks, oil, shipping, prediction markets. Moves days ahead.',
   People: 'Advisories, evacuations, sirens, flights cancelled. Days to hours.',
   News: 'Warning language and military-posture events. Hours to days.',
-  Physical: 'Aircraft, ships, fires, bases, jamming. Hours.',
+  Physical: 'Aircraft, ships, fires, sites, jamming. Hours.',
 }
 
 /* The app is served from the site root (/warwatch/). Every page the build writes (/warwatch/iran/, the 404 page) carries
@@ -692,7 +692,7 @@ export const useBrief = () =>
     refetchIntervalInBackground: true,
   })
 const theatreQuery = (id: string) => ({ queryKey: ['theatre', id], queryFn: () => get<Theatre>(`theatres/${id}.json`) })
-export const useTheatre = (id: string) => useQuery(theatreQuery(id))
+export const useTheatre = (id: string) => useQuery({ ...theatreQuery(id), enabled: !!id })
 /* ask for a theatre's file as the pointer comes onto its row (or a finger goes down on it), so the dossier usually opens whole
    instead of in its loading shape (click-through audit); the query's own cache keeps it from being asked twice */
 export function usePrefetchTheatre() {
@@ -1348,11 +1348,11 @@ export function summary(t: Theatre, modelActive: boolean): string {
     a = `A serious escalation within 30 days has a ${chanceWord(t.rollup)} chance here, which sets the level.${s == null ? '' : ` Today's signals read ${wholeScore(s)} of 100 against their usual.`}`
   else if (t.levelFrom === 'members')
     a = `${t.name} covers several countries, so each has its own level and the theatre has none.${s == null ? '' : ` Today's signals read ${wholeScore(s)} of 100 against their usual.`}`
-  else if (s == null) a = 'There is no reading for this theatre today.'
+  else if (s == null) a = 'There is no signals number for this theatre today.'
   else if (!modelActive && s < 50) {
     const gap = 50 - wholeScore(s)
-    a = `The reading stands at ${wholeScore(s)} of 100, ${gap < 10 ? `${gap} ${gap === 1 ? 'point' : 'points'} below Watch` : 'far below Watch'}.`
-  } else a = `The reading stands at ${wholeScore(s)} of 100.`
+    a = `Its signals stand at ${wholeScore(s)} of 100, ${gap < 10 ? `${gap} ${gap === 1 ? 'point' : 'points'} below Watch` : 'far below Watch'}.`
+  } else a = `Its signals stand at ${wholeScore(s)} of 100.`
   const on = t.tells.filter(x => x.on)
   const b = on.length
     ? ` ${countWord(on.length)} ${on.length === 1 ? 'tripwire' : 'tripwires'} fired this week: ${on.map(x => wireName(x).toLowerCase()).join(', ')}.`

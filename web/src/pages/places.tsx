@@ -2,8 +2,8 @@
    kind, a continent, a level, what is already happening (Now) and places seen poorly, and a search box filters by name and other
    names, accents and case aside. Every choice is in the address (address.ts, PlacesQuery), so a filtered list can be shared and
    survives a reload. On a laptop the list is a table in its own scrolling pane, sortable by any column; on a phone it is a card a
-   place, and the filters fold into one "Filters" disclosure. A row opens the place. The Level and Reading columns appear only once
-   some place's reading is shown. With no filter it opens on the countries, highest first (address.ts, placesKind); a search looks
+   place, and the filters fold into one "Filters" disclosure. A row opens the place. The danger and Signals columns appear only once
+   some place's score is shown. With no filter it opens on the countries, highest first (address.ts, placesKind); a search looks
    through every kind. Took over the country list from pages/countrypage.tsx. */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Search, SlidersHorizontal } from 'lucide-react'
@@ -17,7 +17,6 @@ import {
   type Route,
   type Sees,
   fold,
-  chanceWord,
   warnChance,
   membersSay,
   CONTINENT,
@@ -42,11 +41,21 @@ const KINDS = [
   ['lane', 'Sea lanes'],
   ['site', 'Sites'],
 ] as const
-const LEVELS: [NonNullable<PlacesQuery['level']>, string, Level[]][] = [
-  ['watch', 'Watch or above', ['Watch', 'Elevated', 'Critical']],
-  ['elevated', 'Elevated or above', ['Elevated', 'Critical']],
-  ['critical', 'Critical', ['Critical']],
+const LEVELS: [NonNullable<PlacesQuery['level']>, Level[]][] = [
+  ['watch', ['Watch', 'Elevated', 'Critical']],
+  ['elevated', ['Elevated', 'Critical']],
+  ['critical', ['Critical']],
 ]
+/* a country's step is its standing danger and a theatre's its early warning, so the column and the menu are named for the kind on
+   show, and for both when both are */
+const STEP_WORDS: Record<'country' | 'theatre' | 'both', { name: string; steps: [string, string, string] }> = {
+  country: { name: 'Standing danger', steps: ['Watch or above', 'Elevated or above', 'Critical'] },
+  theatre: { name: 'Next four weeks', steps: ['Watch or above', 'Warning or above', 'Flaring up'] },
+  both: {
+    name: 'Warning or danger',
+    steps: ['Watch or above', 'Warning, Elevated or above', 'Flaring up or Critical'],
+  },
+}
 const NOWS: [NonNullable<PlacesQuery['now']>, string][] = [
   ['war', 'War'],
   ['strikes', 'Strikes'],
@@ -86,7 +95,7 @@ export function placeRoute(p: PlaceRow): Route | null {
 /* levels: whether any country's level is shown yet; until then a level in the address is not applied (its menu is hidden, and the
    page says the reading is switched off instead of answering "no place matches", which would read as calm) */
 export function filterPlaces(rows: PlaceRow[], q: PlacesQuery = {}, levels = true) {
-  const lv = levels ? LEVELS.find(l => l[0] === q.level)?.[2] : undefined
+  const lv = levels ? LEVELS.find(l => l[0] === q.level)?.[1] : undefined
   return rows.filter(
     p =>
       (!q.kind || q.kind === 'all' || PLACE_KIND[p.k] === q.kind) &&
@@ -118,7 +127,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
     go(Object.keys(next).length ? { v: 'places', q: next } : { v: 'places' }, true)
   }
   const theatreName = useMemo(() => new Map(rows.filter(p => p.k === 't').map(p => [p.id, p.n])), [rows])
-  /* the Level menu and the Level and Reading columns wait for the first country whose reading is shown (K2b); theatres alone do
+  /* the danger menu and the danger and Signals columns wait for the first country whose score is shown (K2b); theatres alone do
      not bring them */
   const anyLevel = rows.some(p => p.k === 'c' && p.lv != null)
   const kind = placesKind({ ...q, ...(find.trim() ? { q: find } : {}) })
@@ -199,17 +208,18 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
       </select>
     </label>
   )
+  const step = STEP_WORDS[kind === 'country' || kind === 'theatre' ? kind : 'both']
   const filters = (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filters">
       <Tabs variant="seg" size="sm" label="Kind of place" value={kind} onChange={k => set({ kind: k })} tabs={KINDS} />
       {sel('Continent', q.cont, conts, v => set({ cont: v || undefined }), 'Every continent')}
       {anyLevel &&
         sel(
-          'Level',
+          step.name,
           q.level,
-          LEVELS.map(([k, w]) => [k, w]),
+          LEVELS.map(([k], i) => [k, step.steps[i]]),
           v => set({ level: (v || undefined) as PlacesQuery['level'] }),
-          'Any level',
+          `${step.name}: any`,
         )}
       {sel('Now', q.now, NOWS, v => set({ now: (v || undefined) as PlacesQuery['now'] }), 'Any Now')}
       <button
@@ -282,7 +292,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
     ['now', 'Now', '6rem'],
     ...(anyLevel
       ? ([
-          ['level', 'Level', '9rem'],
+          ['level', step.name, '9.5rem'],
           ['reading', 'Signals', '4.5rem'],
         ] as [Col, string, string][])
       : []),
@@ -324,11 +334,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
         return p.now ? <NowMark now={p.now} /> : <span className="text-fg3">–</span>
       case 'level':
         return p.lv ? (
-          <span className="flex items-center gap-2">
-            <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} warning={!!p.wn} />
-            {p.ch != null && <span className="num text-2xs text-fg2">{chanceWord(p.ch)}</span>}
-            {warned(p) && <span className="num text-2xs text-fg2">{warned(p)}</span>}
-          </span>
+          <LevelChip level={p.lv} warning={!!p.wn} chance={p.ch ?? warned(p)} />
         ) : p.ml ? (
           <span className="text-2xs text-fg2">{membersSay(p.ml)}</span>
         ) : (
@@ -425,11 +431,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate text-sm font-medium text-fg">{p.n}</span>
                     {p.lv ? (
-                      <span className="flex shrink-0 items-center gap-2">
-                        {p.ch != null && <span className="num text-2xs text-fg2">{chanceWord(p.ch)}</span>}
-                        {warned(p) && <span className="num text-2xs text-fg2">{warned(p)}</span>}
-                        <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} warning={!!p.wn} />
-                      </span>
+                      <LevelChip level={p.lv} warning={!!p.wn} chance={p.ch ?? warned(p)} />
                     ) : (
                       p.ml && <span className="shrink-0 text-2xs text-fg2">{membersSay(p.ml)}</span>
                     )}

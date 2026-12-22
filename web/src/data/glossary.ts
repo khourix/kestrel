@@ -8,25 +8,25 @@ export type Term = { term: string; says: string; from: string; see?: string }
 export const TERMS = {
   /* theatrelife.CHANCE_LINES: country lines fitted on calm country-days (docs/ROLLUP.md, round 2, C6) */
   buildup: {
-    term: 'Level',
-    says: "How likely a country is to see a serious escalation of fighting within 30 days, in four steps: Steady, Watch, Elevated and Critical. It comes from the country's own chance, which is shown beside it.",
-    from: `The chance is worked out from the country's record of deaths in fighting and from today's signals. A serious escalation is a week with at least 25 deaths that is also at least three times the country's usual. It is good at telling dangerous countries from calm ones. It has not shown that it can tell when an escalation will come, so read a level as how dangerous a place is, not as a countdown.`,
+    term: 'Standing danger',
+    says: 'How dangerous a country is: its chance of a serious escalation of fighting within 30 days, in four steps, Steady, Watch, Elevated and Critical. The chance is always shown beside the word, and both are drawn in violet, so they are never taken for an early warning.',
+    from: `The chance is worked out from the country's record of deaths in fighting and from today's signals. A serious escalation is a week with at least 25 deaths that is also at least three times the country's usual. It is good at telling dangerous countries from calm ones. It has not shown that it can tell when an escalation will come, so read it as how dangerous a place is, not as a countdown.`,
   },
   lines: {
     term: 'Watch, Elevated and Critical',
-    says: 'Three lines on the chance of a serious escalation within 30 days: Watch from 1.0%, Elevated from 2.7% and Critical from 9.9%.',
+    says: 'The steps of standing danger. Three lines on the chance of a serious escalation within 30 days: Watch from 1.0%, Elevated from 2.7% and Critical from 9.9%.',
     from: 'The lines were set on calm days from April 2024 to March 2025 and then tested on the days after. Of the calm days in that test, 12.1% read Watch or above and 1.6% read Critical. The limits were 15% and 3%.',
   },
   quiet: {
     term: 'Steady',
-    says: 'The level of a country whose chance of a serious escalation within 30 days is below 1.0%.',
+    says: 'A country is Steady when its chance of a serious escalation within 30 days is below 1.0%. A theatre is Steady when its early warning is under a 5% chance.',
     from: 'Most countries are Steady on most days. A country can be Steady while its signals are high, because an unusual day is not by itself a danger.',
   },
   /* theatrelife.roll_theatres: levelFrom "chance" for one core country, "members" for several */
   theatrelevel: {
-    term: "A theatre's level",
-    says: "A theatre's level is its early warning: Steady, Watch, Warning or Flaring up. It says whether things look likely to get worse there in the next four weeks, not how bad the fighting is now. How much is happening now is the Now mark beside it.",
-    from: "It does not come from its countries' levels. Those say how dangerous a country is, so the most dangerous one would set the whole theatre, most of the time. Its countries keep their own levels, listed on its page.",
+    term: 'Three facts for every place',
+    says: 'Every place leads with the same three facts, in the same order. Now says what is happening there today. Next four weeks is the early warning: whether things look likely to get worse soon. Standing danger is how dangerous a country is at any time.',
+    from: 'The early warning belongs to a theatre, and standing danger to a country. A country shows the early warning of the theatre it is part of, and a theatre shows the danger of its most dangerous country, each with the name of the place it belongs to. Amber, orange and red always mean an early warning, and violet always means standing danger.',
     see: 'warning',
   },
   /* warning.py: WATCH 0.05, LINE 0.15, FRESH_JUMP 4 weeks; the record is flareup.json's */
@@ -43,14 +43,14 @@ export const TERMS = {
   /* engine.logistic_score: 0 to 100, 50 at the Watch threshold and 90 at the Critical one; the thresholds are percentiles of a
      simulated calm world (engine.PCTS 0.90, 0.95, 0.99) */
   unusual: {
-    term: 'Signals, or the reading',
-    says: 'A number from 0 to 100 that says how far the signals of a country or theatre sit from their own usual today, taken together. It is not a chance of war and it does not set the level.',
+    term: 'Signals, 0 to 100',
+    says: 'One number that says how far the signals of a country or theatre sit from their own usual today, taken together. It is not a chance of war, and it sets neither the early warning nor the standing danger.',
     from: "Built every run from the five signal groups. In a simulated calm world it stays below 50 on 90% of days and below 90 on 99%. It has not shown that it can forecast, so it is drawn in grey. The change beside it compares today with 7 days ago, both rebuilt from each signal's own history.",
   },
   now: {
     term: 'Now',
     says: 'What is already happening: War (fighting under way), Strikes (strikes or attacks, short of a war) or Tension (a stand-off, or little fighting). A dash means none of these.',
-    from: 'Counted every month from the deaths UCDP records and the attacks ACLED records in each country. A theatre takes the most severe of its core countries. A word set by hand in the last two months comes first. It never changes a level, and a level never changes it.',
+    from: 'Counted every month from the deaths UCDP records and the attacks ACLED records in each country. A theatre takes the most severe of its core countries. A word set by hand in the last two months comes first. It changes neither the early warning nor the standing danger, and they never change it.',
   },
   /* theatres.json status "provisional" (PER_COUNTRY.md, KESTREL_SPEC.md 8.4): the eight theatres listed before their record exists */
   provisional: {
@@ -60,27 +60,27 @@ export const TERMS = {
   },
   evidence: {
     term: 'Evidence grade',
-    says: `How much weight a news report carries, from its source alone: Official (an authority that answers for it, such as UKMTO), Corroborated (two or more outlets at the same place on the same day), One source, and Claim (state media of a party to the fighting). ${NAME} checks none of them, and none is in the reading.`,
+    says: `How much weight a news report carries, from its source alone: Official (an authority that answers for it, such as UKMTO), Corroborated (two or more outlets at the same place on the same day), One source, and Claim (state media of a party to the fighting). ${NAME} checks none of them, and none counts in the signals number.`,
     from: 'Graded from who reported it, not from what it says. A grade is not a judgement of whether the report is true.',
   },
   context: {
     term: 'Context number',
-    says: 'A number shown beside a theatre, such as ships crossing the Strait of Hormuz, that is not part of its reading.',
-    from: 'New sources start as context. They only join the reading, and only get warning colour, once they pass the same tests as the other signals.',
+    says: 'A number shown beside a theatre, such as ships crossing the Strait of Hormuz, that does not count in its signals number.',
+    from: 'New sources start as context. They only count in the signals number, and only get warning colour, once they pass the same tests as the other signals.',
   },
   tripwire: {
     term: 'Tripwire',
     says: 'A fixed yes or no rule over the last 7 days on a costly, hard to reverse step, such as a US embassy departure order, airliners thinning out or airspace closing.',
-    from: 'Each is replayed on the stored history to show how often it fired before past events. Tripwires never set a level and do not enter the model.',
+    from: 'Each is replayed on the stored history to show how often it fired before past events. Tripwires never set the early warning or the standing danger, and do not enter the model.',
   },
   standing: {
-    term: 'Standing risk',
+    term: 'The test model’s ratio',
     says: "The 30-day theatre model's chance divided by that theatre's usual chance, so 1.5 means one and a half times its usual.",
     from: 'The model has to pass three checks before it counts. Until then this is shown for reference and sets no level or colour.',
   },
   sd: {
     term: 'SD',
-    says: 'How far a signal sits from its own usual level, counted in steps of its usual spread (standard deviations). 2 or more is unusual, 3 or more is strong, and readings stop at 5.',
+    says: 'How far a signal sits from its own usual level, counted in steps of its usual spread (standard deviations). 2 or more is unusual, 3 or more is strong, and the scale stops at 5.',
     from: 'Each signal is compared with its own history (a year of daily values, or three years of monthly ones) using the median and the median absolute deviation, so one odd value cannot dominate. Only movement in the warning direction counts.',
   },
   strong: {
@@ -121,7 +121,7 @@ export const TERMS = {
   /* basewatch.py STATE_WHY and its counts */
   bright: {
     term: 'Bright objects',
-    says: `Metal things such as aircraft, vehicles and ships show as bright points on radar. ${NAME} counts them on a base's aprons, harbour or grounds and compares the count with that base's own usual range.`,
+    says: `Metal things such as aircraft, vehicles and ships show as bright points on radar. ${NAME} counts them on a site's aprons, harbour or grounds and compares the count with that site's own usual range.`,
     from: 'Sentinel-1 radar at 10 m, a pass every few days. Radar cannot tell what each object is, and aircraft in shelters do not show, so a change is a reason to look, not proof.',
   },
   /* firereview.py: dNBR 0.27 or more over the central kilometre; 1 hectare or more is a scar */
