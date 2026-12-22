@@ -1,0 +1,153 @@
+{
+ "model": "acled-1.0.0",
+ "record": {
+  "came": {
+   "flaring": 0.073,
+   "steady": 0.068,
+   "warning": 0.283,
+   "watch": 0.122
+  },
+  "flareups": 132,
+  "flaring": 8,
+  "from": "2023-01-02",
+  "notice": 33.5,
+  "steady": 63,
+  "to": "2026-09-14",
+  "warned": 38,
+  "watch": 23
+ },
+ "theatres": {
+  "afpak": {
+   "last4": 357,
+   "p": 0.001,
+   "usual4": 501
+  },
+  "car": {
+   "last4": 21,
+   "p": 0.025,
+   "usual4": 42
+  },
+  "drc": {
+   "last4": 226,
+   "p": 0.0028,
+   "usual4": 212
+  },
+  "europe_east": {
+   "flaring": true,
+   "jump": "2026-11-16",
+   "last4": 6,
+   "p": 0.0,
+   "usual4": 2
+  },
+  "gulf": {
+   "flaring": true,
+   "jump": "2026-11-23",
+   "last4": 47,
+   "p": 0.0,
+   "usual4": 33
+  },
+  "horn": {
+   "last4": 211,
+   "p": 0.017,
+   "usual4": 172
+  },
+  "iran": {
+   "last4": 47,
+   "p": 0.191,
+   "usual4": 60
+  },
+  "iraq": {
+   "last4": 36,
+   "p": 0.0346,
+   "usual4": 58
+  },
+  "israel": {
+   "last4": 486,
+   "p": 0.0053,
+   "usual4": 511
+  },
+  "korea": {
+   "last4": 1,
+   "p": 0.0067,
+   "usual4": 0
+  },
+  "lake_chad": {
+   "last4": 818,
+   "p": 0.0006,
+   "usual4": 928
+  },
+  "lebanon": {
+   "last4": 571,
+   "p": 0.0113,
+   "usual4": 696
+  },
+  "libya": {
+   "last4": 6,
+   "p": 0.0388,
+   "usual4": 24
+  },
+  "mozambique": {
+   "last4": 43,
+   "p": 0.1622,
+   "usual4": 22
+  },
+  "myanmar": {
+   "last4": 551,
+   "p": 0.0009,
+   "usual4": 768
+  },
+  "sahel": {
+   "last4": 323,
+   "p": 0.0038,
+   "usual4": 295
+  },
+  "scs": {
+   "last4": 28,
+   "p": 0.0256,
+   "usual4": 33
+  },
+  "southasia": {
+   "last4": 361,
+   "p": 0.0014,
+   "usual4": 447
+  },
+  "sudan": {
+   "last4": 391,
+   "p": 0.0028,
+   "usual4": 343
+  },
+  "syria": {
+   "last4": 210,
+   "p": 0.0015,
+   "usual4": 227
+  },
+  "taiwan": {
+   "last4": 0,
+   "p": null,
+   "usual4": 0
+  },
+  "thai_cambodia": {
+   "last4": 8,
+   "p": 0.2224,
+   "usual4": 15
+  },
+  "ukraine": {
+   "last4": 6861,
+   "p": 0.0002,
+   "usual4": 7229
+  },
+  "venezuela": {
+   "last4": 17,
+   "p": 0.0291,
+   "usual4": 28
+  },
+  "yemen": {
+   "flaring": true,
+   "jump": "2026-12-07",
+   "last4": 1899,
+   "p": 0.0,
+   "usual4": 221
+  }
+ },
+ "to": "2026-12-13"
+}
