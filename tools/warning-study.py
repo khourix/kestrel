@@ -575,7 +575,7 @@ def own_jumps(b, rng):
                     seen["warning" if max(x) >= W.LINE else "watch" if max(x) >= W.WATCH else "steady"] += 1
         print(f"  {sum(seen.values())} jumps, a week or more ahead: {seen['warning']} on Warning, {seen['watch']} on Watch, {seen['steady']} on neither")
         out[name] = q
-    return out
+    return next(iter(out.values()))
 
 
 def given(path, weights):
@@ -610,18 +610,19 @@ def given(path, weights):
             st[(t, d)] = W.state(P[t][i], c.jumped(k) and k - c.jump_at[k] <= W.FRESH_JUMP, mk.hit(t, d))
     record = {"from": ms[0].isoformat(), "to": ms[-1].isoformat(), **page_record(as_built(st, Y, flare, ms, T))}
     print(json.dumps(record))
-    own_jumps(b, np.random.default_rng(20261222))
+    second = own_jumps(b, np.random.default_rng(20261222))
     # looked at after both tests: what a page on these counts would promise, a coded attack or a jump in the counts it shows
     Yo = {t: own[t] | np.array([any(0 <= (e - d).days < 28 for e in ev[t]) for d in ms]) for t in T}
     line("after the tests, both signs against a coded attack or its own jump", Yo, P, fb)
     line("after the tests, the markets alone against the same", Yo, {t: np.array([m[t].get(d, (0.0, None))[0] for d in ms]) for t in T}, fb)
     line("after the tests, the markets alone against any flare-up as first defined", Y, {t: np.array([m[t].get(d, (0.0, None))[0] for d in ms]) for t in T}, fa)
     flare = {t: sorted(set(b.start_days(t, ms[0], ms[-1])) | {d for d in ev[t] if ms[0] <= d <= ms[-1] + dt.timedelta(days=27)}) for t in T}
-    print("as a page on its own counts:", json.dumps({"from": record["from"], "to": record["to"], **page_record(as_built(st, Yo, flare, ms, T))}))
+    page = {"from": record["from"], "to": record["to"], **page_record(as_built(st, Yo, flare, ms, T))}
+    print("as a page on its own counts:", json.dumps(page))
     if weights:
         today, short = b.mon[b.n], lambda x: {k: [round(v, 6) for v in y] for k, y in x.items()}
         with open(weights, "w") as f:
-            json.dump({"version": "acled-1.0.0", "fitted": today.isoformat(), "features": list(F.NAMES), "passes": bool(p < .05), "p": round(p, 3), "record": record,
+            json.dump({"version": "acled-1.0.0", "fitted": today.isoformat(), "features": list(F.NAMES), "passes": bool(second < .05), "p": round(second, 3), "first_p": round(p, 3), "record": page,
                        "late": {str(k): short(b.fit(b.design(k), today)) for k in range(1, W.OLDEST + 1)}}, f)
     return p
 

@@ -63,8 +63,8 @@ def warnings(cores, day):
     Watch, one of them for an attack that just landed, and the rest steady, so the demo shows every state."""
     import datetime as dt
     import warning
-    to, by = (day - dt.timedelta(days=23)).isoformat(), (day + dt.timedelta(days=40)).isoformat()
-    att = lambda p, now, usual, **k: {"p": p, "to": to, "source": "UCDP", "last4": now, "usual4": usual, **k}
+    to, by = (day - dt.timedelta(days=9)).isoformat(), (day + dt.timedelta(days=40)).isoformat()
+    att = lambda p, now, usual, **k: {"p": p, "to": to, "source": "ACLED", "last4": now, "usual4": usual, **k}
     mk = lambda what, p, price: {"what": what, "p": p, "q": what[:1].upper() + what[1:] + "?", "price": price, "by": by, "url": "https://polymarket.com/", "n": 3}
     jump = (day - dt.timedelta(days=30 + day.weekday())).isoformat()
     a = {t: att(.012, 21, 19) for t in cores}

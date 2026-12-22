@@ -624,17 +624,17 @@
    }
   },
   "ACLED": {
-   "flareups": 139,
-   "warned": 43,
-   "flaring": 13,
-   "watch": 34,
-   "steady": 49,
-   "notice": 26,
+   "flareups": 132,
+   "warned": 38,
+   "flaring": 8,
+   "watch": 23,
+   "steady": 63,
+   "notice": 33.5,
    "came": {
-    "steady": 0.058,
-    "watch": 0.165,
-    "warning": 0.3,
-    "flaring": 0.123
+    "steady": 0.068,
+    "watch": 0.122,
+    "warning": 0.283,
+    "flaring": 0.073
    }
   }
  }

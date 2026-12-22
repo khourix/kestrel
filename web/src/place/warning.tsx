@@ -122,8 +122,21 @@ export function EarlyWarning({ w }: { w: Warning }) {
               </p>
               <p className="text-2xs leading-normal text-fg3">
                 {n0(a.last4)} attacks in the four weeks{a.to ? ` to ${shortDate(a.to)}` : ''}, usually {n0(a.usual4)}.
-                Counted by {a.source}, which runs {a.source === 'UCDP' ? 'three to seven weeks' : 'a week or two'} late.
+                Counted by{' '}
+                {a.source === 'ACLED' ? (
+                  <a href="https://acleddata.com/" target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+                    ACLED
+                  </a>
+                ) : (
+                  a.source
+                )}
+                , which runs {a.source === 'UCDP' ? 'three to seven weeks' : 'a week or two'} late.
               </p>
+              {a.source === 'ACLED' && a.p != null && !a.jump && (
+                <p className="text-2xs leading-normal text-fg3">
+                  In tests this foresaw jumps in attacks, not single strikes between states.
+                </p>
+              )}
             </>
           ) : (
             <p className="text-fg2">No attack counts for this theatre.</p>

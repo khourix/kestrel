@@ -33,12 +33,12 @@ export const TERMS = {
   warning: {
     term: 'Early warning',
     says: 'Whether a theatre looks likely to flare up in the next four weeks. Watch starts at a 5% chance and Warning at 15%. A theatre is also on Watch for four weeks after an attack that betting markets had asked about. Flaring up means attacks have already jumped in the last four weeks counted. Deaths play no part.',
-    from: 'It rests on two signs, each shown on its own: betting markets that ask about an attack by a date, and the pattern of weekly attack counts. The higher of the two sets the state. In a test on 2023 to 2026, about a third of the weeks with a warning on were followed by a flare-up, against 6 in 100 steady ones. Most flare-ups still came without a warning, so Steady is not a promise.',
+    from: 'It rests on two signs, each shown on its own: betting markets that ask about an attack by a date, and the pattern of weekly attack counts. The higher of the two sets the state. Each was tested on past years: the markets came before attacks they ask about, and the counts before jumps in attacks. With both on, 28 of 100 weeks at Warning from 2023 to 2026 were followed by a flare-up, against 7 of 100 at Steady. Nearly half of all flare-ups came with no sign, so Steady is not a promise.',
   },
   flareup: {
     term: 'Flare-up',
     says: "What the early warning tries to see coming: a week with at least five attacks and at least three times the theatre's usual, after a quiet spell, or a strike, attack at sea or outbreak recorded by hand in one of its core countries.",
-    from: "The usual is the middle week of the year before. The quiet spell is 13 weeks without such a jump. Attacks are counted from UCDP's events, which arrive three to seven weeks late.",
+    from: "The usual is the middle week of the year before. The quiet spell is 13 weeks without such a jump. Attacks are ACLED's weekly battles, explosions and attacks on civilians, one to two weeks late. When those are out of reach, UCDP's events stand in, three to seven weeks late.",
   },
   /* engine.logistic_score: 0 to 100, 50 at the Watch threshold and 90 at the Critical one; the thresholds are percentiles of a
      simulated calm world (engine.PCTS 0.90, 0.95, 0.99) */
