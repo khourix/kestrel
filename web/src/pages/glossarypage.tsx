@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Search, Play, ArrowLeft } from 'lucide-react'
 import { TERMS, ORDER, type TermKey } from '../data/glossary'
-import { BoardRow } from './watch'
+import { BoardRow } from './board'
 import { Lnk, NowMark, Door, Opening } from '../components/ui'
 import { LightPanel, Keys } from '../components/pane'
 import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from '../data/grade'
@@ -187,15 +187,17 @@ export function GlossaryView({
 /* ---------------------------------------------------------------- how to read it */
 const CALLOUTS: [string, string, string][] = [
   ['1', 'Now', 'Filled square: war. Half filled: strikes. Outline: tension.'],
+  ['2', 'Theatre', 'An amber dot and its count: tripwires that fired this week.'],
   [
-    '2',
-    'Early warning',
-    'The word and chance beside the name: how likely trouble is in the next four weeks, and under it what that rests on. Steady is left out.',
+    '3',
+    'Next four weeks',
+    'The early warning, and its chance where it has one. Rest on the row to read what it is based on.',
   ],
-  ['3', 'Groups', 'Five signal groups, slowest first. Taller and warmer means further from usual. Dashed: no data.'],
-  ['4', '30 days', 'How unusual the signals were on each day of the last month.'],
-  ['5', 'Signals', 'How unusual today is, from 0 to 100. It is not a chance of war.'],
-  ['7', '7 d', 'How far that number moved in a week.'],
+  [
+    '4',
+    'Signals',
+    'How unusual today is, from 0 to 100. It is not a chance of war. A newer theatre shows its most unusual country, by name.',
+  ],
 ]
 /* the two scales, highest first, each with the chance its steps start at: warning.py (WATCH, LINE) and theatrelife.CHANCE_LINES */
 const WARNING_ROWS: [Level, string][] = [
@@ -215,29 +217,11 @@ const NOW_SAYS: Record<Now, string> = {
   strikes: 'attacks, short of war',
   tension: 'a stand-off, or little fighting',
 }
-/* a callout pressed: back to World, with the same part of the same theatre's row lit on the real board for three seconds
-   (the board stays mounted under every page, so its row is there to light; styles.css [data-row][data-lit]) */
-function showOnBoard(id: string, part: string, go: Go) {
-  go({ v: 'brief' })
-  let n = 0
-  const find = () => {
-    const row = [...document.querySelectorAll<HTMLElement>(`[data-row="${CSS.escape(id)}"]`)].find(
-      el => !el.closest('.guide-row'),
-    )
-    if (!row) {
-      if (n++ < 20) requestAnimationFrame(find)
-      return
-    }
-    row.scrollIntoView({ block: 'nearest' })
-    row.dataset.lit = part
-    setTimeout(() => {
-      if (row.dataset.lit === part) delete row.dataset.lit
-    }, 3000)
-  }
-  requestAnimationFrame(find)
-}
 function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
-  const [lit, setLit] = useState<string | null>(null)
+  /* the part of the live row that is lit: the one pointed at, or the one pressed, which stays */
+  const [over, setOver] = useState<string | null>(null),
+    [pick, setPick] = useState<string | null>(null)
+  const lit = over ?? pick
   const top = brief ? [...brief.theatres].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0] : undefined
   const most = brief
     ? [...brief.theatres].sort((a, b) => b.tellsOn - a.tellsOn || (b.score ?? -1) - (a.score ?? -1))[0]
@@ -277,35 +261,27 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         <section className={tiles} aria-label="A board row, live">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="eyebrow">A board row, live: {short(top.name)} today</h3>
-            <span className="text-2xs text-fg3">
-              point at a part and it lights up; press it to see it lit on the real board
-            </span>
+            <span className="text-2xs text-fg3">point at a part, or press it, and it lights up in the row</span>
           </div>
           <div data-lit={lit ?? undefined} className="guide-row overflow-hidden rounded-r2 border border-line2 bg-s2">
-            <BoardRow t={top} i={0} rise={false} on={false} at={false} line={false} go={go} day={null} />
+            <BoardRow t={top} i={0} rise={false} on={false} at={false} go={go} day={null} flow={phone} />
           </div>
           <div
             role="group"
             aria-label="The parts of a board row"
-            className={`mt-3 grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-3 @min-[820px]:grid-cols-6'}`}
+            className={`mt-3 grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-2 @min-[820px]:grid-cols-4'}`}
           >
             {CALLOUTS.map(([k, h, says], i) => (
-              <div
+              <button
                 key={k}
-                onPointerEnter={() => setLit(k)}
-                onPointerLeave={() => setLit(null)}
-                onFocus={() => setLit(k)}
-                onBlur={() => setLit(null)}
-                tabIndex={0}
-                role="button"
-                onClick={() => showOnBoard(top.id, k, go)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    showOnBoard(top.id, k, go)
-                  }
-                }}
-                className={`cursor-pointer rounded-r2 px-2 py-1 outline-none transition-colors duration-hover ${lit === k ? 'bg-s3' : ''}`}
+                type="button"
+                onPointerEnter={() => setOver(k)}
+                onPointerLeave={() => setOver(null)}
+                onFocus={() => setOver(k)}
+                onBlur={() => setOver(null)}
+                onClick={() => setPick(pick === k ? null : k)}
+                aria-pressed={pick === k}
+                className={`block rounded-r2 px-2 py-1 text-left align-top transition-colors duration-hover ${lit === k ? 'bg-s3' : ''}`}
               >
                 <span
                   className={`grid h-5 w-5 place-items-center rounded-full border text-2xs font-medium ${lit === k ? 'border-sel bg-sel text-selink' : 'border-fg3 text-fg'}`}
@@ -314,8 +290,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
                 </span>
                 <b className="mt-1 block text-xs font-medium text-fg">{h}</b>
                 <span className="mt-0.5 block text-2xs leading-normal text-fg2">{says}</span>
-                <span className="sr-only">Show it on the board.</span>
-              </div>
+              </button>
             ))}
           </div>
         </section>

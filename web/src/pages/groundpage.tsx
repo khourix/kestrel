@@ -19,7 +19,8 @@ import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening } from '../components/
 import { ownerOf, siteCounts, siteWords } from '../data/facts'
 import { usePrefs, fmtDist } from '../app/settings'
 import { rankBase, plainDates, fireWord, Compare, BasePeek } from './ground'
-import { StatusFilter, ContactSheet, Pager, usePager, useArrowKeys, takeIntent, useMoreRight } from '../components/pane'
+import { useParam } from '../app/param'
+import { StatusFilter, ContactSheet, Pager, usePager, useArrowKeys, useMoreRight } from '../components/pane'
 import { NAME } from '../data/brand'
 
 /* Satellite (at /ground/, its address since before it was renamed): every watched site as a gallery, the unusual fires the imagery review checked on Sentinel-2, and what the map data
@@ -48,6 +49,7 @@ const STATES: { k: string; word: string; tone: string; open?: boolean; of: (b: M
     of: b => !['out', 'in', 'changed', 'normal', 'optical'].includes(b.state),
   },
 ]
+const SHOWS = ['changed', ...STATES.map(s => s.k)]
 type GTab = 'bases' | 'chokepoints' | 'heat'
 export function GroundView({
   brief,
@@ -61,8 +63,8 @@ export function GroundView({
   phone?: boolean
 }) {
   const lq = useLiveMap() // the same query the shell holds: here for its error
-  const [tab, setTab] = useState<GTab>('bases')
-  const [f, setF] = useState<string | null>(() => takeIntent('ground') ?? null)
+  const [tab, setTab] = useParam<GTab>('tab', 'bases', ['chokepoints', 'heat'])
+  const [f, setF] = useParam<string | null>('show', null, SHOWS)
   const [th, setTh] = useState<string>('all')
   const bases = live?.bases || []
   const inTh = useMemo(() => bases.filter(b => th === 'all' || b.theatres.includes(th)), [bases, th])

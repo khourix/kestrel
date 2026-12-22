@@ -103,16 +103,18 @@ def _countries_say(lv):
 
 
 def warnings_say(data):
-    """The theatres with a warning on, then those flaring up: "A warning is on for Iran. Yemen and Mozambique are flaring up."
+    """The theatres flaring up, then those with a warning on: "Yemen and Mozambique are flaring up. A warning is on for Iran."
     (watch.tsx says it the same way)."""
     import contract
     ws = data["warnings"]
     names = lambda st: [short(contract.theatre_name(t)) for t, w in sorted(ws.items(), key=lambda x: -x[1]["p"]) if w["state"] == st]
     some = lambda xs: _join(xs) if len(xs) <= 3 else f"{_join(xs[:2] + [f'{WORDS[len(xs) - 2].lower() if len(xs) - 2 < len(WORDS) else len(xs) - 2} more'])}"
     on, hot = names("warning"), names("flaring")
-    out = [f"{'A warning is' if len(on) == 1 else 'Warnings are'} on for {some(on)}."] if on else ["No theatre has a warning on."]
-    if hot:
-        out.append(f"{some(hot)} {'is' if len(hot) == 1 else 'are'} flaring up.")
+    out = [f"{some(hot)} {'is' if len(hot) == 1 else 'are'} flaring up."] if hot else []
+    if on:
+        out.append(f"{'A warning is' if len(on) == 1 else 'Warnings are'} on for {some(on)}.")
+    else:
+        out.append("No other theatre has a warning on." if hot else "No theatre has a warning on.")
     return " ".join(out)
 
 

@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { FRAMES, labelPoint } from '../src/map/frames.ts'
 import { gapsIn, linePath } from '../src/components/line.ts'
+import { DEFAULT_LAYERS, layersParam, parseLayers, readLayers } from '../src/map/layers.ts'
 
 test('every frame is a box on the globe, west before east and south before north', () => {
   for (const [id, [w, s, e, n]] of Object.entries(FRAMES)) {
@@ -57,4 +58,15 @@ test('a line stops where the readings stop, and not at a weekend', () => {
   )
   assert.equal(d, 'M0.0,1.0L1.0,2.0M5.0,3.0L6.0,4.0')
   assert.equal(area, 'M0.0,1.0L1.0,2.0L1.0,9L0.0,9ZM5.0,3.0L6.0,4.0L6.0,9L5.0,9Z')
+})
+
+test('the map starts with what is new, and a choice kept from before keeps only what the reader changed', () => {
+  assert.equal(layersParam(DEFAULT_LAYERS), 'bases.incidents.alerts')
+  assert.deepEqual(readLayers({}), DEFAULT_LAYERS)
+  /* kept before December 2026, when eight layers started on: airports switched on and reports off by hand */
+  const kept = { bases: true, fires: true, aircraft: true, ships: true, incidents: false, dark: true, airports: true }
+  assert.equal(layersParam(readLayers(kept)), 'bases.airports.alerts')
+  /* kept since: exactly as it is */
+  assert.equal(layersParam(readLayers({ ...DEFAULT_LAYERS, fires: true })), 'bases.fires.incidents.alerts')
+  assert.equal(layersParam(parseLayers('fires.quiet')!), 'quiet.fires')
 })

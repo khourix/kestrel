@@ -1,15 +1,12 @@
-/* A place's signal (KESTREL_SPEC.md 8.7): /signal/<family>.<iso3>/ for a country's series, /signal/<family>.<lane>/ for a sea
-   lane's. The head names the place first ("Iraq: fire detections"); the chart draws the series against the place's own usual
+/* A place's signal in the drawer (KESTREL_SPEC.md 8.7): /signal/<family>.<iso3>/ for a country's series, /signal/<family>.<lane>/ for
+   a sea lane's. The head names the place first ("Iraq: fire detections"); the chart draws the series against the place's own usual
    with its SD bands (countryreading.base); a side note gives the join rule's result in words. The source and its link are as
-   on a theatre signal. Everything comes from the place's own file, so the page needs nothing the place's page did not load. */
+   on a theatre signal. Everything comes from the place's own file, so the drawer needs nothing the place's page did not load. */
 import { useMemo, type ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import {
   fmtZ,
   shortDate,
-  useCountry,
-  useLane,
-  usePlaces,
   type CountryFile,
   type CountrySignal,
   type LaneFile,
@@ -17,10 +14,10 @@ import {
   type PlaceHealth,
   type Route,
 } from '../data/data'
-import { Facts, Failed, Lnk, Shape, useWidth } from '../components/ui'
+import { Facts, Lnk, useWidth } from '../components/ui'
 import { gapsIn, linePath } from '../components/line'
 import { RoleTag, joinWords, sigNum } from '../place/parts'
-import { Crumbs, zWord } from './views'
+import { zWord } from './views'
 
 type Go = (r: Route, replace?: boolean) => void
 
@@ -46,97 +43,25 @@ const hostOf = (url: string) => {
   }
 }
 
-export function PlaceSignalView({ id, go }: { id: string; go: Go }) {
-  /* a country or a lane by places.json's kind; the id's length (a country's code has three letters) only until it loads */
-  const pq = usePlaces()
-  const p0 = placeSignalId(id)!
-  const k = pq.data?.places.find(r => r.id === p0.place && (r.k === 'c' || r.k === 'l'))?.k
-  const p = k ? { ...p0, kind: k === 'c' ? ('country' as const) : ('lane' as const) } : p0
-  const cq = useCountry(p.place, p.kind === 'country')
-  const lq = useLane(p.place, p.kind === 'lane')
-  const q = p.kind === 'country' ? cq : lq
-  const name = q.data?.name
-  const back: Route = p.kind === 'country' ? { v: 'country', id: p.place, tab: 'signals' } : { v: 'lane', id: p.place }
-  const crumbs = (
-    <Crumbs
-      back={back}
-      items={[['Signals', { v: 'signals' }], ...(name ? [[name, back] as [string, Route]] : []), ['Signal']]}
-      go={go}
-    />
-  )
-  const shell = (body: ReactNode) => (
-    <>
-      {crumbs}
-      {body}
-    </>
-  )
-  if (q.isPending) return shell(<Shape kind="rows" n={6} />)
-  if (q.isError && !q.data)
-    return shell(
-      <>
-        <h1 className="px-5 pt-2 text-lg font-semibold">Signal</h1>
-        <Failed
-          what={`the ${p.kind === 'country' ? 'country' : 'sea lane'}`}
-          error={q.error}
-          retry={() => q.refetch()}
-        />
-      </>,
-    )
-  if (p.kind === 'country') {
-    const c = cq.data!
-    const s = c.signals?.find(x => x.id === p.family)
-    if (!s) return shell(<Missing id={id} name={c.name} />)
-    return shell(<PlaceSignalDetail s={s} c={c} go={go} page />)
-  }
-  const l = lq.data!
-  const s = l.signals.find(x => x.id === p.family)
-  if (!s) return shell(<Missing id={id} name={l.name} />)
-  return shell(<LaneSignalDetail s={s} l={l} go={go} />)
-}
-
-function Missing({ id, name }: { id: string; name: string }) {
-  return (
-    <>
-      <h1 className="px-5 pt-2 text-lg font-semibold">Signal</h1>
-      <p className="px-5 py-4 text-xs text-fg3">
-        {name} has no signal called “{id}” in this run.
-      </p>
-    </>
-  )
-}
-
-/* one country's series: on its own page, or in the Signals drawer when a place filter lists it */
-export function PlaceSignalDetail({
-  s,
-  c,
-  go,
-  page,
-  onClose,
-}: {
-  s: CountrySignal
-  c: CountryFile
-  go: Go
-  page?: boolean
-  onClose?: ReactNode
-}) {
-  const H = page ? 'h1' : 'h2'
+/* one country's series */
+export function PlaceSignalDetail({ s, c, go, close }: { s: CountrySignal; c: CountryFile; go: Go; close: ReactNode }) {
   const late = isLate(c.health, s.id)
   const role = s.role ?? 'sight'
   const z = s.z ?? null
   const word = z == null ? (role === 'sight' ? 'not scored: sight only' : 'not scored here') : zWord(z)
   const host = hostOf(s.url)
   return (
-    <div className={page ? 'pb-6' : 'pb-4'} data-place-signal={`${s.id}.${c.id}`}>
-      <div className={`px-5 ${page ? 'pt-2' : 'pt-4'}`}>
+    <div className="pb-4" data-place-signal={`${s.id}.${c.id}`}>
+      <div className="px-5 pt-4">
         <div className="flex items-start justify-between gap-3">
           <p className="eyebrow pt-1">
             {s.group ?? 'Sight'} · {c.name}
           </p>
-          {onClose}
+          {close}
         </div>
-        <H className={`mt-1 font-semibold leading-tight tracking-tighter text-fg ${page ? 'text-lg' : 'text-md'}`}>
+        <h2 className="mt-1 text-md font-semibold leading-tight tracking-tighter text-fg">
           {c.name}: {lowerFirst(s.label)}
-        </H>
+        </h2>
         {s.says && <p className="mt-2 font-serif text-md leading-normal text-fg [text-wrap:pretty]">{s.says}</p>}
         <Facts
           className="mt-3"
@@ -186,22 +111,13 @@ export function PlaceSignalDetail({
         >
           Every signal in {c.name}
         </Lnk>
-        {!page && (
-          <Lnk
-            to={{ v: 'signal', id: `${s.id}.${c.id}` }}
-            go={go}
-            className="inline-flex min-h-6 items-center rounded-r2 border border-line2 px-3 py-1 text-xs text-fg2 hover:text-fg max-[899px]:min-h-11"
-          >
-            Its own page
-          </Lnk>
-        )}
       </div>
     </div>
   )
 }
 
 /* a lane's signal: the lane file keeps only its newest value, so there is no chart yet; a late one says so (K5) */
-function LaneSignalDetail({ s, l, go }: { s: LaneSignal; l: LaneFile; go: Go }) {
+export function LaneSignalDetail({ s, l, go, close }: { s: LaneSignal; l: LaneFile; go: Go; close: ReactNode }) {
   const late = isLate(l.health, s.id)
   const value =
     late || s.latest == null
@@ -212,12 +128,15 @@ function LaneSignalDetail({ s, l, go }: { s: LaneSignal; l: LaneFile; go: Go }) 
         ? String(s.latest)
         : Math.round(s.latest).toLocaleString('en-GB')
   return (
-    <div className="pb-6" data-place-signal={`${s.id}.${l.id}`}>
-      <div className="px-5 pt-2">
-        <p className="eyebrow pt-1">Logistics · {l.name}</p>
-        <h1 className="mt-1 text-lg font-semibold leading-tight tracking-tighter text-fg">
+    <div className="pb-4" data-place-signal={`${s.id}.${l.id}`}>
+      <div className="px-5 pt-4">
+        <div className="flex items-start justify-between gap-3">
+          <p className="eyebrow pt-1">Logistics · {l.name}</p>
+          {close}
+        </div>
+        <h2 className="mt-1 text-md font-semibold leading-tight tracking-tighter text-fg">
           {l.name}: {lowerFirst(s.label)}
-        </h1>
+        </h2>
         <Facts
           className="mt-3"
           items={[

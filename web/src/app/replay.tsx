@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react'
-import { GROUPS, useBuildup, shortDate, type Brief, type FeedItem, type Group, type Level } from '../data/data'
+import { shortDate, type Brief, type FeedItem, type Level } from '../data/data'
 import { NAME } from '../data/brand'
 
 /* Replaying a day of the last 30 on Watch (the timeline, ?d=2026-11-04). Only what the data keeps per day is replayed:
@@ -7,8 +7,6 @@ import { NAME } from '../data/brand'
      days the model was off). A day that is not there was not kept, and the board says "not kept", never "quiet";
    - the tripwires lit at that day's first run: brief theatres[].wires (contract.day_wires, the forward tells record). A day the
      record has no rows for was not kept, and says so; an empty list is a day with nothing lit;
-   - each signal group's reading that day: signals/buildup.json, the 60-day strips rebuilt from every signal's own score history with
-     today's grouping (display only, as on the Signals page);
    - what changed on that day and in the week to it: the dated feed. Heat is kept fewer days than the feed (brief.replay.heatFrom),
      so a day before that says heat was not kept, not that there was none.
    Live, not replayed: the map's marks, the 0 to 100 readings, the context tags and the dossier's tabs. Since-you-last-looked and
@@ -16,15 +14,13 @@ import { NAME } from '../data/brand'
 
 export const WINDOW = 7
 /* wires: the tripwire ids lit at that day's run, null when the record was not kept for that day */
-export type DayTheatre = { level: Level | null; groups: Record<Group, number | null> | null; wires: string[] | null }
+export type DayTheatre = { level: Level | null; wires: string[] | null }
 /* partial: the week reaches back past the feed's first day; heatFrom: the first day heat is kept (null in older data: unknown);
-   groupsPending: the day's group readings are still loading; names: tripwire id to name */
+   names: tripwire id to name */
 export type Replay = {
   day: string
   theatres: Record<string, DayTheatre>
   week: FeedItem[]
-  groupsKept: boolean
-  groupsPending: boolean
   wiresKept: boolean
   names: Record<string, string>
   heatFrom: string | null
@@ -51,7 +47,6 @@ export function ReplayProvider({
   day: string | null
   children: React.ReactNode
 }) {
-  const bq = useBuildup(!!day)
   const value = useMemo<Replay | null>(() => {
     try {
       return build()
@@ -61,10 +56,8 @@ export function ReplayProvider({
       return day
         ? {
             day,
-            theatres: Object.fromEntries(brief.theatres.map(t => [t.id, { level: null, groups: null, wires: null }])),
+            theatres: Object.fromEntries(brief.theatres.map(t => [t.id, { level: null, wires: null }])),
             week: [],
-            groupsKept: false,
-            groupsPending: false,
             wiresKept: false,
             names: {},
             heatFrom: null,
@@ -76,17 +69,11 @@ export function ReplayProvider({
     function build(): Replay | null {
       if (!day) return null
       const week = brief.feed.filter(f => inWeek(f, day))
-      const b = bq.data,
-        i = b ? b.dates.indexOf(day) : -1
       const theatres: Record<string, DayTheatre> = {}
       for (const t of brief.theatres) {
-        const row = i >= 0 ? b!.theatres.find(x => x.id === t.id) : undefined
         const lit = (t.wires || []).find(x => x[0] === day)
         theatres[t.id] = {
           level: (t.levels || []).find(x => x[0] === day)?.[1] ?? null,
-          groups: row
-            ? (Object.fromEntries(GROUPS.map(g => [g, row.groups[g]?.[i] ?? null])) as Record<Group, number | null>)
-            : null,
           wires: lit ? lit[1] : null,
         }
       }
@@ -95,8 +82,6 @@ export function ReplayProvider({
         day,
         theatres,
         week,
-        groupsKept: i >= 0,
-        groupsPending: bq.isPending,
         wiresKept: Object.values(theatres).some(x => x.wires),
         names: brief.replay?.tripwires ?? {},
         heatFrom: brief.replay?.heatFrom ?? null,
@@ -104,7 +89,7 @@ export function ReplayProvider({
         feedFrom,
       }
     }
-  }, [brief, day, bq.data, bq.isPending])
+  }, [brief, day])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
@@ -125,5 +110,5 @@ export const isWave = (f: FeedItem) => f.kind === 'tell' && f.title === 'Strike 
 /* the replay line: the day, and everything that stays live beside it */
 export const replayHead = (day: string) => `Replaying ${shortDate(day)}`
 export const replayLive =
-  "Levels, tripwires, signal groups and the feed are that day's. Still live: the map's marks, the 0 to 100 signals numbers, context numbers, the tabs of a place's page and data health."
+  "Levels, tripwires and the feed are that day's. Still live: the map's marks, the 0 to 100 signals numbers, context numbers, the tabs of a place's page and data health."
 export const replayWords = (day: string) => `${replayHead(day)}. ${replayLive}`

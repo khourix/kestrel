@@ -2,21 +2,28 @@
    the root and the current address are passed in by data.ts. */
 export type Route =
   | { v: 'brief' }
-  | { v: 'theatre'; id: string; tab?: string }
-  | { v: 'site'; id: string }
+  /* wire: the tripwire its Overview opens at */
+  | { v: 'theatre'; id: string; tab?: string; wire?: string }
+  | { v: 'site'; id: string; tab?: 'history' }
   | { v: 'lane'; id: string }
   | { v: 'places'; q?: PlacesQuery }
-  | { v: 'signal'; id: string }
-  | { v: 'signals'; th?: string; place?: string; group?: string }
-  | { v: 'record' }
+  /* a signal opens in a drawer over the page it was opened from: over, kept in the history step, never in the address */
+  | { v: 'signal'; id: string; over?: Route }
+  | { v: 'signals'; th?: string; place?: string; group?: string; show?: SignalsShow }
+  | { v: 'record'; tab?: string }
   | { v: 'map' }
-  | { v: 'ground' }
+  | { v: 'ground'; show?: 'changed' }
   | { v: 'glossary'; term?: string }
   | { v: 'wall' }
   | { v: 'country'; id: string; tab?: string }
   | { v: 'notfound'; kind: 'page' | 'theatre' | 'site' | 'lane' | 'signal' | 'country'; id?: string }
 
-/* Places' filters (KESTREL_SPEC.md 4.4), in the address in this key order, empty keys left out */
+/* which of the signals the list shows; all of them leaves the address bare */
+export const SIGNALS_SHOW = ['unusual', 'strong', 'off', 'tripwires'] as const
+export type SignalsShow = (typeof SIGNALS_SHOW)[number]
+
+/* Places' filters (KESTREL_SPEC.md 4.4) and its order, in the address in this key order, empty keys left out. sort is a column, with a
+   minus for the other way round; highest first is the usual order and is left out. */
 export type PlacesQuery = {
   kind?: 'country' | 'theatre' | 'lane' | 'site' | 'all'
   cont?: string
@@ -24,8 +31,10 @@ export type PlacesQuery = {
   now?: 'war' | 'strikes' | 'tension'
   sees?: 'poor'
   q?: string
+  sort?: string
 }
-const PQ_KEYS = ['kind', 'cont', 'level', 'now', 'sees', 'q'] as const
+const PQ_KEYS = ['kind', 'cont', 'level', 'now', 'sees', 'q', 'sort'] as const
+export const PLACES_SORT = ['name', 'kind', 'in', 'now', 'level', 'reading', 'tw', 'sees'] as const
 const PQ_OK: { [K in keyof PlacesQuery]: (v: string) => boolean } = {
   kind: v => ['country', 'theatre', 'lane', 'site', 'all'].includes(v),
   cont: v => ['AF', 'AN', 'AS', 'EU', 'NA', 'OC', 'SA'].includes(v),
@@ -33,6 +42,7 @@ const PQ_OK: { [K in keyof PlacesQuery]: (v: string) => boolean } = {
   now: v => ['war', 'strikes', 'tension'].includes(v),
   sees: v => v === 'poor',
   q: v => v.trim().length > 0 && v.length <= 60,
+  sort: v => (PLACES_SORT as readonly string[]).includes(v.replace(/^-/, '')),
 }
 /* a value a key does not allow is left out, so a hand-edited address still opens Places */
 export function placesQuery(q: URLSearchParams): PlacesQuery | undefined {
@@ -46,7 +56,7 @@ export function placesQuery(q: URLSearchParams): PlacesQuery | undefined {
 /* The kind Places lists. Opened with no filter it lists countries, highest first; a search or a filter that names no kind looks
    through every kind, so "hormuz" typed there finds the strait. */
 export const placesKind = (q?: PlacesQuery): NonNullable<PlacesQuery['kind']> =>
-  q?.kind ?? (q && Object.keys(q).length ? 'all' : 'country')
+  q?.kind ?? (q && Object.keys(q).some(k => k !== 'sort') ? 'all' : 'country')
 /* the filtered list in words, for the page's title and the Back arrow of a place opened from it: "critical countries in Africa" */
 const KIND_MANY = { country: 'countries', theatre: 'theatres', lane: 'sea lanes', site: 'sites', all: 'places' }
 const LEVEL_SAY = { watch: 'at Watch or above', elevated: 'at Elevated or above' }
@@ -129,7 +139,13 @@ export function parsePath(rel: string): Route {
   /* a place with no tabs: its address, or a tab it does not have, which opens the place itself */
   const noTab = !p[2] || (isTabName(p[2]) && !p[3])
   if ((p[0] === 'site' || p[0] === 'base') && p[1])
-    return PLACE_ID.test(p[1]) && noTab ? { v: 'site', id: p[1] } : { v: 'notfound', kind: 'site', id: p[1] }
+    return PLACE_ID.test(p[1]) && noTab
+      ? {
+          v: 'site',
+          id: p[1],
+          ...(q.get('tab') === 'history' ? { tab: 'history' as const } : {}),
+        }
+      : { v: 'notfound', kind: 'site', id: p[1] }
   if (p[0] === 'places') {
     if (p[1]) return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
     const pq = placesQuery(q)
@@ -137,16 +153,29 @@ export function parsePath(rel: string): Route {
   }
   if (p[0] === 'signal' && p[1])
     return okSignal(p[1]) ? { v: 'signal', id: p[1] } : { v: 'notfound', kind: 'signal', id: p[1] }
+  /* a page with no pages under it: anything after its name is an address that is wrong, and says so */
+  const wrong: Route = { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
   if (p[0] === 'signals') {
+    if (p[2]) return wrong
     const place = q.get('place'),
-      group = q.get('group')
-    return { v: 'signals', th: p[1], ...(place ? { place } : {}), ...(group ? { group } : {}) }
+      group = q.get('group'),
+      show = SIGNALS_SHOW.find(x => x === q.get('show'))
+    return {
+      v: 'signals',
+      th: p[1],
+      ...(place ? { place } : {}),
+      ...(group ? { group } : {}),
+      ...(show ? { show } : {}),
+    }
   }
-  if (p[0] === 'record') return { v: 'record' }
-  if (p[0] === 'map') return { v: 'map' }
-  if (p[0] === 'ground') return { v: 'ground' }
-  if (p[0] === 'guide' || p[0] === 'glossary') return { v: 'glossary' }
-  if (p[0] === 'wall') return { v: 'wall' }
+  if (['record', 'map', 'ground', 'guide', 'glossary', 'wall'].includes(p[0])) {
+    if (p[1]) return wrong
+    const tab = q.get('tab')
+    if (p[0] === 'record') return { v: 'record', ...(tab ? { tab } : {}) }
+    if (p[0] === 'ground') return { v: 'ground', ...(q.get('show') === 'changed' ? { show: 'changed' as const } : {}) }
+    if (p[0] === 'guide' || p[0] === 'glossary') return { v: 'glossary' }
+    return { v: p[0] as 'map' | 'wall' }
+  }
   if (p[0] === 'country') {
     if (!p[1]) return { v: 'places', q: { kind: 'country' } }
     if (!COUNTRY_ID.test(p[1])) return { v: 'notfound', kind: 'country', id: p[1] }
@@ -159,7 +188,10 @@ export function parsePath(rel: string): Route {
     return PLACE_ID.test(p[1]) && noTab ? { v: 'lane', id: p[1] } : { v: 'notfound', kind: 'lane', id: p[1] }
   /* the watchlist comes later: until then its address opens Not found */
   if (p[0] === 'lane' || p[0] === 'watchlist') return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
-  if (p[0] && !VIEWS.includes(p[0])) return { v: 'theatre', id: p[0], tab: p[1] }
+  if (p[0] && !VIEWS.includes(p[0])) {
+    const wire = p[1] ? null : q.get('wire')
+    return { v: 'theatre', id: p[0], tab: p[1], ...(wire && /^[a-z_]+$/.test(wire) ? { wire } : {}) }
+  }
   return { v: 'brief' }
 }
 export const pathFor = (r: Route, here = '') =>
@@ -168,22 +200,29 @@ export const pathFor = (r: Route, here = '') =>
     : r.v === 'notfound'
       ? here.replace(/^\//, '')
       : r.v === 'theatre'
-        ? `${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
-        : r.v === 'site' || r.v === 'signal' || r.v === 'lane'
-          ? `${r.v}/${encodeURIComponent(r.id)}/`
-          : r.v === 'places'
-            ? `places/${placesSearch(r.q)}`
-            : r.v === 'signals'
-              ? `signals/${r.th ? r.th + '/' : ''}${signalsQuery(r)}`
-              : r.v === 'glossary'
-                ? `guide/${r.term ? '#' + r.term : ''}`
-                : r.v === 'country'
-                  ? `country/${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
-                  : `${r.v}/`
-function signalsQuery(r: { place?: string; group?: string }) {
+        ? `${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : r.wire ? `?wire=${r.wire}` : ''}`
+        : r.v === 'site' && r.tab
+          ? `site/${encodeURIComponent(r.id)}/?tab=${r.tab}`
+          : r.v === 'record' && r.tab
+            ? `record/?tab=${encodeURIComponent(r.tab)}`
+            : r.v === 'ground' && r.show
+              ? `ground/?show=${r.show}`
+              : r.v === 'site' || r.v === 'signal' || r.v === 'lane'
+                ? `${r.v}/${encodeURIComponent(r.id)}/`
+                : r.v === 'places'
+                  ? `places/${placesSearch(r.q)}`
+                  : r.v === 'signals'
+                    ? `signals/${r.th ? r.th + '/' : ''}${signalsQuery(r)}`
+                    : r.v === 'glossary'
+                      ? `guide/${r.term ? '#' + r.term : ''}`
+                      : r.v === 'country'
+                        ? `country/${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
+                        : `${r.v}/`
+function signalsQuery(r: { place?: string; group?: string; show?: string }) {
   const q = new URLSearchParams()
   if (r.place) q.set('place', r.place)
   if (r.group) q.set('group', r.group)
+  if (r.show) q.set('show', r.show)
   const s = q.toString()
   return s ? '?' + s : ''
 }

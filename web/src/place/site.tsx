@@ -20,12 +20,13 @@ import {
 } from '../data/data'
 import { Lnk, Spark, Tabs, Tag, Door } from '../components/ui'
 import { Tile } from '../pages/views'
-import { NotFound } from '../pages/notfound'
+import { NoSuch } from '../pages/notfound'
 import { Compare, PassTile, PART_TITLE, KIND, baseMark, baseWord, plainDates, rankBase, whyText } from '../pages/ground'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
 import { Absent, FollowButton, TripwirePanel } from './parts'
 import { followKey } from '../app/follow'
 
+import { useParam } from '../app/param'
 type Go = (r: Route, replace?: boolean) => void
 const coords = (ll: [number, number]) => (
   <span className="font-mono">
@@ -53,7 +54,7 @@ export function SiteDossier({
 }) {
   const q = useSite(id)
   const places = usePlaces()
-  const [tab, setTab] = useState<SiteTab>('now')
+  const [tab, setTab] = useParam<SiteTab>('tab', 'now', ['history'])
   const headRef = useHeadFocus('site/' + id)
   const mb = live?.bases.find(b => b.id === id)
   const row = places.data?.places.find(p => p.k === 's' && p.id === id)
@@ -73,7 +74,7 @@ export function SiteDossier({
   const missing = q.isError && /HTTP 404/.test(String(q.error))
   /* a site no run watches: listed in places.json, but with no file and no point on the map */
   const unwatched = missing && !mb && !!row
-  if (missing && !mb && !row && !places.isPending) return <NotFound kind="site" id={id} go={go} phone={phone} />
+  if (missing && !mb && !row && !places.isPending) return <NoSuch kind="site" id={id} />
   const country = b?.country
   const ths = (b?.theatres || mb?.theatres || row?.in || []).map(t => ({
     id: t,

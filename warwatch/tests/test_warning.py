@@ -196,7 +196,7 @@ class Page(unittest.TestCase):
 
     def test_the_headline_names_them(self):
         ws = {"iran": {"state": "warning", "p": .3}, "yemen": {"state": "flaring", "p": 0.0}, "israel": {"state": "steady", "p": 0.0}}
-        self.assertEqual(share.warnings_say({"warnings": ws}), "A warning is on for Iran. Yemen is flaring up.")
+        self.assertEqual(share.warnings_say({"warnings": ws}), "Yemen is flaring up. A warning is on for Iran.")
         self.assertEqual(share.warnings_say({"warnings": {"iran": ws["israel"]}}), "No theatre has a warning on.")
         self.assertEqual(lead.theatre_headline("Iran", "Elevated", 0, warning=True).split(".")[0], "Iran has a warning on for the next four weeks")
 

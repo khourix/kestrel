@@ -429,7 +429,7 @@ export default function CommandMenu({
       ),
     },
     {
-      v: 'Copy link to this view share',
+      v: 'Copy link to this page view share',
       on: () => {
         setOpen(false)
         copyLink()
@@ -437,7 +437,7 @@ export default function CommandMenu({
       node: (
         <>
           <Link2 size={15} aria-hidden />
-          Copy link to this view
+          Copy link to this page
         </>
       ),
     },

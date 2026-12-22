@@ -179,8 +179,15 @@ function routes() {
       : []),
     ['search-places', ''],
     ['signals', 'signals/'],
-    ...(signal ? [['signal', `signals/?s=${signal}`]] : []),
-    ...(summed ? [['signal-summed', `signals/?s=${summed}`]] : []),
+    /* a signal opens in a drawer over its page (22 December 2026); the old ?s= link becomes its address */
+    ...(signal
+      ? [
+          ['signal', `signal/${signal}/`],
+          ['signal-old', `signals/?s=${signal}`],
+        ]
+      : []),
+    ...(summed ? [['signal-summed', `signal/${summed}/`]] : []),
+    ['signals-show', 'signals/?show=tripwires'],
     ['ground', 'ground/'],
     ['record', 'record/'],
     ['guide', guide],
@@ -217,6 +224,7 @@ function routes() {
         ]
       : []),
     ['notfound', 'no-such-page/'],
+    ['notfound-under', 'record/no-such-part/'],
     ['kit', '?kit'],
   ]
 }
@@ -277,6 +285,10 @@ const placeSignalFixture = c => ({
   ),
 })
 const BRIEF = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/brief.json'), 'utf8'))
+/* the country with the highest standing danger, which World's Countries list opens with */
+const TOP = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/places.json'), 'utf8'))
+  .places.filter(p => p.k === 'c')
+  .reduce((a, b) => ((b.ch ?? 0) > (a.ch ?? 0) ? b : a))
 const th0 = (BRIEF.theatres.find(t => t.id === 'iran') || BRIEF.theatres[0]).id
 const LIVE = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/map/live.json'), 'utf8'))
 /* the early warning goes on every core country of its theatre (live.json's outlines), the highest where two theatres share one */
@@ -457,8 +469,13 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
           if (!['Record', 'Guide', 'Settings'].every(w => items.includes(w)))
             failures.push(`${id}: the More sheet holds "${items.replace(/\s+/g, ' ')}"`)
           if (out) await page.screenshot({ path: path.join(out, `${set.name}-more.png`) })
+          /* Settings opens as More closes, and stays open: closing More once took Settings with it */
+          await page.locator('[data-more] button', { hasText: 'Settings' }).click()
+          await page.waitForTimeout(900)
+          if (!(await page.getByRole('dialog', { name: 'Settings' }).count()))
+            failures.push(`${id}: Settings, opened from More, does not stay open`)
           await page.keyboard.press('Escape')
-          await page.waitForSelector('[data-more]', { state: 'detached', timeout: 5000 }).catch(() => null)
+          await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 5000 }).catch(() => null)
         }
       }
       /* What changed for places (K8, 5.9): the demo moves a few places today. World's What changed names the United Arab
@@ -471,11 +488,19 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
           failures.push(
             `${id}: What changed does not name a place that changed today`,
           ) /* K2b: the board opens with the countries at Watch or above (the demo: Iran), each a link to its page */
-        const pw = await page.evaluate(() =>
-          [...document.querySelectorAll('[data-places-watch] a')].map(a => a.getAttribute('href') || ''),
-        )
-        if (!pw.some(h => h.endsWith('country/irn/')))
-          failures.push(`${id}: the board has no "Places at Watch or above" link to Iran (${pw.join(', ')})`)
+        /* all 25 theatres on the first screen, none cut by the board's foot; and the countries, highest danger first */
+        const cut = await page.evaluate(() => {
+          const rows = [...document.querySelectorAll('[data-list="theatres"] [data-row]')]
+          const foot = document.querySelector('[data-list="theatres"]')?.getBoundingClientRect().bottom ?? 0
+          return [rows.length, rows.filter(r => r.getBoundingClientRect().bottom > foot + 1).length]
+        })
+        const all = BRIEF.theatres.length + (BRIEF.newer || []).length
+        if (cut[0] !== all || cut[1])
+          failures.push(`${id}: the board lists ${cut[0]} of ${all} theatres, ${cut[1]} of them below its foot`)
+        await page.getByRole('tab', { name: /^Countries/ }).click()
+        await page.waitForTimeout(400)
+        const top = await page.evaluate(() => document.querySelector('[data-list="countries"] [data-row]')?.dataset.row)
+        if (top !== `c:${TOP.id}`) failures.push(`${id}: the Countries list opens with ${top}, not ${TOP.n}`)
       }
       if (name === 'country') {
         const ch = await page.evaluate(() =>
@@ -513,16 +538,28 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
       }
       if (name === 'place-signal') {
         const ps = await page.evaluate(() => ({
-          h1: document.querySelector('h1')?.textContent || '',
+          h: document.querySelector('[data-place-signal] h2')?.textContent || '',
           bands: !!document.querySelector('[data-place-signal="fires.irq"] [data-bands]'),
           join: document.querySelector('[data-join]')?.textContent || '',
         }))
-        if (!ps.h1.startsWith('Iraq: fire detections'))
-          failures.push(`${id}: the head reads "${ps.h1}", not the place first`)
+        if (!ps.h.startsWith('Iraq: fire detections'))
+          failures.push(`${id}: the head reads "${ps.h}", not the place first`)
         if (!ps.bands) failures.push(`${id}: the chart draws no SD bands`)
         if (!ps.join.includes('Scored for Iraq: passed its test in Asia'))
           failures.push(`${id}: the join note reads "${ps.join}"`)
       }
+      if (name === 'signal' || name === 'signal-old') {
+        const open = rel.includes('?') ? rel.split('=')[1] : rel.split('/')[1]
+        const drawer = await page.$(`[data-signal-open="${open}"]`)
+        if (!drawer || !at.path.endsWith(`/signal/${open}/`))
+          failures.push(`${id}: ${rel} opened ${at.path}, ${drawer ? 'with' : 'without'} the signal's drawer`)
+        await page.keyboard.press('Escape')
+        await page.waitForTimeout(600)
+        if ((await page.$('[data-signal-open]')) || !page.url().endsWith('/signals/'))
+          failures.push(`${id}: Escape left ${page.url()}, not the Signals page alone`)
+      }
+      if (name.startsWith('notfound') && !(await page.title()).startsWith('Not found'))
+        failures.push(`${id}: ${rel} opened "${await page.title()}", not Not found`)
       if (name === 'signal-summed') {
         const b = await page.evaluate(() => document.querySelector('[data-basis]')?.getAttribute('data-basis') || '')
         if (b !== 'summed')

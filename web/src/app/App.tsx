@@ -17,19 +17,9 @@ import {
 } from 'lucide-react'
 import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
 import { BaseList } from '../pages/ground'
-import { spec, layoutOf, mapOf, navOf, THEATRE_TABS } from './routes'
-import {
-  Dispatch,
-  Board,
-  Switcher,
-  Feed,
-  Timeline,
-  Status,
-  TIME_H,
-  byWarning,
-  type Order,
-  type Kind,
-} from '../pages/watch'
+import { spec, layoutOf, mapOf, navOf, pageOf, THEATRE_TABS } from './routes'
+import { Dispatch, Feed, Timeline, Status, TIME_H, byWarning, type Kind } from '../pages/watch'
+import { Board, Switcher, WorldTabs, type CountryOrder, type List, type Order } from '../pages/board'
 import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
 import { ReplayProvider, replayWords, replayHead, replayLive } from './replay'
@@ -37,22 +27,10 @@ import { Popover, usePopover } from '../components/popover'
 import { useNotifier, useFollow, keyRoute } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
-import { goBack, restoreScroll, scrollTop, titleWord } from './from'
+import { focusKey, goBack, restoreFocus, restoreScroll, scrollTop, titleWord } from './from'
 import { isTabName } from './address'
 import { canMap } from '../map/can'
-import {
-  Tabs,
-  Wordmark,
-  Mark,
-  Failed,
-  copyText,
-  Boundary,
-  Shape,
-  MapHold,
-  NoMap,
-  useOnline,
-  Door,
-} from '../components/ui'
+import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline, Door } from '../components/ui'
 import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack, JumpChips, jumpTo } from '../components/pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
@@ -73,11 +51,13 @@ import {
   type Route,
 } from '../data/data'
 import { NAME } from '../data/brand'
+import type { Gone } from '../pages/notfound'
 
 /* The board paints from brief.json first; the map library (most of the download) and the pages other than World load after. */
 const MapView = lazy(() => import('../map/MapView').then(m => ({ default: m.MapView })))
 const CommandMenu = lazy(() => import('./command'))
 const Wall = lazy(() => import('../pages/wall'))
+const SignalDrawer = lazy(() => import('../pages/signaldrawer').then(m => ({ default: m.SignalDrawer })))
 
 /* 0 phone, 1 wide (900 px: the phone layout gives way to columns), 2 roomy (1180 px, an 11-inch iPad on its side: World's "What
    changed" gets its own column), 3 (1200 px: an open theatre or base also keeps the theatre switcher beside it; under that the
@@ -212,7 +192,6 @@ function Main() {
 const needsLive = () => spec(currentRoute()).live
 /* the views that show the map: World, a theatre, a base, the map address, the wall (audit P1) */
 const showsMap = (r: Route) => mapOf(r)
-type Side = 'theatres' | 'changes' | 'days'
 function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
   const live = useLiveMap(liveOn).data
@@ -236,6 +215,8 @@ function Shell({ brief }: { brief: Brief }) {
   /* where the address points; a link from before the switch-over (#iran, #/theatre/iran) moves to its path, an unknown theatre to World */
   /* An address that names nothing (an unknown theatre, tab or page) opens the Not found page and keeps the address as typed
      (proposal 28). The wall under 900 px wide opens World (proposal 29). */
+  /* places looked for and not there (NoSuch): the address goes straight to Not found the next time it is read */
+  const gone = useRef(new Set<string>())
   const fromLocation = useCallback((): Route => {
     const old = hashIsLegacy() ? legacyHash(location.hash) : null
     let r = old || currentRoute()
@@ -256,21 +237,36 @@ function Shell({ brief }: { brief: Brief }) {
       return { v: 'notfound', kind: 'page', id: '/' + rel }
     else if (r.v === 'signals' && r.th && !known(r.th)) return { v: 'notfound', kind: 'theatre', id: r.th }
     if (r.v === 'wall' && innerWidth < 900) r = { v: 'brief' }
-    const sp = new URLSearchParams(location.search)
-    if (r.v === 'brief') sp.delete('s')
+    /* a signal's drawer stands over the page kept in its step; the Signals page's old ?s=<id> is the signal's own address now */
+    const s = new URLSearchParams(location.search).get('s')
+    if (r.v === 'signal') r = { ...r, over: (history.state as { over?: Route } | null)?.over }
+    else if (r.v === 'signals' && s && /^[a-z0-9_.]+$/i.test(s)) {
+      r = { v: 'signal', id: s, over: r }
+      history.replaceState(history.state, '', routeHref(r))
+    }
     /* Places' filters are its own query, so an old /country/ becomes /places/?kind=country (KESTREL_SPEC.md 4.5) */
     const to = new URL(routeHref(r)),
       search = r.v === 'places' ? to.search : location.search
     if (old || to.pathname !== location.pathname || (r.v === 'places' && search !== location.search))
       history.replaceState(history.state, '', to.pathname + search + to.hash)
+    if ('id' in r && r.id && gone.current.has(`${r.v}/${r.id}`))
+      return { v: 'notfound', kind: r.v as Gone['kind'], id: r.id }
     return r
   }, [brief])
-  const [route, setRoute] = useState<Route>(fromLocation)
+  /* at: where the address points. route: the page that is drawn, the same page while a signal's drawer is open over it, so nothing
+     under the drawer starts again. */
+  const [at, setAt] = useState<Route>(fromLocation)
+  const drawn = useRef<Route>(at)
+  if (JSON.stringify(pageOf(at)) !== JSON.stringify(drawn.current)) drawn.current = pageOf(at)
+  const route = drawn.current
+  const signal = at.v === 'signal' ? at.id : null
   const countries = useCountries(route.v === 'country').data
   /* a site no run watches, and a sea lane, take their name and theatre from places.json */
   const places = usePlaces(route.v === 'site' || route.v === 'lane').data
   const routeNowMap = useRef(route)
   routeNowMap.current = route
+  const atNow = useRef(at)
+  atNow.current = at
   const { prefs, set, theme } = usePrefs()
   const [settings, setSettings] = useState(false)
   const [cmd, setCmd] = useState(false),
@@ -295,8 +291,10 @@ function Shell({ brief }: { brief: Brief }) {
   const [order, setOrder] = useState<Order>(prefs.order)
   useEffect(() => setOrder(prefs.order), [prefs.order])
   const [kind, setKind] = useState<Kind>('key')
-  /* below 1180 px (and on a phone) the board and What changed share a column behind a switch; the phone adds the 30 days */
-  const [side, setSide] = useState<Side>('theatres')
+  /* the list World's left column shows: the theatres, the countries, or (below 1180 px, where it has no column of its own) What
+     changed; and the order of the countries */
+  const [side, setSide] = useState<List>('theatres')
+  const [by, setBy] = useState<CountryOrder>('danger')
   const { since, dismiss: dismissSince } = useSinceLastVisit(brief)
   const [newOnly, setNewOnly] = useState(false)
   const dismiss = useCallback(() => {
@@ -332,33 +330,63 @@ function Shell({ brief }: { brief: Brief }) {
     return () => cancelAnimationFrame(id)
   }, [])
 
+  /* the section of the rail that is lit: a page's own, and for a place the section it was opened from, kept in the step (nav) */
+  const section =
+    layoutOf(route) === 'dossier' ? ((history.state as { nav?: Route['v'] } | null)?.nav ?? navOf(route)) : navOf(route)
+  const sectionNow = useRef(section)
+  sectionNow.current = section
   /* replace: change the address without a new history entry (a theatre's tabs, an unknown theatre) */
   const go = useCallback((r: Route, replace = false) => {
+    const cur = atNow.current,
+      under = pageOf(cur)
+    /* a signal opened from a page stands over it; opened from another signal's drawer, it takes that one's place */
+    if (r.v === 'signal') r = { ...r, over: cur.v === 'signal' ? cur.over : under.v === 'notfound' ? undefined : under }
     /* Each page writes its own query (Places' filters, Signals' place and group: routeHref). Only what outlives a page is carried
-       over: the picked day and the map layers between the views of World's map, and ?s=, the open signal, while Signals stays.
-       Everything else in the old address (?kind=country&level=critical) belongs to the page being left. */
+       over: the picked day and the map layers between the views of World's map. Everything else in the old address
+       (?kind=country&level=critical) belongs to the page being left. */
     const was = new URLSearchParams(location.search),
       u = new URL(routeHref(r)),
-      keep = onWatch(r) ? ['d', 'l'] : r.v === 'signals' && routeNowMap.current.v === 'signals' ? ['s'] : []
+      keep = onWatch(r) ? ['d', 'l'] : []
     for (const k of [...keep, 'debug']) if (was.has(k)) u.searchParams.set(k, was.get(k)!)
     u.search = u.search.replace(/%2E/g, '.')
     const href = u.href // a glossary term stays the anchor, after the query
-    /* from inside something open (search, a signal, a sheet), the new page takes that open thing's step in history, so Back
-       returns to the page it was opened over, not to the open thing (proposal 26) */
     if (location.href !== href) {
-      if (replace) history.replaceState(history.state, '', href)
-      else {
-        /* the step remembers the page it was opened from (from.ts), and that page how far it was scrolled */
-        const from = routeNowMap.current.v === 'notfound' ? null : { from: titleWord(document.title) }
-        if (overlayStack().length) history.replaceState(from, '', href)
+      const { wwo, over, top, focus, ...kept } = (history.state || {}) as Record<string, unknown>
+      void [wwo, over, top, focus]
+      if (r.v === 'signal') {
+        /* the step keeps what the page under it has: where that page was opened from, and its section */
+        const next = { ...kept, over: r.over }
+        if (cur.v === 'signal' || overlayStack().length || replace) history.replaceState(next, '', href)
         else {
-          history.replaceState({ ...(history.state || {}), top: scrollTop() }, '')
-          history.pushState(from, '', href)
+          history.replaceState({ ...(history.state || {}), top: scrollTop(), focus: focusKey() }, '')
+          history.pushState(next, '', href)
+        }
+      } else if (replace) history.replaceState(cur.v === 'signal' ? kept : history.state, '', href)
+      else {
+        /* the step remembers the page it was opened from (from.ts) and its section; and that page how far it was scrolled and what
+           was pressed on it */
+        const next = {
+          ...(cur.v === 'notfound' ? {} : { from: titleWord(document.title) }),
+          ...(layoutOf(r) === 'dossier' && under.v !== 'notfound' ? { nav: sectionNow.current } : {}),
+        }
+        /* from inside something open (search, a sheet), the new page takes that open thing's step in history, so Back returns to the
+           page it was opened over, not to the open thing (proposal 26) */
+        if (overlayStack().length) history.replaceState(next, '', href)
+        else {
+          history.replaceState({ ...(history.state || {}), top: scrollTop(), focus: focusKey() }, '')
+          history.pushState(next, '', href)
         }
       }
     }
-    setRoute(r)
+    setAt(r)
   }, [])
+  /* the drawer's cross, Escape and Back all do the same: the page under it comes back as it was left. Opened by a link there is no
+     step to go back to, and the address becomes that page's. */
+  const closeSignal = useCallback(() => {
+    if ((history.state as { over?: unknown } | null)?.over) history.back()
+    else go(pageOf(atNow.current), true)
+  }, [go])
+  const [named, setNamed] = useState<[string, string] | null>(null)
   /* followed theatres: a notification when fresh data shows a level rise or a new tripwire there (follow.ts); never from a replay */
   useNotifier(brief, go)
   /* Start on (Settings): the home address, opened bare, opens a followed place instead, in the same history step */
@@ -372,6 +400,7 @@ function Shell({ brief }: { brief: Brief }) {
   }, [])
   /* keep the day and the layers in the address while World shows them */
   useEffect(() => {
+    if (signal) return
     const sp = query(),
       w = onWatch(route)
     if (day && replays(route, brief)) sp.set('d', day)
@@ -381,27 +410,26 @@ function Shell({ brief }: { brief: Brief }) {
     const qs = sp.toString(),
       next = location.pathname + (qs ? '?' + qs.replace(/%2E/g, '.') : '') + location.hash
     if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next)
-  }, [route, day, layers, brief])
+  }, [route, signal, day, layers, brief])
   /* Copy link: the address, with the layers always named on World so the link opens the map as it is here */
   const [toast, setToast] = useState<string | null>(null)
   const copyLink = useCallback(async () => {
     const u = new URL(location.href)
-    if (onWatch(route)) u.searchParams.set('l', layersParam(layers))
+    const w = onWatch(route) && !signal
+    if (w) u.searchParams.set('l', layersParam(layers))
     const href = u.href.replace(/%2E/g, '.')
-    /* what the link keeps, said for this page: the map layers and a replayed day on World, the open signal on Signals */
-    const keeps = onWatch(route)
+    /* what the link keeps, said for this page: the map layers and a replayed day on World, the term in the Guide */
+    const keeps = w
       ? `, with the same map layers${day && replays(route, brief) ? ` and ${shortDate(day)} replayed` : ''}`
-      : route.v === 'signals' && u.searchParams.get('s')
-        ? ', with the same signal open'
-        : route.v === 'glossary' && route.term
-          ? ', at the same term'
-          : ''
+      : route.v === 'glossary' && route.term && !signal
+        ? ', at the same term'
+        : ''
     setToast(
       (await copyText(href))
-        ? `Link copied. It opens this ${onWatch(route) ? 'view' : 'page'}${keeps}.`
+        ? `Link copied. It opens this ${signal ? 'signal' : 'page'}${keeps}.`
         : `This browser did not allow copying. The link is ${href}`,
     )
-  }, [route, layers, day])
+  }, [route, signal, layers, day])
   useEffect(() => {
     if (!toast) return
     const t = setTimeout(() => setToast(null), toast.startsWith('Link copied') ? 3000 : 9000)
@@ -507,9 +535,12 @@ function Shell({ brief }: { brief: Brief }) {
     const f = () => {
       const r = fromLocation()
       topNow.current =
-        spec(r).key(r) === spec(routeNow.current).key(routeNow.current) ? 0 : Number(history.state?.top) || 0
+        spec(pageOf(r)).key(pageOf(r)) === spec(routeNow.current).key(routeNow.current)
+          ? 0
+          : Number(history.state?.top) || 0
       restoreScroll(topNow.current)
-      setRoute(r)
+      restoreFocus(history.state?.focus)
+      setAt(r)
     }
     addEventListener('popstate', f)
     addEventListener('hashchange', f)
@@ -518,6 +549,16 @@ function Shell({ brief }: { brief: Brief }) {
       removeEventListener('hashchange', f)
     }
   }, [fromLocation])
+  /* a place's page that finds there is no such place: the plain Not found page, at the address as typed */
+  useEffect(() => {
+    const f = (e: Event) => {
+      const x = (e as CustomEvent<Gone>).detail
+      gone.current.add(`${x.kind}/${x.id}`)
+      setAt({ v: 'notfound', ...x })
+    }
+    addEventListener('ww-missing', f)
+    return () => removeEventListener('ww-missing', f)
+  }, [])
   /* the keys, the same on every page: ↑ ↓ rows or theatres, ← → days or pages (each pane's own), ? the Guide, ⌘K search, Esc back */
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -591,8 +632,8 @@ function Shell({ brief }: { brief: Brief }) {
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
       ? `Not found · ${NAME}`
-      : spec(route).title(route, { brief, live, countries, places })
-  }, [route, brief, live, countries, places])
+      : spec(at).title(at, { brief, live, countries, places, signal: named?.[0] === signal ? named?.[1] : undefined })
+  }, [at, signal, named, brief, live, countries, places])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
@@ -601,7 +642,7 @@ function Shell({ brief }: { brief: Brief }) {
   const page = layoutOf(route) === 'page'
   /* the board marks the open theatre, or the theatre of the open base */
   const sel = row.mark(route, { brief, live, places })
-  const navActive = (k: string) => navOf(route) === k
+  const navActive = (k: string) => section === k
   /* a theatre's tabs slide inside the dossier; changing theatre or page cross-fades here */
   const viewKey = row.key(route)
   useEffect(() => {
@@ -619,7 +660,7 @@ function Shell({ brief }: { brief: Brief }) {
       >
         <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}>
           <Suspense fallback={<Shape kind="page" />}>
-            {row.view(route, { brief, live, countries, go, phone: !wide })}
+            {row.view(route, { brief, live, countries, go, phone: !wide, open: signal ?? undefined })}
           </Suspense>
         </Boundary>
       </m.div>
@@ -660,18 +701,34 @@ function Shell({ brief }: { brief: Brief }) {
       <Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} />
     </Boundary>
   )
-  /* the phone shows all 17 in the page (proposal 19), rows 48 px tall */
-  const board = (
-    <Boundary what="the theatre board" at="m-4">
-      <Board
+  /* What changed is a tab of the left column only where it has no column of its own */
+  const list = side === 'changes' && (roomy || !wide) ? 'theatres' : side
+  const lists = (
+    <Boundary what="World's lists" at="m-4">
+      <WorldTabs
         brief={brief}
-        sel={sel}
-        go={go}
+        value={list}
+        onChange={setSide}
         order={order}
         setOrder={setOrder}
-        flow={!wide}
-        keys={wide && !dossier && !page && (roomy || side === 'theatres')}
+        by={by}
+        setBy={setBy}
+        changes={wide && !roomy}
       />
+      {list !== 'changes' && (
+        <Board
+          brief={brief}
+          sel={sel}
+          go={go}
+          list={list}
+          setList={setSide}
+          order={order}
+          by={by}
+          setBy={setBy}
+          flow={!wide}
+          keys={wide && !dossier && !page && route.v !== 'map' && !signal}
+        />
+      )}
     </Boundary>
   )
   const feedKeys = !dossier && !page && (roomy ? true : side === 'changes')
@@ -693,8 +750,25 @@ function Shell({ brief }: { brief: Brief }) {
       />
     </Boundary>
   )
+  const drawer = (width: string) => (
+    <Boundary what="the signal" float>
+      <Suspense fallback={null}>
+        <SignalDrawer
+          id={signal}
+          brief={brief}
+          go={go}
+          onClose={closeSignal}
+          onName={name => signal && setNamed([signal, name])}
+          onMissing={id => setAt({ v: 'notfound', kind: 'signal', id })}
+          width={width}
+          phone={!wide}
+        />
+      </Suspense>
+    </Boundary>
+  )
   const overlays = (
     <>
+      {!wide && drawer('100%')}
       {cmdSeen && (
         <Boundary what="the search" float>
           <Suspense fallback={null}>
@@ -798,7 +872,7 @@ function Shell({ brief }: { brief: Brief }) {
       dossier || page ? (
         view
       ) : (
-        <PhoneWorld dispatch={dispatch} board={board} feed={feed} brief={brief} day={day} setDay={setDay} go={go} />
+        <PhoneWorld dispatch={dispatch} board={lists} feed={feed} brief={brief} day={day} setDay={setDay} go={go} />
       )
     const header = (fixed: boolean) => (
       <header
@@ -1044,26 +1118,32 @@ function Shell({ brief }: { brief: Brief }) {
      left column behind a switch). With a theatre or base open, the board narrows to a switcher and the dossier takes the right at
      632 px. The tracks switch in one step, never easing, so no line of text reflows on the way. Nothing here scrolls as a page;
      lists scroll inside their own pane. */
-  const L = dossier
-    ? huge
-      ? '248px'
-      : switcher
-        ? '216px'
-        : '0px'
-    : huge
-      ? 'clamp(460px, 24vw, 540px)'
+  /* the map address is the map alone: both columns close, and the control under the zoom buttons opens them again */
+  const alone = route.v === 'map'
+  const L = alone
+    ? '0px'
+    : dossier
+      ? huge
+        ? '248px'
+        : switcher
+          ? '216px'
+          : '0px'
+      : huge
+        ? 'clamp(460px, 24vw, 540px)'
+        : roomy
+          ? 'clamp(376px, 31vw, 430px)'
+          : 'clamp(360px, 42vw, 420px)'
+  const R = alone
+    ? '0px'
+    : dossier
+      ? huge
+        ? '700px'
+        : switcher
+          ? 'clamp(540px, 44vw, 632px)'
+          : 'clamp(440px, 54vw, 560px)'
       : roomy
-        ? 'clamp(360px, 29vw, 420px)'
-        : 'clamp(360px, 42vw, 420px)'
-  const R = dossier
-    ? huge
-      ? '700px'
-      : switcher
-        ? 'clamp(540px, 44vw, 632px)'
-        : 'clamp(440px, 54vw, 560px)'
-    : roomy
-      ? 'clamp(300px, 25vw, 380px)'
-      : '0px'
+        ? 'clamp(300px, 25vw, 380px)'
+        : '0px'
   const icon =
     'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
   const thName = sel ? (brief.theatres.find(t => t.id === sel)?.id ?? null) : null
@@ -1117,12 +1197,7 @@ function Shell({ brief }: { brief: Brief }) {
                 <kbd className="rounded-r1 border border-line2 px-1 py-0.5 font-mono text-2xs leading-none">⌘K</kbd>
               </button>
               {offer && tour == null && <TourOffer start={startTour} later={notNow} phone={false} />}
-              <button
-                onClick={copyLink}
-                aria-label="Copy link to this view"
-                title="Copy link to this view"
-                className={icon}
-              >
+              <button onClick={copyLink} aria-label="Copy link" title="Copy link to this page" className={icon}>
                 <Link2 size={15} />
               </button>
               <NotificationBell brief={brief} live={live} go={go} all={openChanges} needLive={loadLive} />
@@ -1143,6 +1218,7 @@ function Shell({ brief }: { brief: Brief }) {
               >
                 <aside
                   aria-label={dossier ? 'Theatres' : 'Dispatch and theatres'}
+                  inert={alone}
                   className="flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-line bg-s1"
                 >
                   {dossier ? (
@@ -1150,28 +1226,14 @@ function Shell({ brief }: { brief: Brief }) {
                     (route.v === 'site' ? (
                       <BaseList id={route.id} brief={brief} live={live} go={go} />
                     ) : (
-                      <Switcher brief={brief} sel={sel} go={go} keys={route.v === 'theatre'} />
+                      <Switcher brief={brief} sel={sel} go={go} keys={route.v === 'theatre' && !signal} />
                     ))
                   ) : (
                     <>
                       {dispatch}
-                      {!roomy && (
-                        <div className="shrink-0 px-4 pb-1">
-                          <Tabs
-                            variant="seg"
-                            label="Show"
-                            value={side === 'days' ? 'theatres' : side}
-                            onChange={setSide}
-                            tabs={[
-                              ['theatres', 'Theatres'],
-                              ['changes', 'What changed'],
-                            ]}
-                            className="w-full"
-                          />
-                        </div>
-                      )}
-                      <div className="flex min-h-0 flex-1 flex-col border-t border-line">
-                        {roomy || side !== 'changes' ? board : feed}
+                      <div className="flex min-h-0 flex-1 flex-col">
+                        {lists}
+                        {list === 'changes' && feed}
                       </div>
                     </>
                   )}
@@ -1189,7 +1251,8 @@ function Shell({ brief }: { brief: Brief }) {
                 </div>
                 <aside
                   aria-label={dossier ? 'Details' : 'What changed'}
-                  className={`min-h-0 min-w-0 overflow-hidden bg-s1 ${dossier || roomy ? 'border-l border-line' : ''}`}
+                  inert={alone}
+                  className={`min-h-0 min-w-0 overflow-hidden bg-s1 ${!alone && (dossier || roomy) ? 'border-l border-line' : ''}`}
                 >
                   {(dossier || roomy) && <div className="h-full overflow-hidden">{dossier ? view : feed}</div>}
                 </aside>
@@ -1197,6 +1260,8 @@ function Shell({ brief }: { brief: Brief }) {
               {page && (
                 <main className="absolute inset-0 z-raised overflow-hidden bg-bg short:overflow-y-auto">{view}</main>
               )}
+              {/* the signal's drawer: over a place it takes the place's own column, elsewhere the right side */}
+              {drawer(dossier ? R : 'min(540px, 42vw)')}
             </div>
           </div>
           {overlays}
@@ -1321,7 +1386,7 @@ function PhoneWorld({
       <JumpChips
         label="Parts of World"
         items={[
-          ['pw-theatres', `Theatres ${brief.theatres.length + (brief.newer?.length ?? 0)}`],
+          ['pw-theatres', 'Theatres, countries'],
           ['pw-changes', 'What changed'],
           ['pw-days', '30 days'],
         ]}
@@ -1368,14 +1433,14 @@ function Tour({
   brief: Brief
   go: (r: Route) => void
   phone: boolean
-  setSide: (s: Side) => void
+  setSide: (s: List) => void
 }) {
   const top = [...brief.theatres].sort(byLevel)[0]
   const steps: [string, string, React.ReactNode, () => void][] = [
     [
       '[data-tour="dispatch"]',
       'The dispatch',
-      'Three lines on the state of the world at the last run. Each figure is a door: it opens the page that lists what it counts.',
+      'The state of the world at the last run. Each count under it is a door: it opens the page that lists what it counts.',
       () => {
         setSide('theatres')
         go({ v: 'brief' })
@@ -1383,10 +1448,10 @@ function Tour({
     ],
     [
       '[data-tour="board"]',
-      'The board',
+      'The theatres',
       byWarning(brief)
-        ? 'Every theatre on one line. The word after the name is its early warning: how likely things are to get worse there in the next four weeks. The grey bar says how unusual its signals are today.'
-        : 'Every theatre on one line. The word after the name is its level, with the chance of a serious escalation within 30 days. The grey bar says how unusual its signals are today.',
+        ? 'Every theatre on one line: what is happening now, how likely things are to get worse in the next four weeks, and how unusual its signals are today. Countries is the tab beside it.'
+        : 'Every theatre on one line: what is happening now, the chance of a serious escalation within 30 days, and how unusual its signals are today. Countries is the tab beside it.',
       () => {
         setSide('theatres')
         go({ v: 'brief' })
@@ -1397,7 +1462,6 @@ function Tour({
       'The map and 30 days',
       `Pick a day on the strip to see ${brief.newer?.length ? `${brief.theatres.length} of the theatres` : 'the board'} as it was, or press play to watch the month go by. Today is live.`,
       () => {
-        if (phone) setSide('days')
         go({ v: 'brief' })
       },
     ],

@@ -21,7 +21,6 @@ import {
   usePlaces,
   fold,
   type PlaceRow,
-  type CountrySignal,
   useBuildup,
   fmtZ,
   shortDate,
@@ -54,21 +53,20 @@ import {
   AmberKey,
 } from '../components/ui'
 import { gapsIn, linePath, type Gap } from '../components/line'
-import { Drawer, Keys, useArrowKeys, takeIntent, useBackCloses, JumpChips, pinTop } from '../components/pane'
+import { JumpChips, pinTop } from '../components/pane'
 import { VList } from '../components/vlist'
-import { NotFound } from './notfound'
-import { Crumbs, kindOf, zMark, zWord } from './views'
-import { PlaceSignalDetail } from './placesignal'
+import { kindOf, zMark, zWord } from './views'
+import { useSetWalk } from '../app/walk'
+import type { SignalsShow } from '../app/address'
 
 /* Signals: the build-up wall (every theatre against the last 60 days), where the unusual readings sit (theatre by group), and
-   every series in one virtual list (921 rows, about 25 in the DOM) with a detail panel. A signal also has a page of its own,
-   /signal/<id>/, which phones open instead of the panel. The open panel is in the address as ?s=<id>, a theatre filter as
-   /signals/<theatre>/, so a reload keeps them and Back steps through them. */
+   every series in one virtual list (921 rows, about 25 in the DOM). A row opens the signal's drawer (signaldrawer.tsx) over the
+   page, at the signal's own address, /signal/<id>/. The filters are in the address too: a theatre as /signals/<theatre>/, a place,
+   a group and what the list shows as ?place=, ?group= and ?show=. */
 
 type Go = (r: Route, replace?: boolean) => void
-/* a row of the list: a theatre's signal, or with a place filter a place's own (ps: its CountrySignal; a lane's has none and opens
-   its page), each labelled with its place */
-type LRow = Omit<Signal, 'group'> & { group: Group | null; place?: string; ps?: CountrySignal }
+/* a row of the list: a theatre's signal, or with a place filter a place's own, each labelled with its place */
+type LRow = Omit<Signal, 'group'> & { group: Group | null; place?: string }
 /* the pipeline's words (contract.py, share.py): a signal is scoring when its status is ok and it has a reading; strong at 3 or more
    from its usual (brief counts.strong), unusual at 2. For most series that is 3 SD; an action series ("step", travel-advisory level
    sums) reads 3 per level it moved in 14 days, a rating series ("event", CrisisWatch) 2.5 per point of its rating (stats.STEP_Z,
@@ -85,13 +83,13 @@ const STATUS: Record<string, string> = {
   place: 'not scored here',
   late: 'late',
 }
-type Only = 'all' | 'unusual' | 'strong' | 'off' | 'wires'
+type Only = 'all' | SignalsShow
 const ONLY: [Only, string][] = [
   ['all', 'All'],
   ['unusual', 'Unusual'],
   ['strong', 'Strong'],
   ['off', 'Not scoring'],
-  ['wires', 'Tripwires'],
+  ['tripwires', 'Tripwires'],
 ]
 const where = (brief: Brief, id: string) =>
   id === 'global' ? 'Worldwide' : short(brief.theatres.find(t => t.id === id)?.name || id)
@@ -134,14 +132,15 @@ function ledeOf(all: Signal[]): string {
 }
 
 /* One screen (proposal 6): the title with the filter, one opening sentence that gives the counts once (audit U1, B4), the theatre-by-group grid on the left as the navigator,
-   the build-up wall at full width, and the list a page at a time ("1–6 of 980"). A signal opens in a drawer over the right side
-   (proposal 7): ↑ ↓ step through the list, Esc closes, and ?s=<id> keeps it in the address. /signal/<id>/ opens the same drawer.
+   the build-up wall at full width, and the list a page at a time ("1–6 of 980"). A signal opens in the drawer over the right side
+   (signaldrawer.tsx): ↑ ↓ step through this list as filtered, Esc closes.
    On a phone the page opens on the wall, with a switch for the grid and the list. */
 export function SignalsView({
   th,
   place,
   group,
-  open: openId,
+  show,
+  open,
   brief,
   go,
   phone = false,
@@ -149,6 +148,8 @@ export function SignalsView({
   th?: string
   place?: string
   group?: string
+  show?: SignalsShow
+  /* the signal open in the drawer over this page */
   open?: string
   brief: Brief
   go: Go
@@ -156,9 +157,20 @@ export function SignalsView({
 }) {
   const sq = useSignals()
   const all = useMemo(() => sq.data?.signals || [], [sq.data])
-  const [q, setQ] = useState(''),
-    [only, setOnly] = useState<Only>(() => (takeIntent('only') as Only) || 'all'),
-    [g, setG] = useState<Group | null>(() => GROUPS.find(x => x.toLowerCase() === group?.toLowerCase()) ?? null)
+  const [q, setQ] = useState('')
+  /* the theatre, the place, the group and what the list shows are the address, so a filtered list can be sent on, and a reload and
+     Back find it. A filter changes the address in place; a square of the grid is a step of its own. */
+  const g = GROUPS.find(x => x.toLowerCase() === group?.toLowerCase()) ?? null,
+    only: Only = show ?? 'all'
+  const to = (patch: { th?: string; place?: string; g?: Group | null; only?: Only }): Route => {
+    const n = { th, place, g, only, ...patch }
+    return {
+      v: 'signals',
+      ...(n.place ? { place: n.place } : n.th ? { th: n.th } : {}),
+      ...(n.g ? { group: n.g.toLowerCase() } : {}),
+      ...(n.only !== 'all' ? { show: n.only } : {}),
+    }
+  }
   const t = place ? null : th || null // the theatre filter is the address: /signals/<theatre>/; a place filter replaces it
   /* the place filter (section 8.8): ?place=<id>. A country lists its own signals (from its file) and the theatre signals of its
      theatres; a lane its own and its theatres'; a theatre or a site the signals of its theatres. */
@@ -200,7 +212,6 @@ export function SignalsView({
             event: null,
             spark: x.points.slice(-60).map(p => p[1]),
             place: `${cq.data!.name} (country)`,
-            ps: x,
           }))
         : pk === 'l' && lq.data
           ? lq.data.signals.map(x => ({
@@ -228,28 +239,7 @@ export function SignalsView({
     ]
   }, [place, pk, prow, cq.data, lq.data, all, brief, lateC])
   const base: LRow[] = placeRows ?? all
-  /* the group is in the address too (?group=news), so a filtered list can be sent on */
-  useEffect(() => {
-    if (openId) return
-    const u = new URL(location.href)
-    const want = g ? g.toLowerCase() : null
-    if (u.searchParams.get('group') === want) return
-    if (want) u.searchParams.set('group', want)
-    else u.searchParams.delete('group')
-    history.replaceState(history.state, '', u.href)
-  }, [g, openId])
   const dq = useDeferredValue(q) // typing stays quick; the list follows a frame later
-  const [sel, setSel] = useState<string | null>(() => {
-    if (openId) return openId
-    try {
-      return new URLSearchParams(location.search).get('s')
-    } catch {
-      return null
-    }
-  })
-  useEffect(() => {
-    if (openId) setSel(openId)
-  }, [openId])
   /* the phone's list is further down the page: a square picked on the grid, or the tripwire door, brings it up under the chips */
   const toList = () => {
     const el = document.getElementById('sg-list'),
@@ -261,7 +251,7 @@ export function SignalsView({
   }
   /* a phone opened on a filtered address (a place, a group or Tripwires) lands on the list it asked for */
   useEffect(() => {
-    if (phone && (only === 'wires' || place || group) && !sq.isPending) requestAnimationFrame(() => toList())
+    if (phone && (only === 'tripwires' || place || group) && !sq.isPending) requestAnimationFrame(() => toList())
   }, [sq.isPending])
   const list = useMemo(() => {
     const needle = dq.toLowerCase().trim()
@@ -271,7 +261,7 @@ export function SignalsView({
           (!g || s.group === g) &&
           (!t || s.theatre === t) &&
           (only === 'all' ||
-            only === 'wires' ||
+            only === 'tripwires' ||
             (only === 'unusual' && isUnusual(s)) ||
             (only === 'strong' && isStrong(s)) ||
             (only === 'off' && !scoring(s))) &&
@@ -282,68 +272,13 @@ export function SignalsView({
       )
       .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z)))
   }, [base, dq, g, t, only, brief])
-  const open: LRow | undefined = base.find(s => s.id === sel) ?? all.find(s => s.id === sel)
-  const close0 = useCallback(() => setSel(null), [])
-  const close = close0
-  /* The open signal is in the address (?s=<id>) and takes one step in history, so Back closes it before it leaves Signals
-     (proposal 26). /signal/<id>/ opens over /signals/: Back from it lands on the list. ↑ ↓ change the id in place. */
-  const sansS = () => {
-    const u = new URL(openId ? routeHref({ v: 'signals', th, ...(place ? { place } : {}) }) : location.href)
-    u.searchParams.delete('s')
-    return u.href
+  useSetWalk(useMemo(() => list.map(s => s.id), [list]))
+  /* a grid square filters by theatre and by group; the same square again clears both */
+  const pick = (id: string, gr: Group) => {
+    go(t === id && g === gr ? to({ th: undefined, g: null }) : to({ th: id, place: undefined, g: gr }))
+    if (phone) requestAnimationFrame(() => toList())
   }
-  const withS = (id: string) => {
-    const u = new URL(sansS())
-    u.searchParams.set('s', id)
-    return u.href
-  }
-  const openRef = useRef(open)
-  openRef.current = open
-  useBackCloses(!!open, close0, { base: sansS, href: () => withS(openRef.current!.id) })
-  useEffect(() => {
-    if (!open) return
-    const u = new URL(location.href)
-    if (u.searchParams.get('s') !== open.id) {
-      u.searchParams.set('s', open.id)
-      history.replaceState(history.state, '', u.href)
-    }
-  }, [open])
-  /* a grid square filters by theatre (the address, so Back undoes it) and by group */
-  const gFrom = useRef<string | null>(null)
-  const pick = useCallback(
-    (id: string, gr: Group) => {
-      if (t === id && g === gr) {
-        setG(null)
-        gFrom.current = null
-        go({ v: 'signals' })
-      } else {
-        setG(gr)
-        gFrom.current = id
-        if (t !== id) go({ v: 'signals', th: id })
-      }
-      if (phone) requestAnimationFrame(() => toList())
-    },
-    [t, g, go, phone],
-  )
-  useEffect(() => {
-    if (gFrom.current && gFrom.current !== t) {
-      gFrom.current = null
-      setG(null)
-    }
-  }, [t])
-  const pickG = useCallback((x: Group | null) => {
-    gFrom.current = null
-    setG(x)
-  }, [])
-  /* ↑ ↓ in the drawer step through the list as filtered */
-  const at = open ? list.findIndex(s => s.id === open.id) : -1
-  useArrowKeys(
-    !!open,
-    () => at > 0 && setSel(list[at - 1].id),
-    () => at >= 0 && at < list.length - 1 && setSel(list[at + 1].id),
-    'y',
-  )
-  /* Escape clears the filter box before the app's own Escape (the drawer closes itself first) */
+  /* Escape clears the filter box before the app's own Escape */
   const qRef = useRef(q)
   qRef.current = q
   useEffect(() => {
@@ -382,16 +317,13 @@ export function SignalsView({
       />
     </label>
   )
-  const placePick = (
-    <PlacePick
-      places={pq.data?.places}
-      pick={id => go({ v: 'signals', place: id, ...(g ? { group: g.toLowerCase() } : {}) })}
-    />
+  const placePick = <PlacePick places={pq.data?.places} pick={id => go(to({ place: id }))} />
+  const onlySegs = (
+    <Tabs variant="seg" label="Show" value={only} onChange={v => go(to({ only: v }), true)} tabs={ONLY} />
   )
-  const onlySegs = <Tabs variant="seg" label="Show" value={only} onChange={setOnly} tabs={ONLY} />
   const matrix = <Matrix all={all} pending={sq.isPending} brief={brief} t={t} g={g} pick={pick} />
   const lst =
-    only === 'wires' ? (
+    only === 'tripwires' ? (
       <WireWeek brief={brief} t={t} go={go} phone={phone} />
     ) : (
       <SignalList
@@ -400,47 +332,14 @@ export function SignalsView({
         pending={sq.isPending || (!!place && (pk === 'c' ? cq.isPending : pk === 'l' ? lq.isPending : false))}
         brief={brief}
         g={g}
-        setG={pickG}
+        setG={x => go(to({ g: x }), true)}
         scope={place ? placeName || place : t ? where(brief, t) : null}
-        clearT={() => go({ v: 'signals' })}
-        sel={open?.id}
-        select={id => {
-          const r = base.find(x => x.id === id)
-          /* a lane's signal has no drawer: its page says what the lane file keeps */
-          if (r && r.id.includes('.') && !r.ps) go({ v: 'signal', id })
-          else setSel(id)
-        }}
+        clearT={() => go(to({ th: undefined, place: undefined }))}
+        sel={open}
+        select={id => go({ v: 'signal', id })}
         phone={phone}
       />
     )
-  const drawer = (
-    <Drawer open={!!open} onClose={close} label="The selected signal" width="min(520px, 40vw)" phone={phone}>
-      {open && (
-        <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {open.ps && cq.data ? (
-            <PlaceSignalDetail key={open.id} s={open.ps} c={cq.data} go={go} onClose={<CloseX onClose={close} />} />
-          ) : (
-            <SignalDetail key={open.id} s={open as Signal} brief={brief} go={go} onClose={close} />
-          )}
-        </div>
-      )}
-      {open && (
-        <div className="flex h-10 shrink-0 items-center justify-between border-t border-line px-5">
-          <Keys
-            items={[
-              [['↑', '↓'], 'next signal'],
-              [['Esc'], 'close'],
-            ]}
-          />
-          <span className="num text-2xs text-fg3">
-            {at + 1} of {list.length}
-          </span>
-        </div>
-      )}
-    </Drawer>
-  )
-  /* /signal/<id>/ for a signal this run does not have says so (proposal 28) */
-  if (openId && sq.data && !open && sel === openId) return <NotFound kind="signal" id={openId} go={go} phone={phone} />
   if (sq.isError && !sq.data)
     return (
       <Failed
@@ -489,7 +388,6 @@ export function SignalsView({
         <div className="px-3">
           <Door to={{ v: 'ground' }} go={go} label="Satellite" sub="Sites on satellite radar, heat and the sea lanes" />
         </div>
-        {drawer}
       </div>
     )
   return (
@@ -520,7 +418,6 @@ export function SignalsView({
           {lst}
         </div>
       </div>
-      {drawer}
     </div>
   )
 }
@@ -1417,86 +1314,12 @@ function PlacePick({ places, pick }: { places?: PlaceRow[]; pick: (id: string) =
   )
 }
 
-function CloseX({ onClose }: { onClose: () => void }) {
-  return (
-    <button
-      onClick={onClose}
-      aria-label="Close the signal"
-      className="-mr-2 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg max-[899px]:h-11 max-[899px]:w-11"
-    >
-      <X size={15} />
-    </button>
-  )
-}
-
-/* ---------------------------------------------------------------- one signal: the panel, or its own page */
-export function SignalView({ id, brief, go }: { id: string; brief: Brief; go: Go }) {
-  const sq = useSignals()
-  const s = sq.data?.signals.find(x => x.id === id)
-  const inTheatre = s && brief.theatres.some(t => t.id === s.theatre)
-  const back: Route = s && inTheatre ? { v: 'theatre', id: s.theatre, tab: 'signals' } : { v: 'signals' }
-  const crumbs = (
-    <Crumbs
-      back={back}
-      items={[
-        ['Signals', { v: 'signals' }],
-        ...(s && inTheatre
-          ? [[where(brief, s.theatre), { v: 'theatre', id: s.theatre, tab: 'signals' }] as [string, Route]]
-          : []),
-        ['Signal'],
-      ]}
-      go={go}
-    />
-  )
-  if (sq.isPending)
-    return (
-      <>
-        {crumbs}
-        <Shape kind="rows" n={6} />
-      </>
-    )
-  if (sq.isError && !sq.data)
-    return (
-      <>
-        {crumbs}
-        <h1 className="px-5 pt-2 text-lg font-semibold">Signal</h1>
-        <Failed what="the signals" error={sq.error} retry={() => sq.refetch()} />
-      </>
-    )
-  if (!s)
-    return (
-      <>
-        {crumbs}
-        <h1 className="px-5 pt-2 text-lg font-semibold">Signal</h1>
-        <p className="px-5 py-4 text-xs text-fg3">No signal called “{id}” in this run.</p>
-      </>
-    )
-  return (
-    <>
-      {crumbs}
-      <SignalDetail s={s} brief={brief} go={go} page />
-    </>
-  )
-}
-
-function SignalDetail({
-  s,
-  brief,
-  go,
-  page,
-  onClose,
-}: {
-  s: Signal
-  brief: Brief
-  go: Go
-  page?: boolean
-  onClose?: () => void
-}) {
+/* ---------------------------------------------------------------- one signal, in the drawer */
+export function SignalDetail({ s, brief, go, close }: { s: Signal; brief: Brief; go: Go; close: ReactNode }) {
   const hq = useSeries(s.id)
   const theatre = brief.theatres.find(t => t.id === s.theatre)
   const z = s.z
   const word = !scoring(s) ? STATUS[s.status] || s.status : zWord(z!)
-  const H = page ? 'h1' : 'h2'
   const host = (() => {
     try {
       return new URL(s.url).hostname.replace(/^www\./, '')
@@ -1505,18 +1328,16 @@ function SignalDetail({
     }
   })()
   return (
-    <div className={page ? 'pb-6' : 'pb-4'}>
-      <div className={`px-5 ${page ? 'pt-2' : 'pt-4'}`}>
+    <div className="pb-4">
+      <div className="px-5 pt-4">
         <div className="flex items-start justify-between gap-3">
           <p className="eyebrow pt-1">
             {s.group}
             {s.sub ? ` · ${s.sub}` : ''}
           </p>
-          {onClose && <CloseX onClose={onClose} />}
+          {close}
         </div>
-        <H className={`mt-1 font-semibold leading-tight tracking-tighter text-fg ${page ? 'text-lg' : 'text-md'}`}>
-          {s.label}
-        </H>
+        <h2 className="mt-1 text-md font-semibold leading-tight tracking-tighter text-fg">{s.label}</h2>
         {s.why && <p className="mt-2 font-serif text-md leading-normal text-fg [text-wrap:pretty]">{s.why}</p>}
         {s.untested && (
           <p className="mt-2 text-2xs text-fg3">New, not yet tested on past events, so it is kept out of the score.</p>
@@ -1606,19 +1427,6 @@ function SignalDetail({
           >
             Open {short(theatre.name)}
           </Lnk>
-        )}
-        {!page && (
-          <a
-            href={routeHref({ v: 'signal', id: s.id })}
-            onClick={e => {
-              if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-              e.preventDefault()
-              go({ v: 'signal', id: s.id })
-            }}
-            className="inline-flex min-h-6 items-center rounded-r2 border border-line2 px-3 py-1 text-xs text-fg2 hover:text-fg max-[899px]:min-h-11"
-          >
-            Its own page
-          </a>
         )}
       </div>
     </div>

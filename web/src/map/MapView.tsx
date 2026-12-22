@@ -14,7 +14,9 @@ import {
   Satellite,
   ExternalLink,
   ImageIcon,
+  Expand,
   Maximize2,
+  Shrink,
   PlaneLanding,
   Radar,
   Anchor,
@@ -82,6 +84,7 @@ import { hoverTheatre, useHoveredTheatre, Tabs } from '../components/ui'
 // the map's own styles load with the map, not with the first paint
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { EASE, T } from '../app/motion'
+import { goBack } from '../app/from'
 import { NAME } from '../data/brand'
 
 /* The globe: MapLibre with the Natural Earth countries as a GeoJSON source, so it needs no tile server. Theatres are
@@ -146,11 +149,11 @@ function shapeOf(topo: any, name: string): GeoJSON.Feature | null {
     : null
 }
 /* a theatre's outline (KESTREL_SPEC.md 9, layer 5): the outer edge of its core members, the borders between two of them left out,
-   from the same coarse outlines the land is drawn from */
-function outlineOf(names: Set<string>): GeoJSON.MultiLineString | null {
+   from the same shapes the land is drawn from */
+function outlineOf(names: Set<string>, topo: any): GeoJSON.MultiLineString | null {
   if (!names.size) return null
   const has = (f: any) => names.has(f.properties?.name)
-  const g = mesh(coarse as any, (coarse as any).objects.countries, (a: any, b: any) =>
+  const g = mesh(topo, topo.objects.countries, (a: any, b: any) =>
     a === b ? has(a) : has(a) !== has(b),
   ) as GeoJSON.MultiLineString
   return g.coordinates.length ? { type: 'MultiLineString', coordinates: g.coordinates.map(unwrap) } : null
@@ -459,12 +462,16 @@ export function MapView({
     for (const [i, lv] of Object.entries(iso)) if (byIso[i]?.map) o[byIso[i].map!] = lv
     return o
   }, [brief, live, byIso, shade])
-  /* the open country's own shape, outlined and named: the coarse one at once, the detailed one (243 KB, asked for only when a
-     country opens) as soon as it is there. A small territory is in neither file, and is named at its capital. */
+  /* the open country's own shape, outlined and named: the coarse one at once, the detailed one (243 KB) as soon as it is there. A
+     few territories (Gibraltar, Tuvalu) are in neither file, and are named at their capital. */
   const openName = countryId ? (byIso[countryId.toUpperCase()]?.map ?? '') : ''
   const [fine, setFine] = useState<any>(null)
+  /* the detailed shapes: once a place is open or the camera is close enough to see the difference, and wherever the basemap failed.
+     Forty small countries, Singapore and Malta among them, are in this file only, so it is also what makes them open on a click. */
+  const [close, setClose] = useState(false)
+  const wantFine = !small && (close || !!openName || route.v === 'theatre' || route.v === 'site')
   useEffect(() => {
-    if (!openName || fine || small) return
+    if (!wantFine || fine) return
     let on = true
     import('world-atlas/countries-50m.json').then(
       m => on && setFine(m.default),
@@ -473,11 +480,15 @@ export function MapView({
     return () => {
       on = false
     }
-  }, [openName, fine, small])
+  }, [wantFine, fine])
   const countryShape = useMemo(
     () => (openName ? (shapeOf(fine, openName) ?? shapeOf(coarse, openName)) : null),
     [openName, fine],
   )
+  /* a country under 1.5 degrees across, or with no shape at all: its name stands off it, over a ring that marks it */
+  const tiny =
+    !!countryId &&
+    (!countryShape || (!!countryBox && Math.max(countryBox[2] - countryBox[0], countryBox[3] - countryBox[1]) < 1.5))
   const countryLabel = useMemo(() => {
     if (!countryId) return null
     const name = countryFile?.name ?? byIso[countryId.toUpperCase()]?.name
@@ -496,11 +507,11 @@ export function MapView({
   const outlines = useMemo(() => {
     const fs: GeoJSON.Feature[] = []
     for (const o of live?.outlines || []) {
-      const g = outlineOf(new Set(o.members.map(i => byIso[i]?.map).filter((n): n is string => !!n)))
+      const g = outlineOf(new Set(o.members.map(i => byIso[i]?.map).filter((n): n is string => !!n)), fine ?? coarse)
       if (g) fs.push({ type: 'Feature', properties: { id: o.id }, geometry: g })
     }
     return { type: 'FeatureCollection', features: fs } as FeatureCollection
-  }, [live, byIso])
+  }, [live, byIso, fine])
   /* the same, as a table for a screen reader (KESTREL_SPEC.md 9): every tinted or hatched country, its level and its sight */
   const shadeRows = useMemo(() => {
     const name: Record<string, string> = {}
@@ -542,12 +553,17 @@ export function MapView({
   const [sheet, setSheet] = useState(false)
   const hovered = useHoveredTheatre()
   const selBase = route.v === 'site' ? route.id : null
+  const listed = route.v === 'theatre' && route.tab === 'ground' ? route.id : null
   const primaryRef = useRef(primary)
   primaryRef.current = primary
   const peekRef = useRef(peek)
   peekRef.current = peek
   const selRef = useRef(sel)
   selRef.current = sel
+  const selBaseRef = useRef(selBase)
+  selBaseRef.current = selBase
+  const countryRef = useRef(countryId)
+  countryRef.current = countryId
   const nameRef = useRef((id: string) => th[id]?.name || id)
   nameRef.current = (id: string) => th[id]?.name || id
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null)
@@ -711,20 +727,23 @@ export function MapView({
           'circle-stroke-width': 1,
         },
       })
-      /* the detailed country outlines (countries-50m, 243 KB) only when the basemap failed (audit P4): the basemap draws its own
-         coastline and borders, and over it the coarse outlines are only the clickable land */
       tryBasemap(m).then(ok => {
         setBasemap(ok)
-        if (!ok)
-          import('world-atlas/countries-50m.json').then(fine =>
-            (m.getSource('countries') as maplibregl.GeoJSONSource)?.setData(toFC(fine.default)),
-          )
+        if (!ok) setClose(true) // without the basemap's coastline, the detailed shapes are the only one
       })
+      const nearer = () => m.getZoom() >= 2.6 && setClose(true)
+      m.on('zoomend', nearer)
+      /* the credits show in full for five seconds, then fold behind their button */
+      setTimeout(
+        () => box.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'),
+        5000,
+      )
       setReady(true)
     })
     /* One click handler, so the country under a dot never wins: the nearest base, fire, aircraft, ship or warning within a few
        pixels (more on touch) opens; a base opens its page. Only an empty click on a theatre's country, from the world view
-       (zoom under 5), moves to that theatre; an empty click with a card open just closes the card. */
+       (zoom under 5), moves to that theatre, and on any other country opens that country; an empty click with a card open just
+       closes the card. */
     const near = (pt: maplibregl.Point) => {
       const r = coarsePointer() ? 16 : 9
       const layers = PICKABLE.filter(l => m.getLayer(l))
@@ -753,11 +772,12 @@ export function MapView({
       const t = n && primaryRef.current[n]
       return t && t !== selRef.current ? t : null
     }
-    /* a country outside every theatre opens its own page (December 2026), at the same zooms a theatre's land does */
+    /* a click on any country opens it, at any zoom, but for the one that is open and the satellite picture of an open site */
     const landCountry = (pt: maplibregl.Point) => {
-      if (m.getZoom() >= 5) return null
+      if (selBaseRef.current && m.getZoom() >= 9) return null
       const n = m.queryRenderedFeatures(pt, { layers: ['land'] })[0]?.properties?.name
-      return (n && (byCountryRef.current || !primaryRef.current[n]) && byMapRef.current[n]) || null
+      const c = (n && (byCountryRef.current || !primaryRef.current[n]) && byMapRef.current[n]) || null
+      return c && c.id !== countryRef.current ? c : null
     }
     m.on('click', e => {
       const f = near(e.point)
@@ -910,11 +930,16 @@ export function MapView({
           .map(f => pt(f.ll, f, { mw: f.mw, s: NATURAL.has(f.class) ? 0 : f.score })),
       ),
     )
-    /* changed bases stand alone; the quiet ones cluster into a count where they overlap (audit V6) */
+    /* changed bases stand alone; the quiet ones cluster into a count where they overlap (audit V6), and are off until asked for,
+       except the open site and the sites the open Ground tab lists */
     const bs = live.bases.filter(b => !day || b.last === day),
-      hi = (b: MapBase) => ['out', 'in', 'changed'].includes(b.state)
-    set('bases', fc(bs.filter(hi).map(b => pt(b.ll, b, { id: b.id, st: b.state, hi: 1 }))))
-    set('bases-q', fc(bs.filter(b => !hi(b)).map(b => pt(b.ll, b, { id: b.id, st: b.state, hi: 0 }))))
+      hi = (b: MapBase) => ['out', 'in', 'changed'].includes(b.state),
+      own = (b: MapBase) => b.id === selBase || (listed != null && b.theatres.includes(listed))
+    set(
+      'bases',
+      fc(bs.filter(b => hi(b) || own(b)).map(b => pt(b.ll, b, { id: b.id, st: b.state, hi: hi(b) ? 1 : 0 }))),
+    )
+    set('bases-q', fc(bs.filter(b => !hi(b) && !own(b)).map(b => pt(b.ll, b, { id: b.id, st: b.state, hi: 0 }))))
     set(
       'aircraft',
       fc(
@@ -953,7 +978,7 @@ export function MapView({
     )
     set('dark', fc(day ? [] : (live.darkShips || []).map(c => pt(c.ll, c, { n: c.count }))))
     set('loitering', fc(day ? [] : (live.loitering || []).map(x => pt(x.ll, x))))
-  }, [live, ready, day])
+  }, [live, ready, day, selBase, listed])
 
   /* official alerts, on today's map only: the lake keeps the agencies' past alerts, but this file holds the open ones */
   useEffect(() => {
@@ -1060,6 +1085,18 @@ export function MapView({
     if (m && ready) m.setProjection({ type: flat ? 'mercator' : 'globe' })
   }, [flat, ready])
 
+  /* closer than the detailed shapes are drawn for, the basemap's own coast and borders show the country, and a rough outline over them
+     would only be wrong */
+  useEffect(() => {
+    const m = map.current
+    if (m && ready && basemap)
+      m.setPaintProperty('country', 'line-opacity', ['interpolate', ['linear'], ['zoom'], 8, 1, 9, 0])
+  }, [basemap, ready])
+  useEffect(() => {
+    const m = map.current
+    if (m && ready && fine) (m.getSource('countries') as maplibregl.GeoJSONSource)?.setData(toFC(fine))
+  }, [fine, ready])
+
   /* levels and the selected theatre, as feature state */
   useEffect(() => {
     const m = map.current
@@ -1155,7 +1192,8 @@ export function MapView({
             [countryBox[0], countryBox[1]],
             [countryBox[2], countryBox[3]],
           ],
-          { padding, maxZoom: 6, duration: duration ?? 1100, essential: true },
+          /* a small country fills the view too: Malta needs zoom 9, and only the basemap has a coastline worth it past 8 */
+          { padding, maxZoom: basemap ? 10.5 : 8, duration: duration ?? 1100, essential: true },
         )
     } else if (focus) {
       /* a newer theatre has no view of its own in live.json yet: it is framed from its member countries' outline */
@@ -1165,7 +1203,7 @@ export function MapView({
       if (v) m.fitBounds([v[0], v[1]], { padding, maxZoom: 6, duration: duration ?? 1100, essential: true })
       else if (c) m.flyTo({ center: c, zoom: 4, padding, duration, essential: true })
     } else if (route.v !== 'site') home()
-  }, [route, ready, padBottom, live, outlines, route.v === 'site' && basemap, countryBox, laneBox])
+  }, [route, ready, padBottom, live, outlines, (route.v === 'site' || tiny) && basemap, countryBox, laneBox])
 
   /* labels: positioned every frame the camera moves */
   useEffect(() => {
@@ -1194,7 +1232,7 @@ export function MapView({
       els
         .map(el => ({
           el,
-          pr: el.dataset.kind === 'country' || el.dataset.id === sel ? 1e3 : +(el.dataset.prio || 0),
+          pr: ['country', 'peek'].includes(el.dataset.kind!) || el.dataset.id === sel ? 1e3 : +(el.dataset.prio || 0),
         }))
         .sort((a, b) => b.pr - a.pr)
         .forEach(({ el }) => {
@@ -1222,10 +1260,10 @@ export function MapView({
           const x0 = kind === 'city' || kind === 'base' ? p.x : p.x - w / 2,
             y0 = p.y - h / 2,
             r = [x0 - 3, y0 - 2, x0 + w + 3, y0 + h + 2]
-          const own = kind === 'country' || el.dataset.id === sel
+          const own = kind === 'country' || kind === 'peek' || el.dataset.id === sel
           const cut = (r[0] < 0 || r[2] > W || r[1] < Ht || r[3] > Hb) && !own // a label running off the edge or under the chips reads as broken; the board lists it anyway
           if (cut || placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return hide()
-          placed.push(r)
+          if (kind !== 'peek') placed.push(r)
           el.inert = false
           el.style.opacity = kind === 'theatre' && (sel || countryId) && el.dataset.id !== sel ? '.55' : '1'
           el.style.pointerEvents = kind === 'theatre' ? 'auto' : 'none' // city and strait names never take a click meant for the dot under them
@@ -1239,7 +1277,7 @@ export function MapView({
       m.off('move', place)
       m.off('resize', place)
     }
-  }, [ready, sel, brief, live, flat, padBottom, dockH, wide, labels, strip, countryId, countryLabel])
+  }, [ready, sel, brief, live, flat, padBottom, dockH, wide, labels, strip, countryId, countryLabel, peek])
 
   /* the count on each cluster of quiet bases, laid over the map (the map has no font of its own); redrawn when the camera rests */
   const [counts, setCounts] = useState<{ k: number; x: number; y: number; n: number }[]>([])
@@ -1266,10 +1304,11 @@ export function MapView({
       m.off('movestart', clear)
       m.off('idle', draw)
     }
-  }, [ready, layers.bases])
+  }, [ready, layers.quiet])
   const zoom = (d: number) => map.current?.easeTo({ zoom: map.current.getZoom() + d, duration: reduced() ? 0 : 320 })
   const count: Record<Layer, number> = {
-    bases: live?.bases.length || 0,
+    bases: (live?.bases || []).filter(b => ['out', 'in', 'changed'].includes(b.state)).length,
+    quiet: (live?.bases || []).filter(b => !['out', 'in', 'changed'].includes(b.state)).length,
     fires: live?.fires.length || 0,
     aircraft: (live?.aircraft.length || 0) + (live?.squawks.length || 0) + (live?.diversions || []).length,
     ships: live?.ships.length || 0,
@@ -1304,6 +1343,18 @@ export function MapView({
         className="pointer-events-none absolute inset-0"
         style={{ ['--lbl' as string]: labels, clipPath: wide ? undefined : 'inset(60px 0 0 0)' }}
       >
+        {/* a ring round what the open card is about: a list can open a fire or a ship whose layer is off */}
+        {peek && (
+          <span
+            data-kind="peek"
+            data-lon={peek.x.ll[0]}
+            data-lat={peek.x.ll[1]}
+            className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2"
+            style={{ opacity: 0 }}
+          >
+            <i aria-hidden className="block h-5 w-5 rounded-full border-2 border-sel shadow-[0_0_0_1px_var(--bg)]" />
+          </span>
+        )}
         {/* the open country's name, on it. A theatre of the same name steps aside: one place, one name */}
         {countryLabel && !small && (
           <span
@@ -1313,7 +1364,15 @@ export function MapView({
             className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-arrive"
             style={{ opacity: 0 }}
           >
-            <span className="flex h-[calc(22px*var(--lbl))] items-center whitespace-nowrap rounded-full border border-sel bg-sel px-2 text-[calc(var(--text-2xs)*var(--lbl))] font-medium text-selink">
+            {tiny && (
+              <i
+                aria-hidden
+                className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-sel shadow-[0_0_0_1px_var(--bg)]"
+              />
+            )}
+            <span
+              className={`flex h-[calc(22px*var(--lbl))] items-center whitespace-nowrap rounded-full border border-sel bg-sel px-2 text-[calc(var(--text-2xs)*var(--lbl))] font-medium text-selink ${tiny ? '-translate-y-6' : ''}`}
+            >
               {countryLabel.name}
             </span>
           </span>
@@ -1437,19 +1496,7 @@ export function MapView({
         >
           <LayerPanel layers={layers} toggle={toggle} count={count} />
           {shadeSwitch && <span className={`rounded-full ${glass}`}>{shadeSwitch}</span>}
-          {/* the legend: only the marks now drawn, as plain labels on one flat strip. Square corners and no outline, unlike the Layers
-            button beside it, so it never reads as something to press (the switches live in the panel) */}
-          <span
-            className="inline-flex min-h-[28px] max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-3 py-1 text-2xs leading-snug text-fg2 backdrop-blur-[10px]"
-            aria-label="Legend"
-          >
-            {landKey}
-            {LAYERS.filter(([k]) => count[k] > 0 && layers[k]).map(([k, name]) => (
-              <span key={k} className="inline-flex items-center gap-1">
-                <Swatch k={k} off={false} />
-                {name}
-              </span>
-            ))}
+          <MapKey land={landKey} layers={layers} count={count}>
             {shadeRows.length > 0 && (
               <ChartTable
                 flat
@@ -1458,20 +1505,7 @@ export function MapView({
                 rows={shadeRows}
               />
             )}
-            {/* the two base keys wrap together, so neither is left alone on a line */}
-            {layers.bases && count.bases > 0 && (
-              <span className="inline-flex items-center gap-3 whitespace-nowrap">
-                <span className="inline-flex items-center gap-2">
-                  <i className="h-[7px] w-[7px] rotate-45 bg-z2 ring-1 ring-black/70" aria-hidden />
-                  Changed since the last image
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <i className="h-[7px] w-[7px] rotate-45 bg-z3 ring-1 ring-black/70" aria-hidden />
-                  Fewer or more aircraft than usual
-                </span>
-              </span>
-            )}
-          </span>
+          </MapKey>
         </div>
       )}
       {/* the phone's full map always says what its colours mean, with the switch between the two scales beside it */}
@@ -1600,6 +1634,17 @@ export function MapView({
               {flat ? <Globe size={14} /> : <MapIcon size={14} />}
             </button>
           )}
+          {/* World's map alone, the width of the window (the map/ address), and the way back to the lists beside it */}
+          {wide && (route.v === 'brief' || route.v === 'map') && (
+            <button
+              aria-label={route.v === 'map' ? 'Show the lists beside the map' : 'Full-width map'}
+              title={route.v === 'map' ? 'Show the lists beside the map' : 'Full-width map'}
+              onClick={() => (route.v === 'map' ? goBack(() => onPick({ v: 'brief' })) : onPick({ v: 'map' }))}
+              className={`${ctl} border-t border-line`}
+            >
+              {route.v === 'map' ? <Shrink size={14} /> : <Expand size={14} />}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -1642,6 +1687,86 @@ function LandKey({ shade, rim }: { shade: Shade; rim: boolean }) {
         )
       })}
     </span>
+  )
+}
+
+/* the key, on one row whatever is on: the land's colours, then the marks now drawn, as many as fit, as plain labels on one flat strip.
+   Square corners and no outline, unlike the Layers button above it, so it never reads as something to press. What each mark means,
+   and any that did not fit, are behind the ? at its end. */
+function MapKey({
+  land,
+  layers,
+  count,
+  children,
+}: {
+  land: React.ReactNode
+  layers: Layers
+  count: Record<Layer, number>
+  children?: React.ReactNode
+}) {
+  const pop = usePopover()
+  const on = LAYERS.filter(([k]) => count[k] > 0 && layers[k])
+  return (
+    <div ref={pop.box} className="relative flex w-full min-w-0">
+      <span className="inline-flex min-w-0 max-w-full items-center gap-x-3 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-3 text-2xs text-fg2 backdrop-blur-[10px]">
+        {/* a mark that does not fit wraps to a second line, which is clipped */}
+        <span
+          className="flex h-[28px] min-w-0 flex-wrap items-center gap-x-2 overflow-hidden [&>*]:h-[28px]"
+          role="group"
+          aria-label="Legend"
+        >
+          {land}
+          {on.map(([k, name]) => (
+            <span key={k} className="inline-flex items-center gap-1 whitespace-nowrap">
+              <Swatch k={k} off={false} />
+              {k === 'alerts' ? 'Alerts' : name}
+            </span>
+          ))}
+        </span>
+        {on.length > 0 && (
+          <button
+            ref={pop.btn}
+            type="button"
+            onClick={pop.toggle}
+            aria-expanded={pop.open}
+            aria-haspopup="dialog"
+            className="tap shrink-0 underline decoration-dotted underline-offset-[3px] hover:text-fg"
+          >
+            Key
+          </button>
+        )}
+        {children && <span className="shrink-0">{children}</span>}
+      </span>
+      <Popover
+        open={pop.open}
+        label="What the marks mean"
+        side="left"
+        width={320}
+        dismiss={pop}
+        className="!top-[34px] !z-sticky p-3"
+      >
+        <ul className="grid gap-2 text-xs leading-snug text-fg2">
+          {on.map(([k, name, , says]) => (
+            <li key={k} className="grid grid-cols-[14px_minmax(0,1fr)] gap-2">
+              <span className="mt-px">
+                <Swatch k={k} off={false} />
+              </span>
+              <span>
+                <b className="font-medium text-fg">{name}.</b> {says}.
+                {k === 'bases' && (
+                  <>
+                    {' '}
+                    <i className="mx-0.5 inline-block h-[7px] w-[7px] rotate-45 bg-z2" aria-hidden /> Changed.{' '}
+                    <i className="mx-0.5 inline-block h-[7px] w-[7px] rotate-45 bg-z3" aria-hidden /> Fewer or more
+                    aircraft than usual.
+                  </>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Popover>
+    </div>
   )
 }
 
@@ -1837,7 +1962,8 @@ function LayerSheet({
 /* the legend swatch: the same mark the layer draws */
 function Swatch({ k, off }: { k: Layer; off: boolean }) {
   const mark: Record<Layer, React.ReactNode> = {
-    bases: <i className="h-[7px] w-[7px] rotate-45 border-[1.5px] border-fg3" />,
+    bases: <i className="h-[7px] w-[7px] rotate-45 bg-z2 ring-1 ring-black/70" />,
+    quiet: <i className="h-[7px] w-[7px] rotate-45 border-[1.5px] border-fg3" />,
     fires: <i className="h-1.5 w-1.5 rounded-full bg-z3" />,
     aircraft: <i className="h-0 w-0 -translate-y-0.5 border-x-4 border-b-8 border-x-transparent border-b-cool" />,
     ships: <i className="h-1 w-[9px] rounded-r1 bg-cool" />,
@@ -2124,7 +2250,11 @@ function addLiveLayers(m: maplibregl.Map) {
     id: 'bases',
     type: 'symbol',
     source: 'bases',
-    layout: { 'icon-image': 'diamond-fill', 'icon-size': 1, 'icon-allow-overlap': true },
+    layout: {
+      'icon-image': ['case', ['==', ['get', 'hi'], 1], 'diamond-fill', 'diamond'],
+      'icon-size': 1,
+      'icon-allow-overlap': true,
+    },
     paint: {},
   })
   paintLive(m)
