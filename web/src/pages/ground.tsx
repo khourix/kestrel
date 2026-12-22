@@ -26,14 +26,16 @@ import {
   type Theatre,
   type AirKey,
   type MapAirport,
+  type PlaceRef,
 } from '../data/data'
 import { Spark, Lnk, Tag, Skeleton, useWidth, Explain, Shape } from '../components/ui'
 import { Tile } from './views'
-import { Pager, Keys, usePager, useArrowKeys, useGrow, More, useNoShrink } from '../components/pane'
+import { Keys, useArrowKeys, useGrow, More, useNoShrink } from '../components/pane'
+import { Part } from '../place/parts'
 import { NAME } from '../data/brand'
 import { siteCounts, siteWords } from '../data/facts'
 
-/* What is physically happening in a theatre (its Ground tab), and the site dossier. Everything here reads map/live.json,
+/* What is physically happening in a place (its Ground tab), and the site dossier. Everything here reads map/live.json,
    theatres/<id>.json (aircraft48h) and bases/<id>.json. */
 
 type Go = (r: Route, replace?: boolean) => void
@@ -90,180 +92,142 @@ const fold = (L: LiveMap['incidents']) => {
   }
   return out
 }
+/* The Ground tab of a place (KESTREL_SPEC.md 8.4): its watched sites as pictures, what was reported there, the air over it, its sea lanes
+   and the sites no satellite pass is read for. A theatre has all of it; a country alone has its sites and its lanes. */
 export function GroundTab({
   id,
+  name,
   t,
+  sites = [],
+  lanes = [],
   live,
   brief,
   go,
-  phone = false,
 }: {
-  id: string
-  t: Theatre
+  /* the theatre; none for a country alone */
+  id?: string
+  name: string
+  t?: Theatre
+  sites?: PlaceRef[]
+  lanes?: PlaceRef[]
   live?: LiveMap
-  brief: Brief
+  brief?: Brief
   go: Go
-  phone?: boolean
 }) {
-  const bases = useMemo(
-    () =>
-      live
-        ? live.bases
-            .filter(b => b.theatres.includes(id))
-            .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
-        : [],
-    [live, id],
-  )
-  const count = siteCounts(
-    bases,
-    id,
-    brief.theatres.map(x => x.id),
-  )
+  const bases = useMemo(() => {
+    const own = new Set(sites.map(s => s.id))
+    return (live?.bases ?? [])
+      .filter(b => own.has(b.id) || (id && b.theatres.includes(id)))
+      .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
+  }, [live, id, sites])
+  const count =
+    id && brief
+      ? siteCounts(
+          bases,
+          id,
+          brief.theatres.map(x => x.id),
+        )
+      : { own: bases.length, shared: 0 }
   const news = useMemo(
     () =>
-      live
+      live && id
         ? fold(live.incidents.filter(x => x.th === id && x.t).sort((a, b) => (b.d || '').localeCompare(a.d || '')))
         : [],
     [live, id],
   )
   const grades = useMemo(() => gradeAll(live?.incidents || []), [live])
-  const bp = usePager(bases, phone ? 6 : 8, id),
-    np = usePager(news, 3, id)
-  const [holdBases, basesH] = useNoShrink<HTMLUListElement>(id),
-    [holdNews, newsH] = useNoShrink<HTMLOListElement>(id)
-  /* the phone: nine bases as pictures and a button for the rest, then the reports, then the air picture, down the page (proposal 20) */
-  const bg = useGrow(bases, 9, 1000, id),
+  const bg = useGrow(bases, 8, 1000, id),
     ng = useGrow(news, 4, 10, id)
-  /* empty, with the one next step: the Ground page lists every watched base */
-  const noBases = (
-    <>
-      No site in this theatre is watched yet.{' '}
-      <button type="button" className="tap lnk" onClick={() => go({ v: 'ground' })}>
-        See every watched site
-      </button>
-    </>
-  )
   if (!live) return <Shape kind="tiles" n={8} />
-  if (phone)
-    return (
-      <div className="grid gap-3">
-        <Tile title="Watched sites" aside={`${siteWords(count)}, changed first`} empty={bases.length === 0 && noBases}>
-          {bases.length === 0 ? null : (
-            <ul className="grid grid-cols-3 gap-x-2 gap-y-2 @min-[600px]:grid-cols-5">
+  const other = sites.filter(s => !bases.some(b => b.id === s.id))
+  return (
+    <>
+      {(bases.length > 0 || t) && (
+        <Part
+          title="Watched sites"
+          aside={
+            bases.length ? `${siteWords(count)}, changed first · Sentinel-1 radar about every two days` : undefined
+          }
+        >
+          {bases.length ? (
+            <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[520px]:grid-cols-4 @min-[760px]:grid-cols-6">
               {bg.shown.map(b => (
                 <li key={b.id}>
                   <BaseCell b={b} go={go} />
                 </li>
               ))}
             </ul>
+          ) : (
+            /* empty, with the one next step: the Satellite page lists every watched site */
+            <p className="text-2xs text-fg3">
+              No site here is watched yet.{' '}
+              <Lnk to={{ v: 'ground' }} go={go} className="tap lnk">
+                See every watched site
+              </Lnk>
+            </p>
           )}
           {bg.more > 0 && (
             <button
               type="button"
               onClick={bg.grow}
-              className="tap mt-2 flex h-11 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3"
+              className="tap mt-3 flex h-9 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3 pointer-coarse:h-11"
             >
               Show the other {bg.more} sites
             </button>
           )}
-        </Tile>
-        <div className="grid gap-3 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
-          <Tile
-            title="Reported on the ground"
-            aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}
-            empty={news.length === 0 && 'No report from this theatre in the last week.'}
-          >
-            {news.length === 0 ? null : (
-              <ol>
-                {ng.shown.map(({ x, more }, i) => (
-                  <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />
-                ))}
-              </ol>
-            )}
-            <More more={ng.more} step={ng.step} onClick={ng.grow} label="reports" />
+        </Part>
+      )}
+      {other.length > 0 && (
+        <Part title="Other sites" aside={`${other.length} not on the satellite watch`}>
+          <PlaceLinks rows={other} v="site" go={go} />
+        </Part>
+      )}
+      {id && t && !t.newer && (
+        <Part
+          title="Reported on the ground"
+          aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}
+        >
+          {news.length ? (
+            <ol>
+              {ng.shown.map(({ x, more }, i) => (
+                <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />
+              ))}
+            </ol>
+          ) : (
+            <p className="text-2xs text-fg3">No report from {name} in the last week.</p>
+          )}
+          <More more={ng.more} step={ng.step} onClick={ng.grow} label="reports" />
+          {news.length > 0 && (
             <p className="pt-1 text-2xs text-fg3">
               <Explain k="evidence">Graded by source</Explain>, not checked by {NAME}.
             </p>
-          </Tile>
-          <AirPicture id={id} t={t} live={live} />
-        </div>
-      </div>
-    )
-  const basesTile = (
-    <Tile
-      title="Watched sites"
-      aside={
-        phone ? (
-          bp.pages > 1 && <Pager {...bp} label="sites" />
-        ) : (
-          <span className="flex items-center justify-end gap-3">
-            <span>
-              {siteWords(count)} · changed first · <span className="whitespace-nowrap">Sentinel-1 radar</span> about
-              every two days
-            </span>
-            <Pager {...bp} label="sites" dots keys />
-          </span>
-        )
-      }
-      empty={bases.length === 0 && noBases}
-    >
-      {bases.length > 0 && (
-        <ul
-          ref={holdBases}
-          style={phone ? undefined : basesH}
-          className={`grid content-start gap-x-2 ${phone ? 'grid-cols-3 gap-y-1' : 'grid-cols-4 gap-y-2'}`}
-        >
-          {bp.slice.map(b => (
-            <li key={b.id}>
-              <BaseCell b={b} go={go} />
-            </li>
-          ))}
-        </ul>
+          )}
+        </Part>
       )}
-    </Tile>
-  )
-  const newsTile = (
-    <Tile
-      title="Reported on the ground"
-      aside={
-        news.length > 3 ? (
-          <Pager {...np} label="reports" />
-        ) : news.length ? (
-          `${news.length} ${news.length === 1 ? 'report' : 'reports'}`
-        ) : undefined
-      }
-      empty={news.length === 0 && 'No report from this theatre in the last week.'}
-    >
-      {news.length === 0 ? null : (
-        <ol ref={holdNews} style={newsH}>
-          {np.slice.map(({ x, more }, i) => (
-            <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />
-          ))}
-        </ol>
+      {id && t && !t.newer && <AirPicture id={id} t={t} live={live} />}
+      {lanes.length > 0 && (
+        <Part title={lanes.length === 1 ? 'Sea lane' : 'Sea lanes'}>
+          <PlaceLinks rows={lanes} v="lane" go={go} />
+        </Part>
       )}
-      <p className="mt-auto pt-1 text-2xs text-fg3">
-        <Explain k="evidence">Graded by source</Explain>, not checked by {NAME}.
-      </p>
-    </Tile>
-  )
-  const airTile = <AirPicture id={id} t={t} live={live} />
-  return (
-    <div className="scroll-thin grid h-full content-start gap-3 overflow-y-auto p-3">
-      {basesTile}
-      <div className="grid grid-cols-2 gap-3">
-        {newsTile}
-        {airTile}
-      </div>
-      <Keys
-        className="px-1"
-        items={[
-          [['←', '→'], 'sites'],
-          [['↑', '↓'], 'switch theatre'],
-        ]}
-      />
-    </div>
+    </>
   )
 }
+const PlaceLinks = ({ rows, v, go }: { rows: PlaceRef[]; v: 'site' | 'lane'; go: Go }) => (
+  <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
+    {rows.map(s => (
+      <li key={s.id}>
+        <Lnk
+          to={{ v, id: s.id }}
+          go={go}
+          className="lnk inline-flex min-h-6 min-w-6 items-center pointer-coarse:min-h-11"
+        >
+          {s.name.split(',')[0]}
+        </Lnk>
+      </li>
+    ))}
+  </ul>
+)
 
 function NewsItem({
   x,
@@ -451,11 +415,8 @@ function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) 
   const counted = series.filter(sr => sr[2].some(p => (p[1] ?? 0) > 0))
   const nothing = !ports.length && !divs.length && !counted.length && !nowAir.length
   return (
-    <Tile
-      title="Air picture, 48 hours"
-      aside={counted.length ? 'count per run' : undefined}
-      empty={nothing && 'No air data for this theatre.'}
-    >
+    <Part title="Air picture, 48 hours" aside={counted.length ? 'count per run' : undefined}>
+      {nothing && <p className="text-2xs text-fg3">No air data here in this run.</p>}
       {counted.length > 0 && <AirCharts series={series} />}
       {(ports.length > 0 || divs.length > 0) && (
         <p className="mt-2 text-2xs leading-normal text-fg2">
@@ -484,11 +445,11 @@ function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) 
         </p>
       )}
       {!nothing && (
-        <p className="mt-auto pt-1 text-2xs leading-normal text-fg3">
+        <p className="pt-1 text-2xs leading-normal text-fg3">
           Most military aircraft fly with the transponder off, so none seen is not none there. adsb.lol and OpenSky.
         </p>
       )}
-    </Tile>
+    </Part>
   )
 }
 

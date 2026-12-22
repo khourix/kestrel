@@ -218,6 +218,7 @@ export type PlaceRow = {
   se?: Sees                      // sight, one word
   ll?: LonLat                    // a point for the search preview and the map label
   p?: 1                          // provisional theatre
+  co?: string                    // a theatre that shares its page with its own country: that country's id (theatres.pairs)
 }
 ```
 
@@ -256,9 +257,10 @@ export type CountryNow = {
   line: string | null            // the hand line, or the rule's: "UCDP counted 1,240 deaths in state-based fighting in 12 months"
   by: 'rule' | 'hand'
   month: string | null           // YYYY-MM: UCDP's month the counts run to, or the month a hand word was set
-  basis: '' | 'war' | 'strikes_ucdp' | 'strikes_acled' | 'tension_ucdp' | 'tension_theatre' | 'hand' | 'hand_theatre'
+  basis: '' | 'war' | 'strikes_ucdp' | 'strikes_acled' | 'tension_ucdp' | 'tension_theatre' | 'hand' | 'hand_theatre' | 'theatre_member'
                                  // the part of the rule or the hand that gave the word; '' when there is none or it is withheld
-  theatre?: string               // with basis 'hand_theatre': the theatre whose word a core member takes
+                                 // 'theatre_member': the word of the theatre it shares its page with, from another core member
+  theatre?: string               // with basis 'hand_theatre' or 'theatre_member': the theatre whose word it takes
   as_of?: string                 // YYYY-MM when UCDP's newest month is more than two months before today's
   counts: { deaths_state_12m: number; deaths_state_3m: number; acled_violence: number | null; acled_usual: number | null;
             ucdp_month: string | null; acled_month: string | null }   // each count runs to its own newest month
@@ -648,6 +650,10 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
 A dossier (7.2). Head (`PlaceHead`): kind and continent, name, membership chips, and the three facts every place leads with (`ThreeFacts`, DESIGN.md rule 5): Now, Next four weeks,
 Standing danger. Lead sentence under it. The signals number is at the top of the Signals tab. Tabs: **Overview, Signals, Ground, History, Context**.
 
+From 22 December 2026 a country that carries its theatre's name (`theatres.pairs`, 13 of them) has no page of its own: its address
+opens the theatre's page (8.4) on the same tab, and its Signals tab opens at the country's own signals
+(`/iran/signals/?of=country`). The rest keep the page below. A tab with nothing on it is left out.
+
 - **Overview**, top to bottom:
   1. `GroupStrips` for the live groups, and a hatched strip for each missing group.
   2. `TripwirePanel` with the country's tripwires (`scope: 'country'`), then what is lit in each theatre it is at the core of,
@@ -668,7 +674,11 @@ Standing danger. Lead sentence under it. The signals number is at the top of the
 
 ### 8.4 Theatre (`/<theatre>/`)
 
-As today, with:
+From 22 December 2026 all 25 theatres have the same page, in the layout of 8.3: the same head and the same five tabs in the same
+order. The 8 newer ones have a theatre file like the rest (`contract.newer_theatre`, `newer: true`), with the parts they have no data
+for left out. On a page shared with the theatre's own country, `Signals` has a switch between the signals read around the country and
+those of the country alone, Overview says in one line which tripwires are on inside the country alone, and Context carries the
+country's advice, alerts and outside forecasts. Before that date:
 
 - `MembersStrip` under the head on Overview, replacing the plain list of countries.
 - A row of `Door`s to the theatre's lanes and sites.
@@ -685,11 +695,13 @@ passes, the bases tripwire with its own record. Tabs: Overview, History.
 
 Head (`SEA LANE`, name, the theatres as chips), lead, then:
 
-1. Shores: each shore country with its Now and level, as a row of chips.
+1. Shores: each shore country with its Now and its standing danger, each a link.
 2. `TripwirePanel` with sea and dark.
 3. Signals: transits where the lane has a PortWatch chokepoint, UKMTO incidents in the lane, sea warnings, dark share, each
    as a `SignalRow`.
 4. The map fitted to the lane's shape, the shape drawn in `line2` with incidents as ivory points.
+
+An incident is one row, and says what happened, to which ship and where (`lanes.incident_words`); the whole row opens the report.
 
 A lane has no reading and no level (section 18). The page says so once, in the head's place for the level: "Sea lanes have
 no reading yet."

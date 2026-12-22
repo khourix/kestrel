@@ -206,13 +206,27 @@ class Page(unittest.TestCase):
         self.assertEqual({r["id"] for r in rows}, {t for t, m in TH.load()["theatres"].items() if m.get("status")})
         self.assertTrue(all(r["region"] and r["center"] and r["levelFrom"] == "warning" and r["warning"]["record"] for r in rows))
 
+    def test_a_theatre_without_a_history_has_a_file_like_every_other(self):
+        """Its page had one tab and a bare list of countries, because it had no file (makeover step 4)."""
+        cores = {t: m["core"] for t, m in TH.load()["theatres"].items()}
+        index = [{"id": c.lower(), "name": c, "level": "Watch", "score": 40, "now": None} for c in ("MLI", "BFA", "NER", "MMR")]
+        data = {"warnings": demo.warnings(cores, DAY), "theatres": {}, "generated": f"{DAY} 00:00 UTC", "country_index": index,
+                "regions": [{"id": "africa_r", "name": "Africa", "kids": []}]}
+        files = {r["id"]: contract.newer_theatre(data, r) for r in contract.newer(data)}
+        self.assertEqual([contract.validate(f) for f in files.values()], [[]] * 8)
+        sahel = files["sahel"]
+        self.assertEqual((sahel["region"], sahel["newer"], sahel["status"]), ("Africa", True, "provisional"))
+        self.assertEqual({m["id"] for m in sahel["members"] if m["role"] == "core"}, {"mli", "bfa", "ner"})
+        self.assertTrue(sahel["warning"]["record"])
+        self.assertEqual((files["myanmar"]["country"], sahel.get("country")), ("mmr", None))
+
     def test_the_switch_is_not_news(self):
         with mock.patch.multiple(P.C, THEATRE_WARNING=True, THEATRE_WARNING_SINCE="2026-12-22"):
             self.assertTrue(P._warning_quiet(("theatre", "iran"), "2026-12-23"))
             self.assertFalse(P._warning_quiet(("theatre", "iran"), "2026-12-24"))
             self.assertFalse(P._warning_quiet(("country", "irn"), "2026-12-22"))
-        self.assertEqual(P._words("Iran", "level", "Normal", "Critical", True)[0], "Iran moved from Steady to Flaring up.")
-        self.assertEqual(P._words("Iran", "level", "Normal", "Critical")[0], "Iran moved from Steady to Critical.")
+        self.assertEqual(P._words("Iran", "level", "Normal", "Critical", True)[0], "Iran's early warning moved from Steady to Flaring up.")
+        self.assertEqual(P._words("Iran", "level", "Normal", "Critical")[0], "Iran's standing danger moved from Steady to Critical.")
 
 
 if __name__ == "__main__":

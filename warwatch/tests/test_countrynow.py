@@ -130,6 +130,41 @@ class TheatreNow(unittest.TestCase):
         self.assertNotIn("two", N.theatre_now(first, self.TM, TODAY, self.NAMES, context={}))
 
 
+class OnePage(unittest.TestCase):
+    """A theatre and the country of its name share a page, so they say one Now (theatres.pairs, makeover step 4)."""
+    RULE = {"line": "UCDP counted 3,831 deaths", "month": "2026-10", "tier": "war", "by": "rule", "basis": "war", "as_of": "2026-10", "counts": {}}
+
+    def _one(self, theatre, country):
+        nows, tn = {"IRN": dict(self.RULE, **country)}, {"iran": theatre} if theatre else {}
+        N.one_page(nows, tn, "iran", "IRN")
+        return nows["IRN"], tn.get("iran")
+
+    def test_the_country_takes_the_theatres_hand_word(self):
+        cn, t = self._one(("Strikes at sea", "2026-12", "strikes", None, "hand"), {})
+        self.assertEqual((cn["tier"], cn["line"], cn["month"], cn["by"], cn["basis"], cn["theatre"]),
+                         ("strikes", "Strikes at sea", "2026-12", "hand", "hand_theatre", "iran"))
+        self.assertNotIn("as_of", cn)
+        self.assertEqual(t[2], "strikes")
+
+    def test_a_word_from_another_member_is_shared_and_names_it(self):
+        cn, _ = self._one(("War in Palestine: 2,000 deaths", "2026-10", "war", "PSE", "members"), {"tier": "tension"})
+        self.assertEqual((cn["tier"], cn["line"], cn["by"], cn["basis"]), ("war", "War in Palestine: 2,000 deaths", "rule", "theatre_member"))
+
+    def test_the_countrys_own_word_keeps_its_own_line(self):
+        cn, _ = self._one(("War in Iran: 3,831 deaths", "2026-10", "war", "IRN", "members"), {})
+        self.assertEqual((cn["line"], cn["basis"]), (self.RULE["line"], "war"))
+
+    def test_a_theatre_with_none_takes_its_countrys(self):
+        cn, t = self._one(None, {"tier": "tension", "basis": "tension_theatre", "line": "A party to Israel"})
+        self.assertEqual(t, ("A party to Israel", "2026-10", "tension", "IRN", "members"))
+        self.assertEqual(cn["basis"], "tension_theatre")
+
+    def test_every_basis_is_in_the_contract(self):
+        import contract
+        basis = contract.load_schema("country")["properties"]["now"]["properties"]["basis"]["enum"]
+        self.assertTrue({"hand_theatre", "theatre_member"} <= set(basis))
+
+
 class InTheFile(unittest.TestCase):
     def test_a_core_members_lead_opens_with_its_own_word(self):
         import contract

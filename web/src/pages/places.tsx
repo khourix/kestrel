@@ -96,7 +96,7 @@ export function placeRoute(p: PlaceRow): Route | null {
    page says the reading is switched off instead of answering "no place matches", which would read as calm) */
 export function filterPlaces(rows: PlaceRow[], q: PlacesQuery = {}, levels = true) {
   const lv = levels ? LEVELS.find(l => l[0] === q.level)?.[1] : undefined
-  return rows.filter(
+  const hits = rows.filter(
     p =>
       (!q.kind || q.kind === 'all' || PLACE_KIND[p.k] === q.kind) &&
       (!q.cont || p.c === q.cont) &&
@@ -105,6 +105,11 @@ export function filterPlaces(rows: PlaceRow[], q: PlacesQuery = {}, levels = tru
       (!q.sees || p.se === 'poor' || p.se === 'unknown') &&
       (!q.q || placeMatches(p, q.q)),
   )
+  /* a theatre and its own country are one place with one page (app/pairs.ts), so a list of every kind gives them one row; a list of
+     countries keeps the country's, with its danger */
+  if (q.kind && q.kind !== 'all') return hits
+  const shared = new Set(hits.filter(p => p.k === 't' && p.co).map(p => p.co))
+  return shared.size ? hits.filter(p => p.k !== 'c' || !shared.has(p.id)) : hits
 }
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
 
@@ -315,7 +320,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
       case 'name':
         return <span className="truncate font-medium text-fg">{p.n}</span>
       case 'kind':
-        return <span className="truncate text-fg2">{KIND_WORD[p.k][0]}</span>
+        return <span className="truncate text-fg2">{p.co ? 'Theatre, country' : KIND_WORD[p.k][0]}</span>
       case 'in':
         return (
           <span className={`truncate ${p.in?.length || p.p ? 'text-fg2' : 'text-fg3'}`}>

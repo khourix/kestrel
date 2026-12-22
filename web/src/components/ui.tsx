@@ -117,6 +117,7 @@ export function LevelChip({
   warning = false,
   chance,
   plain = false,
+  word = true,
 }: {
   level: Level
   size?: 'sm' | 'lg'
@@ -124,6 +125,8 @@ export function LevelChip({
   chance?: number | string | null
   /* without the pill, where the place it stands in is a frame already */
   plain?: boolean
+  /* false in a narrow list: the bars and the chance, with the word for screen readers */
+  word?: boolean
   /* a theatre's early warning, in its own words */
   warning?: boolean
 }) {
@@ -146,7 +149,7 @@ export function LevelChip({
           />
         ))}
       </span>
-      <span>{warning ? warnWord(level) : levelWord(level)}</span>
+      <span className={word ? undefined : 'sr-only'}>{warning ? warnWord(level) : levelWord(level)}</span>
       {chance != null && <span className="num">{typeof chance === 'number' ? chanceWord(chance) : chance}</span>}
     </span>
   )
@@ -991,24 +994,35 @@ export function Door({
   className?: string
 }) {
   return (
-    <Lnk
-      to={to}
-      go={go}
-      className={`group mt-4 flex min-h-14 items-center gap-3 rounded-r3 border border-line2 bg-s2 px-4 py-3 text-left transition-colors duration-hover hover:border-fg3 ${className}`}
-    >
-      <span className="min-w-0 flex-1">
-        <span className="eyebrow block">Next</span>
-        <span className="mt-1 block text-md font-medium leading-tight text-fg">{label}</span>
-        {sub && <span className="mt-0.5 block text-2xs leading-snug text-fg2">{sub}</span>}
-      </span>
-      <ArrowRight
-        size={18}
-        aria-hidden
-        className="shrink-0 text-fg2 transition-transform duration-hover group-hover:translate-x-0.5"
-      />
+    <Lnk to={to} go={go} className={`${DOOR} ${className}`}>
+      <DoorFace label={label} sub={sub} />
     </Lnk>
   )
 }
+/* the same door to the next tab of the page it is on */
+export function DoorButton({ label, sub, onClick }: { label: ReactNode; sub?: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={DOOR}>
+      <DoorFace label={label} sub={sub} />
+    </button>
+  )
+}
+const DOOR =
+  'group mt-4 flex min-h-14 w-full items-center gap-3 rounded-r3 border border-line2 bg-s2 px-4 py-3 text-left transition-colors duration-hover hover:border-fg3'
+const DoorFace = ({ label, sub }: { label: ReactNode; sub?: ReactNode }) => (
+  <>
+    <span className="min-w-0 flex-1">
+      <span className="eyebrow block">Next</span>
+      <span className="mt-1 block text-md font-medium leading-tight text-fg">{label}</span>
+      {sub && <span className="mt-0.5 block text-2xs leading-snug text-fg2">{sub}</span>}
+    </span>
+    <ArrowRight
+      size={18}
+      aria-hidden
+      className="shrink-0 text-fg2 transition-transform duration-hover group-hover:translate-x-0.5"
+    />
+  </>
+)
 
 /* the Now answer as a mark and a word, in the ivory kept for things that happened; the mark reads without colour */
 export function NowMark({

@@ -34,6 +34,7 @@ import type { FeatureCollection } from 'geojson'
 import coarse from 'world-atlas/countries-110m.json'
 import { FRAMES, labelPoint } from './frames'
 import { warningByCountry } from '../data/facts'
+import { useReplay } from '../app/replay'
 import {
   levelVar,
   levelWord,
@@ -42,7 +43,6 @@ import {
   asset,
   baseState,
   shortDate,
-  useBase,
   emergency,
   heatColour,
   HEAT,
@@ -74,7 +74,7 @@ import {
   boardTheatres,
   levelSay,
 } from '../data/data'
-import { fireImages, baseImages, copernicusUrl, worldviewUrl, type SatImage, type Focus } from './sat'
+import { fireImages, copernicusUrl, worldviewUrl, type SatImage, type Focus } from './sat'
 import { baseWord, fireWord } from '../pages/ground'
 import { reducedMotion as reduced, usePrefs, fmtAlt, fmtSpeed, useDialogFocus } from '../app/settings'
 import { m, AnimatePresence } from 'motion/react'
@@ -371,7 +371,7 @@ const coarsePointer = () => matchMedia('(pointer: coarse)').matches
 const glass = 'border border-line bg-[color-mix(in_oklab,var(--bg)_86%,transparent)] backdrop-blur-[10px]'
 
 export function MapView({
-  brief,
+  brief: today,
   live,
   route,
   theme,
@@ -394,6 +394,26 @@ export function MapView({
     dock = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const [ready, setReady] = useState(false)
+  /* a replayed day shows that day's levels and tripwires, as the board beside it does; the newer theatres' are not kept by the day,
+     so they go plain */
+  const rp = useReplay()
+  const brief = useMemo<Brief>(
+    () =>
+      rp
+        ? {
+            ...today,
+            theatres: today.theatres.map(t => ({
+              ...t,
+              level: rp.theatres[t.id]?.level ?? null,
+              tellsOn: rp.theatres[t.id]?.wires?.length ?? 0,
+              warning: undefined,
+              memberLevels: undefined,
+            })),
+            newer: today.newer?.map(t => ({ ...t, level: 'Normal' as const })),
+          }
+        : today,
+    [today, rp],
+  )
   const sel = route.v === 'theatre' ? route.id : null
   /* an open country flies the map to its box (KESTREL_SPEC.md 7.2); the dossier has already asked for the file */
   const countryId = route.v === 'country' && route.id ? route.id : ''
@@ -447,7 +467,7 @@ export function MapView({
     [byMap, byIso, live, small],
   )
   /* the land's colour (layer 2), as map name to 1, 2 or 3, in one of two scales: the early warning, on every core country of a
-     theatre that has one, or each country's own standing danger (live.json's tint) */
+     theatre that has one, or each country's own standing danger (live.json's tint), which is not kept by the day and stays today's */
   const byCountry = !!live?.tint
   /* standing danger can be shown only once live.json carries it; until then the land shows the warning, whatever was picked */
   const shade: Shade = byCountry ? picked : 'warning'
@@ -560,8 +580,6 @@ export function MapView({
   peekRef.current = peek
   const selRef = useRef(sel)
   selRef.current = sel
-  const selBaseRef = useRef(selBase)
-  selBaseRef.current = selBase
   const countryRef = useRef(countryId)
   countryRef.current = countryId
   const nameRef = useRef((id: string) => th[id]?.name || id)
@@ -577,15 +595,12 @@ export function MapView({
   const padRef = useRef(padBottom)
   padRef.current = padBottom
 
-  /* satellite pictures laid on the map: the open fire's (Sentinel-2 close-ups, that day's VIIRS pass) or the open base's */
-  const baseQ = useBase(selBase || '', !!selBase)
+  /* satellite pictures laid on the map: the open fire's (Sentinel-2 close-ups, that day's VIIRS pass). An open site's are on its page
+     alone, where they can be compared; the map beside it shows what is around it */
   const fire = peek?.kind === 'fire' ? peek.x : null
-  const focusKey = fire ? `fire:${fire.ll.join()}:${fire.time || fire.date}` : selBase ? `base:${selBase}` : ''
-  const imgs = useMemo<SatImage[]>(
-    () => (fire ? fireImages(fire) : selBase && baseQ.data ? baseImages(baseQ.data) : []),
-    [focusKey, baseQ.data],
-  )
-  /* the phone's colour key gives its place to the pictures of an open site or fire */
+  const focusKey = fire ? `fire:${fire.ll.join()}:${fire.time || fire.date}` : ''
+  const imgs = useMemo<SatImage[]>(() => (fire ? fireImages(fire) : []), [focusKey])
+  /* the phone's colour key gives its place to the pictures of an open fire */
   const keyed = !imgs.length
   useEffect(() => {
     const el = dock.current
@@ -772,9 +787,8 @@ export function MapView({
       const t = n && primaryRef.current[n]
       return t && t !== selRef.current ? t : null
     }
-    /* a click on any country opens it, at any zoom, but for the one that is open and the satellite picture of an open site */
+    /* a click on any country opens it, at any zoom, but for the one that is open */
     const landCountry = (pt: maplibregl.Point) => {
-      if (selBaseRef.current && m.getZoom() >= 9) return null
       const n = m.queryRenderedFeatures(pt, { layers: ['land'] })[0]?.properties?.name
       const c = (n && (byCountryRef.current || !primaryRef.current[n]) && byMapRef.current[n]) || null
       return c && c.id !== countryRef.current ? c : null
@@ -1173,16 +1187,8 @@ export function MapView({
     const duration = reduced() ? 0 : wall ? 3000 : undefined // the wall: a short move, then still (wall.tsx)
     const focus = route.v === 'theatre' ? route.id : route.v === 'signals' ? route.th : undefined // Signals filtered to a theatre shows that theatre
     const b = route.v === 'site' ? live?.bases.find(x => x.id === route.id) : undefined
-    if (b?.bounds && b.thumb)
-      m.fitBounds(
-        [
-          [b.bounds[0], b.bounds[1]],
-          [b.bounds[2], b.bounds[3]],
-        ],
-        { padding, maxZoom: 15, duration: duration ?? 1400, essential: true },
-      ) // its satellite picture fills the view
-    else if (b)
-      m.flyTo({ center: b.ll, zoom: basemap ? 10.5 : 8, padding, duration: duration ?? 1400, essential: true }) // without the basemap's coastline, closer than 8 shows nothing
+    /* a site in its surroundings: the coast, the borders and the other sites near it, not the picture its page already shows */
+    if (b) m.flyTo({ center: b.ll, zoom: strip ? 5.5 : 7, padding, duration: duration ?? 1400, essential: true })
     else if (laneId) {
       if (laneBox) m.fitBounds(laneBox, { padding, maxZoom: 7, duration: duration ?? 1100, essential: true })
     } else if (countryId) {
@@ -1203,7 +1209,7 @@ export function MapView({
       if (v) m.fitBounds([v[0], v[1]], { padding, maxZoom: 6, duration: duration ?? 1100, essential: true })
       else if (c) m.flyTo({ center: c, zoom: 4, padding, duration, essential: true })
     } else if (route.v !== 'site') home()
-  }, [route, ready, padBottom, live, outlines, (route.v === 'site' || tiny) && basemap, countryBox, laneBox])
+  }, [route, ready, padBottom, live, outlines, tiny && basemap, countryBox, laneBox])
 
   /* labels: positioned every frame the camera moves */
   useEffect(() => {

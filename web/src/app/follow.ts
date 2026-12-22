@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import {
   short,
   levelWord,
@@ -15,6 +15,7 @@ import {
   type Route,
 } from '../data/data'
 import { NAME } from '../data/brand'
+import { theatreOf } from './pairs'
 
 /* Following a theatre: the theatres a reader pins sit at the top of the board. The list, and whether to notify, are kept in this
    browser only ("ww-follow", "ww-notify"); with storage blocked they last this visit. Settings' Clear removes both.
@@ -47,10 +48,14 @@ const write = (k: string, v: unknown) => {
 }
 
 /* Any place can be followed (KESTREL_SPEC.md 8.12): an entry is kind and id, "c:irq", "t:iran", "l:hormuz" or "s:al_udeid".
-   The list keeps its key; an entry from before K7 is a bare theatre id and reads as "t:<id>", so an old list keeps working. */
+   The list keeps its key; an entry from before K7 is a bare theatre id and reads as "t:<id>", so an old list keeps working. A country
+   that shares its theatre's page is followed as the theatre (pairs.ts), so "c:irn" from an older list reads as "t:iran". */
 export type PlaceKind = 'c' | 't' | 'l' | 's'
 export const followKey = (k: PlaceKind, id: string) => `${k}:${id}`
-export const normKey = (x: string) => (/^[ctls]:/.test(x) ? x : `t:${x}`)
+export const normKey = (x: string) => {
+  const t = x.startsWith('c:') ? theatreOf(x.slice(2)) : /^[tls]:/.test(x) ? null : x
+  return t ? `t:${t}` : x
+}
 export const parseKey = (x: string): { k: PlaceKind; id: string } => {
   const n = normKey(x)
   return { k: n[0] as PlaceKind, id: n.slice(2) }
@@ -94,16 +99,19 @@ const subscribe = (f: () => void) => {
 /* keys: every followed place; ids: the followed theatres' ids, which the board pins. has and toggle take a key or a bare theatre id */
 export function useFollow() {
   const s = useSyncExternalStore(subscribe, () => state)
+  /* read here and not when the list was loaded: which places share a page comes with the brief */
+  const keys = useMemo(() => uniq(s.ids), [s.ids])
   return {
-    keys: s.ids,
-    ids: s.ids.filter(k => k.startsWith('t:')).map(k => k.slice(2)),
+    keys,
+    ids: keys.filter(k => k.startsWith('t:')).map(k => k.slice(2)),
     notify: s.notify,
     failed: s.failed,
-    has: (id: string) => s.ids.includes(normKey(id)),
+    has: (id: string) => keys.includes(normKey(id)),
     toggle: (id: string, name?: string) => {
       const k = normKey(id),
-        on = !state.ids.includes(k)
-      state = { ...state, ids: on ? [...state.ids, k] : state.ids.filter(x => x !== k) }
+        now = uniq(state.ids),
+        on = !now.includes(k)
+      state = { ...state, ids: on ? [...now, k] : now.filter(x => x !== k) }
       write(FOLLOW, state.ids)
       emit()
       /* the first follow of this browser offers the notify switch once */
@@ -212,7 +220,8 @@ export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
 /* The events of followed places other than theatres, and what is happening in any followed place (KESTREL_SPEC.md 8.12),
    from places.json between two runs: a country's level rising to Watch or above (only once levels are shown, so only where both
    runs carry one), Now changing, and a tripwire turning on (more on than before; places.json counts them, it does not name them).
-   A theatre's level and tripwires come from the brief, as before. */
+   A theatre's level and tripwires come from the brief, as before. A country followed through the theatre it shares its page with
+   tells of its danger and its own tripwires; the pair's one Now is told once, as the theatre's. */
 export function placeAlerts(prev: PlacesFile, next: PlacesFile, follow: string[]): Alert[] {
   const out: Alert[] = []
   if (!(parseGen(next.generated).getTime() > parseGen(prev.generated).getTime())) return out
@@ -224,16 +233,17 @@ export function placeAlerts(prev: PlacesFile, next: PlacesFile, follow: string[]
     const k = followKey(r.k, r.id),
       p = before.get(k),
       to = keyRoute(k)
-    if (!want.has(k) || !p || !to) continue
-    const name = short(r.n)
+    if (!want.has(normKey(k)) || !p || !to) continue
+    const name = short(r.n),
+      shared = normKey(k) !== k
     if (r.k !== 't' && r.lv && p.lv && RANK[r.lv] >= 1 && RANK[r.lv] > RANK[p.lv])
       out.push({
         key: `level|${k}|${r.lv}|${next.generated}`,
         to,
-        title: `${name} is at ${r.lv}`,
-        body: `${name} rose from ${levelWord(p.lv)} to ${r.lv} in the ${NAME} run of ${run}.`,
+        title: `${name}: standing danger ${levelWord(r.lv).toLowerCase()}`,
+        body: `${name}'s standing danger rose from ${levelWord(p.lv)} to ${levelWord(r.lv)} in the ${NAME} run of ${run}.`,
       })
-    if (r.now !== undefined && p.now !== undefined && (r.now || null) !== (p.now || null))
+    if (!shared && r.now !== undefined && p.now !== undefined && (r.now || null) !== (p.now || null))
       out.push({
         key: `now|${k}|${r.now || 'none'}|${next.generated}`,
         to,

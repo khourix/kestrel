@@ -15,6 +15,7 @@ import {
   type Change,
   type CountrySignal,
   type Domain,
+  type DomainGroup,
   type DomainPart,
   type Level,
   type Lines,
@@ -145,38 +146,96 @@ const MEMBER_ROLE: Record<TheatreMember['role'], [string, string]> = {
   party: ['Party', 'Parties'],
   neighbour: ['Neighbour', 'Neighbours'],
 }
-export function MembersStrip({ members, go }: { members: TheatreMember[]; go: Go }) {
+export type Beside = Pick<TheatreMember, 'id' | 'name' | 'level' | 'now'> & { tw?: number }
+export function MembersStrip({
+  members,
+  land = [],
+  go,
+}: {
+  members: TheatreMember[]
+  /* land neighbours with no part in the theatre, on the page of a theatre and its own country */
+  land?: Beside[]
+  go: Go
+}) {
   const places = usePlaces().data?.places
   const chance = (id: string) => places?.find(p => p.k === 'c' && p.id === id)?.ch
-  if (!members.length) return null
-  const groups = (['core', 'party', 'neighbour'] as const)
-    .map(r => [r, members.filter(m => m.role === r)] as const)
-    .filter(([, xs]) => xs.length)
+  const groups: [string, Beside[]][] = (['core', 'party', 'neighbour'] as const).map(r => {
+    const xs = members.filter(m => m.role === r)
+    return [MEMBER_ROLE[r][xs.length === 1 ? 0 : 1], xs]
+  })
+  if (land.length) groups.push(['Also beside it', land])
+  const shown = groups.filter(([, xs]) => xs.length)
+  if (!shown.length) return null
   return (
-    <section
-      aria-label="Countries in this theatre"
-      data-members
-      className="flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-r3 border border-line px-4 py-2"
-    >
-      {groups.map(([r, xs]) => (
-        <p key={r} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-2xs text-fg3">{MEMBER_ROLE[r][xs.length === 1 ? 0 : 1]}</span>
-          {xs.map(m => (
-            <Lnk
-              key={m.id}
-              to={{ v: 'country', id: m.id }}
-              go={go}
-              className="tap lnk inline-flex items-baseline gap-2 text-xs text-fg"
-            >
-              {m.name}
-              {m.now && <NowMark now={m.now} word={false} />}
-              {m.level && <LevelChip level={m.level} chance={chance(m.id)} />}
-              {m.tw > 0 && <span className="text-2xs text-fg2">{plural(m.tw, 'tripwire')} on</span>}
-            </Lnk>
-          ))}
-        </p>
+    <dl data-members className="grid gap-2">
+      {shown.map(([title, xs]) => (
+        <div key={title} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-3">
+          <dt className="text-2xs text-fg3">{title}</dt>
+          <dd className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-1 pointer-coarse:gap-y-3">
+            {xs.map(m => (
+              <Lnk
+                key={m.id}
+                to={{ v: 'country', id: m.id }}
+                go={go}
+                className="tap lnk inline-flex items-baseline gap-2 text-xs text-fg"
+              >
+                {m.name}
+                {m.now && <NowMark now={m.now} word={false} />}
+                {m.level && <LevelChip level={m.level} chance={chance(m.id)} />}
+                {!!m.tw && <span className="text-2xs text-fg2">{plural(m.tw, 'tripwire')} on</span>}
+              </Lnk>
+            ))}
+          </dd>
+        </div>
       ))}
-    </section>
+    </dl>
+  )
+}
+
+/* "Watched for Syria and Iran": the theatres a site or a sea lane belongs to, in words, so a theatre is never taken for the country */
+export function WatchedFor({ theatres, go }: { theatres: { id: string; name: string }[]; go: Go }) {
+  if (!theatres.length) return null
+  return (
+    <span className="text-2xs text-fg3">
+      Watched for{' '}
+      {theatres.map((t, i) => (
+        <span key={t.id}>
+          {i > 0 && (i === theatres.length - 1 ? ' and ' : ', ')}
+          <Lnk to={{ v: 'theatre', id: t.id }} go={go} className="tap lnk text-fg2">
+            {t.name}
+          </Lnk>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/* ---------------------------------------------------------------- GroupChips */
+/* the kinds of signal as chips over a list, the app's one order (audit U6); one with nothing in it cannot be picked */
+export function GroupChips<K extends string>({
+  groups,
+  value,
+  onPick,
+}: {
+  groups: readonly (readonly [K, string, number])[]
+  value: K
+  onPick: (k: K) => void
+}) {
+  return (
+    <div role="group" aria-label="Filter by kind of signal" className="flex flex-wrap gap-2">
+      {groups.map(([k, l, n]) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={value === k}
+          disabled={!n}
+          onClick={() => onPick(k)}
+          className={`tap h-7 shrink-0 rounded-full border px-3 text-2xs transition-colors duration-hover ${value === k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 enabled:hover:border-fg3 enabled:hover:text-fg disabled:text-fg3'}`}
+        >
+          {l} <span className="num font-normal">{n}</span>
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -320,29 +379,56 @@ export function SignalRow({
 
 /* ---------------------------------------------------------------- GroupStrips */
 /* One strip per live group with its z today and its share of the reading, and a hatched strip for each group with no live signal
-   here, so a missing group never looks calm (rule 3) */
-export function GroupStrips({ domains, missing }: { domains: DomainPart[]; missing: Domain[] }) {
+   here, so a missing group never looks calm (rule 3). Each live one opens its signals (onPick), as the same rows do on a theatre. */
+export function GroupStrips({
+  domains,
+  missing,
+  onPick,
+}: {
+  domains: DomainPart[]
+  missing: Domain[]
+  onPick?: (g: DomainGroup) => void
+}) {
   if (!domains.length && !missing.length) return <Absent why="not-enough" detail={{ have: 'no kind of signal' }} />
   const most = Math.max(1, ...domains.map(d => Math.abs(d.z)))
   return (
-    <ul className="grid gap-2" aria-label="Kinds of signal">
-      {domains.map(d => (
-        <li key={d.id} className="grid grid-cols-[6rem_minmax(0,1fr)_7rem] items-center gap-3 text-2xs">
-          <span className="text-fg">{DOMAIN_GROUP[d.id]}</span>
-          <span className="relative h-3 overflow-hidden rounded-r1 bg-line" aria-hidden>
-            <i
-              className="absolute inset-y-0 left-0 rounded-r1 bg-fg3"
-              style={{ width: `${(Math.max(0, d.z) / most) * 100}%` }}
-            />
-          </span>
-          <span className="num text-right text-fg2">
-            {d.z >= 0 ? '+' : '−'}
-            {Math.abs(d.z).toFixed(1)} SD
-          </span>
-        </li>
-      ))}
+    <ul className="grid gap-1" aria-label="Kinds of signal">
+      {domains.map(d => {
+        const g = DOMAIN_GROUP[d.id]
+        const row = (
+          <>
+            <span className="text-fg">{g}</span>
+            <span className="relative h-3 overflow-hidden rounded-r1 bg-line" aria-hidden>
+              <i
+                className="absolute inset-y-0 left-0 rounded-r1 bg-fg3"
+                style={{ width: `${(Math.max(0, d.z) / most) * 100}%` }}
+              />
+            </span>
+            <span className="num text-right text-fg2">
+              {d.z >= 0 ? '+' : '−'}
+              {Math.abs(d.z).toFixed(1)} SD
+            </span>
+          </>
+        )
+        return (
+          <li key={d.id}>
+            {onPick ? (
+              <button
+                type="button"
+                onClick={() => onPick(g)}
+                title={`Open the ${g} signals`}
+                className={`${STRIP} -mx-2 min-h-6 w-[calc(100%+16px)] rounded-r1 px-2 text-left transition-colors duration-hover hover:bg-s3 pointer-coarse:min-h-11`}
+              >
+                {row}
+              </button>
+            ) : (
+              <span className={STRIP}>{row}</span>
+            )}
+          </li>
+        )
+      })}
       {missing.map(id => (
-        <li key={id} className="grid grid-cols-[6rem_minmax(0,1fr)_7rem] items-center gap-3 text-2xs">
+        <li key={id} className={`${STRIP} min-h-6`}>
           <span className="text-fg3">{DOMAIN_GROUP[id]}</span>
           <span className="ww-hatch h-3 rounded-r1 border border-line2" aria-hidden />
           <span className="text-right text-fg3">Not watched here</span>
@@ -352,9 +438,11 @@ export function GroupStrips({ domains, missing }: { domains: DomainPart[]; missi
   )
 }
 
+const STRIP = 'grid grid-cols-[6rem_minmax(0,1fr)_7rem] items-center gap-3 text-2xs'
+
 /* ---------------------------------------------------------------- TripwirePanel */
-/* Today's lamps for a place: on, off, not watched here, not yet tested. On a theatre a lamp that is on names the place that set it
-   off ("On in Qatar since 12 Dec"). */
+/* Today's lamps for a place: on, off, not yet tested. The ones not watched there are counted in one line, not drawn as lamps: seven
+   of Iraq's nine read "Not watched here". On a theatre a lamp that is on names the place that set it off ("On in Qatar since 12 Dec"). */
 export function tripLine(t: Tripwire, scope: PlaceKind): string {
   if (t.on == null) return 'Not watched here'
   if (!t.on) return t.tested ? 'Off' : 'Off · not yet tested'
@@ -364,50 +452,60 @@ export function tripLine(t: Tripwire, scope: PlaceKind): string {
 }
 export function TripwirePanel({ rows, scope }: { rows: Tripwire[]; scope: PlaceKind }) {
   if (!rows.length) return <Absent why="not-watched" />
-  const on = rows.filter(r => r.on).length,
-    watched = rows.filter(r => r.on != null).length
+  const watched = rows.filter(r => r.on != null),
+    rest = rows.length - watched.length
+  if (!watched.length)
+    return (
+      <p data-tripwires className="text-2xs text-fg2">
+        {rows.length === 1
+          ? 'Its one tripwire is not watched here yet.'
+          : `None of the ${rows.length} tripwires is watched here yet.`}
+      </p>
+    )
   return (
-    <div>
+    <div data-tripwires>
       <p className="mb-2 text-2xs text-fg2">
-        {watched ? (
-          <>
-            <b className="font-medium text-fg">
-              {on} of {watched}
-            </b>{' '}
-            watched here on{watched < rows.length ? ` · ${rows.length - watched} not watched here` : ''}
-          </>
-        ) : rows.length === 1 ? (
-          'Its one tripwire is not watched here yet.'
-        ) : (
-          `None of the ${rows.length} tripwires is watched here yet.`
-        )}
+        <b className="font-medium text-fg">
+          {watched.filter(r => r.on).length} of {watched.length}
+        </b>{' '}
+        watched here {watched.length === 1 ? 'is' : 'are'} on
       </p>
       <ul
-        className={`grid gap-px overflow-hidden rounded-r2 border border-line bg-line ${rows.length === 1 ? 'grid-cols-1' : 'grid-cols-2 @[520px]:grid-cols-3'}`}
+        className={`grid gap-px overflow-hidden rounded-r2 border border-line bg-line ${watched.length === 1 ? 'grid-cols-1' : watched.length === 2 || watched.length === 4 ? 'grid-cols-2' : 'grid-cols-2 @[520px]:grid-cols-3'}`}
       >
-        {rows.map(t => (
+        {watched.map(t => (
           <li
             key={t.id}
-            data-on={t.on == null ? 'unwatched' : t.on ? 'on' : 'off'}
+            data-on={t.on ? 'on' : 'off'}
             className={`min-w-0 px-3 py-2 ${t.on ? 'bg-s3' : 'bg-s1'}`}
             title={t.says || undefined}
           >
-            <p className={`flex items-center gap-2 text-2xs font-medium ${t.on == null ? 'text-fg3' : 'text-fg'}`}>
+            <p className="flex items-center gap-2 text-2xs font-medium text-fg">
               <i
                 aria-hidden
-                className={`h-2 w-2 shrink-0 rounded-full border ${t.on ? 'border-fg bg-fg' : t.on == null ? 'ww-hatch border-line2' : 'border-fg3'}`}
+                className={`h-2 w-2 shrink-0 rounded-full border ${t.on ? 'border-fg bg-fg' : 'border-fg3'}`}
               />
-              <span className="min-w-0 truncate">{t.short}</span>
+              <span className="min-w-0">{t.short}</span>
             </p>
-            <p className="mt-0.5 truncate text-2xs text-fg3">{tripLine(t, scope)}</p>
-            {t.on != null && t.record && t.record.episodes > 0 && t.record.hits != null && (
-              <p className="truncate text-2xs text-fg3">
+            <p className="mt-0.5 text-2xs text-fg3">{tripLine(t, scope)}</p>
+            {t.record && t.record.episodes > 0 && t.record.hits != null && (
+              <p className="text-2xs text-fg3">
                 {t.record.hits} of {t.record.episodes} before an event
               </p>
             )}
           </li>
         ))}
       </ul>
+      {rest > 0 && (
+        <p className="mt-2 text-2xs text-fg3">
+          {rest} more {rest === 1 ? 'is' : 'are'} not watched here:{' '}
+          {rows
+            .filter(r => r.on == null)
+            .map(r => r.short.toLowerCase())
+            .join(', ')}
+          .
+        </p>
+      )}
     </div>
   )
 }

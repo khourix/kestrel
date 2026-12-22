@@ -5,6 +5,7 @@ import { ROOT, short, usePlaces, type Route } from '../data/data'
 import {
   useFollow,
   followKey,
+  normKey,
   forgetFollows,
   permission,
   askPermission,
@@ -512,7 +513,8 @@ function StartOn({ open }: { open: boolean }) {
   const { keys } = useFollow()
   const places = usePlaces(open && keys.length > 0).data
   const names = Object.fromEntries((places?.places || []).map(p => [followKey(p.k, p.id), p.n]))
-  const value = keys.includes(prefs.start) ? prefs.start : 'world'
+  const start = normKey(prefs.start),
+    value = keys.includes(start) ? start : 'world'
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
       <div className="min-w-[180px] flex-1">

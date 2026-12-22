@@ -30,6 +30,8 @@
           "tw": {"type": "integer"},
           "se": {"enum": ["good", "fair", "poor", "unknown"]},
           "ll": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+          "co": {"type": "string", "pattern": "^[a-z]{3}$", "description": "a theatre that carries its country's name: the country whose page it shares (theatres.pairs)"},
+          "wn": {"type": "object", "description": "a theatre's early warning (contract.warning_row)"},
           "p": {"enum": [1]},
           "e": {"enum": [1]},
           "lm": {"enum": [1]},

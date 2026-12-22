@@ -692,14 +692,18 @@ const PlaceLine = memo(function PlaceLine({ p, at, go, flow }: { p: PlaceRow; at
 export function Switcher({
   brief,
   sel,
+  tab,
   go,
   keys = true,
 }: {
   brief: Brief
   sel: string | null
+  /* the tab the open theatre is on: the next one opens on it too, so one tab can be read down the list */
+  tab?: string
   go: Go
   keys?: boolean
 }) {
+  const to = (id: string) => ({ v: 'theatre' as const, id, ...(tab ? { tab } : {}) })
   const rp = useReplay()
   const sorted = useBoardOrder(brief),
     leads = useLeads()
@@ -707,7 +711,7 @@ export function Switcher({
   useRowKeys(
     sorted.map(t => t.id),
     keys,
-    id => go({ v: 'theatre', id }),
+    id => go(to(id)),
     sel,
     true,
   )
@@ -742,7 +746,7 @@ export function Switcher({
               <button
                 onClick={e => {
                   markTravel(t.id, e.currentTarget.querySelector('[data-name]'))
-                  go({ v: 'theatre', id: t.id })
+                  go(to(t.id))
                 }}
                 aria-current={on ? 'true' : undefined}
                 onPointerEnter={e => {

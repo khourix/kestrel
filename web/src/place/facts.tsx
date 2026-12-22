@@ -114,8 +114,14 @@ export function nextFact(places: PlaceRow[] | undefined, theatres: string[], nam
   }
 }
 /* a theatre's standing danger: its most dangerous core country's */
-export function dangerFact(places: PlaceRow[] | undefined, countries: string[], name?: string): Fact | null {
-  const c = places && dangerFor(places, countries)
+export function dangerFact(
+  places: PlaceRow[] | undefined,
+  countries: string[],
+  name?: string,
+  /* the country it shares its page with: its danger is the page's own */
+  twin?: string,
+): Fact | null {
+  const c = places && dangerFor(places, twin ? [twin] : countries)
   if (!c) return null
-  return { level: c.lv!, chance: c.ch, of: c.n === name ? undefined : { name: c.n, id: c.id } }
+  return { level: c.lv!, chance: c.ch, of: twin || c.n === name ? undefined : { name: c.n, id: c.id } }
 }

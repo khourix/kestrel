@@ -47,6 +47,11 @@
       "type": "string",
       "minLength": 1
     },
+    "page": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "description": "the theatre that carries the country's name and shares its page (theatres.pairs)"
+    },
     "members": {
       "type": "array",
       "items": {
@@ -375,7 +380,8 @@
             "tension_ucdp",
             "tension_theatre",
             "hand",
-            "hand_theatre"
+            "hand_theatre",
+            "theatre_member"
           ]
         },
         "theatre": {
@@ -501,6 +507,9 @@
         ],
         "additionalProperties": false,
         "properties": {
+          "kind": {
+            "type": "string"
+          },
           "date": {
             "type": "string"
           },

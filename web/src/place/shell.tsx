@@ -1,7 +1,9 @@
-/* The one frame of every place (KESTREL_SPEC.md 7.2 and 7.5): crumbs, the head, the lead sentence, the tabs, and a body that
-   scrolls in its own pane. A country opens in it today; theatres, sites and sea lanes move into it in K7 and K8. */
-import { useEffect, useRef, type ReactNode } from 'react'
-import { Failed, LevelChip, NowMark, Shape, Tabs, tabPanel } from '../components/ui'
+/* The one frame of every place (KESTREL_SPEC.md 7.2 and 7.5): crumbs, the head with its three facts, the tabs, and a body that scrolls
+   in its own pane. The lead sentence opens the Overview and is on no other tab, so the head is the same height on all of them and
+   the tabs never move. Each tab ends with a door to the next. */
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Door, DoorButton, Failed, LevelChip, NowMark, Shape, Tabs, tabPanel } from '../components/ui'
+import { pinTop } from '../components/pane'
 import { Crumbs } from '../pages/views'
 import type { Level, NowTier, PlaceKind, Route } from '../data/data'
 
@@ -19,6 +21,7 @@ const Hold = ({ w }: { w: string }) => (
 )
 export function PlaceHead({
   kind,
+  kindWord,
   where,
   name,
   members,
@@ -30,6 +33,8 @@ export function PlaceHead({
   headRef,
 }: {
   kind: PlaceKind
+  /* in place of the kind's own word: "Theatre and country" */
+  kindWord?: string
   where?: string
   name: string
   members?: ReactNode
@@ -44,7 +49,7 @@ export function PlaceHead({
   return (
     <div data-head={state}>
       <p className="font-mono text-2xs uppercase tracking-wide text-fg3">
-        {KIND_WORD[kind]}
+        {kindWord ?? KIND_WORD[kind]}
         {where ? ` · ${where}` : ''}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -91,11 +96,13 @@ export function PlaceTabs<K extends string>({
 }: {
   id: string
   name: string
-  tabs: readonly (readonly [K, string, number?])[]
+  tabs: readonly (readonly [K, string, number?])[] | null
   tab: K
   onTab: (k: K) => void
   phone?: boolean
 }) {
+  /* one tab is no choice: the page is the tab */
+  if (tabs && tabs.length < 2) return null
   return (
     <div
       className={
@@ -103,8 +110,18 @@ export function PlaceTabs<K extends string>({
           ? 'sticky top-[var(--ph,56px)] z-sticky border-b border-line bg-s1 [&_[role=tab]]:px-2 [&_[role=tablist]]:justify-between [&_[role=tablist]]:px-2'
           : 'shrink-0'
       }
+      data-tour="tabs"
     >
-      <Tabs id={id} label={`${name} dossier`} value={tab} onChange={onTab} panel tabs={tabs} />
+      {tabs ? (
+        <Tabs id={id} label={`${name} dossier`} value={tab} onChange={onTab} panel tabs={tabs} />
+      ) : (
+        /* which tabs it has is not known until its file is here */
+        <div className="flex h-10 items-center gap-6 px-5 max-[899px]:px-4" aria-hidden>
+          {[8, 6, 6].map((w, i) => (
+            <i key={i} className="ww-hold h-3.5 rounded-r1 bg-[var(--line)]" style={{ width: `${w}ch` }} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -127,9 +144,12 @@ export function PlaceShell<K extends string>({
   retry,
   phone = false,
   aside,
+  end,
   children,
 }: {
   aside?: ReactNode
+  /* the way on from the last tab */
+  end?: { to: Route; label: string; sub?: string }
   kind: PlaceKind
   tid: string
   crumbs: [string, Route?][]
@@ -138,7 +158,8 @@ export function PlaceShell<K extends string>({
   head: ReactNode
   lead?: ReactNode
   name: string
-  tabs: readonly (readonly [K, string, number?])[]
+  /* null while it is not known yet which tabs the place has */
+  tabs: readonly (readonly [K, string, number?])[] | null
   tab: K
   onTab: (k: K) => void
   state?: 'loading' | 'failed' | 'notfound' | 'ready'
@@ -147,6 +168,24 @@ export function PlaceShell<K extends string>({
   phone?: boolean
   children?: ReactNode
 }) {
+  /* a tab picked further down starts at its own top: the pane's, or on a phone the line under the pinned tabs */
+  const pane = useRef<HTMLDivElement>(null),
+    was = useRef(tab)
+  useLayoutEffect(() => {
+    if (was.current === tab) return
+    was.current = tab
+    const el = pane.current
+    if (!el) return
+    if (!phone) {
+      el.scrollTop = 0
+      return
+    }
+    const sc = el.closest<HTMLElement>('[data-phone-scroll]'),
+      head = el.querySelector('header')
+    if (!sc || !head) return
+    const y = head.getBoundingClientRect().bottom - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc)
+    if (sc.scrollTop > y) sc.scrollTop = y
+  }, [tab, phone])
   const crumbBar = <Crumbs back={back} items={crumbs} go={go} aside={state === 'ready' ? aside : undefined} />
   if (state === 'notfound')
     return (
@@ -170,32 +209,47 @@ export function PlaceShell<K extends string>({
         <Failed what={name} error={error} retry={retry} back={['Back to World', () => go({ v: 'brief' })]} />
       </div>
     )
-  /* loading keeps the final layout's shape: the head's name, the lead's lines held, the tabs, then the body's tiles */
+  /* loading keeps the final layout's shape: the head's name, the tabs, the lead's lines held, then the body's tiles */
+  const first = tabs?.[0]?.[0] ?? tab
   const leadBox =
-    state === 'loading' ? (
-      <div className="mt-2 flex h-11 flex-col justify-center gap-2" aria-hidden>
+    tab !== first ? null : state === 'loading' ? (
+      <div className="flex h-15 flex-col justify-center gap-2 px-5 max-[899px]:px-4" aria-hidden>
         <div className="ww-hold h-3.5 w-[92%] rounded-r1 bg-[var(--line)]" />
         <div className="ww-hold h-3.5 w-[58%] rounded-r1 bg-[var(--line)]" />
       </div>
     ) : lead ? (
-      <p className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">{lead}</p>
+      <div
+        data-lead
+        className={`px-5 pt-3 font-serif leading-snug text-fg [text-wrap:pretty] max-[899px]:px-4 ${phone ? 'text-sm' : 'text-md'}`}
+      >
+        {lead}
+      </div>
     ) : null
+  const next = tabs?.[tabs.findIndex(x => x[0] === tab) + 1]
   const body =
     state === 'loading' ? (
-      <Shape kind="tiles" n={4} />
+      <>
+        {leadBox}
+        <Shape kind="tiles" n={4} />
+      </>
     ) : (
-      <div {...tabPanel(tid, tab)} className="outline-none" data-tab={tab}>
+      <div {...(tabs && tabs.length > 1 ? tabPanel(tid, tab) : {})} className="outline-none" data-tab={tab}>
+        {leadBox}
         {children}
+        <div className="px-5 pb-5 max-[899px]:px-4">
+          {next ? (
+            <DoorButton onClick={() => onTab(next[0])} label={`${name}: ${next[1]}`} />
+          ) : (
+            end && <Door to={end.to} go={go} label={end.label} sub={end.sub} />
+          )}
+        </div>
       </div>
     )
   if (phone)
     return (
-      <div className="pb-4" data-place={kind} data-state={state}>
+      <div ref={pane} className="@container relative pb-4" data-place={kind} data-state={state}>
         {crumbBar}
-        <header className="px-4 pb-2 pt-1">
-          {head}
-          {leadBox}
-        </header>
+        <header className="px-4 pb-2 pt-1">{head}</header>
         <PlaceTabs id={tid} name={name} tabs={tabs} tab={tab} onTab={onTab} phone />
         {body}
       </div>
@@ -203,12 +257,11 @@ export function PlaceShell<K extends string>({
   return (
     <div className="flex h-full min-h-0 flex-col" data-place={kind} data-state={state}>
       {crumbBar}
-      <header className="shrink-0 px-5 pb-3 pt-1">
-        {head}
-        {leadBox}
-      </header>
+      <header className="shrink-0 px-5 pb-2 pt-1">{head}</header>
       <PlaceTabs id={tid} name={name} tabs={tabs} tab={tab} onTab={onTab} />
-      <div className="@container scroll-thin relative min-h-0 flex-1 overflow-y-auto border-t border-line">{body}</div>
+      <div ref={pane} className="@container scroll-thin relative min-h-0 flex-1 overflow-y-auto border-t border-line">
+        {body}
+      </div>
     </div>
   )
 }
