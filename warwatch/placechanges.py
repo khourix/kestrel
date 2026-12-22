@@ -10,7 +10,8 @@ contract.snapshot and contract.changes.
 "" is a value that was not read; it is skipped, never a change, so a feed down at midnight neither ends nor delays a move. Now is
 "none" when read with no word. A level is read only while it is shown, so the day the country gate passes is not 250 changes,
 and a country's Now move on or before config.COUNTRY_NOW_SINCE (the day K3b switches the rule on) is left out for the same
-reason. Official alerts are in the feed already (countrydata.alert_feed) and are not snapshotted.
+reason, as is its level move around config.LEVEL_CHANCE_SINCE (the day levels switched to the escalation chance). Official
+alerts are in the feed already (countrydata.alert_feed) and are not snapshotted.
 """
 import csv
 import datetime as dt
@@ -101,6 +102,18 @@ def load(today, days=DAYS, root=ROOT):
     return out
 
 
+def shown_levels(today, days=30, root=ROOT):
+    """{theatre: {day: level}} as each day's first run showed it: snapshot() writes a day's rows in the next day's first build, so the
+    rows labelled d are what the first run of d + 1 showed."""
+    out = {}
+    for d, rows in load(today, days, root).items():
+        first = (dt.date.fromisoformat(d) + dt.timedelta(days=1)).isoformat()
+        for (kind, pid), r in rows.items():
+            if kind == "theatre" and r.get("level"):
+                out.setdefault(pid, {})[first] = r["level"]
+    return out
+
+
 def demo(places, index, today):
     """The demo's last 7 days (no history is read or written by a demo run): every place as today, except a few that moved today,
     so the demo shows each kind of change once, on the day What changed opens on."""
@@ -165,6 +178,15 @@ def _now_quiet(key, day):
     return day <= (dt.date.fromisoformat(since) + dt.timedelta(days=1)).isoformat()
 
 
+def _level_quiet(key, day):
+    """A country's level move on the day levels switched from the reading to the escalation chance, or the day after
+    (config.LEVEL_CHANCE_SINCE), is the change of method, not a change. So is any move from a level kept before it."""
+    since = getattr(C, "LEVEL_CHANCE_SINCE", None)
+    if key[0] != "country" or not since:
+        return False
+    return day <= (dt.date.fromisoformat(since) + dt.timedelta(days=1)).isoformat()
+
+
 def _sums_quiet(key, day):
     """A theatre's level or tripwire move on the day its reading switched to its members' sums, or the day after
     (config.THEATRE_SUMS_SINCE, K9), is the change of method, not a change."""
@@ -193,7 +215,8 @@ def changes(snaps, places, index, today, kept=None, quiet=True):
                 if not v:
                     continue
                 if prev is not None and _counts(what, prev, v) and not (quiet and (
-                        (what == "now" and _now_quiet(key, d)) or (what in ("level", "tripwire") and _sums_quiet(key, d)))):
+                        (what == "now" and _now_quiet(key, d)) or (what == "level" and _level_quiet(key, d)) or
+                        (what in ("level", "tripwire") and _sums_quiet(key, d)))):
                     last = (d, prev, v)
                 prev = v
             if last:

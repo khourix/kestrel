@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   GROUPS,
   short,
-  levelWord,
   groupTone,
   wholeScore,
   shortDate,
@@ -11,11 +10,16 @@ import {
   type BriefTheatre,
   type LiveMap,
   type Route,
+  byLevel,
+  levelSay,
+  membersTop,
+  membersSay,
+  chanceWord,
 } from '../data/data'
 import { usePrefs, fmtTime, reducedMotion } from '../app/settings'
 import { DEFAULT_LAYERS } from '../map/layers'
 import { useAge, ageWords, lateAfter } from '../app/health'
-import { sentence } from './watch'
+import { sentence, byChance } from './watch'
 import { Mark, Boundary } from '../components/ui'
 import { latestWires, isWave } from '../app/replay'
 import { NAME } from '../data/brand'
@@ -31,7 +35,6 @@ import { NAME } from '../data/brand'
    screen left on all day costs little. The smallest text never goes under 12 px. If the globe cannot load, the text side stays. */
 
 const MapView = lazy(() => import('../map/MapView').then(m => ({ default: m.MapView })))
-const RANK: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
 const ROWS = 8,
   TOUR = 5,
   EVERY = 30_000,
@@ -40,9 +43,8 @@ const ROWS = 8,
 const SMALL = 'text-[max(var(--text-2xs),.8em)]',
   LABEL = 'text-[max(var(--text-2xs),.85em)]'
 
-/* above Watch first, highest level first, then the highest readings: the board's "closest to Watch" */
-const closest = (b: Brief) =>
-  [...b.theatres].sort((x, y) => RANK[y.level] - RANK[x.level] || (y.score ?? -1) - (x.score ?? -1))
+/* the board's order: the highest level first */
+const closest = (b: Brief) => [...b.theatres].sort(byLevel)
 
 export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap; go: (r: Route) => void }) {
   const { prefs, theme } = usePrefs()
@@ -75,7 +77,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
     const i = setInterval(() => setK(n => (n + 1) % tour.length), still ? EVERY_STILL : EVERY)
     return () => clearInterval(i)
   }, [tour.length, still])
-  /* a theatre picked in the bar holds the globe on it; "Closest, in turn" goes back to the slow tour */
+  /* a theatre picked in the bar holds the globe on it; "Highest level, in turn" goes back to the slow tour */
   const [pin, setPin] = useState<string>('')
   const now = pin || tour[k % Math.max(1, tour.length)],
     nowT = brief.theatres.find(t => t.id === now)
@@ -210,7 +212,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
           }}
           className={`${ctl} max-w-[14em] bg-s1 px-[.8em]`}
         >
-          <option value="">Closest, in turn</option>
+          <option value="">Highest level, in turn</option>
           {closest(brief).map(t => (
             <option key={t.id} value={t.id}>
               {short(t.name)}
@@ -250,7 +252,9 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
         </h1>
 
         <section aria-label="Theatres closest to Watch" className="mt-[1.3em] min-h-0">
-          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>Closest to Watch</h2>
+          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>
+            {byChance(brief) ? 'Highest level first' : 'Closest to Watch'}
+          </h2>
           <div role="group" aria-label="Theatres closest to Watch">
             {rows.map(t => (
               <WallRow
@@ -263,7 +267,10 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
             ))}
           </div>
           <p className={`mt-[.5em] ${SMALL} leading-snug text-fg2`}>
-            Reading, 0 to 100, grey: not a chance of war. Five cells: Logistics, Markets, People, News, Physical.
+            {byChance(brief)
+              ? 'Percent: the chance of a serious escalation within 30 days. Grey bar: how unusual its signals are, 0 to 100.'
+              : 'Reading, 0 to 100, grey: not a chance of war.'}{' '}
+            Five cells: Logistics, Markets, People, News, Physical.
           </p>
         </section>
 
@@ -320,11 +327,11 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
               >
                 <span className="min-w-0 truncate text-[1.35em] font-medium">
                   {short(nowT.name)}
-                  <span className="ml-[.5em] text-[.75em] font-normal text-fg2">{levelWord(nowT.level)}</span>
+                  <span className="ml-[.5em] text-[.75em] font-normal text-fg2">{levelSay(nowT)}</span>
                 </span>
                 <span className="num shrink-0 text-fg2">
-                  readings <b className="font-medium text-fg2">{nowT.score == null ? '–' : wholeScore(nowT.score)}</b>{' '}
-                  of 100
+                  signals <b className="font-medium text-fg2">{nowT.score == null ? '–' : wholeScore(nowT.score)}</b> of
+                  100
                 </span>
               </div>
             )}
@@ -354,7 +361,10 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
     >
       <span className="flex min-w-0 items-baseline gap-[.5em]" aria-hidden>
         <b className="truncate text-[1.15em] font-medium">{short(t.name)}</b>
-        {t.level !== 'Normal' && (
+        {!t.level && membersTop(t.memberLevels) && (
+          <span className={`shrink-0 ${LABEL} text-fg2`}>{membersSay(t.memberLevels)}</span>
+        )}
+        {t.level && t.level !== 'Normal' && (
           <span
             className={`shrink-0 ${LABEL} font-medium`}
             style={{
@@ -363,6 +373,9 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
             }}
           >
             {t.level}
+            {t.levelFrom === 'chance' && t.rollup != null && (
+              <span className="num ml-[.35em] font-normal text-fg2">{chanceWord(t.rollup)}</span>
+            )}
           </span>
         )}
         {t.tellsOn > 0 && (
@@ -383,7 +396,7 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
       <b className="num text-right text-[1.05em] font-medium text-fg2" aria-hidden>
         {s == null ? '–' : wholeScore(s)}
       </b>
-      <span className="sr-only">{`${t.name}, ${levelWord(t.level).toLowerCase()}, reading ${s == null ? 'not available' : wholeScore(s)}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} this week` : ''}`}</span>
+      <span className="sr-only">{`${t.name}, ${levelSay(t)}, signals ${s == null ? 'not available' : wholeScore(s)}${t.tellsOn ? `, ${t.tellsOn} ${t.tellsOn === 1 ? 'tripwire' : 'tripwires'} this week` : ''}`}</span>
     </div>
   )
 }

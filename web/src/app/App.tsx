@@ -41,6 +41,7 @@ import {
   routeHref,
   parseGen,
   shortDate,
+  byLevel,
   ROOT,
   type Brief,
   type Route,
@@ -781,7 +782,7 @@ function Shell({ brief }: { brief: Brief }) {
       tab && route.v === 'theatre'
         ? [...brief.theatres]
             .filter(t => t.id !== route.id)
-            .sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
+            .sort(byLevel)
             .slice(0, 4)
         : []
     const strip = STRIP > 0 && (
@@ -1300,7 +1301,7 @@ function Tour({
   phone: boolean
   setSide: (s: Side) => void
 }) {
-  const top = [...brief.theatres].sort((a, b) => (b.score ?? -1) - (a.score ?? -1))[0]
+  const top = [...brief.theatres].sort(byLevel)[0]
   const steps: [string, string, React.ReactNode, () => void][] = [
     [
       '[data-tour="dispatch"]',
@@ -1314,7 +1315,7 @@ function Tour({
     [
       '[data-tour="board"]',
       'The board',
-      'Every theatre on one line. A level word shows only when a theatre is not steady. The bars are the five signal groups; the line is the last 30 days.',
+      'Every theatre on one line. The word after the name is its level, with the chance of a serious escalation within 30 days. The grey bar says how unusual its signals are today.',
       () => {
         setSide('theatres')
         go({ v: 'brief' })
@@ -1332,7 +1333,7 @@ function Tour({
     [
       '[data-tour="tabs"]',
       "A theatre's tabs",
-      'Open a theatre for its reading, tripwires and figures. Ground, Signals and History sit on pinned tabs, so nothing is below the fold.',
+      'Open a theatre for its countries, tripwires and figures. Ground, Signals and History sit on pinned tabs, so nothing is below the fold.',
       () => go({ v: 'theatre', id: top.id }),
     ],
   ]

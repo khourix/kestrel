@@ -7,7 +7,10 @@ forward/theatre/life.csv, a hash-chained record that is never edited by hand:
   confirmed  a provisional or emerging theatre, 30 days after it opened, once every core member is seen at least fairly
   opened     a country outside every theatre (as core or party) at Watch or above on 7 of the last 10 days, with fighting
              (25 or more UCDP state-based deaths in 12 months, or ACLED political violence above twice its usual and 10 or
-             more events): an emerging theatre opens with the country as its core
+             more events) that crosses a border (country_links): an emerging theatre opens with the country, and any other
+             outside country the same armed group fights in, as its core. A country whose fighting stays inside its borders
+             has its own page and needs no theatre; one whose armed group also fights in a theatre's country belongs to that
+             theatre. With no link data nothing opens
   closed     a theatre the rule opened, after 60 days in a row with no core member at Watch or above
   members    on the first run of each month, an emerging, provisional or confirmed theatre takes as parties the states whose
              governments fought in a core member in UCDP's events of the last 12 months (25 or more deaths); core members
@@ -175,10 +178,15 @@ def slug(name, taken):
     return out
 
 
-def step(today, d, lv, counts, sees, names, parties=None, raw=None):
+def _list(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+def step(today, d, lv, counts, sees, names, parties=None, raw=None, links=None):
     """Today's changes for the effective theatres d (apply()'s). lv: levels(); counts: {iso3: Now counts}; sees: {iso3: good,
     fair, poor or unknown}; names: {iso3: name}; parties: {iso3: [state iso3]} from party_states(), or None when it was not
-    read (not the month's first run). raw: theatres.json as written, so a hand-closed id is never reopened."""
+    read (not the month's first run). raw: theatres.json as written, so a hand-closed id is never reopened. links:
+    country_links()'s, as kept since the month's check; None when there is none, and then nothing opens."""
     th, out = d["theatres"], []
     hand_ids = {t for t, m in ((raw or {}).get("theatres") or {}).items() if m.get("hand")}
     up = lambda c, day: (lv.get(c) or {}).get(day) in UP
@@ -210,14 +218,23 @@ def step(today, d, lv, counts, sees, names, parties=None, raw=None):
             continue
         n = sum(1 for day in win if up(c, day))
         if n >= OPEN_DAYS:
-            t = slug(names.get(c, c), set())
+            link = (links or {}).get(c) or {}
+            states, groups = link.get("states") or [], link.get("groups") or {}
+            if not (states or groups) or set(groups) & held:   # inside its own borders, or part of a theatre that is open already
+                continue
+            core = [c] + sorted(groups)
+            name = _list([names.get(x, x) for x in core])
+            t = slug(name, set())
             if t in hand_ids:   # Anthony closed it, or keeps it by hand
                 continue
-            t = slug(names.get(c, c), taken)
+            t = slug(name, taken)
             taken.add(t)
-            out.append({"theatre": t, "change": "opened", "name": names.get(c, c), "core": [c],
-                        "party": sorted(set((parties or {}).get(c, ())) - {c}), "spillover": [],
-                        "why": f"Watch or above on {n} of {OPEN_WINDOW} days, with fighting"})
+            held |= set(core)
+            across = [f"{_list(sorted({g for gs in groups.values() for g in gs}))} fights in each"] if groups else []
+            across += [f"the government of {_list([names.get(s, s) for s in states])} fights there"] if states else []
+            out.append({"theatre": t, "change": "opened", "name": name, "core": core,
+                        "party": sorted(set(states) - set(core)), "spillover": [],
+                        "why": f"Watch or above on {n} of {OPEN_WINDOW} days, with fighting that crosses a border: " + "; ".join(across)})
     return out
 
 
@@ -251,6 +268,44 @@ def party_states(events, named, today, months=12):
     return {k: sorted(v) for k, v in out.items()}
 
 
+def country_links(events, named, neighbours, today, months=12):
+    """UCDP events -> {iso3: {"states": [iso3], "groups": {iso3: [armed group]}}}: how a country's fighting of the last `months`
+    months crosses its borders. states: other states whose government fought there in state-based events, against the
+    country's own government or an armed group; two foreign governments fighting each other off a third country's coast (as
+    Iran, Israel and the US did near Sri Lanka in 2026) do not make it a side. groups: land neighbours where the same named
+    armed group fights too. Each counts once its deaths reach PARTY_DEATHS, in both countries for a group. UCDP's codes for a
+    side it could not name (XXX...) never link. neighbours: {iso3: set of iso3}."""
+    cut = (dt.date.fromisoformat(today) - dt.timedelta(days=int(months * 30.5))).isoformat()
+    states, groups = {}, {}
+    for e in events:
+        where = named(e.get("country") or "")
+        if not where or str(e.get("date_start") or "")[:10] < cut:
+            continue
+        n = float(e.get("best") or 0)
+        sides = [[p.strip() for p in (e.get(s) or "").split(",") if p.strip()] for s in ("side_a", "side_b")]
+        govs = [[_gov(p, named) for p in side] for side in sides]
+        foreign = [bool(side) and all(p.startswith("Government of ") for p in side) and where not in g for side, g in zip(sides, govs)]
+        if str(e.get("type_of_violence")) == "1" and not all(foreign):
+            for g in {x for side in govs for x in side if x and x != where}:
+                states[(where, g)] = states.get((where, g), 0) + n
+        for p in {p for side in sides for p in side}:
+            if not re.match(r"Government of |XXX\d*|Civilians$|Supporters of ", p):
+                by = groups.setdefault(p, {})
+                by[where] = by.get(where, 0) + n
+    out = {}
+    at = lambda c: out.setdefault(c, {"states": [], "groups": {}})
+    for (where, g), n in sorted(states.items()):
+        if n >= PARTY_DEATHS:
+            at(where)["states"].append(g)
+    for p, by in sorted(groups.items()):
+        real = sorted(c for c, n in by.items() if n >= PARTY_DEATHS)
+        for c in real:
+            for o in real:
+                if o in neighbours.get(c, ()):
+                    at(c)["groups"].setdefault(o, []).append(p)
+    return out
+
+
 def ucdp_events(manifests, repo, get=None, months=12, now=None):
     """Every event in the lake's UCDP candidate releases stored in the last `months` months."""
     import countrydata as D
@@ -267,6 +322,16 @@ def ucdp_events(manifests, repo, get=None, months=12, now=None):
 
 
 MONTHS_READ = os.path.join(HERE, "history", "theatre_members_read.txt")
+LINKS = os.path.join(HERE, "history", "theatre_links.json")   # the month's country_links(), read every day by the opening rule
+
+
+def links_kept(path=None):
+    """country_links() as the month's check left it, or None when no check has kept any."""
+    try:
+        with open(path or LINKS, encoding="utf-8") as f:
+            return json.load(f)["links"]
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def first_run_of_month(today, mark=None):
@@ -281,22 +346,28 @@ def first_run_of_month(today, mark=None):
 
 def update(today, sees, counts, rows, parties_fn=None, demo=False, path=None, base=None):
     """The day's run: checks the rules on the effective theatres and appends the changes (never in the demo). sees: {iso3: ...};
-    counts: {iso3: Now counts}; rows: countries.load(); parties_fn: () -> party_states() result, called on the month's first
-    run. -> today's changes."""
+    counts: {iso3: Now counts}; rows: countries.load(); parties_fn: () -> (party_states(), country_links()), called on the
+    month's first run, and once more when no links are kept. -> today's changes."""
     import theatres as T
     raw = base or T.load(raw=True)
     d = apply(raw, read(path))
     names = {r["iso3"]: r["name"] for r in rows}
-    parties = None
-    mark = None if path is None else os.path.join(os.path.dirname(path), "members_read.txt")
-    if parties_fn and first_run_of_month(today, mark):
+    parties, mark, kept = None, None, LINKS
+    if path is not None:
+        mark, kept = (os.path.join(os.path.dirname(path), x) for x in ("members_read.txt", "links.json"))
+    links = links_kept(kept)
+    if parties_fn and (links is None or first_run_of_month(today, mark)):
         try:
-            parties = parties_fn()
+            parties, links = parties_fn()
         except Exception as e:      # noqa: BLE001
             print("theatres: members check skipped:", str(e)[:160])
-    changes = step(today, d, levels(), counts, sees, names, parties, raw)
+    changes = step(today, d, levels(), counts, sees, names, parties, raw, links)
     if not demo:
         append(changes, today, path)
+        if parties is not None:
+            with open(kept, "w", encoding="utf-8") as f:
+                json.dump({"read": today, "links": links}, f, indent=1, sort_keys=True)
+                f.write("\n")
         if parties is not None:   # the month's check ran, with or without a change: once a month
             with open(mark or MONTHS_READ, "w", encoding="utf-8") as f:
                 f.write(today[:7] + "\n")
@@ -329,11 +400,30 @@ def rollup_chance(core, chances):
     return p, chance_level(p)
 
 
+def one_country(m):
+    """Whether a theatre is one country's (one core member), so its level is that country's."""
+    return len(m["core"]) == 1
+
+
+def member_levels(core, levels):
+    """How many of a theatre's core countries stand at each level: {"n": countries, "Critical": 1, ...}, levels with none left
+    out. levels: {iso3: level or None}."""
+    out = {"n": len(core)}
+    for lv in reversed(UP):
+        n = sum(1 for c in core if levels.get(c) == lv)
+        if n:
+            out[lv] = n
+    return out
+
+
 def roll_theatres(res, esc, spec=None, regions=None):
-    """Every theatre's level from its core members' escalation chances (rollup_chance; Anthony, 21 December 2026): res["theatres"][t]
-    keeps its own level as own_level and gains rollup (the chance) and level_from "chance"; the regions and the world are
-    rolled up again from the new levels. -> (regions, global), engine.rollup's answer. A theatre whose members have no
-    chance keeps its own level."""
+    """Every theatre's level from its core members' escalation chances (Anthony, 21 December 2026): res["theatres"][t] keeps the
+    level of its own reading as own_level. A one-country theatre takes its country's level (rollup, the chance; level_from
+    "chance"). A theatre of several countries has no level ("", level_from "members"). The highest of its members' levels was
+    at Watch or above on 60% of its calm days, because one member at war for its own reasons colours the whole (ROLLUP.md,
+    round 3), and a rule that counts only the theatre's own conflict, as Anthony asked, failed too (round 4). The regions and
+    the world are rolled up again from the levels there are. A theatre whose members have no chance keeps its own level.
+    -> (regions, global), engine.rollup's answer."""
     import config as C
     import engine
     import theatres as T
@@ -345,5 +435,9 @@ def roll_theatres(res, esc, spec=None, regions=None):
         p, lv = rollup_chance(m["core"], esc)
         if lv is None:
             continue
-        v["own_level"], v["level"], v["rollup"], v["level_from"] = v["level"], lv, round(p, 5), "chance"
+        v["own_level"] = v["level"]
+        if one_country(m):
+            v["level"], v["rollup"], v["level_from"] = lv, round(p, 5), "chance"
+        else:
+            v["level"], v["rollup"], v["level_from"] = "", None, "members"
     return engine.rollup(res["theatres"], regions if regions is not None else C.REGIONS)

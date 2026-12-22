@@ -132,3 +132,87 @@ Later the same day Anthony chose that all 25 theatres take their level from thei
 at-risk core country's chance on the countries' lines (R6 in round 2, with the country lines in place of the theatre lines).
 R5 on its own lines read Ukraine at Watch beside a Critical Ukraine country page, and that contradiction is what the switch
 was meant to remove. Regions and the world take the worst theatre, as before.
+
+## Round 3: the theatre rule that was live, on the same test
+
+Written by `tools/rollup-study3.py`. The rule that was live on 21 December 2026 (R8) had not been through the plan's calm
+test. Here it is on round 2's test days, with round 2's labels, tests and skill rule. Nothing was fitted.
+
+| Rule | What it is | Calm at Watch+ | Calm at Critical | Passes calm test | AUC (95%) | Shifted control | Positives at Watch+ | Positive / calm days |
+|---|---|---|---|---|---|---|---|---|
+| R8 | highest core member's chance, on the countries' lines | 74.9% | 21.6% | no | 0.853 (0.733 to 0.934) | 0.858 (0.742 to 0.935) | 94.4% | 603 / 495 |
+| R8 one | R8, theatres with one core country | 90.2% | 35.2% | no | 0.815 (0.540 to 0.942) | 0.791 (0.508 to 0.944) | 98.6% | 283 / 244 |
+| R8 several | R8, theatres with several core countries | 60.2% | 8.4% | no | 0.875 (0.720 to 0.970) | 0.903 (0.769 to 0.972) | 90.6% | 320 / 251 |
+
+- The live rule: **fails the calm test** and has **no skill**.
+
+### What was adopted after round 3 (21 December 2026)
+
+Anthony chose the same day that a theatre's colour should count only the fighting between that theatre's own sides. Until a
+rule that does so passes the calm test:
+
+- A theatre with one core country shows that country's level and chance, so the two pages never disagree. The row above says
+  what that means: these are dangerous countries, and they read Watch or above on 90.2% of their calm days.
+- A theatre with several core countries has no level and no colour. It shows how many of its countries stand at each level.
+- The site's summary counts the countries at each level instead of naming a worst theatre. Regions keep a level in the data,
+  worked out from the theatres that have one, and no page shows it.
+
+## Round 4: a theatre's own conflict
+
+Written by `tools/rollup-study4.py`, under the plan's round 4 section (written before these numbers), for the 12 theatres with
+several core countries. Each rule has two rows: on the own labels, then on round 1's. "Passes calm test" on the first row
+needs both.
+
+Own fighting is read from 200,270 UCDP events, 2017-01-01 to 2026-11-30. O2's lines: Watch 1.8%, Elevated 3.1%, Critical 3.9%.
+O3: intercept -3.06, 0.04 per log own deaths in a year, 0.31 in 91 days, fitted on 3,864 theatre-days.
+
+### On the fit days
+
+| Rule | What it is | Calm at Watch+ | Calm at Critical | Passes calm test | AUC (95%) | Shifted control | Positives at Watch+ | Positive / calm days |
+|---|---|---|---|---|---|---|---|---|
+| O1 | own share of each country's chance, countries' lines | 15.1% | 0.0% | no | 0.911 (0.652 to 1.000) | 0.899 (0.659 to 1.000) | 87.0% | 92 / 403 |
+| O1 old | O1, on round 1's labels | 15.3% | 0.0% | no | 0.824 (0.625 to 0.956) | 0.768 (0.514 to 0.955) | 54.2% | 203 / 249 |
+| O2 | O1 on its own fitted lines | 10.2% | 1.2% | yes | 0.911 (0.652 to 1.000) | 0.899 (0.659 to 1.000) | 87.0% | 92 / 403 |
+| O2 old | O2, on round 1's labels | 7.2% | 0.0% | yes | 0.824 (0.625 to 0.956) | 0.768 (0.514 to 0.955) | 54.2% | 203 / 249 |
+| O3 | logistic on the theatre's own fighting, countries' lines | 100.0% | 5.7% | no | 0.908 (0.649 to 1.000) | 0.904 (0.659 to 1.000) | 100.0% | 92 / 403 |
+| O3 old | O3, on round 1's labels | 100.0% | 0.0% | no | 0.832 (0.650 to 0.956) | 0.774 (0.542 to 0.958) | 100.0% | 203 / 249 |
+
+**Rule chosen: O2** (O1 on its own fitted lines).
+
+### The test days, read once
+
+| Rule | What it is | Calm at Watch+ | Calm at Critical | Passes calm test | AUC (95%) | Shifted control | Positives at Watch+ | Positive / calm days |
+|---|---|---|---|---|---|---|---|---|
+| O2 | O1 on its own fitted lines | 21.2% | 8.2% | no | 0.810 (0.582 to 0.942) | 0.808 (0.596 to 0.930) | 69.2% | 159 / 438 |
+| O2 old | O2, on round 1's labels | 25.1% | 13.9% | no | 0.790 (0.541 to 0.940) | 0.858 (0.719 to 0.940) | 60.6% | 320 / 251 |
+
+- O2 **does not pass**. Theatres with several countries stay without a level.
+
+### Theatre by theatre
+
+| Theatre | Own deaths, last 365 days read | Own escalation weeks since 2018 | Own positive / calm test days | Chosen rule on the last test day |
+|---|---|---|---|---|
+| europe_east | 0 | 0 | 10 / 53 | 0.0%, Steady |
+| gulf | 161 | 0 | 21 / 22 | 5.1%, Critical |
+| israel | 5,180 | 36 | 10 / 0 | 20.5%, Critical |
+| scs | 0 | 0 | 8 / 51 | 0.0%, Steady |
+| korea | 0 | 0 | 0 / 75 | 0.0%, Steady |
+| southasia | 28 | 3 | 5 / 65 | 1.6%, Steady |
+| sudan | 0 | 1 | 0 / 75 | 0.0%, Steady |
+| venezuela | 81 | 1 | 12 / 47 | 2.3%, Watch |
+| lake_chad | 3,075 | 62 | 34 / 0 | 16.3%, Critical |
+| sahel | 4,445 | 50 | 20 / 0 | 48.8%, Critical |
+| afpak | 3,471 | 40 | 31 / 0 | 21.3%, Critical |
+| thai_cambodia | 162 | 2 | 8 / 50 | 6.5%, Critical |
+
+### What was adopted after round 4 (21 December 2026)
+
+No rule for theatres with several countries has passed, so they stay without a level and without colour, and say how many of
+their countries stand at each one. Under the plan no other rule is tried on these test days; the next one needs new days.
+
+Counting only a theatre's own fighting did what it was meant to: Pakistan's own war no longer colours India, and calm days at
+Watch or above fell from 60.2% (R8, theatres with several countries) to 21.2%. It still fails for one reason. Looked at after
+the test was read, all but 2 of its 93 false alarms come from three theatres that had a short clash and then went quiet:
+Thailand and Cambodia (37 of 50 calm days), India and Pakistan (28 of 65) and Venezuela (26 of 47). The rule remembers a
+year of fighting, so it stays up long after the shooting stops. Eight theatres have calm days; the
+Sahel, Lake Chad, Afghanistan and Pakistan, and Israel and Palestine had none.

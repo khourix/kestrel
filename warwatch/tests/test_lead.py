@@ -133,6 +133,8 @@ class OtherLeads(unittest.TestCase):
     def test_lane(self):
         self.assertEqual(lead.lane("Strait of Hormuz", 3, 0.82), "Strait of Hormuz: 3 incidents in 30 days, transits at 82% of their usual.")
         self.assertEqual(lead.lane("Red Sea", 1), "Red Sea: 1 incident in 30 days.")
+        self.assertEqual(lead.lane("Strait of Hormuz", 3, 0.04, (90, "2023 to 2025")),
+                         "Strait of Hormuz: 3 incidents in 30 days, ships at 4% of the usual 90 a day.")
         self.assertEqual(lead.lane("Panama Canal", transits=1.04), "Panama Canal: transits at 104% of their usual.")
         self.assertEqual(lead.lane("Caribbean Sea"), f"Caribbean Sea: {brand.NAME} has no live signal for it yet.")
 

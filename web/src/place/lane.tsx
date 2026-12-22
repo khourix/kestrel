@@ -169,7 +169,12 @@ function LaneSignalRow({ s, late }: { s: LaneSignal; late: boolean }) {
       <span className="min-w-0 truncate text-xs font-medium text-fg">{s.label}</span>
       <span className="flex shrink-0 items-baseline gap-2 text-2xs text-fg2">
         <span className="num text-sm font-semibold text-fg">{value}</span>
-        {!late && s.usual_share != null && <span>{Math.round(s.usual_share * 100)}% of usual</span>}
+        {!late && s.usual_share != null && (
+          <span>
+            {Math.round(s.usual_share * 100)}% of usual
+            {s.usual != null && ` (${s.usual} a day${s.usual_of ? ` in ${s.usual_of}` : ''})`}
+          </span>
+        )}
         {s.day && <span className="text-fg3">{shortDate(s.day)}</span>}
         {late && <span className="text-fg">late</span>}
       </span>

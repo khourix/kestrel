@@ -8,14 +8,15 @@ import type { Route } from '../app/address'
 import { parsePath, pathFor, isLegacyPath } from '../app/address'
 export { parsePath, legacyHash } from '../app/address'
 /* tier (added November 2026, contract.tier): 'key' for the few changes worth a notification, 'routine' for the rest; older data has
-   none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a build-up level change.
+   none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a level change.
    kind 'alert' (added December 2026, countrydata.alert_feed) is an official alert: GDACS, USGS, WHO or IODA. It names a place
    (where: one country, a few, or "16 countries"), a hazard for its glyph, and the authority's own level; its theatre is '' when
    none of its countries is in one, and it links to a country page. kind 'place' (from K8, placechanges.feed_items) is what changed for
-   a country, sea lane or site, or a theatre's Now, from the daily snapshot: it names its place (where) and links to it. */
+   a country, sea lane or site, or a theatre's Now, from the daily snapshot: it names its place (where) and links to it. kind 'attack'
+   (added 21 December 2026, contract.attack_items) is ships attacked in one sea lane on one day, from UKMTO's official list. */
 export type FeedItem = {
   date: string
-  kind: 'tell' | 'base' | 'fire' | 'official' | 'level' | 'alert' | 'place' | 'method'
+  kind: 'tell' | 'base' | 'fire' | 'official' | 'level' | 'alert' | 'attack' | 'place' | 'method'
   theatre: string
   title: string
   detail: string
@@ -29,18 +30,22 @@ export type FeedItem = {
 export const signalsPhrase = (signals: number, scored: number) =>
   `${signals.toLocaleString('en-GB')} public ${signals === 1 ? 'signal' : 'signals'}, ${scored.toLocaleString('en-GB')} scored`
 export const isKey = (f: FeedItem) => (f.tier ? f.tier === 'key' : f.kind === 'tell' || f.kind === 'level')
-/* the "Now" answer, set by hand with the context line (config.CONTEXT, added November 2026) */
+/* the "Now" answer: from a theatre's core countries (UCDP's and ACLED's counts), or a fresh hand entry (config.CONTEXT) */
 export type Now = 'war' | 'strikes' | 'tension'
+/* Added 21 December 2026 (theatrelife.member_levels): how many of a theatre's core countries (n) stand at each level */
+export type MemberLevels = { n: number } & Partial<Record<Exclude<Level, 'Normal'>, number>>
 export type BriefTheatre = {
-  /* Added 21 December 2026 (ROLLUP.md): the level is its most at-risk core country's chance of escalation within 30 days (rollup), and
-     ownLevel is the level the theatre's own reading would give. Absent while the level is the reading's. */
-  levelFrom?: 'chance'
+  /* Added 21 December 2026 (theatrelife.roll_theatres): 'chance', a one-country theatre with that country's level, from its chance of
+     escalation within 30 days (rollup); 'members', a theatre of several countries, which has no level of its own (level null) and
+     shows memberLevels instead. ownLevel is the level its own reading would give. Absent while the level is the reading's. */
+  levelFrom?: 'chance' | 'members'
+  memberLevels?: MemberLevels
   rollup?: number | null
   ownLevel?: Level | null
   id: string
   name: string
   region: string
-  level: Level
+  level: Level | null
   score: number | null
   standingRisk: number | null
   tellsOn: number
@@ -61,9 +66,10 @@ export type BriefTheatre = {
   wires?: [string, string[]][]
   /* Added November 2026: the ids of the tripwires lit now, so a notification is sent when one turns on, not every day it stays lit */
   tellsLit?: string[]
-  /* Added November 2026: what is happening now (set by hand), the reading over the last 30 days rebuilt from the group histories
+  /* Added November 2026: what is happening now, the reading over the last 30 days rebuilt from the group histories
      (contract.trend; the last value is on trendEnd) and its change over 7 days. Older data has none: the board then shows no change. */
   now?: Now | null
+  nowBy?: 'hand' | 'members' | null
   trend?: (number | null)[]
   trendEnd?: string | null
   change7?: number | null
@@ -85,6 +91,15 @@ export type Brief = {
   global: { level: Level; score: number | null; lead: string }
   regions: { id: string; name: string; theatres: string[]; level: Level; lead: string }[]
   theatres: BriefTheatre[]
+  /* Added 21 December 2026 (share.country_levels): countries at each level today, and how many usually are (the median, and the
+     10th and 90th percentiles of weeks since 2019), once levels come from the escalation chance */
+  countries?: {
+    now: Record<Exclude<Level, 'Normal'>, number>
+    usual?: Record<Exclude<Level, 'Normal'>, { median: number; low: number; high: number }> & {
+      from: string
+      to: string
+    }
+  } | null
   feed: FeedItem[]
   model: { version: string; fitted: string | null; active: boolean; gates: Gates | null }
   health?: Health
@@ -163,16 +178,16 @@ export type GroupDetail = {
   top: { id: string; label: string; z: number }[]
 }
 export type Theatre = {
-  /* Added 21 December 2026 (ROLLUP.md): the level is its most at-risk core country's chance of escalation within 30 days (rollup), and
-     ownLevel is the level the theatre's own reading would give. Absent while the level is the reading's. */
-  levelFrom?: 'chance'
+  /* as BriefTheatre's */
+  levelFrom?: 'chance' | 'members'
+  memberLevels?: MemberLevels
   rollup?: number | null
   ownLevel?: Level | null
   generated: string
   id: string
   name: string
   region: string
-  level: Level
+  level: Level | null
   score: number | null
   standingRisk: number | null
   signals: { scored: number; total: number; strong: number }
@@ -202,6 +217,7 @@ export type Theatre = {
   /* Added November 2026 (all optional): the Now answer, the rebuilt 30-day reading, each group's share of the reading, the page's
      question with its answer, and the context numbers of the Situation panel */
   now?: Now | null
+  nowBy?: 'hand' | 'members' | null
   trend?: [string, number | null][]
   shares?: Partial<Record<Group, number>> | null
   question?: Question | null
@@ -486,6 +502,34 @@ export type PastEvent = {
   tripwires: { watched: number; started: { id: string; name: string }[] }
   groups: Partial<Record<Group, number | null>>
 }
+/* one rule on ROLLUP.md's test days, in percent of days; auc and shifted (the same chance a year earlier) run from 0.5 to 1 */
+export type RuleTest = {
+  watch: number
+  critical: number
+  passes: boolean
+  auc: number
+  shifted: number
+  caught: number
+  before: number
+  calm: number
+}
+/* contract.chance_record, added 21 December 2026: the test and the forward count of the chance that sets every country's level */
+export type LevelsChance = {
+  lines: Record<Exclude<Level, 'Normal'>, number>
+  limits: { watch: number; critical: number }
+  test: RuleTest | null
+  theatres: { highest: RuleTest | null; own: RuleTest | null }
+  forward: {
+    since: string
+    days: number
+    countries: number
+    last: string | null
+    through: string | null
+    horizon: number
+    judgedFrom: string
+    levels: { level: Level; days: number; judged: number; followed: number; expected: number }[]
+  } | null
+}
 export type CountryRecord = {
   rows: number
   days: number
@@ -499,6 +543,7 @@ export type CountryRecord = {
     horizon: number
     levels: { level: Level; days: number; judged: number; followed: number }[]
   } | null /* K2b: how often each shown level came before an escalation week, counts only */
+  chance?: LevelsChance | null
   check1: {
     made: string | null
     calm: number | null
@@ -618,6 +663,9 @@ export type LaneSignal = {
   day: string | null
   src: string
   usual_share?: number | null
+  /* a normal day's ships, and the years it is the average of (null: the best year in the record); lanes.normal */
+  usual?: number
+  usual_of?: string | null
   window?: number
 }
 export type LaneFile = {
@@ -950,8 +998,12 @@ export type PlaceRow = {
   p?: 1
   /* emerging: opened by rule (theatrelife.py), not by hand */
   e?: 1
-  /* the level is the countries' roll-up (theatrelife.rollup_chance on the escalation chance, R3 on the reading) */
+  /* the level is its country's (theatrelife.one_country) */
   lm?: 1
+  /* the chance of escalation within 30 days the level comes from */
+  ch?: number
+  /* a theatre of several countries: how many of them stand at each level; it has none of its own */
+  ml?: MemberLevels
 }
 export type PlacesFile = { generated: string; contract?: string; colour?: boolean; places: PlaceRow[] }
 /* lower case with the accents taken off, for matching place names ("cote" finds Côte d'Ivoire) */
@@ -1112,7 +1164,31 @@ export const figName = (c: { label: string; short?: string }) => c.short || c.la
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
 export const countWord = (n: number) => NUM[n] ?? String(n)
 
-const pctWord = (p: number) => `${p < 0.1 ? (100 * p).toFixed(1) : Math.round(100 * p)}%`
+/* the chance of escalation as the app prints it beside a level: 14%, 6.2% */
+export const chanceWord = (p: number) => `${p < 0.1 ? (100 * p).toFixed(1) : Math.round(100 * p)}%`
+/* the highest level any of a theatre's countries stands at, for sorting; null when all are steady */
+export const membersTop = (m?: MemberLevels | null): Exclude<Level, 'Normal'> | null =>
+  !m ? null : m.Critical ? 'Critical' : m.Elevated ? 'Elevated' : m.Watch ? 'Watch' : null
+/* "2 of 6 Critical": what a theatre of several countries shows where a level would be */
+export function membersSay(m?: MemberLevels | null): string | null {
+  const top = membersTop(m)
+  if (!m) return null
+  if (!top) return m.n === 2 ? 'both steady' : `all ${m.n} steady`
+  const k = m[top]!
+  return `${k === m.n ? (k === 2 ? 'both' : `all ${k}`) : `${k} of ${m.n}`} ${top}`
+}
+/* how high a theatre sorts: by its level, or by its countries' highest when it has none */
+export const levelRank = (t: { level: Level | null; memberLevels?: MemberLevels | null }) =>
+  LEVELS.indexOf(t.level ?? membersTop(t.memberLevels) ?? 'Normal')
+/* its level in words for a screen reader and the side lists: "Critical, 14% chance", "2 of 6 countries Critical" */
+/* the board's order: the highest level first, then the highest chance. A theatre of several countries follows the one-country
+   theatres at its highest member's level, since it has no chance of its own; then the readings decide */
+export const byLevel = (a: BriefTheatre, b: BriefTheatre) =>
+  levelRank(b) - levelRank(a) || (b.rollup ?? 0) - (a.rollup ?? 0) || (b.score ?? -1) - (a.score ?? -1)
+export const levelSay = (t: Pick<BriefTheatre, 'level' | 'levelFrom' | 'rollup' | 'memberLevels'>) =>
+  t.level
+    ? `${levelWord(t.level)}${t.levelFrom === 'chance' && t.rollup != null ? `, ${chanceWord(t.rollup)} chance` : ''}`
+    : (membersSay(t.memberLevels)?.replace(/^(\d+ of \d+|all \d+|both)/, '$1 countries') ?? 'no level')
 
 /* The theatre's summary, from its data. The line of 50 is named only while the model is off and the reading is under it
    (then it sets the level); a reading under 50 never prints as 50 (wholeScore). Otherwise the sentence gives the reading alone. */
@@ -1120,7 +1196,9 @@ export function summary(t: Theatre, modelActive: boolean): string {
   const s = t.score
   let a: string
   if (t.levelFrom === 'chance' && t.rollup != null)
-    a = `Its level is standing risk: its most at-risk core country has a ${pctWord(t.rollup)} chance of a serious escalation within 30 days.${s == null ? '' : ` Its signals read ${wholeScore(s)} of 100 against their usual.`}`
+    a = `A serious escalation within 30 days has a ${chanceWord(t.rollup)} chance here, which sets the level.${s == null ? '' : ` Today's signals read ${wholeScore(s)} of 100 against their usual.`}`
+  else if (t.levelFrom === 'members')
+    a = `${t.name} covers several countries, so each has its own level and the theatre has none.${s == null ? '' : ` Today's signals read ${wholeScore(s)} of 100 against their usual.`}`
   else if (s == null) a = 'There is no reading for this theatre today.'
   else if (!modelActive && s < 50) {
     const gap = 50 - wholeScore(s)

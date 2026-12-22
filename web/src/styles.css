@@ -517,6 +517,7 @@ button:not(:disabled) {
   border-radius: var(--radius-r1);
 }
 :is(.guide-row, [data-row])[data-lit='1'] button:first-of-type > :nth-child(1),
+:is(.guide-row, [data-row])[data-lit='2'] button:first-of-type > :nth-child(2),
 :is(.guide-row, [data-row])[data-lit='3'] button:first-of-type > :nth-child(3),
 :is(.guide-row, [data-row])[data-lit='4'] button:first-of-type > :nth-child(4),
 :is(.guide-row, [data-row])[data-lit='5'] button:first-of-type > :nth-child(5),

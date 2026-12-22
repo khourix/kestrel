@@ -208,7 +208,7 @@ function routes() {
           ['country-irq-history', 'country/irq/history/'],
           ['country-irq-context', 'country/irq/context/'],
           ['country-thin', 'country/ata/'],
-          /* Iran: the demo gives it a reading at Watch, shown since K2b; the hidden state (before a gate passes) is a fixture */
+          /* Iran: the demo gives it a chance at Critical and a reading, shown since K2b; the hidden state (before a gate passes) is a fixture */
           ['country-shown', 'country/irn/'],
           ['country-hidden', 'country/irn/'],
           ['country-hidden-history', 'country/irn/history/'],
@@ -398,7 +398,7 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
           failures.push(`${id}: the filtered list shows ${at.rows.length} rows, not countries only`)
       }
       /* while no country's level is shown, a level in the address says the reading is switched off, never "no place matches";
-         once levels are shown (K2b; the demo shows Iran at Watch), it lists the countries at that level */
+         once levels are shown (K2b; the demo has five at Critical), it lists the countries at that level */
       if (name === 'places-level' && (!at.rows.length || (!at.off && at.rows.some(r => !r.startsWith('c:')))))
         failures.push(
           `${id}: a level filter shows ${at.rows.length} rows (${at.rows.slice(0, 3).join(', ')}), switched-off note ${at.off}`,
@@ -484,27 +484,27 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
         )
           failures.push(`${id}: the page does not list its travel advice change (${JSON.stringify(ch)})`)
       }
-      /* the Record's additions (K8, 8.10): the Countries tab gives the country record and check 1's result; the Tripwires tab
-         adds the record by place kind */
+      /* the Record's additions (K8, 8.10): the Levels tab gives the test of the chance that sets the levels, its count since it
+         went live and the signals number's own record; the Tripwires tab adds the record by place kind */
       if (name === 'record' && !set.mobile) {
-        await page.getByRole('tab', { name: 'Countries' }).click()
+        await page.getByRole('tab', { name: 'Levels' }).click()
         await page.waitForTimeout(500)
         const rc = await page.evaluate(() => ({
-          rec: !!document.querySelector('[data-country-record]'),
+          rec: !!document.querySelector('[data-levels-record]') && !!document.querySelector('[data-country-record]'),
           gate: document.querySelector('[data-gate]')?.textContent || '',
           before: 0,
         }))
         rc.before = await page.locator('[data-country-before] tbody tr').count()
         if (!rc.rec || !rc.gate || rc.before !== 4)
-          failures.push(`${id}: the Countries tab shows no country record or gate (${JSON.stringify(rc)})`)
+          failures.push(`${id}: the Levels tab shows no test, count or signals record (${JSON.stringify(rc)})`)
         await page.getByRole('tab', { name: /^Tripwires/ }).click()
         await page.waitForTimeout(500)
         if (!(await page.locator('[data-place-wires] tbody tr').count()))
           failures.push(`${id}: the Tripwires tab has no record by place kind`)
         if (out) await page.screenshot({ path: path.join(out, `${set.name}-record-wires.png`) })
-        await page.getByRole('tab', { name: 'Countries' }).click()
+        await page.getByRole('tab', { name: 'Levels' }).click()
         await page.waitForTimeout(400)
-        if (out) await page.screenshot({ path: path.join(out, `${set.name}-record-countries.png`) })
+        if (out) await page.screenshot({ path: path.join(out, `${set.name}-record-levels.png`) })
       }
       if (name === 'place-signal') {
         const ps = await page.evaluate(() => ({
@@ -619,8 +619,8 @@ for (const set of quick ? SETS.slice(0, 1) : SETS) {
             bar: !!head?.querySelector('[role=img]'),
           }
         })
-        if (h.state !== 'shown' || !h.bar || !h.text.includes('Watch'))
-          failures.push(`${id}: Iran's head does not show its reading at Watch (${JSON.stringify(h)})`)
+        if (h.state !== 'shown' || !h.bar || !h.text.includes('Critical') || !h.text.includes('30 days: 17%'))
+          failures.push(`${id}: Iran's head does not show its level, its chance and its signals (${JSON.stringify(h)})`)
       }
       if (name.startsWith('country-hidden')) {
         const h = await page.evaluate(() => {

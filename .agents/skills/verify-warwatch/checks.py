@@ -165,16 +165,18 @@ def c_parse(r):
 
 
 def c_levels(r):
-    "Every theatre, region and the global area has a level."
+    "Every theatre, region and the global area has a level, or says it takes none (a theatre of several countries)."
     with open(os.path.join(r.site, "index.json")) as f:
         s = json.load(f)
     areas = dict(s["theatres"], **{"global": s["global"]})
+    none = [a for a, v in areas.items() if v.get("level") == "" and v.get("level_from") == "members"]
+    areas = {a: v for a, v in areas.items() if a not in none}
     bad = {a: v.get("level") for a, v in areas.items() if v.get("level") not in LEVELS}
     assert not bad, f"areas without a valid level: {bad}"
     count = {}
     for v in areas.values():
         count[v["level"]] = count.get(v["level"], 0) + 1
-    return f"{len(areas)} areas, all with a level {count}"
+    return f"{len(areas)} areas with a level {count}, {len(none)} theatres of several countries with none"
 
 
 def walk_urls(x, path=""):

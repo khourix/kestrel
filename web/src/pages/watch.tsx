@@ -5,6 +5,11 @@ import {
   GROUPS,
   short,
   levelWord,
+  byLevel,
+  levelSay,
+  membersSay,
+  membersTop,
+  chanceWord,
   groupTone,
   feedDetail,
   hazardWord,
@@ -28,7 +33,7 @@ import { feedKey, type Since } from '../app/since'
 import { Tabs, Explain, NowMark, Spark, hoverTheatre, useHoveredTheatre, LevelChip, Lnk } from '../components/ui'
 import { Glyph } from '../components/glyph'
 import { ChartTable } from '../components/charttable'
-import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, ArrowLeft } from 'lucide-react'
+import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, ArrowLeft, Ship } from 'lucide-react'
 import { useFollow } from '../app/follow'
 import { useReplay, minusDays, WINDOW, isWave, type Replay, type DayTheatre } from '../app/replay'
 import { Keys, leaveIntent, useArrowKeys, markTravel, EASE as E2, T } from '../components/pane'
@@ -49,12 +54,13 @@ const word = (n: number, cap = false) => {
 }
 const byScore = (a: BriefTheatre, b: BriefTheatre) => (b.score ?? -1) - (a.score ?? -1)
 /* theatres at Watch or above, highest level first; and the quiet theatre with the highest reading */
-const above = (b: Brief) =>
-  b.theatres.filter(t => t.level !== 'Normal').sort((x, y) => RANK[y.level] - RANK[x.level] || byScore(x, y))
+const above = (b: Brief) => b.theatres.filter(t => t.level && t.level !== 'Normal').sort(byLevel)
 const closest = (b: Brief) => b.theatres.filter(t => t.level === 'Normal' && t.score != null).sort(byScore)[0]
 /* the line sets a theatre's level while the model is off, or while the model passes but holds this sub-theatre (it then gives
-   it no chance, so no standing risk) */
-const lineSets = (b: Brief, t: BriefTheatre) => !b.model.active || t.standingRisk == null
+   it no chance, so no standing risk); never once the level is its countries' (levelFrom) */
+const lineSets = (b: Brief, t: BriefTheatre) => !t.levelFrom && (!b.model.active || t.standingRisk == null)
+/* levels are the countries' chances of escalation, not lines on the reading (theatrelife.roll_theatres) */
+export const byChance = (b: Brief) => b.theatres.some(t => t.levelFrom)
 const underLine = (b: Brief, t?: BriefTheatre) => !!t && lineSets(b, t) && t.score! < 50
 const utcDay = (d: Date) => d.toISOString().slice(0, 10)
 const still = (m: string) => m === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -70,12 +76,46 @@ export function Status({ brief }: { brief: Brief }) {
 
 /* ---------------------------------------------------------------- the dispatch card */
 /* full: with the week's tripwires (the Wall's sentence); the dispatch on World leaves them to its first figure */
+/* "24 countries read Critical, about as many as usual." (share._countries_say says it the same way) */
+function countriesSay(c: NonNullable<Brief['countries']>): string {
+  const n = c.now.Critical,
+    u = c.usual!.Critical
+  const head = `${word(n, true)} ${n === 1 ? 'country reads' : 'countries read'} Critical`
+  return n >= u.low && n <= u.high
+    ? `${head}, about as many as usual.`
+    : `${head}, ${n > u.high ? 'more' : 'fewer'} than the usual ${u.median}.`
+}
+/* the newest attacks on ships, when they are from today or yesterday: "Ships were attacked in the Strait of Hormuz today." */
+function attacksSay(brief: Brief): ReactNode {
+  const today = brief.generated.slice(0, 10),
+    yest = utcDay(new Date(Date.parse(today + 'T12:00Z') - 864e5))
+  const at = brief.feed.filter(f => f.kind === 'attack' && f.date.slice(0, 10) >= yest)
+  const day = at.map(f => f.date.slice(0, 10)).sort()[at.length - 1]
+  const where = [...new Set(at.filter(f => f.date.slice(0, 10) === day).map(f => f.where || ''))].filter(Boolean)
+  if (!where.length) return null
+  const the = where.map(w =>
+    /^(Strait|Gulf|Red|Black|Persian|Arabian|Baltic|South|Caribbean|Taiwan|Suez|Panama)/.test(w) ? `the ${w}` : w,
+  )
+  return (
+    <>
+      Ships were attacked in{' '}
+      <em>{the.length === 1 ? the[0] : `${the.slice(0, -1).join(', ')} and ${the[the.length - 1]}`}</em>{' '}
+      {day === today ? 'today' : 'yesterday'}.{' '}
+    </>
+  )
+}
 export function sentence(brief: Brief, full = true): ReactNode {
   const up = above(brief),
     near = closest(brief)
   const most = [...brief.theatres].sort((a, b) => b.tellsOn - a.tellsOn)[0],
     n = brief.counts.tells
-  const lead = !up.length ? (
+  const counted = brief.countries?.usual ? brief.countries : null
+  const lead = counted ? (
+    <>
+      {attacksSay(brief)}
+      {countriesSay(counted)}{' '}
+    </>
+  ) : !up.length ? (
     <>Every theatre reads steady. </>
   ) : up.length === 1 ? (
     <>
@@ -86,17 +126,18 @@ export function sentence(brief: Brief, full = true): ReactNode {
       {word(up.length, true)} theatres are at Watch or above, led by <em>{short(up[0].name)}</em> at {up[0].level}.{' '}
     </>
   )
-  const gap = !near ? null : underLine(brief, near) ? (
-    <>
-      {up.length ? 'Of the rest, ' : ''}
-      <em>{short(near.name)}</em> comes closest to Watch, at {wholeScore(near.score!)} against a line of 50.{' '}
-    </>
-  ) : (
-    <>
-      {up.length ? 'Of the rest, ' : ''}
-      <em>{short(near.name)}</em> has the highest reading, at {wholeScore(near.score!)} of 100.{' '}
-    </>
-  )
+  const gap =
+    counted || !near ? null : underLine(brief, near) ? (
+      <>
+        {up.length ? 'Of the rest, ' : ''}
+        <em>{short(near.name)}</em> comes closest to Watch, at {wholeScore(near.score!)} against a line of 50.{' '}
+      </>
+    ) : (
+      <>
+        {up.length ? 'Of the rest, ' : ''}
+        <em>{short(near.name)}</em> has the highest reading, at {wholeScore(near.score!)} of 100.{' '}
+      </>
+    )
   if (!full)
     return (
       <>
@@ -376,7 +417,7 @@ function daySentence(brief: Brief, rp: Replay): ReactNode {
   const gap =
     missing && kept.length ? (
       <>
-        {word(missing, true)} {missing === 1 ? 'theatre has' : 'theatres have'} no level kept for that day.{' '}
+        {word(missing, true)} {missing === 1 ? 'theatre has' : 'theatres have'} no level for that day.{' '}
       </>
     ) : null
   if (!rp.wiresKept)
@@ -440,7 +481,7 @@ export function useBoardOrder(brief: Brief) {
                 i - j,
             )
             .map(x => x[0])
-        : [...brief.theatres].sort(byScore),
+        : [...brief.theatres].sort(byChance(brief) ? byLevel : byScore),
     [brief, rp],
   )
 }
@@ -632,7 +673,7 @@ export function Board({
           value={order}
           onChange={setOrder}
           tabs={[
-            ['closest', rp ? 'By level' : 'Closest to Watch'],
+            ['closest', rp || byChance(brief) ? 'By level' : 'Closest to Watch'],
             ['region', 'By region'],
           ]}
         />
@@ -655,7 +696,7 @@ export function Board({
                 : `How unusual today's signals are, 0 to 100.${line ? ' The tick is the Watch line at 50.' : ''}`
             }
           >
-            {rp ? 'Not kept' : 'Reading'}
+            {rp ? 'Not kept' : byChance(brief) ? 'Signals' : 'Reading'}
           </span>
           <span className="text-right" title="The reading's change over the last 7 days">
             7 d
@@ -753,6 +794,8 @@ function NameWith({ name, nameClass, mark }: { name: string; nameClass: string; 
     </span>
   )
 }
+/* the space before a row's level: its own box, so a level that wraps to a second line starts under the name */
+const Gap = () => <i aria-hidden className="inline-block w-2" />
 export const BOARD_COLS = 'grid-cols-[12px_minmax(0,1fr)_42px_50px_minmax(34px,58px)_22px_28px] gap-x-2'
 /* a group's bar: height and colour both carry the step (none, 1, 2, 3+ SD), so the bars read in greyscale and for colour-blind
    readers; a group with no reading is a dashed outline */
@@ -830,8 +873,8 @@ export function BoardRow({
     if (prev.current !== w && prev.current != null && w != null) setWash(k => k + 1)
     prev.current = w
   }, [score])
-  const lvSay = level ? levelWord(level).toLowerCase() : 'level not kept for this day'
-  const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. Build-up ${lvSay}. ${groups ? groupWords(groups) : 'Group readings not kept for this day'}.${day ? '' : ` Reading ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
+  const lvSay = !day ? levelSay(t) : level ? levelWord(level).toLowerCase() : 'none for this day'
+  const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. Level ${lvSay}. ${groups ? groupWords(groups) : 'Group readings not kept for this day'}.${day ? '' : ` Reading ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
   return (
     <m.div
       layout={st ? false : 'position'}
@@ -877,12 +920,21 @@ export function BoardRow({
               )
             }
           />
+          {(level ? level !== 'Normal' : day || membersTop(t.memberLevels)) && <Gap />}
           {level && level !== 'Normal' && (
-            <span className="ml-2 inline-block text-2xs font-medium" style={{ color: levelVar(level) }}>
+            <span className="inline-block text-2xs font-medium" style={{ color: levelVar(level) }}>
               {levelWord(level)}
+              {!day && t.levelFrom === 'chance' && t.rollup != null && (
+                <span className="num ml-1 font-normal text-fg2">{chanceWord(t.rollup)}</span>
+              )}
             </span>
           )}
-          {!level && <span className="ml-2 inline-block text-2xs text-fg3">not kept</span>}
+          {/* a theatre of several countries: how many of them stand highest, in ink, since the theatre has no level to colour */}
+          {!level && (
+            <span className="inline-block text-2xs text-fg2">
+              {day ? 'no level' : membersTop(t.memberLevels) && membersSay(t.memberLevels)}
+            </span>
+          )}
         </span>
         <GroupBars g={groups} />
         {day ? <span /> : <Spark v={t.trend || []} w={50} h={16} variant="trend" rule={line ? 50 : false} />}
@@ -1027,10 +1079,14 @@ export function Switcher({
                       )
                     }
                   />
+                  {(lv ? lv !== 'Normal' : !rp && membersTop(t.memberLevels)) && <Gap />}
                   {lv && lv !== 'Normal' && (
-                    <span className="ml-2 inline-block text-2xs font-medium" style={{ color: levelVar(lv) }}>
+                    <span className="inline-block text-2xs font-medium" style={{ color: levelVar(lv) }}>
                       {levelWord(lv)}
                     </span>
+                  )}
+                  {!rp && !lv && membersTop(t.memberLevels) && (
+                    <span className="inline-block text-2xs text-fg2">{membersSay(t.memberLevels)}</span>
                   )}
                 </span>
                 <span className="relative h-1 rounded-r1 bg-z0" aria-hidden>
@@ -1040,7 +1096,7 @@ export function Switcher({
                       style={{ width: `${Math.max(2, Math.min(100, s))}%` }}
                     />
                   )}
-                  <i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" />
+                  {!rp && !t.levelFrom && <i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" />}
                 </span>
                 <span className="num text-right text-2xs text-fg2">{s == null ? '–' : wholeScore(s)}</span>
               </button>
@@ -1066,8 +1122,9 @@ const KIND_WORD: Record<FeedItem['kind'], string> = {
   base: 'Base',
   fire: 'Heat',
   official: 'Official',
-  level: 'Build-up',
+  level: 'Level',
   alert: 'Official alert',
+  attack: 'Ship attack',
   place: 'Place',
   method: 'Method',
 }
@@ -1079,6 +1136,7 @@ const GLYPH: Record<FeedItem['kind'], ReactNode> = {
   official: <i className="h-[7px] w-[9px] rounded-r1 border-[1.5px] border-fg2" />,
   level: <i className="h-[9px] w-[9px] rounded-r1 border-[1.5px] border-z2" />,
   alert: <Glyph kind="" size={13} />,
+  attack: <Ship size={13} strokeWidth={1.8} className="text-happened" />,
   place: <i className="h-[7px] w-[7px] rounded-full border-[1.5px] border-fg2" />,
   method: <i className="h-[7px] w-[9px] rounded-r1 border-[1.5px] border-dashed border-fg2" />,
 }
@@ -1096,7 +1154,8 @@ type Row = { f: FeedItem; also: string[] }
 export function foldRows(items: FeedItem[]): Row[] {
   const out: Row[] = [],
     at = new Map<string, Row>()
-  for (const f of [...items].sort((a, b) => b.date.localeCompare(a.date))) {
+  /* newest day first; within a day the order stays the build's (contract.FEED_ORDER) */
+  for (const f of [...items].sort((a, b) => b.date.slice(0, 10).localeCompare(a.date.slice(0, 10)))) {
     const k = f.kind === 'base' ? `${f.to?.id}|${f.title}` : ''
     const r = k ? at.get(k) : undefined
     if (r) {
@@ -1215,12 +1274,9 @@ export function Feed({
                     {isNew ? 'New. ' : ''}
                     {isWave(f) ? 'Strike wave' : (KIND_WORD[f.kind] ?? 'Change')}:{' '}
                   </span>
-                  {(f.kind === 'alert' || f.kind === 'place' ? f.where : name(f.theatre)) && (
+                  {(f.where ?? name(f.theatre)) && (
                     <>
-                      <b className="font-medium">
-                        {f.kind === 'alert' || f.kind === 'place' ? f.where : name(f.theatre)}
-                      </b>{' '}
-                      ·{' '}
+                      <b className="font-medium">{f.where ?? name(f.theatre)}</b> ·{' '}
                     </>
                   )}
                   {f.title}
@@ -1434,7 +1490,7 @@ export function SinceBlock({
 }
 
 /* ---------------------------------------------------------------- the 30-day timeline */
-const LANES: [Exclude<FeedItem['kind'], 'level' | 'alert' | 'place' | 'method'>, string, string][] = [
+const LANES: [Exclude<FeedItem['kind'], 'level' | 'alert' | 'attack' | 'place' | 'method'>, string, string][] = [
   ['tell', 'Tripwires', 'var(--z2)'],
   ['base', 'Bases', 'var(--z3)'],
   ['fire', 'Heat', 'color-mix(in srgb, var(--z3) 55%, var(--z0))'],

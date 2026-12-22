@@ -264,7 +264,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
       'The order the board opens in.',
       'order',
       [
-        ['closest', 'Closest to Watch'],
+        ['closest', 'Highest level first'],
         ['region', 'By region'],
       ],
     ],

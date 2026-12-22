@@ -10,8 +10,8 @@ import { wholeScore, parseGen, isKey, type Brief, type FeedItem, type Level } fr
 const KEY = 'ww-last-visit'
 const HOUR = 36e5
 const WINDOW_DAYS = 7
-type Snap = { v: 1; at: number; gen: string; from: string; th: [string, Level, number | null][]; feed: string[] }
-export type Moved = { id: string; name: string; from: [Level, number | null]; to: [Level, number | null] }
+type Snap = { v: 1; at: number; gen: string; from: string; th: [string, Level | '', number | null][]; feed: string[] }
+export type Moved = { id: string; name: string; from: [Level | '', number | null]; to: [Level | '', number | null] }
 export type Since = {
   at: Date
   moved: Moved[]
@@ -33,6 +33,8 @@ export function feedKey(f: FeedItem): string {
       return `${d}|place|${f.to?.view}|${f.to?.id}|${f.title}`
     case 'alert': // every outage is titled "Internet outage": the place tells them apart
       return `${d}|alert|${f.where || f.to?.id}|${f.title}`
+    case 'attack': // "Ship attacked": the lane tells them apart, and a second attack that day is a new title
+      return `${d}|attack|${f.where || f.to?.id}|${f.title}`
     default:
       return `${d}|${f.theatre}|${f.kind}|${f.title}`
   }
@@ -46,7 +48,7 @@ function snapshot(b: Brief): Snap {
     at: Date.now(),
     gen: b.generated,
     from,
-    th: b.theatres.map(t => [t.id, t.level, whole(t.score)]),
+    th: b.theatres.map(t => [t.id, t.level ?? '', whole(t.score)]),
     feed: b.feed.filter(f => f.date.slice(0, 10) >= from).map(feedKey),
   }
 }
@@ -88,10 +90,11 @@ export function diff(prev: Snap, b: Brief): Since {
   for (const t of b.theatres) {
     const p = old.get(t.id)
     if (!p) continue
-    const w = whole(t.score)
-    if (p[1] !== t.level || p[2] !== w) moved.push({ id: t.id, name: t.name, from: [p[1], p[2]], to: [t.level, w] })
+    const w = whole(t.score),
+      lv = t.level ?? '' /* a theatre of several countries has none */
+    if (p[1] !== lv || p[2] !== w) moved.push({ id: t.id, name: t.name, from: [p[1], p[2]], to: [lv, w] })
   }
-  const rank: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
+  const rank: Record<string, number> = { '': 0, Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
   moved.sort(
     (x, y) =>
       Number(y.from[0] !== y.to[0]) - Number(x.from[0] !== x.to[0]) ||
@@ -101,7 +104,17 @@ export function diff(prev: Snap, b: Brief): Since {
   /* counts are rows, so a count matches the rows its chip shows */
   const seen = new Set(prev.feed),
     fresh = new Set<string>()
-  const counts: Since['counts'] = { tell: 0, base: 0, fire: 0, official: 0, level: 0, alert: 0, place: 0, method: 0 }
+  const counts: Since['counts'] = {
+    tell: 0,
+    base: 0,
+    fire: 0,
+    official: 0,
+    level: 0,
+    alert: 0,
+    attack: 0,
+    place: 0,
+    method: 0,
+  }
   let key = 0
   for (const f of b.feed) {
     const k = feedKey(f)

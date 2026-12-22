@@ -33,6 +33,8 @@ import {
   type Tell,
   type Group,
   levelVar,
+  membersSay,
+  chanceWord,
 } from '../data/data'
 import { GroundTab } from '../pages/ground'
 import { Crumbs, Tile, recordLine, zMark } from '../pages/views'
@@ -291,10 +293,15 @@ export function TheatreView({
   )
 }
 
-/* The two answers as chips beside the name: Now (set by hand, ivory, never warning colour) and Build-up (the level, with the
-   reading). A war under way can read Steady; the pair says so plainly instead of one word answering both. */
+/* The two answers as chips beside the name: Now (ivory, never warning colour) and Level (the level, with the
+   reading). A war under way can read Steady; the pair says so plainly instead of one word answering both. Once the level is its
+   country's chance of escalation (levelFrom), the chip carries that chance and the reading stays in its own card; a theatre of
+   several countries says how many of them stand highest, in ink, for it has no level of its own. */
 /* t: the theatre's file, or its brief row while the file loads (both carry what the chips show) */
-type ChipSource = Pick<Theatre, 'level' | 'score' | 'lines' | 'now' | 'context' | 'contextChecked'>
+type ChipSource = Pick<
+  Theatre,
+  'level' | 'levelFrom' | 'rollup' | 'memberLevels' | 'score' | 'lines' | 'now' | 'nowBy' | 'context' | 'contextChecked'
+>
 function AnswerChips({ t, on, day }: { t: ChipSource; on: boolean; day?: string | null }) {
   const replay = day !== undefined,
     lv = replay ? day : t.level
@@ -306,8 +313,8 @@ function AnswerChips({ t, on, day }: { t: ChipSource; on: boolean; day?: string 
         className={chip}
         title={
           t.now
-            ? `Set by hand${t.contextChecked ? `, checked ${shortDate(t.contextChecked)}` : ''}. It never changes the build-up.`
-            : 'Nothing under way is set by hand.'
+            ? `${t.nowBy === 'members' ? `Counted from recorded deaths and attacks${t.contextChecked ? `, to ${shortDate(t.contextChecked)}` : ''}` : `Set by hand${t.contextChecked ? `, checked ${shortDate(t.contextChecked)}` : ''}`}. It never changes the level.`
+            : 'No fighting or stand-off is on record for its core countries.'
         }
       >
         <span className="eyebrow !text-2xs">
@@ -324,12 +331,19 @@ function AnswerChips({ t, on, day }: { t: ChipSource; on: boolean; day?: string 
       </span>
       <span className={chip}>
         <span className="eyebrow !text-2xs">
-          <Explain k="buildup">Build-up</Explain>
+          <Explain k="buildup">Level</Explain>
         </span>
-        <b className="font-medium" style={{ color: levelVar(lv, 'var(--fg)') }}>
-          {lv ? levelWord(lv) : 'not kept'}
-        </b>
-        {!replay && s != null && !on && <span className="num text-fg3">{s} of 100</span>}
+        {!replay && t.levelFrom === 'members' ? (
+          <span className="text-fg">{membersSay(t.memberLevels) ?? 'by country'}</span>
+        ) : (
+          <b className="font-medium" style={{ color: levelVar(lv, 'var(--fg)') }}>
+            {lv ? levelWord(lv) : 'none that day'}
+          </b>
+        )}
+        {!replay && t.levelFrom === 'chance' && t.rollup != null && (
+          <span className="num text-fg2">{chanceWord(t.rollup)} chance</span>
+        )}
+        {!replay && !t.levelFrom && s != null && !on && <span className="num text-fg3">{s} of 100</span>}
       </span>
     </span>
   )
@@ -379,17 +393,21 @@ function Overview({
     <>
       Confidence is {(t.confidence || 'not rated').toLowerCase()}: {t.signals.scored} of {t.signals.total} signals for{' '}
       {t.name} are scored today.{' '}
-      {on
-        ? 'The level comes from the 30-day model, which has passed its checks. The reading measures how unusual today is and is not a chance of war.'
-        : held(brief, t)
-          ? 'The build-up level comes from the reading alone. The 30-day model has passed its checks overall but not yet for this theatre, so it gives no chance here.'
-          : 'The build-up level comes from the reading alone, which measures how unusual today is and is not a chance of war. A 30-day chance model runs in shadow: its figures are on the History tab.'}
+      {t.levelFrom === 'chance'
+        ? `The level is ${t.name}'s chance of a serious escalation within 30 days, most of it from recent fighting and past escalations. The reading here is something else: how unusual today's signals are, not a chance of war.`
+        : t.levelFrom === 'members'
+          ? "Each of its countries has a level of its own, above. The theatre has none, because one country's own war would set it for all. The reading here says how unusual today's signals are, and is not a chance of war."
+          : on
+            ? 'The level comes from the 30-day model, which has passed its checks. The reading measures how unusual today is and is not a chance of war.'
+            : held(brief, t)
+              ? 'The level comes from the reading alone. The 30-day model has passed its checks overall but not yet for this theatre, so it gives no chance here.'
+              : 'The level comes from the reading alone, which measures how unusual today is and is not a chance of war. A 30-day chance model runs in shadow: its figures are on the History tab.'}
     </>
   )
   const tiles: [string, ReactNode][] = [
     ['Reading', <Reading t={t} active={on} today={!!rp} sure={sure} />],
     ['Tripwires', <WireTile t={t} bt={bt} phone={phone} />],
-    ['What makes up the reading', <MakeUp t={t} brief={brief} go={go} setTab={setTab} phone={phone} />],
+    ["What makes up today's signals", <MakeUp t={t} brief={brief} go={go} setTab={setTab} phone={phone} />],
     ...((t.situation?.length ?? 0) > 0
       ? [
           [
@@ -531,7 +549,7 @@ function Reading({
           [C, 3],
         ] as [number | null, number][]
       )
-        .filter(([x, k]) => x != null && (LEVEL_RANK[t.level] ?? -1) >= k)
+        .filter(([x, k]) => x != null && (LEVEL_RANK[t.level ?? ''] ?? -1) >= k)
         .map(([x]) => x!)
   const s =
     t.score == null
@@ -539,7 +557,7 @@ function Reading({
       : reached.reduce((v, x) => (v < x && v >= x - 0.1 ? x : v), Math.max(0, Math.min(100, t.score)))
   const marks = E == null ? [W, C] : [W, E, C]
   const w = s == null ? null : wholeAt(s, marks)
-  const line = !active
+  const line = !active && !t.levelFrom // the lines set a level only while the level is the reading's
   const B = ({ children }: { children: ReactNode }) => <b className="font-medium text-fg">{children}</b>
   const below = (to: number, name: string) => {
     const n = lineWhole(to) - w!
@@ -555,8 +573,10 @@ function Reading({
   const say: ReactNode =
     s == null || w == null ? (
       'No reading today'
-    ) : !line ? (
-      <>Level today: {levelWord(t.level)}</>
+    ) : t.levelFrom ? (
+      <>{w >= 90 ? 'Very unusual' : w >= 50 ? 'Unusual' : 'Near usual'} for these signals</>
+    ) : !line || !t.level ? (
+      <>Level today: {t.level ? levelWord(t.level) : 'none'}</>
     ) : t.level === 'Normal' ? (
       s < W ? (
         below(W, 'Watch')
@@ -623,7 +643,7 @@ function Reading({
     <Tile
       title={
         <>
-          <Explain k="unusual">Reading</Explain>, 0 to 100{today && ', live'}
+          <Explain k="unusual">{t.levelFrom ? "Today's signals" : 'Reading'}</Explain>, 0 to 100{today && ', live'}
         </>
       }
       /* the view's primary card sits one level up (docs/DESIGN.md, elevation): a stronger edge, and in light one soft shadow */
@@ -700,8 +720,10 @@ function Reading({
   )
 }
 
-/* The reading over the last 30 days (rebuilt from each group's history with today's lines), with the Watch line */
+/* The reading over the last 30 days (rebuilt from each group's history with today's lines), with the Watch line while the reading
+   sets the level */
 function TrendLine({ t, W }: { t: Theatre; W: number }) {
+  const line = !t.levelFrom
   const [ref, w] = useWidth<HTMLSpanElement>()
   const tr = t.trend || [],
     v = tr.map(x => x[1]),
@@ -734,11 +756,13 @@ function TrendLine({ t, W }: { t: Theatre; W: number }) {
         className="block w-full"
         style={{ height: H }}
         role="img"
-        aria-label={`Reading over the last ${v.length} days, from ${Math.round(known[0])} to ${Math.round(known[known.length - 1])}. The dashed line is Watch at ${lineWhole(W)}.`}
+        aria-label={`Reading over the last ${v.length} days, from ${Math.round(known[0])} to ${Math.round(known[known.length - 1])}.${line ? ` The dashed line is Watch at ${lineWhole(W)}.` : ''}`}
       >
         {w > 0 && (
           <svg width={w} height={H} className="overflow-visible" aria-hidden>
-            <line x1={0} x2={w} y1={Y(W)} y2={Y(W)} stroke="var(--fg3)" strokeDasharray="2 3" strokeWidth={1} />
+            {line && (
+              <line x1={0} x2={w} y1={Y(W)} y2={Y(W)} stroke="var(--fg3)" strokeDasharray="2 3" strokeWidth={1} />
+            )}
             <path
               d={d}
               fill="none"
@@ -917,7 +941,7 @@ function MakeUp({
   )
   return (
     <Tile
-      title={<Explain k="group">What makes up the reading</Explain>}
+      title={<Explain k="group">What makes up today's signals</Explain>}
       aside={
         phone ? (
           'share · SD today'
@@ -1172,7 +1196,7 @@ function daySummary(name: string, day: string, level: string | null, wires: stri
   const d = shortDate(day)
   const a = level
     ? `At the first run of ${d}, ${name} was ${level === 'Normal' ? 'steady' : `at ${level}`}.`
-    : `${name}'s level was not kept for ${d}.`
+    : `${name} has no level for ${d}.`
   const b = !wires
     ? ` Which tripwires were lit that day was not kept.`
     : wires.length
@@ -1414,7 +1438,7 @@ function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boo
         className="min-w-0 text-right text-2xs leading-snug text-fg3"
         title={`${model} ${gatesSentence(brief.model.gates, on)}`}
       >
-        {model} {gatesSentence(brief.model.gates, on).split('. ')[0]}.
+        {model} {gatesSentence(brief.model.gates, on).split('. ')[0].replace(/\.$/, '')}.
       </span>
     </div>
   )
@@ -1525,8 +1549,8 @@ function EventTrack({ events, through }: { events: Theatre['events']; through: s
 
 /* ---------------------------------------------------------------- Provisional theatre */
 /* A theatre with no labelled history (KESTREL_SPEC.md 8.4; docs/ROLLUP_PLAN.md): provisional in theatres.json, emerging when
-   the rule opened it, or confirmed by rule. It has no theatre file; places.json names it and its countries, and gives it its
-   countries' level (lm): its most at-risk core country's chance of escalation (theatrelife.rollup_chance). An id that is no theatre at all opens Not found. */
+   the rule opened it, or confirmed by rule. It has no theatre file; places.json names it and its countries, and gives a one-country
+   theatre its country's level (lm, theatrelife.one_country), and one of several countries their levels, counted (ml). An id that is no theatre at all opens Not found. */
 export function ProvisionalTheatre({ id, go, phone = false }: { id: string; go: Go; phone?: boolean }) {
   const q = usePlaces()
   const headRef = useHeadFocus('theatre/' + id)
@@ -1536,10 +1560,14 @@ export function ProvisionalTheatre({ id, go, phone = false }: { id: string; go: 
   const members = (q.data?.places || []).filter(p => p.k === 'c' && p.in?.includes(id))
   const state = row?.e ? 'emerging' : row?.p ? 'provisional' : 'none'
   const level = row?.lm ? row.lv : null
-  const how = level ? `its level comes from its countries' chances of escalation` : `${NAME} gives it no level yet`
+  const how = row?.ml
+    ? 'each of its countries has its own level and the theatre has none'
+    : level
+      ? `its level comes from its country's chance of escalation`
+      : `${NAME} gives it no level yet`
   const lead =
     state === 'emerging'
-      ? `${name} opened on its own: fighting there and a raised reading on most of ten days. It has no labelled history, so ${how}. It closes after 60 calm days.`
+      ? `${name} opened on its own: fighting there that crosses a border, and a raised level on most of ten days. It has no labelled history, so ${how}. It closes after 60 calm days.`
       : state === 'provisional'
         ? `${name} is a provisional theatre: it has no labelled history yet, so ${how}.`
         : `${name} has no labelled history yet, so ${how}.`

@@ -49,6 +49,15 @@ def scenario(name):
     return out
 
 
+def chances():
+    """Made-up escalation chances for every country, in countrymodel.chances()'s shape, so the demo's levels come the way the live
+    site's do: a few countries at each level, the rest steady."""
+    import countries
+    high = {"UKR": .21, "IRN": .17, "SDN": .16, "YEM": .14, "PSE": .12, "ISR": .062, "PAK": .055, "IRQ": .048, "LBN": .041, "SYR": .031,
+            "IND": .024, "SAU": .019, "ARE": .013, "PRK": .012, "VEN": .016}
+    return {r["iso3"]: {"p_esc": high.get(r["iso3"], .004)} for r in countries.load()}
+
+
 def extras(name):
     """Synthetic map layers for the demo render: fires of every class (and bases, once basewatch has demo rows). No network."""
     import datetime as dt

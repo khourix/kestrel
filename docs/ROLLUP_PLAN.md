@@ -151,3 +151,77 @@ country level and of the roll-up.
 - **Said in advance:** the ridge strength of the phase 5a model was chosen using its test years (`docs/COUNTRY_MODEL.md`), so
   C6's numbers may be a little optimistic. The escalation part of that model and this plan's country positives are both
   made from UCDP escalation weeks; the model learns only from years before each test year, so the test days are out of sample.
+
+## 21 December 2026, round 3: the rule that was live, and what a theatre shows until the next one
+
+Written after the site had switched. The theatre rule that went live on 21 December (the most at-risk core country's chance, on
+the countries' lines) was a choice made after round 2 and had not been through this plan's calm test. `tools/rollup-study3.py`
+puts it through round 2's test days with nothing fitted. It fails: 74.9% of calm theatre-days read Watch or above against a
+limit of 15%, and 21.6% read Critical against a limit of 3% (`docs/ROLLUP.md`, round 3).
+
+Anthony chose on 21 December 2026 that a theatre's colour should mean only its own conflict: the fighting between that
+theatre's own sides. That rule gets its own section here, written before its numbers are computed. Until it passes:
+
+- a theatre with one core country takes that country's level;
+- a theatre with several core countries has no level, and shows how many of them stand at each level.
+
+## 21 December 2026, round 4: a theatre's own conflict
+
+Written before any number below was computed. Anthony's choice: a theatre's colour counts only the fighting between that
+theatre's own sides. This round is only about theatres with two or more core countries; a one-country theatre keeps its
+country's level whatever happens here.
+
+**Own fighting.** From UCDP's events (GED 26.1 to 2025, candidate releases to November 2026), a theatre's own fighting is every
+event in one of its core or party countries that is one of these:
+
+1. **Between members:** state-based, with the governments of two different members (core or party) on opposite sides.
+2. **Across a border:** state-based, where a member's government fights in another member's country, whoever it fights. For
+   example Saudi Arabia against the Houthis in Yemen, or Pakistan in Afghanistan.
+3. **One group in several countries:** an armed group that UCDP names, fighting in two or more core countries, with 25 or
+   more deaths in each in the 12 months before the day. All its fighting in those countries counts.
+
+In cases 1 and 2 at least one side or the place must be a core country. Violence against civilians only (type 3), sides UCDP
+could not name (XXX codes), and fighting in a neighbour (spillover) do not count. So Pakistan's war with the TTP colours a
+theatre with India only if India or its government is in it.
+
+**What is known on a day.** UCDP's deaths arrive late, so every rule sees events up to 60 days before the day, as the country
+model does (`known_lag`).
+
+**Labels.** The label follows the meaning. On the own fighting's weekly deaths, summed over the theatre:
+
+- **Own positive:** an own escalation week (25 or more own deaths, and at least three times the median of the 52 weeks before,
+  as `escalation.py` defines it for a country) starts 1 to 30 days after the day, or an event in `events.csv` that labels the
+  theatre and has a member acting against or inside another member falls 1 to 30 days after it.
+- **Own calm:** no own escalation week and no such event starts from 28 days before to 56 after, and own deaths in the 28 days
+  before are under 25.
+- Round 1's labels (any escalation in any core member) are kept beside them as a second reading.
+
+**Rules.** `p` is a country's escalation chance (round 2's, out of sample), and `s` the own share of that country's deaths in
+the 365 days that are known on the day (0 when it has none).
+
+| Id | Rule |
+|---|---|
+| O1 | 1 - product over core members of (1 - p x s), on the countries' lines (1.0%, 2.7%, 9.9%) |
+| O2 | O1's chance, on lines at the 90%, 95% and 99% quantiles of the fit period's own-calm days |
+| O3 | a logistic model of the own positive on the theatre's own fighting only: log(1 + own deaths in the known 365 days) and log(1 + own deaths in the known 91 days), fitted on the theatre-days before 1 April 2025 whose label was known by then, on the countries' lines |
+
+**Tests**, on the same Wednesdays as before (fit 1 April 2024 to 31 March 2025, test 1 April 2025 to the last day whose label
+is known):
+
+1. **Calm:** at most 15% of calm days at Watch or above and at most 3% at Critical, on the own labels and also on round 1's.
+2. **Not silent:** at least half of the own-positive days at Watch or above. This replaces the plan's lower limit of 5% on calm
+   days, which was there for the same reason.
+3. AUC with its interval, and the same rule 365 days earlier, are reported and decide nothing, as Anthony asked for the calm test.
+
+**Choice:** among the rules that pass 1 and 2 on the fit days, the highest AUC on the own labels; a tie within 0.005 goes to
+the lower id. That one rule is read once on the test days. If it passes 1 and 2 there, theatres with several countries take its
+level, in colour. If none passes, they stay without a level, the result is written here, and no other rule is tried on these
+test days.
+
+**Said in advance.** The own fighting of a theatre that has been quiet for a year is zero, so O1 to O3 cannot see a first
+outbreak coming; a clash such as India and Pakistan's in May 2025 would raise the level after it, not before. Theatres whose
+trouble is not deadly (Korea, the South China Sea, Europe's eastern flank, the Caribbean) will read Steady nearly always.
+
+**Result, 21 December 2026.** O2 was chosen on the fit days and does not pass on the test days: 21.2% of own-calm days at Watch
+or above against a limit of 15%, and 8.2% at Critical against 3% (`docs/ROLLUP.md`, round 4). Theatres with several countries
+stay without a level.

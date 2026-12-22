@@ -103,7 +103,32 @@ class Sources(unittest.TestCase):
         f = self._file("suez", [_series("choke_suez", "2026-12-11", 120), _series("portwatch_suez", "2026-12-11", 120)])
         tr = [s for s in f["signals"] if s["id"] in ("transits", "hours")]
         self.assertEqual([(s["id"], s["src"], s["label"]) for s in tr], [("transits", "portwatch_suez", "Ships through the canal")])
-        self.assertIn("transits at 100% of their usual", f["lead"])
+        self.assertIn("ships at 14% of the usual 74 a day", f["lead"])
+
+    def test_a_closed_strait_never_reads_as_usual(self):
+        """21 December 2026: months at 4 ships a day had become Hormuz's usual, so the page said "as usual" of a shut strait."""
+        f = self._file("hormuz", [_series("portwatch_hormuz", "2026-12-11", 300, lambda i: 4.0)])
+        s = next(x for x in f["signals"] if x["id"] == "transits")
+        self.assertEqual((s["usual"], s["usual_of"]), (90, "2023 to 2025"))
+        self.assertLess(s["usual_share"], .05)
+        self.assertIn("ships at 4% of the usual 90 a day", f["lead"])
+
+    def test_the_best_year_is_the_usual_elsewhere(self):
+        pts = [(d, v) for d, v in _series("x", "2026-12-11", 800, lambda i: 100.0 if i < 450 else 40.0)["points"]]
+        self.assertEqual(lanes.normal("bosporus", pts), (100.0, None))
+        self.assertAlmostEqual(lanes.share(pts, lanes.normal("bosporus", pts)), .4)
+        self.assertIsNone(lanes.normal("bosporus", pts[-200:]))      # under a year: the 90 days before, as until now
+        self.assertAlmostEqual(lanes.share(pts[-200:]), 1.0)
+
+    def test_attacks_count_each_incident_once(self):
+        rows = [["UKMTO 250: Attack, Tanker near Gulf of Aden 2026-12-09", "2026-12-09", "11.8", "43.7"],
+                ["UKMTO 250: Attack, Tanker near Gulf of Aden 2026-12-10", "2026-12-10", "11.8", "43.7"],
+                ["UKMTO 251: Suspicious Activity near Gulf of Oman 2026-12-10", "2026-12-10", "25", "58"],
+                ["UKMTO 240: Attack, Cargo near Strait of Hormuz 2026-11-01", "2026-11-01", "26.4", "56.4"], ["broken"], []]
+        self.assertEqual([(a["n"], a["day"]) for a in lanes.attacks(rows, self.TODAY)], [("250", "2026-12-10")])
+        shapes = lanes.load_shapes()
+        self.assertEqual(lanes.lane_at(26.33, 56.27, shapes), "hormuz")     # the strait before the gulf around it
+        self.assertIsNone(lanes.lane_at(28.25, 5.04, shapes))               # a misplaced point in the Sahara
 
     def test_gfw_hours_alone_are_labelled_and_kept_out_of_the_lead(self):
         f = self._file("hormuz", [_series("choke_hormuz", "2026-12-11", 120)])

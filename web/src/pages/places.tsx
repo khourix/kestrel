@@ -16,6 +16,8 @@ import {
   type Route,
   type Sees,
   fold,
+  chanceWord,
+  membersSay,
 } from '../data/data'
 import { Failed, LevelChip, NowMark, Opening, Shape, Tabs } from '../components/ui'
 import { VList } from '../components/vlist'
@@ -109,7 +111,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
         case 'now':
           return p.now ? NOW_RANK[p.now] : 9
         case 'level':
-          return p.lv ? LEVEL_RANK[p.lv] : 9
+          return p.lv ? LEVEL_RANK[p.lv] - (p.ch ?? 0) : 9
         case 'reading':
           return p.sc == null ? Infinity : -p.sc
         case 'tw':
@@ -250,8 +252,8 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
     ['now', 'Now', '6rem'],
     ...(anyLevel
       ? ([
-          ['level', 'Level', '6.5rem'],
-          ['reading', 'Reading', '4.5rem'],
+          ['level', 'Level', '9rem'],
+          ['reading', 'Signals', '4.5rem'],
         ] as [Col, string, string][])
       : []),
     ['tw', 'Tripwires on', '6rem'],
@@ -279,23 +281,31 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
       case 'in':
         return (
           <span className={`truncate ${p.in?.length || p.p ? 'text-fg2' : 'text-fg3'}`}>
-            {p.p
-              ? 'Provisional, no level yet'
-              : !p.in?.length
-                ? 'No theatre'
-                : p.in.map(t => theatreName.get(t) || t).join(', ')}
+            {p.p ? 'Provisional' : !p.in?.length ? 'No theatre' : p.in.map(t => theatreName.get(t) || t).join(', ')}
           </span>
         )
       case 'now':
         return p.now ? <NowMark now={p.now} /> : <span className="text-fg3">–</span>
       case 'level':
         return p.lv ? (
-          <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} />
+          <span className="flex items-center gap-2">
+            <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} />
+            {p.ch != null && <span className="num text-2xs text-fg2">{chanceWord(p.ch)}</span>}
+          </span>
+        ) : p.ml ? (
+          <span className="text-2xs text-fg2">{membersSay(p.ml)}</span>
         ) : (
           <span className="text-fg3">–</span>
         )
       case 'reading':
-        return <span className="num text-fg2">{p.sc ?? '–'}</span>
+        return (
+          <span
+            className="num text-fg2"
+            title={p.sc == null ? undefined : `Today's signals: ${p.sc} of 100 against their usual`}
+          >
+            {p.sc ?? '–'}
+          </span>
+        )
       case 'tw':
         return <span className={`num ${p.tw ? 'text-fg' : 'text-fg3'}`}>{p.tw ?? '–'}</span>
       case 'sees':
@@ -377,7 +387,14 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
                 <>
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate text-sm font-medium text-fg">{p.n}</span>
-                    {p.lv && <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} />}
+                    {p.lv ? (
+                      <span className="flex shrink-0 items-center gap-2">
+                        {p.ch != null && <span className="num text-2xs text-fg2">{chanceWord(p.ch)}</span>}
+                        <LevelChip level={p.lv} country={p.k === 'c' || p.lm === 1} />
+                      </span>
+                    ) : (
+                      p.ml && <span className="shrink-0 text-2xs text-fg2">{membersSay(p.ml)}</span>
+                    )}
                   </span>
                   <span className="mt-0.5 flex items-baseline gap-2 text-2xs text-fg2">
                     <span className="min-w-0 truncate">

@@ -182,7 +182,8 @@ export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
     if (!follow.includes(t.id)) continue
     const p = before.get(t.id),
       name = short(t.name)
-    if (p && RANK[t.level] >= 1 && RANK[t.level] > RANK[p.level])
+    /* a theatre of several countries has no level of its own; following one of its countries tells of that country's */
+    if (p?.level && t.level && RANK[t.level] >= 1 && RANK[t.level] > RANK[p.level])
       out.push({
         key: `level|${t.id}|${t.level}|${next.generated}`,
         to: { v: 'theatre', id: t.id },
