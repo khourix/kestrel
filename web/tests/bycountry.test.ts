@@ -35,7 +35,7 @@ test("each country's signal is a row at the signal's own address, and one outsid
   assert.equal(rows[1].sub, '')
 })
 
-test('the countries with the most strong signals come first, then the ones with the strongest, and a calm-side one last', () => {
+test('the countries with the most strong signals come first, and between equals the ones on the warning side', () => {
   assert.deepEqual(mostUnusual(FILE, 3), ['irq', 'fra', 'cub'])
   assert.deepEqual(mostUnusual(FILE, 1), ['irq'])
 })

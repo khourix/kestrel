@@ -140,16 +140,16 @@ function ledeOf(all: Signal[]): string {
   )
 }
 
-/* the same by country: how many are scored and strong, and where the strong ones are */
-function ledeByCountry(rows: LRow[]): string {
+/* the same by country: how many are scored and strong, and where the strong ones are, in the order of the grid's rows (order) */
+function ledeByCountry(rows: LRow[], order: string[]): string {
   const st = rows.filter(isStrong),
-    by = new Map<string, number>()
-  for (const s of st) by.set(s.place!, (by.get(s.place!) ?? 0) + 1)
-  const top = [...by].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3)
+    by = new Map<string, { name: string; n: number }>()
+  for (const s of st) by.set(s.theatre, { name: s.place!, n: (by.get(s.theatre)?.n ?? 0) + 1 })
+  const top = order.flatMap(id => by.get(id) ?? []).slice(0, 3)
   return (
     `${rows.length.toLocaleString('en-GB')} signals are scored in ${new Set(rows.map(s => s.theatre)).size} countries today, each against its own history. ` +
     (st.length
-      ? `${st.length} ${st.length === 1 ? 'reads' : 'read'} strong, 3 SD or more from usual, in ${plural(by.size, 'country', 'countries')}: the most in ${andList(top.map(([n, k]) => `${n} (${k})`))}.`
+      ? `${st.length} ${st.length === 1 ? 'reads' : 'read'} strong, 3 SD or more from usual, in ${plural(by.size, 'country', 'countries')}: the most in ${andList(top.map(x => `${x.name} (${x.n})`))}.`
       : 'None reads strong, 3 SD or more from usual.')
   )
 }
@@ -332,22 +332,27 @@ export function SignalsView({
   }, [sq.isPending])
   const list = useMemo(() => {
     const needle = dq.toLowerCase().trim()
-    return base
-      .filter(
-        s =>
-          (!g || s.group === g) &&
-          (!t || s.theatre === t) &&
-          (only === 'all' ||
-            only === 'tripwires' ||
-            (only === 'unusual' && isUnusual(s)) ||
-            (only === 'strong' && isStrong(s)) ||
-            (only === 'off' && !scoring(s))) &&
-          (!needle ||
-            `${s.label} ${s.sub} ${s.id} ${s.group ?? ''} ${s.place ?? where(brief, s.theatre)}`
-              .toLowerCase()
-              .includes(needle)),
-      )
-      .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z)))
+    return (
+      base
+        .filter(
+          s =>
+            (!g || s.group === g) &&
+            (!t || s.theatre === t) &&
+            (only === 'all' ||
+              only === 'tripwires' ||
+              (only === 'unusual' && isUnusual(s)) ||
+              (only === 'strong' && isStrong(s)) ||
+              (only === 'off' && !scoring(s))) &&
+            (!needle ||
+              `${s.label} ${s.sub} ${s.id} ${s.group ?? ''} ${s.place ?? where(brief, s.theatre)}`
+                .toLowerCase()
+                .includes(needle)),
+        )
+        /* between two as far from usual, the one on the warning side first */
+        .sort(
+          (a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z)) || (b.z ?? 0) - (a.z ?? 0),
+        )
+    )
   }, [base, dq, g, t, only, brief])
   useSetWalk(useMemo(() => list.map(s => s.id), [list]))
   /* a grid square filters by theatre, or by country, and by group; the same square again clears both */
@@ -386,7 +391,7 @@ export function SignalsView({
     [byCountry, byRows],
   )
   const opening = (byCountry ? byRows : all).length ? (
-    <Opening sentence={byCountry ? ledeByCountry(byRows) : ledeOf(all)} how={how} />
+    <Opening sentence={byCountry ? ledeByCountry(byRows, top) : ledeOf(all)} how={how} />
   ) : null
   const pending = byCountry ? csq.isPending : sq.isPending
   const switcher = (
@@ -1091,9 +1096,12 @@ function WallTip({
 }
 
 /* ---------------------------------------------------------------- where it is unusual */
-/* a square's colour is its most unusual signal on the page's one amber scale; how many of its signals are strong is a figure in it */
+/* a square's colour is its most unusual signal on the page's one amber scale, or the key's grey where only the calm side is far from
+   usual; how many of its signals are strong is a figure in it */
 type MCell = { n: number; unusual: number; strong: number; top: number }
-const mTone = (c?: MCell) => (!c || !c.n ? 'var(--z0)' : groupTone(c.top))
+const calmOnly = (c: MCell) => c.top < 1 && c.unusual + c.strong > 0
+const mTone = (c?: MCell) =>
+  !c || !c.n ? 'var(--z0)' : calmOnly(c) ? 'color-mix(in oklab, var(--fg3) 55%, transparent)' : groupTone(c.top)
 const Matrix = memo(function Matrix({
   all,
   rows: named,
@@ -1123,7 +1131,7 @@ const Matrix = memo(function Matrix({
       if (!scoring(s)) continue
       const c = (out[s.theatre + '|' + s.group] ||= { n: 0, unusual: 0, strong: 0, top: 0 })
       c.n++
-      c.top = Math.max(c.top, s.z!) // the calm side takes no colour
+      c.top = Math.max(c.top, s.z!)
       if (Math.abs(s.z!) >= 3) c.strong++
       else if (Math.abs(s.z!) >= 2) c.unusual++
     }
@@ -1208,7 +1216,7 @@ const Matrix = memo(function Matrix({
                 {groups.map((gr, c) => {
                   const x = m[id + '|' + gr],
                     on = t === id && g === gr
-                  const label = `${name}, ${gr}: ${x?.n ? `${plural(x.n, 'signal', 'signals')} scoring, ${x.strong} strong, ${x.unusual} more unusual` : 'no signal scoring'}`
+                  const label = `${name}, ${gr}: ${x?.n ? `${plural(x.n, 'signal', 'signals')} scoring, ${x.strong} strong, ${x.unusual} more unusual${calmOnly(x) ? ', on the calm side' : ''}` : 'no signal scoring'}`
                   return (
                     <span key={gr} role="gridcell" className="contents">
                       <button
@@ -1230,7 +1238,7 @@ const Matrix = memo(function Matrix({
                         <span
                           aria-hidden
                           className={`grid h-full w-full place-items-center rounded-r1 mid:h-5 ${on ? 'outline outline-[1.5px] outline-offset-1 outline-sel' : ''}`}
-                          style={{ background: mTone(x), color: (x?.top ?? 0) < 1 ? 'var(--fg2)' : undefined }}
+                          style={{ background: mTone(x), color: (x?.top ?? 0) < 1 ? 'var(--fg)' : undefined }}
                         >
                           {x?.strong || null}
                         </span>
@@ -1245,7 +1253,7 @@ const Matrix = memo(function Matrix({
       </div>
       <p className="mt-2 text-2xs leading-normal text-fg3">
         {note}A square's colour is its most unusual signal, on the key at the top of the page; the figure is how many of
-        its signals are strong. <Explain k="unusual">Unusual</Explain> is 2 or more from usual,{' '}
+        its signals are strong, on either side. <Explain k="unusual">Unusual</Explain> is 2 or more from usual,{' '}
         <Explain k="strong">strong</Explain> 3 (<Explain k="sd">SD</Explain> for most series). Pick a square to list its
         signals; pick it again to clear. Arrow keys move between squares.
       </p>

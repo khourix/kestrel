@@ -39,15 +39,16 @@ export const countrySignalRows = (f: CountrySignals): SignalRow[] =>
     })),
   )
 
-/* the countries furthest from their usual today: the most strong signals, then the highest one */
+/* the countries furthest from their usual today: the most strong signals on either side, as everywhere in the app; between equals,
+   the most on the warning side, then the highest one */
 export function mostUnusual(f: CountrySignals, n: number): string[] {
   const of = (c: CountrySignals['countries'][number]) => {
     const zs = c.signals.map(s => s[1])
-    return [zs.filter(z => z >= 3).length, Math.max(...zs)]
+    return [zs.filter(z => Math.abs(z) >= 3).length, zs.filter(z => z >= 3).length, Math.max(...zs)]
   }
   return f.countries
-    .map(c => [c.id, ...of(c)] as [string, number, number])
-    .sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[0].localeCompare(b[0]))
+    .map(c => [c.id, ...of(c)] as [string, number, number, number])
+    .sort((a, b) => b[1] - a[1] || b[2] - a[2] || b[3] - a[3] || a[0].localeCompare(b[0]))
     .slice(0, n)
     .map(x => x[0])
 }
