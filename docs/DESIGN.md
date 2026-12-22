@@ -154,6 +154,10 @@ or the app's setting, turns every move into a cut.
 - A tripwire in What changed opens its theatre at that tripwire.
 - One Copy link: in the top bar from 900 px, on the page itself below that. It copies the address as it is.
 - Not found is a plain page: what is missing, the search, World and Places.
+- Every place has the list of theatres one press away: beside it from 1200 px, and below that behind the list button at the start of
+  its crumbs. Over the map or the page, a pick closes the list on a phone or an upright tablet.
+- A count that filters is a button with the word on it. A bar or a dot that shows the same count is a picture and does nothing.
+- A list longer than two screens on a phone has a sort menu, and buttons that jump to its parts when its order has parts.
 - Settings has four groups, each one screen: Display, Map, Notifications, Data.
 - The bell opens over the page you are on and never leaves it.
 

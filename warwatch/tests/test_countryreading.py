@@ -146,6 +146,11 @@ class Reading(unittest.TestCase):
         self.assertEqual([d for d, _ in tr][-1], "2026-12-11")
         self.assertEqual(len(tr), 10)
         self.assertLess(tr[0][1], tr[-1][1])
+        parts = {}
+        self.assertEqual(CR.trend(rec, "IRQ", "AS", tests, days=10, iso2="IQ", today="2026-12-11", parts=parts), tr)
+        self.assertEqual({len(v) for v in parts.values()}, {10})
+        self.assertLess(parts["geospatial"][0], parts["geospatial"][-1])   # the fires climb
+        self.assertEqual(parts["financial"], [None] * 10)                  # nothing is watched there
         rs, roles = CR.rows(rec, "IRQ", "AS", tests, iso2="IQ", today="2026-12-11")
         sf = CR.signal_fields(rs, roles, tests, "AS")
         self.assertEqual(sf["fires"]["role"], "reading")

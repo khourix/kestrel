@@ -36,6 +36,21 @@ class Events(unittest.TestCase):
         self.assertEqual(contract.country_events("ATA"), [])
 
 
+class SignalsByCountry(unittest.TestCase):
+    def test_one_file_has_every_scored_signal_and_the_groups_by_day(self):
+        sig = lambda i, z, role="reading": {"id": i, "label": i.title(), "group": None if z is None else "Physical", "z": z, "role": role}
+        pages_ = [{"iso3": "IRQ", "id": "irq", "name": "Iraq", "signals": [sig("fires", 2.4), sig("deaths", -0.5, "context")]},
+                  {"iso3": "ATA", "id": "ata", "name": "Antarctica", "signals": [sig("fires", None)]}]
+        rd = {"reading": {"trend": [["2026-12-10", None], ["2026-12-11", 4.0]]}, "days": {"geospatial": [1.0, 2.4], "financial": [None, None]}}
+        out = contract.country_signals("2026-12-11 04:30 UTC", pages_, {"IRQ": rd, "ATA": {"reading": {"trend": []}, "days": {}}})
+        self.assertEqual(contract.validate(out), [])
+        self.assertEqual(out["dates"], ["2026-12-10", "2026-12-11"])
+        self.assertEqual([c["id"] for c in out["countries"]], ["irq"])   # a country with no score has no row
+        irq = out["countries"][0]
+        self.assertEqual(irq["groups"], {"Physical": [1.0, 2.4]})        # a group never read is left out
+        self.assertEqual([(out["families"][i]["id"], z, r) for i, z, r in irq["signals"]], [("fires", 2.4, 1), ("deaths", -0.5, 0)])
+
+
 class Addresses(unittest.TestCase):
     def test_tabs_are_out_of_the_sitemap(self):
         self.assertEqual([t for t, _ in pages.TABS], ["signals", "ground", "history", "context"])

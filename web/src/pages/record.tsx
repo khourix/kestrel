@@ -119,10 +119,12 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
         <ScoreTile
           className="h-full transition-colors duration-hover hover:border-line2"
           q="Can it tell when?"
-          figure={lv?.test ? (tellsWhen(lv.test) ? 'Yes' : 'Not shown') : rq.isPending ? hold('w-[4ch]') : '–'}
+          figure={lv?.test ? (tellsWhen(lv.test) ? 'Yes' : 'Not proven') : rq.isPending ? hold('w-[4ch]') : '–'}
           meaning={
             lv?.test
-              ? `It tells dangerous countries from calm ones, ${lv.test.auc} out of 1. The same chance a year out of date scores ${lv.test.shifted}.`
+              ? tellsWhen(lv.test)
+                ? `Up to date it scores ${lv.test.auc} out of 1, against ${lv.test.shifted} a year out of date.`
+                : `A chance a year out of date does almost as well: ${lv.test.shifted} against ${lv.test.auc} out of 1.`
               : 'The test is not in this data run.'
           }
         />
@@ -1106,7 +1108,7 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
               <h3 className="text-sm font-semibold text-fg">
                 Can it tell when?{' '}
                 <span className="ml-1 text-2xs font-medium text-fg3">
-                  {tellsWhen(x.test) ? 'Yes, in the test' : 'Not shown'}
+                  {tellsWhen(x.test) ? 'Yes, in the test' : 'Not proven'}
                 </span>
               </h3>
               <p className="mt-1 text-xs leading-normal text-fg2">

@@ -10,7 +10,8 @@ export type Route =
   | { v: 'places'; q?: PlacesQuery }
   /* a signal opens in a drawer over the page it was opened from: over, kept in the history step, never in the address */
   | { v: 'signal'; id: string; over?: Route }
-  | { v: 'signals'; th?: string; place?: string; group?: string; show?: SignalsShow }
+  /* by: the page by country instead of by theatre */
+  | { v: 'signals'; th?: string; by?: 'country'; place?: string; group?: string; show?: SignalsShow }
   | { v: 'record'; tab?: string }
   | { v: 'map' }
   | { v: 'ground'; show?: 'changed' }
@@ -172,6 +173,7 @@ export function parsePath(rel: string): Route {
     return {
       v: 'signals',
       th: p[1],
+      ...(!p[1] && q.get('by') === 'country' ? { by: 'country' as const } : {}),
       ...(place ? { place } : {}),
       ...(group ? { group } : {}),
       ...(show ? { show } : {}),
@@ -233,8 +235,9 @@ export const pathFor = (r: Route, here = '') =>
                       : r.v === 'country'
                         ? `country/${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : ''}`
                         : `${r.v}/`
-function signalsQuery(r: { place?: string; group?: string; show?: string }) {
+function signalsQuery(r: { by?: string; place?: string; group?: string; show?: string }) {
   const q = new URLSearchParams()
+  if (r.by) q.set('by', r.by)
   if (r.place) q.set('place', r.place)
   if (r.group) q.set('group', r.group)
   if (r.show) q.set('show', r.show)

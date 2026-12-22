@@ -22,6 +22,7 @@ import {
   fold,
   type PlaceRow,
   useBuildup,
+  useCountrySignals,
   fmtZ,
   shortDate,
   short,
@@ -53,20 +54,23 @@ import {
   AmberKey,
 } from '../components/ui'
 import { gapsIn, linePath, type Gap } from '../components/line'
-import { JumpChips, pinTop } from '../components/pane'
+import { JumpChips, More, pinTop, useGrow } from '../components/pane'
 import { VList } from '../components/vlist'
 import { kindOf, zMark, zWord } from './views'
 import { useSetWalk } from '../app/walk'
 import type { SignalsShow } from '../app/address'
+import { countryBuildup, countrySignalRows, mostUnusual, type SignalRow } from '../data/bycountry'
 
 /* Signals: the build-up wall (every theatre against the last 60 days), where the unusual readings sit (theatre by group), and
-   every series in one virtual list (921 rows, about 25 in the DOM). A row opens the signal's drawer (signaldrawer.tsx) over the
+   every series, the 50 most unusual first and the rest on request. A switch shows the same page by country, from one file
+   (data/bycountry.ts): the 17 countries furthest from their usual, and every signal scored in a country. A place filter acts on the
+   whole page. A row opens the signal's drawer (signaldrawer.tsx) over the
    page, at the signal's own address, /signal/<id>/. The filters are in the address too: a theatre as /signals/<theatre>/, a place,
    a group and what the list shows as ?place=, ?group= and ?show=. */
 
 type Go = (r: Route, replace?: boolean) => void
 /* a row of the list: a theatre's signal, or with a place filter a place's own, each labelled with its place */
-type LRow = Omit<Signal, 'group'> & { group: Group | null; place?: string }
+type LRow = SignalRow
 /* the pipeline's words (contract.py, share.py): a signal is scoring when its status is ok and it has a reading; strong at 3 or more
    from its usual (brief counts.strong), unusual at 2. For most series that is 3 SD; an action series ("step", travel-advisory level
    sums) reads 3 per level it moved in 14 days, a rating series ("event", CrisisWatch) 2.5 per point of its rating (stats.STEP_Z,
@@ -91,6 +95,11 @@ const ONLY: [Only, string][] = [
   ['off', 'Not scoring'],
   ['tripwires', 'Tripwires'],
 ]
+/* by country the list holds only what is scored there, and the tripwires are the theatres' */
+const ONLY_COUNTRY = ONLY.filter(([k]) => k !== 'off' && k !== 'tripwires')
+/* as many rows as there are theatres with signals of their own, so the switch moves nothing under the grid and the chart */
+const TOP_COUNTRIES = 17
+const PAGE = 50
 const where = (brief: Brief, id: string) =>
   id === 'global' ? 'Worldwide' : short(brief.theatres.find(t => t.id === id)?.name || id)
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -131,12 +140,27 @@ function ledeOf(all: Signal[]): string {
   )
 }
 
+/* the same by country: how many are scored and strong, and where the strong ones are, in the order of the grid's rows (order) */
+function ledeByCountry(rows: LRow[], order: string[]): string {
+  const st = rows.filter(isStrong),
+    by = new Map<string, { name: string; n: number }>()
+  for (const s of st) by.set(s.theatre, { name: s.place!, n: (by.get(s.theatre)?.n ?? 0) + 1 })
+  const top = order.flatMap(id => by.get(id) ?? []).slice(0, 3)
+  return (
+    `${rows.length.toLocaleString('en-GB')} signals are scored in ${new Set(rows.map(s => s.theatre)).size} countries today, each against its own history. ` +
+    (st.length
+      ? `${st.length} ${st.length === 1 ? 'reads' : 'read'} strong, 3 SD or more from usual, in ${plural(by.size, 'country', 'countries')}: the most in ${andList(top.map(x => `${x.name} (${x.n})`))}.`
+      : 'None reads strong, 3 SD or more from usual.')
+  )
+}
+
 /* One screen (proposal 6): the title with the filter, one opening sentence that gives the counts once (audit U1, B4), the theatre-by-group grid on the left as the navigator,
    the build-up wall at full width, and the list a page at a time ("1–6 of 980"). A signal opens in the drawer over the right side
    (signaldrawer.tsx): ↑ ↓ step through this list as filtered, Esc closes.
    On a phone the page opens on the wall, with a switch for the grid and the list. */
 export function SignalsView({
   th,
+  by,
   place,
   group,
   show,
@@ -146,6 +170,8 @@ export function SignalsView({
   phone = false,
 }: {
   th?: string
+  /* by country instead of by theatre */
+  by?: 'country'
   place?: string
   group?: string
   show?: SignalsShow
@@ -161,12 +187,14 @@ export function SignalsView({
   /* the theatre, the place, the group and what the list shows are the address, so a filtered list can be sent on, and a reload and
      Back find it. A filter changes the address in place; a square of the grid is a step of its own. */
   const g = GROUPS.find(x => x.toLowerCase() === group?.toLowerCase()) ?? null,
-    only: Only = show ?? 'all'
-  const to = (patch: { th?: string; place?: string; g?: Group | null; only?: Only }): Route => {
-    const n = { th, place, g, only, ...patch }
+    byCountry = by === 'country',
+    only: Only = byCountry && !ONLY_COUNTRY.some(([k]) => k === show) ? 'all' : (show ?? 'all')
+  const to = (patch: { th?: string; by?: 'country'; place?: string; g?: Group | null; only?: Only }): Route => {
+    const n = { th, by, place, g, only, ...patch }
     return {
       v: 'signals',
-      ...(n.place ? { place: n.place } : n.th ? { th: n.th } : {}),
+      ...(n.by ? { by: n.by } : {}),
+      ...(n.place ? { place: n.place } : n.th && !n.by ? { th: n.th } : {}),
       ...(n.g ? { group: n.g.toLowerCase() } : {}),
       ...(n.only !== 'all' ? { show: n.only } : {}),
     }
@@ -180,12 +208,15 @@ export function SignalsView({
   const cq = useCountry(place || '', pk === 'c')
   const lq = useLane(place || '', pk === 'l')
   const placeName = prow?.n ?? cq.data?.name ?? lq.data?.name ?? place
+  /* every country's signals: the page by country, and the row a country filter adds to the build-up chart */
+  const csq = useCountrySignals(byCountry || pk === 'c')
+  const byRows = useMemo(() => (byCountry && csq.data ? countrySignalRows(csq.data) : []), [byCountry, csq.data])
   const lateC = useMemo(
     () => new Set((cq.data?.health?.families || []).filter(f => f.late || !f.day).map(f => f.id)),
     [cq.data],
   )
   const placeRows = useMemo<LRow[] | null>(() => {
-    if (!place) return null
+    if (!place || byCountry) return null
     const th =
       pk === 't'
         ? [place]
@@ -237,8 +268,54 @@ export function SignalsView({
       ...own,
       ...all.filter(s => th.includes(s.theatre)).map(s => ({ ...s, place: `${where(brief, s.theatre)} (theatre)` })),
     ]
-  }, [place, pk, prow, cq.data, lq.data, all, brief, lateC])
-  const base: LRow[] = placeRows ?? all
+  }, [place, byCountry, pk, prow, cq.data, lq.data, all, brief, lateC])
+  const base: LRow[] = useMemo(
+    () => (byCountry ? (place ? byRows.filter(s => s.theatre === place) : byRows) : (placeRows ?? all)),
+    [byCountry, place, byRows, placeRows, all],
+  )
+  /* the rows of the grid. By theatre: all of them, or with a place filter that place's own row and its theatres'. By country: the 17
+     furthest from their usual, with the picked one first when it is not among them. */
+  const top = useMemo(() => (csq.data ? mostUnusual(csq.data, TOP_COUNTRIES) : []), [csq.data])
+  const gridRows = useMemo<[string, string][]>(() => {
+    if (byCountry) {
+      const names = Object.fromEntries((csq.data?.countries ?? []).map(c => [c.id, c.name]))
+      return (place && names[place] && !top.includes(place) ? [place, ...top] : top).map(id => [id, names[id]])
+    }
+    if (placeRows) {
+      const ids = [...new Set(placeRows.map(s => s.theatre))]
+      return ids.map(id => [
+        id,
+        id === place && pk !== 't'
+          ? (placeName ?? id)
+          : where(brief, id) + (id !== place && pk === 'c' ? ' theatre' : ''),
+      ])
+    }
+    return [
+      ...(sq.isPending || all.some(s => s.theatre === 'global') ? ['global'] : []),
+      ...[...brief.theatres].sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).map(x => x.id),
+    ].map(id => [id, where(brief, id)])
+  }, [byCountry, csq.data, top, place, placeRows, placeName, pk, brief, all, sq.isPending])
+  /* the build-up chart's: the same places, with a theatre picked on the grid alone */
+  const bq = useBuildup(!byCountry)
+  const wall = useMemo<Buildup | undefined>(() => {
+    if (byCountry)
+      return (
+        csq.data && { generated: '', dates: csq.data.dates, theatres: countryBuildup(csq.data, place ? [place] : top) }
+      )
+    const b = bq.data
+    if (!b) return b
+    const want = placeRows ? gridRows.map(r => r[0]) : t && t !== 'global' ? [t] : null
+    if (!want) return b
+    const own = pk === 'c' && place && csq.data ? countryBuildup(csq.data, [place], b.dates) : []
+    const named = Object.fromEntries(gridRows)
+    return {
+      ...b,
+      theatres: [
+        ...own,
+        ...b.theatres.filter(r => want.includes(r.id)).map(r => ({ ...r, name: named[r.id] ?? r.name })),
+      ],
+    }
+  }, [byCountry, csq.data, bq.data, place, top, placeRows, gridRows, t, pk])
   const dq = useDeferredValue(q) // typing stays quick; the list follows a frame later
   /* the phone's list is further down the page: a square picked on the grid, or the tripwire door, brings it up under the chips */
   const toList = () => {
@@ -255,27 +332,34 @@ export function SignalsView({
   }, [sq.isPending])
   const list = useMemo(() => {
     const needle = dq.toLowerCase().trim()
-    return base
-      .filter(
-        s =>
-          (!g || s.group === g) &&
-          (!t || s.theatre === t) &&
-          (only === 'all' ||
-            only === 'tripwires' ||
-            (only === 'unusual' && isUnusual(s)) ||
-            (only === 'strong' && isStrong(s)) ||
-            (only === 'off' && !scoring(s))) &&
-          (!needle ||
-            `${s.label} ${s.sub} ${s.id} ${s.group ?? ''} ${s.place ?? where(brief, s.theatre)}`
-              .toLowerCase()
-              .includes(needle)),
-      )
-      .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z)))
+    return (
+      base
+        .filter(
+          s =>
+            (!g || s.group === g) &&
+            (!t || s.theatre === t) &&
+            (only === 'all' ||
+              only === 'tripwires' ||
+              (only === 'unusual' && isUnusual(s)) ||
+              (only === 'strong' && isStrong(s)) ||
+              (only === 'off' && !scoring(s))) &&
+            (!needle ||
+              `${s.label} ${s.sub} ${s.id} ${s.group ?? ''} ${s.place ?? where(brief, s.theatre)}`
+                .toLowerCase()
+                .includes(needle)),
+        )
+        /* between two as far from usual, the one on the warning side first */
+        .sort(
+          (a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z)) || (b.z ?? 0) - (a.z ?? 0),
+        )
+    )
   }, [base, dq, g, t, only, brief])
   useSetWalk(useMemo(() => list.map(s => s.id), [list]))
-  /* a grid square filters by theatre and by group; the same square again clears both */
+  /* a grid square filters by theatre, or by country, and by group; the same square again clears both */
+  const picked = byCountry || placeRows ? (place ?? null) : t
   const pick = (id: string, gr: Group) => {
-    go(t === id && g === gr ? to({ th: undefined, g: null }) : to({ th: id, place: undefined, g: gr }))
+    const at = (x?: string) => (byCountry || (placeRows && id === place) ? { place: x } : { th: x, place: undefined })
+    go(picked === id && g === gr ? to({ ...at(), g: null }) : to({ ...at(id), g: gr }))
     if (phone) requestAnimationFrame(() => toList())
   }
   /* Escape clears the filter box before the app's own Escape */
@@ -297,11 +381,31 @@ export function SignalsView({
   const how = (
     <>
       Each public signal is scored against its own history, mostly in standard deviations (SD). The grid shows where the
-      unusual signals sit, by theatre and group; the wall shows how many groups were unusual each day; the list holds
-      every signal, most unusual first. A signal is one input, never a verdict.
+      unusual signals sit, by {byCountry ? 'country' : 'theatre'} and group; the wall shows how many groups were unusual
+      each day; the list holds every signal, most unusual first. A signal is one input, never a verdict.
     </>
   )
-  const opening = all.length ? <Opening sentence={ledeOf(all)} how={how} /> : null
+  /* Markets and People are read for theatres only, so by country the page has no column for them */
+  const groups = useMemo<readonly Group[]>(
+    () => (byCountry && byRows.length ? GROUPS.filter(x => byRows.some(s => s.group === x)) : GROUPS),
+    [byCountry, byRows],
+  )
+  const opening = (byCountry ? byRows : all).length ? (
+    <Opening sentence={byCountry ? ledeByCountry(byRows, top) : ledeOf(all)} how={how} />
+  ) : null
+  const pending = byCountry ? csq.isPending : sq.isPending
+  const switcher = (
+    <Tabs
+      variant="seg"
+      label="Signals by"
+      value={byCountry ? 'country' : 'theatre'}
+      onChange={v => go(to({ by: v === 'country' ? 'country' : undefined, th: undefined, place: undefined }), true)}
+      tabs={[
+        ['theatre', 'Theatres'],
+        ['country', 'Countries'],
+      ]}
+    />
+  )
   const filter = (
     <label
       data-filter
@@ -311,17 +415,62 @@ export function SignalsView({
       <input
         value={q}
         onChange={e => setQ(e.target.value)}
-        placeholder="Filter by name, source or theatre"
-        aria-label="Filter signals by name, source or theatre"
+        placeholder="Find a signal"
+        aria-label="Find a signal by its name, its source or its place"
         className="w-full bg-transparent text-sm outline-none placeholder:text-fg3"
       />
     </label>
   )
-  const placePick = <PlacePick places={pq.data?.places} pick={id => go(to({ place: id }))} />
-  const onlySegs = (
-    <Tabs variant="seg" label="Show" value={only} onChange={v => go(to({ only: v }), true)} tabs={ONLY} />
+  /* a theatre has its own address, and only a country can be read by country */
+  const placePick = (
+    <PlacePick
+      places={pq.data?.places}
+      pick={r =>
+        go(
+          r.k === 't'
+            ? to({ by: undefined, place: undefined, th: r.id })
+            : to({ by: r.k === 'c' ? by : undefined, th: undefined, place: r.id }),
+        )
+      }
+    />
   )
-  const matrix = <Matrix all={all} pending={sq.isPending} brief={brief} t={t} g={g} pick={pick} />
+  const onlySegs = (
+    <Tabs
+      variant="seg"
+      label="Show"
+      value={only}
+      onChange={v => go(to({ only: v }), true)}
+      tabs={byCountry ? ONLY_COUNTRY : ONLY}
+    />
+  )
+  const matrix = (
+    <Matrix
+      all={byCountry ? byRows : (placeRows ?? all)}
+      rows={gridRows}
+      groups={groups}
+      hold={byCountry ? TOP_COUNTRIES : brief.theatres.length + 1}
+      pending={pending}
+      t={picked}
+      g={g}
+      pick={pick}
+      note={
+        byCountry && csq.data
+          ? `The ${top.length} of ${csq.data.countries.length} countries furthest from their usual. `
+          : ''
+      }
+    />
+  )
+  const chart = (
+    <Wall
+      go={go}
+      b={wall}
+      groups={groups}
+      pending={byCountry ? csq.isPending : bq.isPending}
+      hold={byCountry ? TOP_COUNTRIES : brief.theatres.length}
+      by={byCountry ? 'country' : 'theatre'}
+      own={!byCountry && pk === 'c' ? place : undefined}
+    />
+  )
   const lst =
     only === 'tripwires' ? (
       <WireWeek brief={brief} t={t} go={go} phone={phone} />
@@ -329,7 +478,9 @@ export function SignalsView({
       <SignalList
         list={list}
         total={base.length}
-        pending={sq.isPending || (!!place && (pk === 'c' ? cq.isPending : pk === 'l' ? lq.isPending : false))}
+        pending={pending || (!byCountry && !!place && (pk === 'c' ? cq.isPending : pk === 'l' ? lq.isPending : false))}
+        bare={byCountry}
+        groups={groups}
         brief={brief}
         g={g}
         setG={x => go(to({ g: x }), true)}
@@ -340,13 +491,18 @@ export function SignalsView({
         phone={phone}
       />
     )
-  if (sq.isError && !sq.data)
+  const src = byCountry ? csq : sq
+  if (src.isError && !src.data)
     return (
       <Failed
-        what="the signals"
-        error={sq.error}
-        retry={() => sq.refetch()}
-        back={['Back to World', () => go({ v: 'brief' })]}
+        what={byCountry ? 'the signals by country' : 'the signals'}
+        error={src.error}
+        retry={() => src.refetch()}
+        back={
+          byCountry
+            ? ['Signals by theatre', () => go({ v: 'signals' }, true)]
+            : ['Back to World', () => go({ v: 'brief' })]
+        }
       />
     )
   /* the phone: one page (proposal 22): the grid of where it is unusual fills the first screen, then the build-up wall, then the
@@ -355,7 +511,10 @@ export function SignalsView({
     return (
       <div className="pb-4">
         <div className="px-4 pt-3">
-          <h1 className="text-lg font-semibold leading-tight tracking-tighter">Signals</h1>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-lg font-semibold leading-tight tracking-tighter">Signals</h1>
+            {switcher}
+          </div>
           {opening && <div className="mt-2">{opening}</div>}
           <AmberKey className="mt-2" />
         </div>
@@ -374,7 +533,7 @@ export function SignalsView({
             {matrix}
           </div>
           <div id="sg-wall" className="px-3 pt-3 @min-[740px]:pt-2">
-            <Wall go={go} theatres={brief.theatres.length} />
+            {chart}
           </div>
         </div>
         <div id="sg-list" className="scroll-mt-[112px] px-3 pt-3">
@@ -395,6 +554,7 @@ export function SignalsView({
     <div className="relative flex h-full min-h-0 flex-col px-5 pb-4 pt-4 short:h-auto">
       <div className="flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2">
         <h1 className="text-xl font-semibold leading-none tracking-tighter">Signals</h1>
+        {switcher}
         <div className="ml-auto flex min-w-[min(100%,720px)] items-center gap-2">
           {filter}
           {placePick}
@@ -402,19 +562,13 @@ export function SignalsView({
         </div>
       </div>
       {/* the opening's room is held while the signals load, so the grid and the list do not drop when it lands (click-through audit) */}
-      {opening ? (
-        <div className="mt-2 shrink-0">{opening}</div>
-      ) : (
-        sq.isPending && <OpeningHold className="mt-2 shrink-0" />
-      )}
+      {opening ? <div className="mt-2 shrink-0">{opening}</div> : pending && <OpeningHold className="mt-2 shrink-0" />}
       <AmberKey className="mt-2 shrink-0" />
       <div className="mt-3 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 short:h-[860px] short:flex-none">
         {/* the grid scrolls inside its pane when the screen is too short for it, instead of losing its last rows and note */}
         <div className="scroll-thin min-h-0 overflow-y-auto">{matrix}</div>
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          <div className="shrink-0">
-            <Wall go={go} theatres={brief.theatres.length} />
-          </div>
+          <div className="shrink-0">{chart}</div>
           {lst}
         </div>
       </div>
@@ -504,6 +658,7 @@ function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go:
    start their amber at (groupTone), which is also the pipeline's line for a group that is firing (config.THRESH_WATCH). */
 const HIGH = 2
 type WallView = 'Breadth' | Group
+const GROUP_COUNT = ['no', 'one', 'two', 'three', 'four', 'five']
 /* the five groups in the one order the app uses everywhere (GROUPS, audit U6) */
 const WALL_VIEWS: WallView[] = ['Breadth', ...GROUPS]
 /* Breadth is a count, not a distance from usual, so it is drawn in ink, not amber (audit U6: amber means one thing on this page) */
@@ -524,7 +679,7 @@ type Cell = { v: number | null; text: string }
 type Row = { id: string; name: string; cells: Cell[]; last: number | null; recent: number; high: Group[] }
 type RC = [number, number]
 
-function wallRows(b: Buildup, view: WallView, n: number): Row[] {
+function wallRows(b: Buildup, view: WallView, n: number, groups: readonly Group[]): Row[] {
   const fit = (h?: (number | null)[] | null) => {
     const x = (h || []).slice(-n)
     return [...Array(n - x.length).fill(null), ...x] as (number | null)[]
@@ -544,7 +699,7 @@ function wallRows(b: Buildup, view: WallView, n: number): Row[] {
           text: !read.length
             ? 'No data'
             : high.length
-              ? `${high.length} of 5 groups high: ${high.join(', ')}`
+              ? `${high.length} of ${groups.length} groups high: ${high.join(', ')}`
               : 'No group high',
         }
       })
@@ -561,37 +716,55 @@ function wallRows(b: Buildup, view: WallView, n: number): Row[] {
 }
 
 /* the wall's last day in one line; theatres that tie at the top are all named */
-function wallSummary(rows: Row[], view: WallView, day: string): string {
+function wallSummary(rows: Row[], view: WallView, day: string, many = 'theatres'): string {
+  const one = many === 'theatres' ? 'theatre' : 'country'
   const lit = rows.filter(r => (r.last ?? 0) >= (view === 'Breadth' ? 1 : HIGH))
   if (!lit.length)
     return view === 'Breadth'
-      ? `On ${day}, no theatre had a group far from its usual.`
-      : `On ${day}, no theatre read high in ${view}.`
+      ? `On ${day}, no ${one} had a group far from its usual.`
+      : `On ${day}, no ${one} read high in ${view}.`
   if (view === 'Breadth') {
     const top = rows.filter(r => r.last === rows[0].last),
       k = rows[0].last!
-    const named = top.length > 4 ? `${top.length} theatres` : andList(top.map(r => `${r.name} (${r.high.join(', ')})`))
-    return `On ${day}, ${lit.length} of ${rows.length} theatres had at least one group high. The most: ${named}, with ${k}${top.length > 1 ? ' each' : ''}.`
+    const named = top.length > 4 ? `${top.length} ${many}` : andList(top.map(r => `${r.name} (${r.high.join(', ')})`))
+    return `On ${day}, ${lit.length} of ${rows.length} ${many} had at least one group high. The most: ${named}, with ${k}${top.length > 1 ? ' each' : ''}.`
   }
   const v = stepFixed(rows[0].last!),
     top = rows.filter(r => r.last != null && stepFixed(r.last) === v)
-  return `On ${day}, ${lit.length} of ${rows.length} theatres read high in ${view}. The highest: ${top.length > 4 ? `${top.length} theatres` : andList(top.map(r => r.name))} at ${v}${top.length > 1 ? ' each' : ''}.`
+  return `On ${day}, ${lit.length} of ${rows.length} ${many} read high in ${view}. The highest: ${top.length > 4 ? `${top.length} ${many}` : andList(top.map(r => r.name))} at ${v}${top.length > 1 ? ' each' : ''}.`
 }
 
 /* The wall draws its 1,000 or so cells once per view (WallGrid is memoised and its cells hold no handlers); hover, focus and the
    tooltip live in the small WallTip beside it, and the roving tab stop moves in the DOM, so pointing at a day redraws one box */
-const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) {
-  const bq = useBuildup()
-  const [view, setView] = useState<WallView>('Breadth')
+const Wall = memo(function Wall({
+  go,
+  b,
+  groups,
+  pending,
+  hold,
+  by,
+  own,
+}: {
+  go: Go
+  b?: Buildup
+  groups: readonly Group[]
+  pending: boolean
+  /* the rows to hold the room for while it loads */
+  hold: number
+  by: 'theatre' | 'country'
+  /* the one row that is a country, among its theatres' */
+  own?: string
+}) {
+  const [asked, setView] = useState<WallView>('Breadth')
+  const view = asked === 'Breadth' || groups.includes(asked) ? asked : 'Breadth'
   const [hover, setHover] = useState<RC | null>(null)
   const [focus, setFocus] = useState<RC | null>(null)
   const gridRef = useRef<HTMLDivElement>(null),
     tipBox = useRef<HTMLDivElement>(null),
     touched = useRef(false)
-  const b = bq.data
   const n = b ? Math.min(60, b.dates.length) : 0
   const dates = useMemo(() => (b ? b.dates.slice(-n) : []), [b, n])
-  const rows = useMemo(() => (b && n ? wallRows(b, view, n) : []), [b, view, n])
+  const rows = useMemo(() => (b && n ? wallRows(b, view, n, groups) : []), [b, view, n, groups])
   const draw = !!b && n >= 2 && rows.length > 0
   /* a tooltip opened by touch clears on a tap anywhere else */
   useEffect(() => {
@@ -605,19 +778,24 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
     document.addEventListener('pointerdown', off, true)
     return () => document.removeEventListener('pointerdown', off, true)
   }, [hover])
-  const onTheatre = useCallback((id: string) => go({ v: 'theatre', id }), [go])
+  const open = useCallback(
+    (id: string) => go(by === 'country' || id === own ? { v: 'country', id } : { v: 'theatre', id }),
+    [go, by, own],
+  )
   const head = (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h2 id="wall-h" className="text-sm font-semibold text-fg">
         Build-up{n > 1 ? `, last ${n} days` : n === 1 ? ', one day so far' : ''}{' '}
         {/* under 960 px tall the line under the wall says it, and the switches share the title's line */}
         <span className="text-2xs font-normal text-fg3 mid:sr-only">
-          {view === 'Breadth' ? 'how many of the five groups read high each day' : `how unusual ${view} reads each day`}
+          {view === 'Breadth'
+            ? `how many of the ${GROUP_COUNT[groups.length]} groups read high each day`
+            : `how unusual ${view} reads each day`}
         </span>
       </h2>
-      {(draw || bq.isPending) && (
+      {(draw || pending) && (
         <div role="group" aria-label="Colour the wall by" className="flex flex-wrap gap-1">
-          {WALL_VIEWS.map(v => (
+          {WALL_VIEWS.filter(v => v === 'Breadth' || groups.includes(v)).map(v => (
             <button
               key={v}
               disabled={!draw}
@@ -645,15 +823,19 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
     </section>
   )
   /* the wall's own size while it loads: a row per theatre, the dates and the legend, so the list under it does not move (audit P3) */
-  if (bq.isPending)
+  if (pending)
     return frame(
-      <div aria-hidden className="rounded-r2 bg-z0" style={{ height: `calc(var(--wr) * ${theatres} + 45px)` }} />,
+      <div aria-hidden className="rounded-r2 bg-z0" style={{ height: `calc(var(--wr) * ${hold} + 45px)` }} />,
     )
   if (!draw)
     return frame(
       <p className="text-xs text-fg3">
-        {!b ? 'The build-up wall is not in this data run.' : 'Too few days to draw the wall yet.'} Each theatre's page
-        shows its own build-up.
+        {!b
+          ? 'The build-up wall is not in this data run.'
+          : !b.theatres.length
+            ? 'No group of signals is read here yet.'
+            : 'Too few days to draw the wall yet.'}{' '}
+        Each {by === 'country' ? 'country' : 'theatre'}'s page shows its own signals.
       </p>,
     )
 
@@ -675,7 +857,9 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
             setHover={setHover}
             setFocus={setFocus}
             touched={touched}
-            onTheatre={onTheatre}
+            open={open}
+            by={by}
+            own={own}
           />
         </div>
         <WallTip at={hover || focus} rows={rows} dates={dates} gridRef={gridRef} tipBox={tipBox} />
@@ -703,7 +887,7 @@ const Wall = memo(function Wall({ go, theatres }: { go: Go; theatres: number }) 
           no data
         </span>
       </div>
-      <p className="sr-only">{wallSummary(rows, view, day)}</p>
+      <p className="sr-only">{wallSummary(rows, view, day, by === 'country' ? 'countries' : 'theatres')}</p>
     </>,
   )
 })
@@ -721,7 +905,9 @@ const WallGrid = memo(function WallGrid({
   setHover,
   setFocus,
   touched,
-  onTheatre,
+  open,
+  by,
+  own,
 }: {
   gridRef: RefObject<HTMLDivElement | null>
   rows: Row[]
@@ -730,9 +916,13 @@ const WallGrid = memo(function WallGrid({
   setHover: (x: RC | null) => void
   setFocus: (x: RC | null) => void
   touched: RefObject<boolean>
-  onTheatre: (id: string) => void
+  open: (id: string) => void
+  by: 'theatre' | 'country'
+  own?: string
 }) {
   const n = dates.length
+  /* a country's name can be long: its column is wider, and what still does not fit is cut, whole in its title */
+  const cols = by === 'country' ? 'grid-cols-[148px_minmax(0,1fr)_40px]' : 'grid-cols-[118px_minmax(0,1fr)_40px]'
   const cellAt = (r: number, c: number) => gridRef.current?.querySelector<HTMLElement>(`[data-rc="${r}-${c}"]`)
   /* one tab stop: the cell that last had focus keeps tabindex 0 */
   const rove = (el: HTMLElement) => {
@@ -747,7 +937,7 @@ const WallGrid = memo(function WallGrid({
     const [r, c] = at
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      onTheatre(rows[r].id)
+      open(rows[r].id)
       return
     }
     const to: RC | null =
@@ -773,7 +963,7 @@ const WallGrid = memo(function WallGrid({
     <div
       ref={gridRef}
       role="grid"
-      aria-label={`Build-up wall, ${view === 'Breadth' ? 'how many of the five signal groups read high' : `how unusual ${view} reads`}, each theatre over ${n} days from ${longDate(dates[0])} to ${longDate(dates[n - 1])}. Enter opens a theatre.`}
+      aria-label={`Build-up wall, ${view === 'Breadth' ? 'how many groups of signals read high' : `how unusual ${view} reads`}, each ${by} over ${n} days from ${longDate(dates[0])} to ${longDate(dates[n - 1])}. Enter opens a ${by}.`}
       aria-rowcount={rows.length}
       className="min-w-[620px] max-[899px]:min-w-0"
       onPointerOver={e => {
@@ -804,19 +994,17 @@ const WallGrid = memo(function WallGrid({
       onKeyDown={key}
     >
       {rows.map((row, r) => (
-        <div
-          key={row.id}
-          role="row"
-          className="grid h-[var(--wr)] grid-cols-[118px_minmax(0,1fr)_40px] items-center gap-3"
-        >
-          <span role="rowheader" className="min-w-0 whitespace-nowrap text-2xs leading-none">
+        <div key={row.id} role="row" className={`grid h-[var(--wr)] items-center gap-3 ${cols}`}>
+          <span role="rowheader" title={row.name} className="min-w-0 truncate text-2xs leading-tight">
             <a
-              href={routeHref({ v: 'theatre', id: row.id })}
+              href={routeHref(
+                by === 'country' || row.id === own ? { v: 'country', id: row.id } : { v: 'theatre', id: row.id },
+              )}
               tabIndex={-1}
               onClick={e => {
                 if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
                 e.preventDefault()
-                onTheatre(row.id)
+                open(row.id)
               }}
               className="tap text-fg2 hover:text-fg hover:underline hover:decoration-line2 hover:underline-offset-[3px]"
             >
@@ -849,10 +1037,7 @@ const WallGrid = memo(function WallGrid({
           </span>
         </div>
       ))}
-      <div
-        className="mt-1 grid grid-cols-[118px_minmax(0,1fr)_40px] gap-3 font-mono text-2xs leading-none text-fg3"
-        aria-hidden
-      >
+      <div className={`mt-1 grid gap-3 font-mono text-2xs leading-none text-fg3 ${cols}`} aria-hidden>
         <span />
         <span className="flex justify-between">
           <span>{longDate(dates[0])}</span>
@@ -911,23 +1096,34 @@ function WallTip({
 }
 
 /* ---------------------------------------------------------------- where it is unusual */
-/* a square's colour is its most unusual signal on the page's one amber scale; how many of its signals are strong is a figure in it */
+/* a square's colour is its most unusual signal on the page's one amber scale, or the key's grey where only the calm side is far from
+   usual; how many of its signals are strong is a figure in it */
 type MCell = { n: number; unusual: number; strong: number; top: number }
-const mTone = (c?: MCell) => (!c || !c.n ? 'var(--z0)' : groupTone(c.top))
+const calmOnly = (c: MCell) => c.top < 1 && c.unusual + c.strong > 0
+const mTone = (c?: MCell) =>
+  !c || !c.n ? 'var(--z0)' : calmOnly(c) ? 'color-mix(in oklab, var(--fg3) 55%, transparent)' : groupTone(c.top)
 const Matrix = memo(function Matrix({
   all,
+  rows: named,
+  groups,
+  hold,
   pending,
-  brief,
   t,
   g,
   pick,
+  note = '',
 }: {
-  all: Signal[]
+  all: LRow[]
+  /* a row for each place: its id, which the signals carry as their theatre, and its name */
+  rows: [string, string][]
+  groups: readonly Group[]
+  /* the rows to hold the room for while the places load */
+  hold: number
   pending: boolean
-  brief: Brief
   t: string | null
   g: Group | null
   pick: (t: string, g: Group) => void
+  note?: string
 }) {
   const m = useMemo(() => {
     const out: Record<string, MCell> = {}
@@ -935,19 +1131,13 @@ const Matrix = memo(function Matrix({
       if (!scoring(s)) continue
       const c = (out[s.theatre + '|' + s.group] ||= { n: 0, unusual: 0, strong: 0, top: 0 })
       c.n++
-      c.top = Math.max(c.top, s.z!) // the calm side takes no colour
+      c.top = Math.max(c.top, s.z!)
       if (Math.abs(s.z!) >= 3) c.strong++
       else if (Math.abs(s.z!) >= 2) c.unusual++
     }
     return out
   }, [all])
-  const rows = useMemo(
-    () => [
-      ...(pending || all.some(s => s.theatre === 'global') ? ['global'] : []),
-      ...[...brief.theatres].sort((a, b) => (b.score ?? -1) - (a.score ?? -1)).map(x => x.id),
-    ],
-    [all, brief, pending],
-  )
+  const rows = named.length || !pending ? named.map(r => r[0]) : Array.from({ length: hold }, (_, i) => `hold${i}`)
   /* one tab stop: the picked square, else the first; arrow keys, Home and End move between squares */
   const [cur, setCur] = useState<RC | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -961,12 +1151,12 @@ const Matrix = memo(function Matrix({
         <p className="text-xs text-fg3">No signal is in this data run.</p>
       </section>
     )
-  const picked = t && g ? ([rows.indexOf(t), GROUPS.indexOf(g)] as RC) : null
-  const [cr, cc] = cur || (picked && picked[0] >= 0 ? picked : [0, 0])
+  const picked = t && g ? ([rows.indexOf(t), groups.indexOf(g)] as RC) : null
+  const [cr, cc] = cur && cur[0] < rows.length ? cur : picked && picked[0] >= 0 ? picked : [0, 0]
   const key = (e: KeyboardEvent, r: number, c: number) => {
     const to: RC | null =
       e.key === 'ArrowRight'
-        ? [r, Math.min(GROUPS.length - 1, c + 1)]
+        ? [r, Math.min(groups.length - 1, c + 1)]
         : e.key === 'ArrowLeft'
           ? [r, Math.max(0, c - 1)]
           : e.key === 'ArrowDown'
@@ -976,7 +1166,7 @@ const Matrix = memo(function Matrix({
               : e.key === 'Home'
                 ? [e.ctrlKey ? 0 : r, 0]
                 : e.key === 'End'
-                  ? [e.ctrlKey ? rows.length - 1 : r, GROUPS.length - 1]
+                  ? [e.ctrlKey ? rows.length - 1 : r, groups.length - 1]
                   : null
     if (!to) return
     e.preventDefault()
@@ -993,39 +1183,40 @@ const Matrix = memo(function Matrix({
         Where it is unusual
       </h2>
       <div className="scroll-thin overflow-x-auto">
-        {/* the names' column is as wide as the longest name in it, so no square ever covers one; the rows share the columns */}
+        {/* the names take the room the squares leave, and a long one wraps, so no square is ever cut */}
         <div
           ref={ref}
           role="grid"
           aria-labelledby="mx-h"
-          className="grid grid-cols-[minmax(max-content,1fr)_repeat(5,28px)] gap-x-1 max-[899px]:grid-cols-[minmax(max-content,1fr)_repeat(5,44px)]"
+          className="grid gap-x-1 [--sq:28px] max-[899px]:[--sq:44px]"
+          style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${groups.length}, var(--sq))` }}
         >
           <div
             className="col-span-full grid h-[18px] grid-cols-subgrid items-center text-center font-mono text-2xs text-fg3"
             aria-hidden
           >
             <span />
-            {GROUPS.map(x => (
+            {groups.map(x => (
               <span key={x} title={x}>
                 {x.slice(0, 3)}
               </span>
             ))}
           </div>
           {rows.map((id, r) => {
-            const name = where(brief, id)
+            const name = named[r]?.[1] ?? ''
             return (
               <div
                 key={id}
                 role="row"
                 className="col-span-full grid h-[27px] grid-cols-subgrid items-center mid:h-[24px] max-[899px]:h-[47px]"
               >
-                <span role="rowheader" className="whitespace-nowrap text-2xs text-fg2">
+                <span role="rowheader" className="min-w-0 pr-1 text-2xs leading-none text-fg2">
                   {name}
                 </span>
-                {GROUPS.map((gr, c) => {
+                {groups.map((gr, c) => {
                   const x = m[id + '|' + gr],
                     on = t === id && g === gr
-                  const label = `${name}, ${gr}: ${x?.n ? `${plural(x.n, 'signal', 'signals')} scoring, ${x.strong} strong, ${x.unusual} more unusual` : 'no signal scoring'}`
+                  const label = `${name}, ${gr}: ${x?.n ? `${plural(x.n, 'signal', 'signals')} scoring, ${x.strong} strong, ${x.unusual} more unusual${calmOnly(x) ? ', on the calm side' : ''}` : 'no signal scoring'}`
                   return (
                     <span key={gr} role="gridcell" className="contents">
                       <button
@@ -1047,7 +1238,7 @@ const Matrix = memo(function Matrix({
                         <span
                           aria-hidden
                           className={`grid h-full w-full place-items-center rounded-r1 mid:h-5 ${on ? 'outline outline-[1.5px] outline-offset-1 outline-sel' : ''}`}
-                          style={{ background: mTone(x) }}
+                          style={{ background: mTone(x), color: (x?.top ?? 0) < 1 ? 'var(--fg)' : undefined }}
                         >
                           {x?.strong || null}
                         </span>
@@ -1061,8 +1252,8 @@ const Matrix = memo(function Matrix({
         </div>
       </div>
       <p className="mt-2 text-2xs leading-normal text-fg3">
-        A square's colour is its most unusual signal, on the key at the top of the page; the figure is how many of its
-        signals are strong. <Explain k="unusual">Unusual</Explain> is 2 or more from usual,{' '}
+        {note}A square's colour is its most unusual signal, on the key at the top of the page; the figure is how many of
+        its signals are strong, on either side. <Explain k="unusual">Unusual</Explain> is 2 or more from usual,{' '}
         <Explain k="strong">strong</Explain> 3 (<Explain k="sd">SD</Explain> for most series). Pick a square to list its
         signals; pick it again to clear. Arrow keys move between squares.
       </p>
@@ -1086,6 +1277,8 @@ function SignalList({
   sel,
   select,
   phone,
+  bare = false,
+  groups,
 }: {
   list: LRow[]
   total: number
@@ -1098,11 +1291,22 @@ function SignalList({
   sel?: string
   select: (id: string) => void
   phone: boolean
+  /* by country: no line of the last 60 days, which only the country's own file has */
+  bare?: boolean
+  groups: readonly Group[]
 }) {
   const at = sel ? list.findIndex(s => s.id === sel) : -1
+  /* the 50 most unusual, then 50 more at a time; the arrow keys in the drawer can step past them, and the list follows */
+  const gr = useGrow(list, PAGE, PAGE, list)
+  const shown = at < gr.shown.length ? gr.shown : list.slice(0, Math.ceil((at + 1) / PAGE) * PAGE)
   const chip = (on: boolean) =>
     `tap h-7 shrink-0 rounded-full border px-3 text-2xs transition-colors duration-hover ${on ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`
-  const cols = phone ? 'grid-cols-[minmax(0,1fr)_96px]' : 'grid-cols-[minmax(0,1fr)_84px_150px]'
+  const line = !phone && !bare
+  const cols = phone
+    ? 'grid-cols-[minmax(0,1fr)_96px]'
+    : bare
+      ? 'grid-cols-[minmax(0,1fr)_150px]'
+      : 'grid-cols-[minmax(0,1fr)_84px_150px]'
   const rowH = phone ? 60 : 48
   const head = (
     <div
@@ -1110,7 +1314,7 @@ function SignalList({
       className={`grid ${cols} gap-3 border-b border-line px-4 py-1 font-mono text-2xs uppercase tracking-wide text-fg3`}
     >
       <span>Signal</span>
-      {!phone && <span>60 days</span>}
+      {line && <span>60 days</span>}
       <span className="text-right">From usual</span>
     </div>
   )
@@ -1121,15 +1325,19 @@ function SignalList({
     >
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-1 pt-2">
         <h2 className="text-sm font-semibold">
-          {list.length === total ? 'All signals' : `${list.length} of ${total}`}{' '}
-          <span className="font-normal text-fg3">most unusual first</span>
+          {list.length === total
+            ? 'All signals'
+            : `${list.length.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')}`}{' '}
+          <span className="font-normal text-fg3">
+            {shown.length < list.length ? `· the ${shown.length} most unusual first` : '· most unusual first'}
+          </span>
         </h2>
         <span
           role="group"
           aria-label="Signal group"
           className={`flex gap-1 ${phone ? 'flex-wrap gap-2 [&>button]:h-9 [&>button]:px-3' : 'flex-wrap'}`}
         >
-          {GROUPS.map(x => (
+          {groups.map(x => (
             <button key={x} aria-pressed={g === x} onClick={() => setG(g === x ? null : x)} className={chip(g === x)}>
               {x}
             </button>
@@ -1154,7 +1362,8 @@ function SignalList({
         <p className="px-4 py-6 text-xs text-fg3">No signal matches. Clear a filter to see more.</p>
       ) : (
         <VList
-          items={list}
+          items={shown}
+          foot={<More more={list.length - shown.length} step={PAGE} onClick={gr.grow} />}
           rowH={rowH}
           phone={phone}
           label="Signals"
@@ -1189,7 +1398,7 @@ function SignalList({
                       {!scoring(s) ? ` · ${STATUS[s.status] || s.status}` : s.stale ? ' · last good copy' : ''}
                     </span>
                   </span>
-                  {!phone && <Spark v={s.spark} w={80} h={20} stroke="var(--fg3)" dot={zMark(z)} variant="line" />}
+                  {line && <Spark v={s.spark} w={80} h={20} stroke="var(--fg3)" dot={zMark(z)} variant="line" />}
                   <ZBar z={z} />
                 </button>
               </div>
@@ -1227,7 +1436,7 @@ function ZBar({ z }: { z: number | null }) {
 /* the place filter's field (section 8.8): any place in places.json, by name or alias, accents ignored; up to 8 matches, the arrow
    keys move through them, Enter picks, Escape empties the field */
 const KIND_WORD: Record<PlaceRow['k'], string> = { c: 'Country', t: 'Theatre', l: 'Sea lane', s: 'Site' }
-function PlacePick({ places, pick }: { places?: PlaceRow[]; pick: (id: string) => void }) {
+function PlacePick({ places, pick }: { places?: PlaceRow[]; pick: (r: PlaceRow) => void }) {
   const [v, setV] = useState(''),
     [at, setAt] = useState(0)
   const hits = useMemo(() => {
@@ -1246,7 +1455,7 @@ function PlacePick({ places, pick }: { places?: PlaceRow[]; pick: (id: string) =
   }, [v, places])
   const take = (r: PlaceRow) => {
     setV('')
-    pick(r.id)
+    pick(r)
   }
   return (
     <div className="relative min-w-0 flex-1" data-place-pick>

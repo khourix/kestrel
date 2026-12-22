@@ -519,6 +519,15 @@ const GLYPH: Record<FeedItem['kind'], ReactNode> = {
   place: <i className="h-[7px] w-[7px] rounded-full border-[1.5px] border-fg2" />,
   method: <i className="h-[7px] w-[9px] rounded-r1 border-[1.5px] border-dashed border-fg2" />,
 }
+function WeekDay({ d }: { d: string }) {
+  const word = new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
+  return (
+    <>
+      {word[0]}
+      <span className="hidden @min-[340px]:inline">{word.slice(1)}</span> {+d.slice(8)}
+    </>
+  )
+}
 const dayLabel = (d: string, today: string, long = false) => {
   const n = Math.round((Date.parse(today + 'T12:00Z') - Date.parse(d + 'T12:00Z')) / 864e5),
     x = new Date(d + 'T12:00Z')
@@ -677,7 +686,7 @@ export function Feed({
     week = days.slice(end - 6, end + 1)
   const mx = Math.max(1, ...week.map(d => perDay.get(d) || 0))
   return (
-    <section aria-label="What changed" id="feed" className={flow ? 'flex flex-col' : 'flex h-full min-h-0 flex-col'}>
+    <section aria-label="What changed" id="feed" className={`@container flex flex-col ${flow ? '' : 'h-full min-h-0'}`}>
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-3">
         <h2 className="text-sm font-semibold leading-6 tracking-tight">What changed</h2>
         <Tabs
@@ -743,13 +752,8 @@ export function Feed({
                     className={`whitespace-nowrap text-2xs leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`}
                     aria-hidden
                   >
-                    {i === 29
-                      ? 'Today'
-                      : new Date(d + 'T12:00Z').toLocaleDateString('en-GB', {
-                          weekday: 'short',
-                          day: 'numeric',
-                          timeZone: 'UTC',
-                        })}
+                    {/* a narrow column has room for the weekday's first letter only: "Wed 16" ran into "Thu 17" */}
+                    {i === 29 ? 'Today' : <WeekDay d={d} />}
                   </span>
                 </span>
               )

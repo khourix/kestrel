@@ -3,10 +3,10 @@
    stepped or pressed, so ↓ then ↑ comes back to the same place; a country opened any other way brings its own. A theatre keeps the list of theatres (board.tsx, Switcher) and a site its theatre's sites (ground.tsx).
    ↑ ↓ step through it, each in place of the last, so Back still leaves the list in one step. */
 import { useMemo, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import { chanceWord, useCountry, usePlaces, type PlaceRow, type Route } from '../data/data'
 import { LevelChip, NowMark } from '../components/ui'
 import { Keys, useArrowKeys } from '../components/pane'
+import { ListHead } from '../components/listpanel'
 
 type Go = (r: Route, replace?: boolean) => void
 const byDanger = (a: PlaceRow, b: PlaceRow) =>
@@ -86,24 +86,13 @@ function PlaceList({
   )
   return (
     <nav aria-label={label} className="flex h-full min-h-0 flex-col">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
-        <button
-          onClick={() => go({ v: 'brief' })}
-          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-2 text-xs text-fg2 hover:bg-s2 hover:text-fg"
-        >
-          <ArrowLeft size={14} aria-hidden />
-          World
-        </button>
-        <span className="ml-auto text-2xs text-fg3">{count}</span>
-      </div>
+      <ListHead up="World" onUp={() => go({ v: 'brief' })} count={count} />
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {groups.map(
           ([head, list], i) =>
             list.length > 0 && (
               <section key={i} aria-label={head ?? label}>
-                {head && (
-                  <h2 className="border-b border-line bg-s2 px-3 py-1 text-2xs leading-snug text-fg3">{head}</h2>
-                )}
+                {head && <p className="border-b border-line bg-s2 px-3 py-1 text-2xs leading-snug text-fg3">{head}</p>}
                 <ul>
                   {list.map(p => {
                     const on = p.id === sel
@@ -140,7 +129,7 @@ function PlaceList({
             ),
         )}
       </div>
-      <div className="flex h-9 shrink-0 items-center border-t border-line px-3">
+      <div className="flex h-9 shrink-0 items-center border-t border-line px-3 pointer-coarse:hidden">
         <Keys items={[[['↑', '↓'], label === 'Countries' ? 'next country' : 'next sea lane']]} />
       </div>
     </nav>

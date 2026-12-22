@@ -1016,6 +1016,8 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
                                          (readings or {}).get(body["iso3"]), CN.public(cn) if cn else None,
                                          None if tripwires is None else tripwires.get(("country", cid), []))
         files[f"country/{cid}.json"] = contract.country_file(generated, body, info, extras)
+    if readings and any(r.get("days") for r in readings.values()):   # Signals by country: the grid, the build-up and the list
+        files["signals/countries.json"] = contract.country_signals(generated, list(pages.values()), readings)
     root = os.path.join(out_dir, "data", "v1")
     for rel, obj in files.items():
         bad = contract.validate(obj)

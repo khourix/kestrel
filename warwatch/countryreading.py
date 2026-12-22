@@ -220,9 +220,9 @@ def read(record, iso3, continent, tests, weights=EQUAL, iso2=None, today=None, s
     return from_rows(rs, iso3, weights, shown, cal)
 
 
-def trend(record, iso3, continent, tests, days=TREND_DAYS, iso2=None, today=None, weights=EQUAL):
+def trend(record, iso3, continent, tests, days=TREND_DAYS, iso2=None, today=None, weights=EQUAL, parts=None):
     """-> [[day, score or None]] for the last `days` days, oldest first, each day scored from its own points (as contract.trend
-    rebuilds a theatre's)."""
+    rebuilds a theatre's). parts: a dict that gets each domain's z on those days ({domain: [z or None]}), for the build-up chart."""
     t = dt.date.fromisoformat(today) if today else dt.datetime.now(dt.timezone.utc).date()
     cal = calib()
     out = []
@@ -231,6 +231,10 @@ def trend(record, iso3, continent, tests, days=TREND_DAYS, iso2=None, today=None
         rs, _ = rows(record, iso3, continent, tests, iso2, today=d, end=d)
         res, _ = engine.theatre_composite(rs, iso3, weights, cal)
         out.append([d, res["score"]])
+        if parts is not None:
+            for x in C.DOMAINS:
+                z = res["doms"][x]["z"]
+                parts.setdefault(x, []).append(None if z is None else round(z, 2))
     return out
 
 
@@ -269,8 +273,8 @@ def _iso2(iso3):
 
 
 def read_all(record, tests=None, today=None, with_trend=True, shown=None, countries=None):
-    """-> {iso3: {"reading": Reading, "signals": signal_fields}} for every country in countries.csv (or `countries`, rows
-    with iso2, iso3 and continent)."""
+    """-> {iso3: {"reading": Reading, "signals": signal_fields, "days": {domain: [z or None], as the trend's days}}} for every country
+    in countries.csv (or `countries`, rows with iso2, iso3 and continent)."""
     import countries as K
     tests = load_tests() if tests is None else tests
     today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
@@ -278,10 +282,10 @@ def read_all(record, tests=None, today=None, with_trend=True, shown=None, countr
     out = {}
     for r in countries or K.load():
         rs, roles = rows(record, r["iso3"], r["continent"], tests, r["iso2"], today)
-        rd = from_rows(rs, r["iso3"], shown=shown)
+        rd, parts = from_rows(rs, r["iso3"], shown=shown), {}
         if with_trend:
-            rd["trend"] = trend(record, r["iso3"], r["continent"], tests, iso2=r["iso2"], today=today)
-        out[r["iso3"]] = {"reading": rd, "signals": signal_fields(rs, roles, tests, r["continent"])}
+            rd["trend"] = trend(record, r["iso3"], r["continent"], tests, iso2=r["iso2"], today=today, parts=parts)
+        out[r["iso3"]] = {"reading": rd, "signals": signal_fields(rs, roles, tests, r["continent"]), "days": parts}
     return out
 
 

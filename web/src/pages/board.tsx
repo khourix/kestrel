@@ -28,9 +28,10 @@ import {
 } from '../data/data'
 import { usePrefs } from '../app/settings'
 import { Tabs, Explain, NowMark, hoverTheatre, useHoveredTheatre, LevelChip, Lnk } from '../components/ui'
-import { ArrowLeft, CircleHelp, Pin } from 'lucide-react'
+import { CircleHelp, Pin } from 'lucide-react'
 import { followKey, keyRoute, parseKey, useFollow } from '../app/follow'
 import { useReplay, type DayTheatre } from '../app/replay'
+import { ListHead } from '../components/listpanel'
 import { Keys, markTravel, EASE, T } from '../components/pane'
 import { EASE_CSS, EASE_X, MS } from '../app/motion'
 import { byChance, still } from './watch'
@@ -295,7 +296,7 @@ export function Board({
   return (
     <section
       aria-label={list === 'theatres' ? 'Theatres' : 'Countries'}
-      className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}
+      className={flow ? 'ww-tall flex flex-col' : '@container flex min-h-0 flex-1 flex-col'}
     >
       {/* the column heads, on the rows' own grid, so each head sits over its column */}
       {!flow && (
@@ -458,8 +459,10 @@ function NameWith({ name, nameClass, mark }: { name: string; nameClass: string; 
 const Gap = () => <i aria-hidden className="inline-block w-2" />
 
 /* The columns, the same four facts for a theatre and a country: now, the name, the next four weeks or the standing danger, the signals
-   number. The heads and every row share them, so they line up. */
-export const BOARD_COLS = 'grid-cols-[22px_minmax(0,1fr)_84px_96px] gap-x-2'
+   number. The heads and every row share them, so they line up. In a narrow column (a tablet on its side) the number stands without
+   its bar, and the name takes the room: "Thailand and Cambodia" stays on one line. */
+export const BOARD_COLS =
+  'grid-cols-[22px_minmax(0,1fr)_84px_38px] gap-x-2 @min-[410px]:grid-cols-[22px_minmax(0,1fr)_84px_96px]'
 const PLACE_COLS = 'grid-cols-[22px_minmax(0,1fr)_122px_44px] gap-x-2'
 const FLOW_COLS = 'grid-cols-[14px_minmax(0,1fr)_auto_26px] gap-x-2'
 
@@ -601,12 +604,15 @@ export function BoardRow({
           {word[0].toUpperCase() + word.slice(1)}
           {chance && !steady && <span className="num ml-1 font-normal text-fg2">{chance}</span>}
         </span>
-        <span className="flex min-w-0 items-center gap-2" aria-hidden title={sig}>
+        <span className="flex min-w-0 items-center justify-end gap-2" aria-hidden title={sig}>
           {!flow &&
             (from && from.n !== name ? (
-              <span className="min-w-0 flex-1 truncate text-right text-2xs text-fg3">{from.n}</span>
+              /* a long name takes two tight lines, since a name is never cut; the row keeps its height */
+              <span className="hidden min-w-0 flex-1 text-right text-2xs leading-none text-fg3 @min-[410px]:block">
+                {from.n}
+              </span>
             ) : (
-              <span className="relative h-1 min-w-0 flex-1 rounded-r1 bg-z0">
+              <span className="relative hidden h-1 min-w-0 flex-1 rounded-r1 bg-z0 @min-[410px]:block">
                 <m.i
                   className="absolute inset-0 origin-left rounded-r1 bg-fg3"
                   initial={{ scaleX: 0 }}
@@ -723,16 +729,7 @@ export function Switcher({
   }, [sel])
   return (
     <nav aria-label="Switch theatre" className="flex h-full min-h-0 flex-col">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
-        <button
-          onClick={() => go({ v: 'brief' })}
-          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-2 text-xs text-fg2 hover:bg-s2 hover:text-fg"
-        >
-          <ArrowLeft size={14} aria-hidden />
-          World
-        </button>
-        <span className="ml-auto text-2xs text-fg3">{sorted.length} theatres</span>
-      </div>
+      <ListHead up="World" onUp={() => go({ v: 'brief' })} count={`${sorted.length} theatres`} />
       {/* rows give up height before a name is cut (proposal 32), and a name on three lines makes its row taller */}
       <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(min-content,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[minmax(45px,auto)]">
         {sorted.map(t => {
@@ -811,7 +808,7 @@ export function Switcher({
       </ul>
       {/* the keys step through theatres, so the hint shows only where one is open */}
       {keys && (
-        <div className="flex h-9 shrink-0 items-center border-t border-line px-3">
+        <div className="flex h-9 shrink-0 items-center border-t border-line px-3 pointer-coarse:hidden">
           <Keys items={[[['↑', '↓'], 'switch theatre']]} />
         </div>
       )}

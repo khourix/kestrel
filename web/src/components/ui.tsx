@@ -54,16 +54,19 @@ export function Wordmark({
   size = 15.5,
   mark = true,
   compact = false,
+  tight = false,
 }: {
   size?: number
   mark?: boolean
   compact?: boolean
+  /* the header also holds the tour's offer: on a phone the mark stands alone, so the last button is never pushed off the edge */
+  tight?: boolean
 }) {
   return (
     <span className="flex shrink-0 items-center gap-2 text-fg">
       {mark && <Mark size={size + 6} />}
       <span
-        className={`font-semibold tracking-tighter ${compact ? 'max-[359px]:sr-only' : ''}`}
+        className={`font-semibold tracking-tighter ${tight ? 'max-[479px]:sr-only' : compact ? 'max-[359px]:sr-only' : ''}`}
         style={{ fontSize: size }}
       >
         {NAME}
@@ -103,7 +106,8 @@ export function CopyLink({ className = '' }: { className?: string }) {
       className={`tap inline-flex min-h-8 shrink-0 items-center gap-2 rounded-r2 border border-edge px-3 text-2xs text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg ${className}`}
     >
       <Link2 size={13} aria-hidden />
-      Copy link
+      {/* the narrowest phones keep the icon alone, so the way back beside it is not squeezed */}
+      <span className="max-[389px]:sr-only">Copy link</span>
     </button>
   )
 }

@@ -212,6 +212,8 @@ function routes() {
           /* a place's signal and the Signals place filter (K8, 8.7 and 8.8), on the fixture above */
           ['place-signal', 'signal/fires.irq/'],
           ['signals-place', 'signals/?place=irq&group=physical'],
+          ['signals-country', 'signals/?by=country'],
+          ['places-name', 'places/?kind=country&sort=name'],
           /* one place, one page (app/pairs.ts): the address of a country that carries its theatre's name opens the theatre's page, on
              the same tab */
           ['pair', 'country/cod/'],
@@ -605,6 +607,56 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         if (sp.group !== 'Physical') failures.push(`${id}: the group from the address is not chosen (${sp.group})`)
         if (!sp.path.includes('place=irq') || !sp.path.includes('group=physical'))
           failures.push(`${id}: the address lost its filter (${sp.path})`)
+      }
+      /* Signals by country: rows of countries only, and the switch goes back to the theatres in the same step */
+      if (name === 'signals-country') {
+        const sc = await page.evaluate(() => ({
+          ids: [...document.querySelectorAll('[data-sid]')].map(e => e.getAttribute('data-sid')),
+          by: document.querySelector('[aria-label="Signals by"] [aria-pressed="true"]')?.textContent || '',
+        }))
+        if (sc.by !== 'Countries') failures.push(`${id}: the switch stands on "${sc.by}", not Countries`)
+        if (!sc.ids.length || sc.ids.some(x => !/\.[a-z]{3}$/.test(x)))
+          failures.push(`${id}: the list is not countries' signals (${sc.ids.slice(0, 5)})`)
+        await page.locator('[aria-label="Signals by"] button', { hasText: 'Theatres' }).click()
+        await page.waitForTimeout(400)
+        const back = await page.evaluate(() => [location.pathname + location.search, history.length])
+        if (!back[0].endsWith('/signals/') || back[1] !== at.steps)
+          failures.push(`${id}: Theatres opened ${back[0]} in ${back[1] - at.steps} new history steps`)
+      }
+      /* on a phone the list by name opens its letters from one button: picked, that letter's first place stands under it */
+      if (name === 'places-name' && set.mobile) {
+        await page.getByRole('button', { name: 'Go to a letter' }).click()
+        await page.locator('[role="dialog"] button', { hasText: /^S$/ }).click()
+        await page.waitForTimeout(400)
+        const first = await page.evaluate(() => {
+          const foot = document.querySelector('nav[aria-label="Jump down Places"]').getBoundingClientRect().bottom
+          const top = [...document.querySelectorAll('[data-place-row]')].find(
+            e => e.getBoundingClientRect().top >= foot - 2,
+          )
+          return top?.innerText.split('\n')[0] || ''
+        })
+        if (!first.startsWith('S')) failures.push(`${id}: the letter S jumps to "${first}"`)
+      }
+      /* Satellite: every site has its name in words, as a card or a row, and a count under the bar filters by a press */
+      if (name === 'ground') {
+        const bare = await page.evaluate(
+          () =>
+            [...document.querySelectorAll('main li a, main li button')].filter(e => !(e.textContent || '').trim())
+              .length,
+        )
+        if (bare) failures.push(`${id}: ${bare} sites have no name`)
+        await page.locator('[aria-label="Sites by state"] button:enabled').first().click()
+        await page.waitForTimeout(300)
+        if (!page.url().includes('show=')) failures.push(`${id}: a count under the bar does not filter (${page.url()})`)
+      }
+      /* under 1200 px a place's crumbs open the list beside it, and a pick changes the place and closes the list */
+      if (name === 'theatre' && set.mobile) {
+        await page.getByRole('button', { name: 'List of theatres' }).click()
+        const other = page.locator('nav[aria-label="Switch theatre"] li button:not([aria-current])').first()
+        await other.click()
+        await page.waitForTimeout(700)
+        if (page.url().endsWith(`/${rel}`)) failures.push(`${id}: a theatre picked in the list does not open`)
+        if (await page.$('nav[aria-label="Switch theatre"]')) failures.push(`${id}: the list stays over the page`)
       }
       if (name === 'lane') {
         const l = await page.evaluate(() => ({
