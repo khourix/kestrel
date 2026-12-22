@@ -66,6 +66,7 @@ import {
   useLane,
   useLaneShapes,
   levelRank,
+  boardTheatres,
   levelSay,
 } from '../data/data'
 import { fireImages, baseImages, copernicusUrl, worldviewUrl, type SatImage, type Focus } from './sat'
@@ -1208,8 +1209,8 @@ export function MapView({
         className="pointer-events-none absolute inset-0"
         style={{ ['--lbl' as string]: labels, clipPath: wide ? undefined : 'inset(60px 0 0 0)' }}
       >
-        {brief.theatres
-          .filter(t => t.center)
+        {boardTheatres(brief)
+          .filter(t => t.center && (!t.newer || t.level !== 'Normal' || sel === t.id))
           .map(t => {
             const on = sel === t.id,
               lit = !on && hovered === t.id

@@ -29,6 +29,7 @@ WHAT = ("level", "now", "tripwire", "advice")   # the order of one day's changes
 DAYS = 7
 WORLD_MAX = 60
 LEVEL_WORD = {"Normal": "Steady"}
+WARNING_WORD = {"Normal": "Steady", "Elevated": "Warning", "Critical": "Flaring up"}     # a theatre's (warning.WORD)
 RANK = {"Normal": 0, "Watch": 1, "Elevated": 2, "Critical": 3}
 NOW_WORD = {"war": "War", "strikes": "Strikes", "tension": "Tension"}
 NOW_START = {"war": "is now at war", "strikes": "now has strikes under way", "tension": "is now under tension"}
@@ -141,10 +142,11 @@ def demo(places, index, today):
     return out
 
 
-def _words(name, what, frm, to):
+def _words(name, what, frm, to, theatre=False):
     """-> (the sentence, place first; the same without the place, for the feed's row under its bold place name)"""
     if what == "level":
-        short = f"moved from {LEVEL_WORD.get(frm, frm)} to {LEVEL_WORD.get(to, to)}"
+        said = WARNING_WORD if theatre and C.THEATRE_WARNING else LEVEL_WORD
+        short = f"moved from {said.get(frm, frm)} to {said.get(to, to)}"
         return f"{name} {short}.", short[0].upper() + short[1:]
     if what == "now":
         if to == "none":
@@ -189,6 +191,13 @@ def _level_quiet(key, day):
     return day <= (dt.date.fromisoformat(since) + dt.timedelta(days=1)).isoformat()
 
 
+def _warning_quiet(key, day):
+    """A theatre's level move by the day after its level became its early warning (config.THEATRE_WARNING_SINCE) is the change of
+    method, not a change."""
+    since = C.THEATRE_WARNING_SINCE if C.THEATRE_WARNING else None
+    return key[0] == "theatre" and bool(since) and day <= (dt.date.fromisoformat(since) + dt.timedelta(days=1)).isoformat()
+
+
 def _sums_quiet(key, day):
     """A theatre's level or tripwire move on the day its reading switched to its members' sums, or the day after
     (config.THEATRE_SUMS_SINCE, K9), is the change of method, not a change."""
@@ -217,13 +226,13 @@ def changes(snaps, places, index, today, kept=None, quiet=True):
                 if not v:
                     continue
                 if prev is not None and _counts(what, prev, v) and not (quiet and (
-                        (what == "now" and _now_quiet(key, d)) or (what == "level" and _level_quiet(key, d)) or
+                        (what == "now" and _now_quiet(key, d)) or (what == "level" and (_level_quiet(key, d) or _warning_quiet(key, d))) or
                         (what in ("level", "tripwire") and _sums_quiet(key, d)))):
                     last = (d, prev, v)
                 prev = v
             if last:
                 d, frm, to = last
-                text, short = _words(names.get(key, key[1]), what, frm, to)
+                text, short = _words(names.get(key, key[1]), what, frm, to, key[0] == "theatre")
                 out.append({"day": d, "place": {"kind": key[0], "id": key[1], "name": names.get(key, key[1])}, "what": what,
                             "from": None if frm == "none" else frm, "to": None if to == "none" else to, "text": text, "_short": short})
     out.sort(key=lambda c: (c["day"], -WHAT.index(c["what"])), reverse=True)

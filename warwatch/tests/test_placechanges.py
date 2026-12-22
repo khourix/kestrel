@@ -29,11 +29,12 @@ def day(snap, d, **moved):
 
 class _BeforeTheSwitch(unittest.TestCase):
     """These cases date their moves around 18 to 20 December 2026; the Now switches (config.COUNTRY_NOW_SINCE and
-    THEATRE_NOW_SINCE) would quiet them, so they run as if neither had happened. Each switch has its own test."""
+    THEATRE_NOW_SINCE) and the early warning's (THEATRE_WARNING_SINCE) would quiet them, so they run as if none had happened. Each
+    switch has its own test."""
 
     def setUp(self):
         from unittest import mock
-        for name in ("COUNTRY_NOW_SINCE", "THEATRE_NOW_SINCE"):
+        for name in ("COUNTRY_NOW_SINCE", "THEATRE_NOW_SINCE", "THEATRE_WARNING_SINCE"):
             p = mock.patch.object(P.C, name, None, create=True)
             p.start()
             self.addCleanup(p.stop)

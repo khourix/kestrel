@@ -89,7 +89,7 @@ export const ROUTES: Table = {
     watch: true,
     nav: 'brief',
     title: (r, d) =>
-      `${d.brief.theatres.find(t => t.id === r.id)?.name || r.id}${r.tab && r.tab !== 'now' ? `, ${TAB_WORD[r.tab] || r.tab}` : ''} · ${NAME}`,
+      `${(d.brief.theatres.find(t => t.id === r.id) ?? d.brief.newer?.find(t => t.id === r.id))?.name || r.id}${r.tab && r.tab !== 'now' ? `, ${TAB_WORD[r.tab] || r.tab}` : ''} · ${NAME}`,
     back: toWorld,
     mark: r => r.id,
     key: r => 'theatre/' + r.id,
@@ -98,7 +98,7 @@ export const ROUTES: Table = {
       p.brief.theatres.some(t => t.id === r.id) ? (
         <TheatreView key={r.id} id={r.id} tab={r.tab} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />
       ) : (
-        <ProvisionalTheatre key={r.id} id={r.id} go={p.go} phone={p.phone} />
+        <ProvisionalTheatre key={r.id} id={r.id} brief={p.brief} go={p.go} phone={p.phone} />
       ),
   },
   site: {

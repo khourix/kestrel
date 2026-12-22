@@ -12,6 +12,7 @@ import { Link2, ArrowRight } from 'lucide-react'
 import {
   levelVar,
   levelWord,
+  warnWord,
   zColor,
   routeHref,
   shortDate,
@@ -112,10 +113,13 @@ export function LevelChip({
   level,
   size = 'sm',
   country = false,
+  warning = false,
 }: {
   level: Level
   size?: 'sm' | 'lg'
   country?: boolean
+  /* a theatre's early warning, in its own words */
+  warning?: boolean
 }) {
   const colour = useBrief().data?.places?.colour !== false
   const i = ['Normal', 'Watch', 'Elevated', 'Critical'].indexOf(level)
@@ -135,7 +139,7 @@ export function LevelChip({
           />
         ))}
       </span>
-      <span>{levelWord(level)}</span>
+      <span>{warning ? warnWord(level) : levelWord(level)}</span>
     </span>
   )
 }

@@ -171,7 +171,7 @@ class Switch(unittest.TestCase):
         places = [{"k": "t", "id": "iraq", "n": "Iraq", "lv": "Watch", "tw": 2}]
         snap = {"2026-12-20": {("theatre", "iraq"): {"day": "2026-12-20", "kind": "theatre", "id": "iraq", "level": "Normal", "now": "",
                                                     "tw": "1", "advice": ""}}}
-        with mock.patch.object(TFM.C, "THEATRE_FROM_MEMBERS", True), mock.patch.object(TFM.C, "THEATRE_SUMS_SINCE", "2026-12-21"):
+        with mock.patch.multiple(TFM.C, THEATRE_FROM_MEMBERS=True, THEATRE_SUMS_SINCE="2026-12-21", THEATRE_WARNING_SINCE=None):
             self.assertEqual(P.changes(snap, places, [], "2026-12-21"), [])
             got = {c["what"] for c in P.changes(snap, places, [], "2026-12-23")}
         self.assertEqual(got, {"level", "tripwire"})

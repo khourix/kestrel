@@ -404,6 +404,25 @@ def main():
                 print("theatre levels from countries:", {t: v["level"] or "by country" for t, v in res["theatres"].items() if v.get("level_from")})
     except Exception as e:
         print("theatre levels from countries skipped:", str(e)[:200])
+    if C.THEATRE_WARNING:
+        try:   # every theatre's early warning sets its level (warning.py, docs/WARNING.md); without it the level above stays
+            import flareup
+            import theatres as TH
+            import warning
+            cores, day = {t: m["core"] for t, m in TH.load()["theatres"].items()}, dt.datetime.now(dt.timezone.utc).date()
+            missing = []
+            ws = demo.warnings(cores, day) if a.demo else warning.read_all(cores, day, errors=missing)
+            if missing:
+                ex.setdefault("errors", []).extend(missing)
+                print("early warning, a sign missing:", "; ".join(missing))
+            if not a.demo and not missing:   # a day is logged once, from a run that read both signs
+                print("early warning record: appended", warning.append(ws, day.isoformat(), flareup.version()), "rows")
+            res["warnings"] = warning.since(ws, day.isoformat()) if not a.demo else ws
+            if ws:
+                res["regions"], res["global"] = warning.apply(res, ws)
+                print("early warnings:", {t: (w["state"], w["p"], w["by"]) for t, w in ws.items() if w["state"] != "steady"})
+        except Exception as e:
+            print("early warning skipped:", str(e)[:200])
     try:   # the timing tells never set a level; like the model they must never break the build
         res["tells"] = tells.evaluate(res["series"])
         if not a.demo:

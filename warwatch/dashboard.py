@@ -316,6 +316,7 @@ def build_data(res, generated, demo, ex, topo):
         "regions": regions_json(res["regions"]), "global": res["global"], "weights": res["weights_version"],
         "model": model_json(res.get("model")),
         "series": [series_json(s) for s in res["series"]],
+        "warnings": res.get("warnings") or {},     # every theatre's early warning (warning.py), the provisional ones too
         "markets": ex.get("markets", []), "pizza": ex.get("pizza"), "errors": ex.get("errors", []),
         "unavailable": [{"n": a, "w": b} for a, b in UNAVAILABLE], "updates": [{"s": a, "e": b, "l": c} for a, b, c in UPDATES], "clsnames": CLS_NAMES,
         "map": map_json(topo, ex, ex.get("levels", {})) if topo else None,

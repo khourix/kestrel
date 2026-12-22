@@ -11,6 +11,9 @@ import {
   type LiveMap,
   type Route,
   byLevel,
+  boardTheatres,
+  theatreWord,
+  warnPct,
   levelSay,
   membersTop,
   membersSay,
@@ -19,7 +22,7 @@ import {
 import { usePrefs, fmtTime, reducedMotion } from '../app/settings'
 import { DEFAULT_LAYERS } from '../map/layers'
 import { useAge, ageWords, lateAfter } from '../app/health'
-import { sentence, byChance } from './watch'
+import { sentence, byChance, byWarning } from './watch'
 import { Mark, Boundary } from '../components/ui'
 import { latestWires, isWave } from '../app/replay'
 import { NAME } from '../data/brand'
@@ -44,7 +47,7 @@ const SMALL = 'text-[max(var(--text-2xs),.8em)]',
   LABEL = 'text-[max(var(--text-2xs),.85em)]'
 
 /* the board's order: the highest level first */
-const closest = (b: Brief) => [...b.theatres].sort(byLevel)
+const closest = (b: Brief) => boardTheatres(b).sort(byLevel)
 
 export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap; go: (r: Route) => void }) {
   const { prefs, theme } = usePrefs()
@@ -253,7 +256,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
 
         <section aria-label="Theatres closest to Watch" className="mt-[1.3em] min-h-0">
           <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>
-            {byChance(brief) ? 'Highest level first' : 'Closest to Watch'}
+            {byWarning(brief) ? 'Warnings first' : byChance(brief) ? 'Highest level first' : 'Closest to Watch'}
           </h2>
           <div role="group" aria-label="Theatres closest to Watch">
             {rows.map(t => (
@@ -267,9 +270,11 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
             ))}
           </div>
           <p className={`mt-[.5em] ${SMALL} leading-snug text-fg2`}>
-            {byChance(brief)
-              ? 'Percent: the chance of a serious escalation within 30 days. Grey bar: how unusual its signals are, 0 to 100.'
-              : 'Reading, 0 to 100, grey: not a chance of war.'}{' '}
+            {byWarning(brief)
+              ? 'Percent: the chance of a flare-up within four weeks. Grey bar: how unusual its signals are, 0 to 100.'
+              : byChance(brief)
+                ? 'Percent: the chance of a serious escalation within 30 days. Grey bar: how unusual its signals are, 0 to 100.'
+                : 'Reading, 0 to 100, grey: not a chance of war.'}{' '}
             Five cells: Logistics, Markets, People, News, Physical.
           </p>
         </section>
@@ -372,7 +377,10 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
                 t.level === 'Critical' ? 'var(--crit)' : t.level === 'Elevated' ? 'var(--z3-text)' : 'var(--z2-text)',
             }}
           >
-            {t.level}
+            {theatreWord(t)}
+            {t.warning && t.warning.state !== 'flaring' && (
+              <span className="num ml-[.35em] font-normal text-fg2">{warnPct(t.warning.p)}</span>
+            )}
             {t.levelFrom === 'chance' && t.rollup != null && (
               <span className="num ml-[.35em] font-normal text-fg2">{chanceWord(t.rollup)}</span>
             )}

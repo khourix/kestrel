@@ -41,6 +41,7 @@ import lead
 import placechanges
 import share
 import theatrelife
+import warning
 from tells import SHORT as _TELL_SHORT
 
 SCHEMA = "warwatch/v1"
@@ -658,11 +659,12 @@ def level_items(data, t):
     import theatrefrommembers as TFM
     out, prev = [], None
     for d, lv in day_levels(data, t):
-        if prev and lv != prev[1] and lv in RANK and prev[1] in RANK and not TFM.quiet(d) and \
+        what, said = ("Early warning", warning.WORD) if C.THEATRE_WARNING and d >= C.THEATRE_WARNING_SINCE else ("Level", WORD)
+        if prev and lv != prev[1] and lv in RANK and prev[1] in RANK and not TFM.quiet(d) and not placechanges._warning_quiet(("theatre", t), d) and \
                 (dt.date.fromisoformat(d) - dt.date.fromisoformat(prev[0])).days == 1:
             up = RANK[lv] > RANK[prev[1]]
-            out.append({"date": d, "kind": "level", "theatre": t, "title": f"Level {'rose' if up else 'fell'} to {WORD.get(lv, lv)}",
-                        "detail": f"From {WORD.get(prev[1], prev[1])}, at the day's first run", "to": {"view": "theatre", "id": t}})
+            out.append({"date": d, "kind": "level", "theatre": t, "title": f"{what} {'rose' if up else 'fell'} to {said.get(lv, lv)}",
+                        "detail": f"From {said.get(prev[1], prev[1])}, at the day's first run", "to": {"view": "theatre", "id": t}})
         prev = (d, lv)
     return out
 
@@ -780,15 +782,58 @@ def brief(data):
         ml = _safe("member levels", member_levels, data, t)
         if ml:
             ths[-1]["memberLevels"] = ml
+        w = (data.get("warnings") or {}).get(t)
+        if w:
+            ths[-1]["warning"] = warning_row(w)
     mo = data.get("model") or {}
     g = data.get("global") or {}
     return _head("brief", data["generated"], demo=bool(data.get("demo")), eventsThrough=(data.get("events") or {}).get("through", ""),
                  headline=head, counts=dict(counts, strong=sum(x["strong"] for x in ths), basesWatched=len((data.get("map") or {}).get("bases") or [])), **{"global": {"level": g.get("level"), "score": g.get("score"), "lead": g.get("lead")}},
                  regions=[{"id": r["id"], "name": r["name"], "theatres": r["kids"], "level": r["level"], "lead": r.get("lead")} for r in data.get("regions") or []],
-                 theatres=ths, countries=_safe("country levels", share.country_levels, data), feed=feed(data)[:400],
+                 theatres=ths, **({"newer": _safe("newer theatres", newer, data) or [], "warningSince": C.THEATRE_WARNING_SINCE} if data.get("warnings") else {}),
+                 countries=_safe("country levels", share.country_levels, data), feed=feed(data)[:400],
                  changes=(data.get("place_changes") or [])[:placechanges.WORLD_MAX], places={"watch": data.get("place_watch") or [], "colour": level_colour()},
                  model={"version": mo.get("v"), "fitted": mo.get("fitted"), "active": bool(mo.get("active")), "gates": mo.get("gates")},
                  health=_safe("health", health, data), replay=_safe("replay", replay_keep, data))
+
+
+def warning_row(w):
+    """A theatre's early warning as the board and the lists read it: its state, the stronger sign's chance, which sign it is, in words
+    where a market names the attack, and since when."""
+    ms = w.get("markets") or []
+    return {"state": w["state"], "p": w["p"], "by": w["by"], "what": ms[0]["what"] if ms and w["by"] == "markets" else None, "since": w.get("since")}
+
+
+def warning_record(path=None):
+    """What past warnings came to (docs/WARNING.md), for the attack counts in use, or None: {"from", "to", "flareups", "warned", ...}."""
+    import flareup
+    r = (flareup.load(path) or {}).get("record")
+    return r and {k: {"from": r["from"], "to": r["to"], **r[k]} for k in ("UCDP", "ACLED") if k in r}
+
+
+def warning_full(data, t):
+    """A theatre's early warning as its own page reads it: both signs, and what past warnings from the same counts came to."""
+    w = data["warnings"][t]
+    return dict(w, record=(_safe("warning record", warning_record) or {}).get((w.get("attacks") or {}).get("source") or "UCDP"))
+
+
+def newer(data):
+    """The theatres with no labelled history (theatres.json status), which have an early warning but no reading of their signals: the
+    board lists them with the rest. One with no warning today is left out."""
+    import theatres as TH
+    out, land = [], TH.countries()
+    for t, m in _theatre_map()["theatres"].items():
+        w = (data.get("warnings") or {}).get(t)
+        if not w or not m.get("status"):
+            continue
+        row = {"id": t, "name": m["name"], "region": C.NEW_REGION.get(t) or REGION_OF.get(land[m["core"][0]]["continent"], ""),
+               "level": warning.LEVEL[w["state"]], "levelFrom": "warning", "warning": warning_full(data, t), "now": now_tier(t, data), "center": _box_center(t) or _mean_ll([_capital(land[c]) for c in m["core"]])}
+        ml = _safe("member levels", member_levels, data, t)
+        out.append(dict(row, memberLevels=ml) if ml else row)
+    return out
+
+
+REGION_OF = {"AF": "africa_r", "AS": "southasia_r", "OC": "eastasia_r", "EU": "europe_r", "NA": "americas_r", "SA": "americas_r"}     # countries.csv's continents
 
 
 def member_levels(data, t, tm=None):
@@ -812,6 +857,7 @@ def theatre(data, t):
                  signals={"scored": len(sc), "total": sum(1 for s in data["series"] if s["t"] == t), "strong": sum(1 for s in sc if abs(s["z"]) >= 3)},
                  **({"levelFrom": v["lf"], "rollup": v.get("ru"), "ownLevel": v.get("lvo")} if v.get("lf") else {}),
                  **({"memberLevels": ml} if ml else {}),
+                 **({"warning": warning_full(data, t)} if t in (data.get("warnings") or {}) else {}),
                  lines=lines(v), standingRisk=v.get("xu"), chance={"p": v.get("p"), "lo": v.get("plo"), "hi": v.get("phi"), "usual": v.get("pb"), "change": v.get("pd")},
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
                  parents=(data.get("spill") or {}).get(t, []), center=_box_center(t), view=_view(t), countries=C.THEATRES.get(t, {}).get("countries", []),
@@ -1394,7 +1440,7 @@ def status(data, t):
     v = data["theatres"][t]
     tr = _safe("trend", trend, data, t) or []
     ctx, _ = _ctx(t, data)
-    say = WORD.get(v["level"], v["level"]) or _members_top(_safe("member levels", member_levels, data, t))
+    say = (warning.WORD if v.get("lf") == "warning" else WORD).get(v["level"], v["level"]) or _members_top(_safe("member levels", member_levels, data, t))
     return _head("status", data["generated"], theatre=t, name=v["name"], now=now_tier(t, data), context=ctx, level=v["level"] or "",
                  buildup=say, reading=v.get("score"), change7=change7(tr),
                  lit=[x["id"] for x in v.get("tells") or [] if x.get("on") and x.get("id")], url=f"{SITE}{t}/")
@@ -1594,6 +1640,10 @@ def country_file(generated, body, sources, extras):
     return _head("country", generated, sources=sources, **body, **extras)
 
 
+def _capital(r):
+    return [float(r["cap_lon"]), float(r["cap_lat"])] if r["cap_lat"] != "" else None
+
+
 def _mean_ll(lls):
     lls = [x for x in lls if x]
     if not lls:
@@ -1644,6 +1694,11 @@ def places(data, index, tm=None, bases=None, site_country=None):
                 row["now"] = now_tier(t, data)
         if v and v.get("lf") == "chance" and v.get("ru") is not None and not m.get("status"):
             row["ch"] = round(v["ru"], 4)
+        w = (data.get("warnings") or {}).get(t)
+        if w and (m.get("status") or v and v.get("lf") == "warning"):      # its early warning is its level (warning.py)
+            row.update(lv=warning.LEVEL[w["state"]], wn=warning_row(w))
+            row.pop("lm", None)
+            row.pop("ch", None)
         if shown and not TL.one_country(m):
             row["ml"] = TL.member_levels(m["core"], {i: c.get("level") for i, c in by_iso3.items()})
         if TH.provisional(m):

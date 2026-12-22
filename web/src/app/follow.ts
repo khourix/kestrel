@@ -2,6 +2,9 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import {
   short,
   levelWord,
+  boardTheatres,
+  theatreWord,
+  warnWhy,
   shortDate,
   parseGen,
   usePlaces,
@@ -176,19 +179,20 @@ export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
   if (!(parseGen(next.generated).getTime() > parseGen(prev.generated).getTime())) return out
   const at = parseGen(next.generated),
     run = `${shortDate(next.generated.slice(0, 10))}, ${at.toISOString().slice(11, 16)} UTC`
-  const before = new Map(prev.theatres.map(t => [t.id, t])),
+  const before = new Map(boardTheatres(prev).map(t => [t.id, t])),
     names = next.replay?.tripwires ?? {}
-  for (const t of next.theatres) {
+  for (const t of boardTheatres(next)) {
     if (!follow.includes(t.id)) continue
     const p = before.get(t.id),
-      name = short(t.name)
+      name = short(t.name),
+      why = t.warning ? warnWhy(t.warning) : null
     /* a theatre of several countries has no level of its own; following one of its countries tells of that country's */
-    if (p?.level && t.level && RANK[t.level] >= 1 && RANK[t.level] > RANK[p.level])
+    if (p?.level && t.level && RANK[t.level] >= 1 && RANK[t.level] > RANK[p.level] && t.levelFrom === p.levelFrom)
       out.push({
         key: `level|${t.id}|${t.level}|${next.generated}`,
         to: { v: 'theatre', id: t.id },
-        title: `${name} is at ${t.level}`,
-        body: `${name} rose from ${levelWord(p.level)} to ${t.level} in the ${NAME} run of ${run}.`,
+        title: t.levelFrom === 'warning' ? `${name}: ${theatreWord(t)}` : `${name} is at ${t.level}`,
+        body: `${name} rose from ${theatreWord(p)} to ${theatreWord(t)}${why ? ` (${why.toLowerCase()})` : ''} in the ${NAME} run of ${run}.`,
       })
     /* a tripwire that turned on: lit now and not lit in the data before (tellsLit, by tripwire id); older data has no ids */
     if (!p || !Array.isArray(p.tellsLit) || !Array.isArray(t.tellsLit)) continue

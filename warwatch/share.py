@@ -23,6 +23,7 @@ import countries
 import geo
 import lead
 import theatrelife
+import warning
 
 W, H = 1200, 630
 # The app's dark tokens. Colour is for data marks only (levels, tripwires, bases); text and numbers stay in the three inks.
@@ -101,6 +102,20 @@ def _countries_say(lv):
     return head + f", {'more' if n > u['high'] else 'fewer'} than the usual {u['median']}."
 
 
+def warnings_say(data):
+    """The theatres with a warning on, then those flaring up: "A warning is on for Iran. Yemen and Mozambique are flaring up."
+    (watch.tsx says it the same way)."""
+    import contract
+    ws = data["warnings"]
+    names = lambda st: [short(contract.theatre_name(t)) for t, w in sorted(ws.items(), key=lambda x: -x[1]["p"]) if w["state"] == st]
+    some = lambda xs: _join(xs) if len(xs) <= 3 else f"{_join(xs[:2] + [f'{WORDS[len(xs) - 2].lower() if len(xs) - 2 < len(WORDS) else len(xs) - 2} more'])}"
+    on, hot = names("warning"), names("flaring")
+    out = [f"{'A warning is' if len(on) == 1 else 'Warnings are'} on for {some(on)}."] if on else ["No theatre has a warning on."]
+    if hot:
+        out.append(f"{some(hot)} {'is' if len(hot) == 1 else 'are'} flaring up.")
+    return " ".join(out)
+
+
 def summary(data):
     """-> (headline, facts) for the card, brief.json and the share text. Theatres are in config order, the 'global' row is left out.
 
@@ -126,7 +141,9 @@ def summary(data):
     if not up and near is not None and not (data.get("model") or {}).get("active") and near["score"] < 50:
         b = f" {short(near['name'])} comes closest to Watch, at {whole(near['score'])} against a line of 50." + b
     lv = country_levels(data)
-    if lv and lv.get("usual"):
+    if data.get("warnings"):
+        a, b = warnings_say(data), f" {word} tripwire{'' if tells == 1 else 's'} fired this week."
+    elif lv and lv.get("usual"):
         a, b = _countries_say(lv), f" {word} tripwire{'' if tells == 1 else 's'} fired this week."
     bases = sum(1 for b_ in ((data.get("map") or {}).get("bases") or []) if b_.get("st") in ("out", "in", "changed"))
     # one signal count everywhere (audit B2): every public signal on the Signals page, and how many of them are scored this run
@@ -377,9 +394,9 @@ def card_html(data, topo, fallback=False):
 
 # ---- one card per theatre, for /warwatch/<theatre>/ ----
 
-def theatre_headline(name, level, tells, members=None):
+def theatre_headline(name, level, tells, members=None, warning=False):
     """'Iran reads steady. No tripwires fired this week.' Moved to lead.theatre_headline (KESTREL_SPEC.md, section 6.6)."""
-    return lead.theatre_headline(name, level, tells, members)
+    return lead.theatre_headline(name, level, tells, members, warning)
 
 
 def theatre_summary(data, t):
@@ -396,18 +413,19 @@ def theatre_summary(data, t):
         m = theatres.load()["theatres"].get(t)
         ml = theatrelife.member_levels(m["core"], {c["id"].upper(): c.get("level") for c in data.get("country_index") or []}) if m else None
         lv = None
-    return theatre_headline(name, lv, n, ml), {"tells": n, "strong": strong, "scored": scored, "bases": bases, "level": lv, "context": ctx, "name": name}
+    return theatre_headline(name, lv, n, ml, v.get("lf") == "warning"), {"tells": n, "strong": strong, "scored": scored, "bases": bases, "level": lv, "context": ctx, "name": name}
 
 
 def theatre_card_html(data, topo, t):
     head, f = theatre_summary(data, t)
+    v = data["theatres"][t]
     view = C.THEATRES[t].get("view") or (20, 60, 10, 40)
     lon0, lat0 = (view[0] + view[1]) / 2, (view[2] + view[3]) / 2
     span = math.radians(max(view[1] - view[0], 8)) * max(math.cos(math.radians(lat0)), .3)
     r = min(3200, max(380, 470 / span))   # the theatre's usual view about fills the right half of the card
     col = LEVEL_FILL.get(f["level"], INK["fg2"])
     name = (f'<div class="name">{html.escape(short(f["name"]))}'
-            + (f'<span class="lv" style="color:{col}">{LEVEL_WORD[f["level"]]}</span>' if f["level"] else "")
+            + (f'<span class="lv" style="color:{col}">{(warning.WORD if v.get("lf") == "warning" else LEVEL_WORD)[f["level"]]}</span>' if f["level"] else "")
             + (f'<i>{html.escape(f["context"])}</i>' if f["context"] else "") + "</div>")
     facts = (_fact(f["tells"], "tripwire fired<br>this week", "tripwires fired<br>this week")
              + _fact(f["strong"], f"strong reading<br>of {f['scored']} scored", f"strong readings<br>of {f['scored']} scored")
