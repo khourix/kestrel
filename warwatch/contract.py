@@ -49,10 +49,12 @@ GROUPS = {"logistics": "Logistics", "financial": "Markets", "behavioral": "Peopl
 # kind -> {key: type}; a key ending in [] is a list whose items must carry the keys in ITEMS[kind + "." + key]
 NUM = (int, float)
 OPT_NUM = (int, float, type(None))
+OPT_STR = (str, type(None))
 SHAPES = {
     "brief": {"generated": str, "headline": str, "counts": dict, "global": dict, "regions[]": list, "theatres[]": list, "feed[]": list, "model": dict,
               "health": (dict, type(None)), "replay": (dict, type(None))},
-    "theatre": {"id": str, "name": str, "region": str, "level": str, "score": OPT_NUM, "signals": dict, "tells[]": list, "groups": dict, "official[]": list,
+    # a theatre's level is null when it has several countries: it shows theirs instead (theatrelife.roll_theatres)
+    "theatre": {"id": str, "name": str, "region": str, "level": OPT_STR, "score": OPT_NUM, "signals": dict, "tells[]": list, "groups": dict, "official[]": list,
                 "history[]": list, "items[]": list, "events[]": list, "center": (list, type(None)), "countries": list},
     "signals": {"generated": str, "groups": dict, "signals[]": list},
     "series": {"id": str, "points": list, "zHistory": list},
@@ -77,7 +79,7 @@ SHAPES = {
 }
 ITEMS = {
     "brief.regions": {"id": str, "name": str, "theatres": list, "level": str},
-    "brief.theatres": {"id": str, "name": str, "region": str, "level": str, "tellsOn": int, "tellsTotal": int, "strong": int, "context": (str, type(None)),
+    "brief.theatres": {"id": str, "name": str, "region": str, "level": OPT_STR, "tellsOn": int, "tellsTotal": int, "strong": int, "context": (str, type(None)),
                        "groups": dict, "levels": list, "wires": list, "tellsLit": list},
     "brief.feed": {"date": str, "kind": str, "theatre": str, "title": str, "detail": str, "to": dict},
     "theatre.tells": {"id": str, "name": str, "on": bool, "says": str},

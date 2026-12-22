@@ -179,6 +179,15 @@ def c_levels(r):
     return f"{len(areas)} areas with a level {count}, {len(none)} theatres of several countries with none"
 
 
+def c_contract(r):
+    "Every data file passes the check that stops a deploy (contract.py, as the data run calls it)."
+    p = sh([sys.executable, "warwatch/contract.py", os.path.join(r.site, "data", "v1")], log=os.path.join(r.ev, "contract.log"))
+    said = (p.stdout or "").strip().splitlines()
+    assert p.returncode == 0, f"the data run would not deploy: {said[-1] if said else 'no answer'}; see contract.log"
+    assert said and "every file matches" in said[-1], f"unexpected answer: {said[-1:]}"
+    return f"{len(data_files(r.site))} data/v1 files pass the deploy gate"
+
+
 def walk_urls(x, path=""):
     """Every value under a key named url or u in the page data (series sources, official reports, markets)."""
     if isinstance(x, dict):
@@ -366,7 +375,8 @@ def c_live_model_ran(r):
 
 
 QUICK = [("never-guard", c_never_guard), ("agent-text", c_agent_text), ("unit-tests", c_unit_tests)]
-FULL = QUICK + [("render-demo", c_render), ("outputs-parse", c_parse), ("every-area-level", c_levels),
+FULL = QUICK + [("render-demo", c_render), ("outputs-parse", c_parse), ("data-contract", c_contract),
+                ("every-area-level", c_levels),
                 ("links-data", c_links_data),
                 ("audit-model-ran", c_model_ran_key), ("model-runs", c_model_runs), ("forward-chain", c_forward_chain),
                 ("app-unit", c_app_unit), ("app-build", c_app_build), ("app-pages", c_app_pages), ("app-smoke", c_app_smoke),
@@ -388,7 +398,7 @@ def main(argv):
     r.before = snapshot()
     print(f"verify-warwatch {level} at {sh(['git', 'rev-parse', '--short', 'HEAD']).stdout.strip()}")
     for name, fn in checks:
-        if name in ("outputs-parse", "every-area-level", "links-data", "audit-model-ran") and not getattr(r, "site", None):
+        if name in ("outputs-parse", "data-contract", "every-area-level", "links-data", "audit-model-ran") and not getattr(r, "site", None):
             r.check(name, lambda: ("SKIP", "render-demo failed"))
             continue
         if name in ("app-pages", "app-smoke") and not (getattr(r, "site", None) and getattr(r, "dist", None)):
