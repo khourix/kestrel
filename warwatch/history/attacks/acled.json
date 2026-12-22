@@ -2,7 +2,7 @@
  "model": "acled-1.0.0",
  "record": {
   "came": {
-   "flaring": 0.073,
+   "flaring": 0.072,
    "steady": 0.068,
    "warning": 0.283,
    "watch": 0.122
