@@ -3061,7 +3061,7 @@ class Pages(unittest.TestCase):
         self.assertIn("location.replace('../' + location.hash)", self._read(site, "next", "index.html"))
         self.assertTrue(os.path.exists(os.path.join(site, "assets", "app.js")))
         self.assertEqual(self._read(site, "classic", "index.html"), self._read(site, "next", "index.html"))
-        # added December 2026 (proposal 28): each theatre's three tabs and its signals page, and each signal, answer 200
+        # added December 2026 (proposal 28): each theatre's tabs and its signals page, and each signal, answer 200
         iran_ground = self._read(site, "iran", "ground", "index.html")
         self.assertIn("<title>Iran, Ground · Kestrel</title>", iran_ground)
         self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/iran/ground/">', iran_ground)
@@ -3069,7 +3069,9 @@ class Pages(unittest.TestCase):
         sigs = [x for x in self.files.get("signals/index.json", {}).get("signals", []) if re.fullmatch(r"[\w.-]+", x.get("id", ""))]
         if sigs:
             self.assertIn('<base href="/warwatch/">', self._read(site, "signal", sigs[0]["id"], "index.html"))
-        self.assertEqual(n, (len(C.THEATRES) - 1) * 5 + 2 * len(bases) + len(sigs) + 8 + 3)   # 8: root, signals, record, map, guide, glossary (the old address), wall, ground
+        # 6 for each theatre: its page, its four tabs past Overview (Context has one of its own since December 2026) and its signals page
+        self.assertIn("<title>Iran, Context · Kestrel</title>", self._read(site, "iran", "context", "index.html"))
+        self.assertEqual(n, (len(C.THEATRES) - 1) * 6 + 2 * len(bases) + len(sigs) + 8 + 3)   # 8: root, signals, record, map, guide, glossary (the old address), wall, ground
         self.assertEqual(pages.build(site, dist), n)     # a second run on the same site/ writes the same pages
 
     def test_every_page_carries_the_brief(self):
