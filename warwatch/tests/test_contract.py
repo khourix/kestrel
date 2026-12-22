@@ -17,6 +17,7 @@ import dashboard  # noqa: E402
 import demo  # noqa: E402
 import geo  # noqa: E402
 import run  # noqa: E402
+import theatrelife  # noqa: E402
 import theatres as TH  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +27,24 @@ COUNTRY_GZ = 100_000
 
 def _gz(obj):
     return len(gzip.compress(json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode("utf-8")))
+
+
+class DeployGate(unittest.TestCase):
+    """The data run deploys only when contract.check_dir finds nothing. On 22 December 2026 it stopped every build: a theatre of
+    several countries had just lost its level, the gate still asked for a word there, and no test ran the gate on such a theatre."""
+
+    def test_theatres_with_and_without_a_level_pass(self):
+        res = run.evaluate(demo.scenario("buildup"))
+        res["regions"], res["global"] = theatrelife.roll_theatres(res, {i: v["p_esc"] for i, v in demo.chances().items() if v.get("p_esc") is not None})
+        with tempfile.TemporaryDirectory() as d:
+            data = dashboard.build_data(res, "2026-12-22 04:30 UTC", True, demo.extras("buildup"), geo.load())
+            contract.write(d, data)
+            v1 = os.path.join(d, "data", "v1")
+            with open(os.path.join(v1, "brief.json"), encoding="utf-8") as f:
+                levels = {t["id"]: t["level"] for t in json.load(f)["theatres"]}
+            self.assertIsNone(levels["gulf"])
+            self.assertIn(levels["iran"], ("Normal", "Watch", "Elevated", "Critical"))
+            self.assertEqual(contract.check_dir(v1), [])
 
 
 class PlaceFiles(unittest.TestCase):
