@@ -5,16 +5,22 @@ import { Lnk } from '../components/ui'
 import { NAME } from '../data/brand'
 
 /* An address that does not exist says so (proposal 28): a mistyped or old link to a page, a theatre, a base or a signal gets one
-   page that names what is missing and offers search, the nearest real list and World, instead of opening World in silence,
+   page that names what is missing and offers search, World, Places and the nearest real list, instead of opening World in silence,
    blaming the data run, or filtering a list down to nothing. */
 export type Missing = 'page' | 'theatre' | 'site' | 'lane' | 'signal' | 'country'
-const LIST: Record<Missing, [string, Route]> = {
-  page: ['The Guide', { v: 'glossary' }],
-  theatre: ['All theatres, on World', { v: 'brief' }],
-  site: ['Every place', { v: 'places', q: { kind: 'site' } }],
+/* the list the missing thing would have been in, beside World and Places */
+const LIST: Partial<Record<Missing, [string, Route]>> = {
+  site: ['Every site', { v: 'places', q: { kind: 'site' } }],
   lane: ['Every sea lane', { v: 'places', q: { kind: 'lane' } }],
   signal: ['Every signal', { v: 'signals' }],
-  country: ['Every country', { v: 'places', q: { kind: 'country' } }],
+}
+/* a place's page that finds there is no such place hands over to this page, so it is never drawn beside World's map and its days */
+export type Gone = { kind: Missing; id: string }
+export function NoSuch({ kind, id }: Gone) {
+  useEffect(() => {
+    dispatchEvent(new CustomEvent<Gone>('ww-missing', { detail: { kind, id } }))
+  }, [kind, id])
+  return null
 }
 export const openSearch = () => dispatchEvent(new Event('ww-search'))
 
@@ -29,7 +35,7 @@ export function NotFound({
   go: (r: Route) => void
   phone?: boolean
 }) {
-  const [label, to] = LIST[kind]
+  const list = LIST[kind]
   /* the tab's title says so too; App reads the mark when it sets the title */
   useEffect(() => {
     const d = document.documentElement.dataset
@@ -39,7 +45,8 @@ export function NotFound({
       delete d.nf
     }
   }, [])
-  const btn = 'tap inline-flex min-h-10 items-center gap-2 rounded-r2 px-4 text-xs'
+  const btn =
+    'tap inline-flex min-h-10 items-center rounded-r2 border border-line2 px-4 text-xs text-fg hover:border-fg3 max-[899px]:min-h-11'
   return (
     <section
       aria-labelledby="nf-h"
@@ -70,22 +77,29 @@ export function NotFound({
             <span className="font-mono text-xs">{id}</span> is not an address {NAME} knows.{' '}
           </>
         ) : null}
-        The link may be mistyped, or it may point at something {NAME} no longer watches. Search for it, or start from a
-        list.
+        The link may be mistyped, or it may point at something {NAME} no longer watches.
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={openSearch} className={`${btn} bg-sel font-medium text-selink`}>
-          <Search size={14} aria-hidden />
-          Search {NAME}
-        </button>
-        {kind !== 'theatre' && (
-          <Lnk to={to} go={go} className={`${btn} border border-line2 text-fg hover:border-fg3`}>
-            {label}
+      {/* the search itself, where a reader looks for it: a press or a key opens it */}
+      <button
+        type="button"
+        onClick={openSearch}
+        className="mt-4 flex h-11 w-full items-center gap-3 rounded-r2 border border-edge bg-s1 px-4 text-left text-sm text-fg2 hover:border-fg3"
+      >
+        <Search size={15} aria-hidden />
+        Search theatres, places, signals
+      </button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Lnk to={{ v: 'brief' }} go={go} className={btn}>
+          World
+        </Lnk>
+        <Lnk to={{ v: 'places' }} go={go} className={btn}>
+          Places
+        </Lnk>
+        {list && (
+          <Lnk to={list[1]} go={go} className={btn}>
+            {list[0]}
           </Lnk>
         )}
-        <Lnk to={{ v: 'brief' }} go={go} className={`${btn} border border-line2 text-fg hover:border-fg3`}>
-          {kind === 'theatre' ? label : 'World'}
-        </Lnk>
       </div>
     </section>
   )

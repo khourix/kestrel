@@ -21,7 +21,7 @@ import {
   membersSay,
   CONTINENT,
 } from '../data/data'
-import { placesKind } from '../app/address'
+import { placesKind, type PLACES_SORT } from '../app/address'
 import { Failed, LevelChip, NowMark, Opening, Shape, Tabs } from '../components/ui'
 import { VList } from '../components/vlist'
 import { NAME } from '../data/brand'
@@ -66,7 +66,7 @@ const SEES: Record<Sees, string> = { good: 'Sees well', fair: 'Sees fairly', poo
 /* a warning's chance, where the state carries one (a theatre at Watch or with a warning on) */
 const warned = (p: PlaceRow) => warnChance(p.wn)
 const LEVEL_RANK: Record<string, number> = { Critical: 0, Elevated: 1, Watch: 2, Normal: 3 }
-type Col = 'name' | 'kind' | 'in' | 'now' | 'level' | 'reading' | 'tw' | 'sees'
+type Col = (typeof PLACES_SORT)[number]
 /* what the first press of a column puts on top, said on its button */
 const FIRST: Record<Col, string> = {
   name: ', now A to Z',
@@ -111,12 +111,10 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en
 export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go: Go; phone?: boolean }) {
   const places = usePlaces()
   const rows = useMemo(() => places.data?.places || [], [places.data])
-  /* highest first; the order picked is kept in the history step, so Back from a place finds the list as it was left */
-  const [sort, setSort0] = useState<[Col, 1 | -1]>(() => history.state?.sort ?? ['level', 1])
-  const setSort = (s: [Col, 1 | -1]) => {
-    history.replaceState({ ...(history.state || {}), sort: s }, '')
-    setSort0(s)
-  }
+  /* highest first; another order is part of the address, a minus for the other way round */
+  const sort: [Col, 1 | -1] = q.sort ? [q.sort.replace(/^-/, '') as Col, q.sort.startsWith('-') ? -1 : 1] : ['level', 1]
+  const setSort = ([col, dir]: [Col, 1 | -1]) =>
+    set({ sort: col === 'level' && dir === 1 ? undefined : `${dir === -1 ? '-' : ''}${col}` })
   /* the search box answers each key at once; the address follows it in place, never as a new step in history */
   const [find, setFind] = useState(q.q || '')
   useEffect(() => setFind(q.q || ''), [q.q])
@@ -170,7 +168,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
         y = key(b)
       return (x < y ? -1 : x > y ? 1 : 0) * dir || fold(a.n).localeCompare(fold(b.n))
     })
-  }, [shown, sort, theatreName])
+  }, [shown, q.sort, theatreName])
   const counts = (['t', 'c', 'l', 's'] as const)
     .map(k => [k, rows.filter(p => p.k === k).length] as const)
     .filter(([, n]) => n)

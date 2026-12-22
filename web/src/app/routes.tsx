@@ -11,7 +11,6 @@ import { NAME } from '../data/brand'
 import { placesWords } from './address'
 
 const SignalsView = lazy(() => import('../pages/signals').then(m => ({ default: m.SignalsView })))
-const PlaceSignalView = lazy(() => import('../pages/placesignal').then(m => ({ default: m.PlaceSignalView })))
 const RecordView = lazy(() => import('../pages/record').then(m => ({ default: m.RecordView })))
 const GroundView = lazy(() => import('../pages/groundpage').then(m => ({ default: m.GroundView })))
 const GlossaryView = lazy(() => import('../pages/glossarypage').then(m => ({ default: m.GlossaryView })))
@@ -28,8 +27,18 @@ const COUNTRY_TAB_WORD: Record<string, string> = {
 }
 
 /* what a row may read: the run, the live map once it is there, and the country list once it is asked for */
-export type RouteData = { brief: Brief; live?: LiveMap; countries?: CountryIndex; places?: PlacesFile }
-export type ViewProps = RouteData & { go: (r: Route, replace?: boolean) => void; phone: boolean }
+export type RouteData = {
+  brief: Brief
+  live?: LiveMap
+  countries?: CountryIndex
+  places?: PlacesFile
+  signal?: string // the open signal's name, once its file is there
+}
+export type ViewProps = Omit<RouteData, 'signal'> & {
+  go: (r: Route, replace?: boolean) => void
+  phone: boolean
+  open?: string // the signal in the drawer over this page
+}
 type Layout = 'world' | 'dossier' | 'page' | 'wall'
 /* a value, or one worked out from the route (a country is a dossier, the country list a page) */
 type Per<R, T> = T | ((r: R) => T)
@@ -99,7 +108,16 @@ export const ROUTES: Table = {
     /* a theatre the run reads, or one of the provisional theatres places.json names (KESTREL_SPEC.md 8.4) */
     view: (r, p) =>
       p.brief.theatres.some(t => t.id === r.id) ? (
-        <TheatreView key={r.id} id={r.id} tab={r.tab} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />
+        <TheatreView
+          key={r.id}
+          id={r.id}
+          tab={r.tab}
+          wire={r.wire}
+          brief={p.brief}
+          live={p.live}
+          go={p.go}
+          phone={p.phone}
+        />
       ) : (
         <ProvisionalTheatre key={r.id} id={r.id} brief={p.brief} go={p.go} phone={p.phone} />
       ),
@@ -118,10 +136,10 @@ export const ROUTES: Table = {
       return th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' }
     },
     mark: (r, d) => baseTheatre(r.id, d),
-    key: same,
+    key: r => 'site/' + r.id,
     view: (r, p) => <SiteDossier key={r.id} id={r.id} brief={p.brief} live={p.live} go={p.go} phone={p.phone} />,
   },
-  /* a sea lane (KESTREL_SPEC.md 8.6): one page, the map fitted to its shape; it goes back to its first theatre */
+  /* a sea lane (KESTREL_SPEC.md 8.6): one page, the map fitted to its shape; up from it is the list of lanes */
   lane: {
     layout: 'dossier',
     map: true,
@@ -129,10 +147,7 @@ export const ROUTES: Table = {
     watch: false,
     nav: 'brief',
     title: (r, d) => `${d.places?.places.find(p => p.k === 'l' && p.id === r.id)?.n || 'Sea lane'} · ${NAME}`,
-    back: (r, d) => {
-      const th = d.places?.places.find(p => p.k === 'l' && p.id === r.id)?.in?.[0]
-      return th ? { v: 'theatre', id: th } : { v: 'places', q: { kind: 'lane' } }
-    },
+    back: () => ({ v: 'places', q: { kind: 'lane' } }),
     mark: (r, d) => d.places?.places.find(p => p.k === 'l' && p.id === r.id)?.in?.[0] ?? null,
     key: same,
     view: (r, p) => <LaneDossier key={r.id} id={r.id} go={p.go} phone={p.phone} />,
@@ -160,29 +175,31 @@ export const ROUTES: Table = {
     back: toWorld,
     mark: none,
     key: () => 'signals',
-    view: (r, p) => <SignalsView th={r.th} place={r.place} group={r.group} brief={p.brief} go={p.go} phone={p.phone} />,
+    view: (r, p) => (
+      <SignalsView
+        th={r.th}
+        place={r.place}
+        group={r.group}
+        show={r.show}
+        open={p.open}
+        brief={p.brief}
+        go={p.go}
+        phone={p.phone}
+      />
+    ),
   },
+  /* a signal is a drawer over another page (signaldrawer.tsx); App draws that page (pageOf), so only the title is its own */
   signal: {
     layout: 'page',
     map: false,
     live: false,
     watch: false,
     nav: 'signals',
-    title: page('Signal'),
-    /* a place's signal goes back to its place's signals; a theatre's, to the list */
-    back: r => {
-      const pl = r.id.includes('.') ? r.id.slice(r.id.indexOf('.') + 1) : ''
-      return !pl ? { v: 'signals' } : pl.length === 3 ? { v: 'country', id: pl, tab: 'signals' } : { v: 'lane', id: pl }
-    },
+    title: (_, d) => `${d.signal ?? 'Signal'} · ${NAME}`,
+    back: r => pageOf(r),
     mark: none,
     key: () => 'signals',
-    /* a place's signal (fires.irq, section 8.7) is a page of its own, read from the place's file */
-    view: (r, p) =>
-      r.id.includes('.') ? (
-        <PlaceSignalView id={r.id} go={p.go} />
-      ) : (
-        <SignalsView open={r.id} brief={p.brief} go={p.go} phone={p.phone} />
-      ),
+    view: () => null,
   },
   ground: {
     layout: 'page',
@@ -193,7 +210,7 @@ export const ROUTES: Table = {
     title: page('Satellite'),
     back: toWorld,
     mark: none,
-    key: same,
+    key: () => 'ground',
     view: (_, p) => <GroundView brief={p.brief} live={p.live} go={p.go} phone={p.phone} />,
   },
   record: {
@@ -205,7 +222,7 @@ export const ROUTES: Table = {
     title: page('Record'),
     back: toWorld,
     mark: none,
-    key: same,
+    key: () => 'record',
     view: (_, p) => <RecordView brief={p.brief} go={p.go} phone={p.phone} />,
   },
   glossary: {
@@ -266,3 +283,12 @@ const per = <R, T>(v: Per<R, T>, r: R): T => (typeof v === 'function' ? (v as (r
 export const layoutOf = (r: Route) => per(spec(r).layout, r)
 export const mapOf = (r: Route) => per(spec(r).map, r)
 export const navOf = (r: Route) => per(spec(r).nav, r)
+
+/* the page that is drawn for a route: its own, or for a signal the page its drawer stands over. A signal opened by a link has none, and
+   stands over the list it belongs to: its country's Signals tab, its sea lane, or Signals. */
+export const pageOf = (r: Route): Exclude<Route, { v: 'signal' }> => {
+  if (r.v !== 'signal') return r
+  if (r.over && r.over.v !== 'signal') return r.over
+  const pl = r.id.includes('.') ? r.id.slice(r.id.indexOf('.') + 1) : ''
+  return !pl ? { v: 'signals' } : pl.length === 3 ? { v: 'country', id: pl, tab: 'signals' } : { v: 'lane', id: pl }
+}

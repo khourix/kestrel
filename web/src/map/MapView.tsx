@@ -14,7 +14,9 @@ import {
   Satellite,
   ExternalLink,
   ImageIcon,
+  Expand,
   Maximize2,
+  Shrink,
   PlaneLanding,
   Radar,
   Anchor,
@@ -82,6 +84,7 @@ import { hoverTheatre, useHoveredTheatre, Tabs } from '../components/ui'
 // the map's own styles load with the map, not with the first paint
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { EASE, T } from '../app/motion'
+import { goBack } from '../app/from'
 import { NAME } from '../data/brand'
 
 /* The globe: MapLibre with the Natural Earth countries as a GeoJSON source, so it needs no tile server. Theatres are
@@ -1598,6 +1601,17 @@ export function MapView({
               className={`${ctl} border-t border-line`}
             >
               {flat ? <Globe size={14} /> : <MapIcon size={14} />}
+            </button>
+          )}
+          {/* World's map alone, the width of the window (the map/ address), and the way back to the lists beside it */}
+          {wide && (route.v === 'brief' || route.v === 'map') && (
+            <button
+              aria-label={route.v === 'map' ? 'Show the lists beside the map' : 'Full-width map'}
+              title={route.v === 'map' ? 'Show the lists beside the map' : 'Full-width map'}
+              onClick={() => (route.v === 'map' ? goBack(() => onPick({ v: 'brief' })) : onPick({ v: 'map' }))}
+              className={`${ctl} border-t border-line`}
+            >
+              {route.v === 'map' ? <Shrink size={14} /> : <Expand size={14} />}
             </button>
           )}
         </div>

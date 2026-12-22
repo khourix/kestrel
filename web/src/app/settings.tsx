@@ -14,9 +14,10 @@ import {
 } from './follow'
 import { EASE, T } from './motion'
 import { NAME } from '../data/brand'
+import { Tabs, tabPanel } from '../components/ui'
 
-/* Settings: a small sheet, not a page (theme, time, units, motion, map, the board's order). Saved in this browser only; nothing
-   here changes the data. With storage blocked (a private window) every choice still works, for this visit. */
+/* Settings: a small sheet, not a page, in four groups so that each fits one screen: Display, Map, Notifications and Data. Saved in
+   this browser only; nothing here changes the data. With storage blocked (a private window) every choice still works, for this visit. */
 
 export type Prefs = {
   theme: 'dark' | 'light' | 'system'
@@ -192,12 +193,21 @@ export function useDialogFocus(open: boolean, box: React.RefObject<HTMLElement |
   }, [open])
 }
 
+type Group = 'display' | 'map' | 'notify' | 'data'
+const GROUPS = [
+  ['display', 'Display'],
+  ['map', 'Map'],
+  ['notify', 'Notifications'],
+  ['data', 'Data'],
+] as const
+
 export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: () => void; go: (r: Route) => void }) {
   const { prefs, set } = usePrefs()
   const box = useRef<HTMLDivElement>(null),
     first = useRef<HTMLButtonElement>(null)
   const [cleared, setCleared] = useState<string | null>(null),
-    [confirm, setConfirm] = useState(false)
+    [confirm, setConfirm] = useState(false),
+    [group, setGroup] = useState<Group>('display')
   useEffect(() => {
     if (!open) return
     setCleared(null)
@@ -215,82 +225,87 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
   useEffect(() => {
     if (open) requestAnimationFrame(() => first.current?.focus())
   }, [open])
-  const rows: [string, string, keyof Prefs, [Prefs[keyof Prefs], string][]][] = [
-    [
-      'Theme',
-      'Dark is the default. System follows your device.',
-      'theme',
+  type Row = [string, string, keyof Prefs, [Prefs[keyof Prefs], string][]]
+  const rows: Record<'display' | 'map', Row[]> = {
+    display: [
       [
-        ['dark', 'Dark'],
-        ['light', 'Light'],
-        ['system', 'System'],
+        'Theme',
+        'Dark is the default. System follows your device.',
+        'theme',
+        [
+          ['dark', 'Dark'],
+          ['light', 'Light'],
+          ['system', 'System'],
+        ],
+      ],
+      [
+        'Times',
+        'Run times and dates.',
+        'tz',
+        [
+          ['utc', 'UTC'],
+          ['local', 'Your time'],
+        ],
+      ],
+      [
+        'Units',
+        'Aircraft height and speed, and distances at sea.',
+        'units',
+        [
+          ['nautical', 'ft, kt, nm'],
+          ['metric', 'm, km/h, km'],
+        ],
+      ],
+      [
+        'Motion',
+        'Panel slides, camera flights and number changes. Reduced is always on when your device asks for less motion.',
+        'motion',
+        [
+          ['on', 'On'],
+          ['reduced', 'Reduced'],
+        ],
+      ],
+      [
+        'Single-key shortcuts',
+        '/ opens search, ? the Guide, F full screen on the wall. Turn off if you use speech input. Ctrl or ⌘ K always opens search.',
+        'keys',
+        [
+          ['on', 'On'],
+          ['off', 'Off'],
+        ],
+      ],
+      [
+        'Theatre board',
+        'The order the board opens in.',
+        'order',
+        [
+          ['closest', 'Highest warning first'],
+          ['region', 'By region'],
+        ],
       ],
     ],
-    [
-      'Times',
-      'Run times and dates.',
-      'tz',
+    map: [
       [
-        ['utc', 'UTC'],
-        ['local', 'Your time'],
+        'Shape',
+        'A globe at world view, or a flat map.',
+        'map',
+        [
+          ['globe', 'Globe'],
+          ['flat', 'Flat'],
+        ],
+      ],
+      [
+        'Labels',
+        'Theatre, city and strait names.',
+        'labels',
+        [
+          [0.9, 'Small'],
+          [1, 'Medium'],
+          [1.2, 'Large'],
+        ],
       ],
     ],
-    [
-      'Units',
-      'Aircraft height and speed, and distances at sea.',
-      'units',
-      [
-        ['nautical', 'ft, kt, nm'],
-        ['metric', 'm, km/h, km'],
-      ],
-    ],
-    [
-      'Motion',
-      'Panel slides, camera flights and number changes. Reduced is always on when your device asks for less motion.',
-      'motion',
-      [
-        ['on', 'On'],
-        ['reduced', 'Reduced'],
-      ],
-    ],
-    [
-      'Single-key shortcuts',
-      '/ opens search, ? the Guide, F full screen on the wall. Turn off if you use speech input. Ctrl or ⌘ K always opens search.',
-      'keys',
-      [
-        ['on', 'On'],
-        ['off', 'Off'],
-      ],
-    ],
-    [
-      'Theatre board',
-      'The order the board opens in.',
-      'order',
-      [
-        ['closest', 'Highest warning first'],
-        ['region', 'By region'],
-      ],
-    ],
-    [
-      'Map',
-      'A globe at world view, or a flat map.',
-      'map',
-      [
-        ['globe', 'Globe'],
-        ['flat', 'Flat'],
-      ],
-    ],
-    [
-      'Map labels',
-      'Theatre, city and strait names.',
-      'labels',
-      [
-        [0.9, 'Small'],
-        [1, 'Medium'],
-        [1.2, 'Large'],
-      ],
-    ],
-  ]
+  }
   const forget = () => {
     const n = forgetAll()
     forgetFollows()
@@ -341,125 +356,148 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                 <X size={17} />
               </button>
             </div>
-            {/* the installed app has no Reload button of its own (proposal 33) */}
-            <div className="flex items-center justify-between gap-4 border-t border-line py-3">
-              <div className="min-w-0 flex-1">
-                <span className="block text-sm text-fg">Refresh</span>
-                <span className="mt-0.5 block text-2xs leading-normal text-fg2">
-                  Load the latest run now. {NAME} also checks every few minutes.
-                </span>
-              </div>
-              <button
-                onClick={() => location.reload()}
-                className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
-              >
-                Refresh
-              </button>
-            </div>
-            {rows.map(([name, hint, k, opts]) => (
-              <div
-                key={k}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3"
-              >
-                <div className="min-w-[180px] flex-1">
-                  <span id={`set-${k}`} className="block text-sm text-fg">
-                    {name}
-                  </span>
-                  <span className="mt-0.5 block text-2xs leading-normal text-fg2">{hint}</span>
-                </div>
-                <span
-                  className="inline-flex shrink-0 rounded-r2 border border-edge p-0.5 text-xs"
-                  role="radiogroup"
-                  aria-labelledby={`set-${k}`}
-                  onKeyDown={e => {
-                    const i = opts.findIndex(o => o[0] === prefs[k])
-                    const to =
-                      e.key === 'ArrowRight' || e.key === 'ArrowDown'
-                        ? (i + 1) % opts.length
-                        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-                          ? (i - 1 + opts.length) % opts.length
-                          : null
-                    if (to == null) return
-                    e.preventDefault()
-                    set({ [k]: opts[to][0] } as Partial<Prefs>)
-                    ;(e.currentTarget.children[to] as HTMLElement)?.focus()
-                  }}
-                >
-                  {opts.map(([v, label]) => (
-                    <button
-                      key={String(v)}
-                      role="radio"
-                      aria-checked={prefs[k] === v}
-                      tabIndex={prefs[k] === v ? 0 : -1}
-                      onClick={() => set({ [k]: v } as Partial<Prefs>)}
-                      className={`min-h-9 pointer-coarse:min-h-11 rounded-r2 px-3 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </span>
-              </div>
-            ))}
-            <div className="border-t border-line py-3">
-              <NotifySwitch />
-            </div>
-            <StartOn open={open} />
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
-              <div className="min-w-[180px] flex-1">
-                <span className="block text-sm text-fg">Wall</span>
-                <span className="mt-0.5 block text-2xs leading-normal text-fg2">
-                  Watch in large type for a spare screen, updating itself. Escape leaves it.
-                </span>
-              </div>
-              <a
-                href={new URL('wall/', ROOT).href}
-                onClick={e => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return
-                  e.preventDefault()
-                  onClose()
-                  go({ v: 'wall' })
-                }}
-                className="lnk inline-flex min-h-9 pointer-coarse:min-h-11 items-center text-xs"
-              >
-                Open
-              </a>
-            </div>
-            <div className="border-t border-line py-3">
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="min-w-[180px] flex-1">
-                  <span className="block text-sm text-fg">What this browser remembers</span>
-                  <span className="mt-0.5 block text-2xs leading-normal text-fg2">
-                    These settings, the theatres you follow and whether to notify, the map layers, your last visit, the
-                    read marks on the bell and recent searches. They stay in this browser and are never sent anywhere.
-                  </span>
-                </div>
-                {confirm ? (
-                  <span className="flex gap-2">
-                    <button
-                      onClick={() => setConfirm(false)}
-                      className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg2 hover:text-fg"
-                    >
-                      Keep
-                    </button>
-                    <button
-                      onClick={forget}
-                      className="min-h-9 rounded-r2 border border-sel bg-sel px-3 text-xs font-medium text-selink"
-                    >
-                      Clear it all
-                    </button>
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => setConfirm(true)}
-                    className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
+            <Tabs
+              id="set"
+              panel
+              label="Settings"
+              value={group}
+              onChange={setGroup}
+              tabs={GROUPS}
+              className="-mx-5 border-b border-line !px-2"
+            />
+            <div {...tabPanel('set', group)} className="min-h-[320px] [&>*:first-child]:border-t-0">
+              {(group === 'display' || group === 'map') &&
+                rows[group].map(([name, hint, k, opts]) => (
+                  <div
+                    key={k}
+                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3"
                   >
-                    Clear
-                  </button>
-                )}
-              </div>
-              <p role="status" className="mt-1 text-2xs text-fg2 empty:hidden">
-                {cleared || ''}
-              </p>
+                    <div className="min-w-[180px] flex-1">
+                      <span id={`set-${k}`} className="block text-sm text-fg">
+                        {name}
+                      </span>
+                      <span className="mt-0.5 block text-2xs leading-normal text-fg2">{hint}</span>
+                    </div>
+                    <span
+                      className="inline-flex shrink-0 rounded-r2 border border-edge p-0.5 text-xs"
+                      role="radiogroup"
+                      aria-labelledby={`set-${k}`}
+                      onKeyDown={e => {
+                        const i = opts.findIndex(o => o[0] === prefs[k])
+                        const to =
+                          e.key === 'ArrowRight' || e.key === 'ArrowDown'
+                            ? (i + 1) % opts.length
+                            : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+                              ? (i - 1 + opts.length) % opts.length
+                              : null
+                        if (to == null) return
+                        e.preventDefault()
+                        set({ [k]: opts[to][0] } as Partial<Prefs>)
+                        ;(e.currentTarget.children[to] as HTMLElement)?.focus()
+                      }}
+                    >
+                      {opts.map(([v, label]) => (
+                        <button
+                          key={String(v)}
+                          role="radio"
+                          aria-checked={prefs[k] === v}
+                          tabIndex={prefs[k] === v ? 0 : -1}
+                          onClick={() => set({ [k]: v } as Partial<Prefs>)}
+                          className={`min-h-9 pointer-coarse:min-h-11 rounded-r2 px-3 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                ))}
+              {group === 'notify' && (
+                <div className="border-t border-line py-3">
+                  <NotifySwitch />
+                </div>
+              )}
+              {group === 'display' && (
+                <>
+                  <StartOn open={open} />
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
+                    <div className="min-w-[180px] flex-1">
+                      <span className="block text-sm text-fg">Wall</span>
+                      <span className="mt-0.5 block text-2xs leading-normal text-fg2">
+                        World in large type for a spare screen, updating itself. Escape leaves it.
+                      </span>
+                    </div>
+                    <a
+                      href={new URL('wall/', ROOT).href}
+                      onClick={e => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return
+                        e.preventDefault()
+                        onClose()
+                        go({ v: 'wall' })
+                      }}
+                      className="lnk inline-flex min-h-9 pointer-coarse:min-h-11 items-center text-xs"
+                    >
+                      Open
+                    </a>
+                  </div>
+                </>
+              )}
+              {group === 'data' && (
+                <>
+                  {/* the installed app has no Reload button of its own (proposal 33) */}
+                  <div className="flex items-center justify-between gap-4 border-t border-line py-3">
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-sm text-fg">Refresh</span>
+                      <span className="mt-0.5 block text-2xs leading-normal text-fg2">
+                        Load the latest run now. {NAME} also checks every few minutes.
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => location.reload()}
+                      className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
+                    >
+                      Refresh
+                    </button>
+                  </div>
+                  <div className="border-t border-line py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                      <div className="min-w-[180px] flex-1">
+                        <span className="block text-sm text-fg">What this browser remembers</span>
+                        <span className="mt-0.5 block text-2xs leading-normal text-fg2">
+                          These settings, the places you follow and whether to notify, the map layers, your last visit,
+                          the read marks on the bell and recent searches. They stay in this browser and are never sent
+                          anywhere.
+                        </span>
+                      </div>
+                      {confirm ? (
+                        <span className="flex gap-2">
+                          <button
+                            onClick={() => setConfirm(false)}
+                            className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg2 hover:text-fg"
+                          >
+                            Keep
+                          </button>
+                          <button
+                            onClick={forget}
+                            className="min-h-9 rounded-r2 border border-sel bg-sel px-3 text-xs font-medium text-selink"
+                          >
+                            Clear it all
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => setConfirm(true)}
+                          className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <p role="status" className="mt-1 text-2xs text-fg2 empty:hidden">
+                      {cleared || ''}
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           </m.div>
         </m.div>

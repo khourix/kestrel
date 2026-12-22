@@ -838,35 +838,36 @@ export const takeIntent = (k: string): string | undefined => {
    browser's history while it is open, so Back, the Android back gesture and the iPhone edge swipe close it instead of leaving the
    page. The entry carries the open ones' ids (history.state.wwo); closing it any other way (its button, Esc) takes the step back.
    A page opened from inside it replaces the step (App's go), so Back from there returns to the page under it, not to it again.
-   base: the address to leave under it (the signal's list without ?s=); href: the address while it is open. */
+ */
 let overlayN = 0
+let closing: string | null = null
 export const overlayStack = (): string[] => {
   const s = history.state as { wwo?: unknown } | null
   return Array.isArray(s?.wwo) ? (s!.wwo as string[]) : []
 }
-export function useBackCloses(open: boolean, close: () => void, opts?: { href?: () => string; base?: () => string }) {
+export function useBackCloses(open: boolean, close: () => void) {
   const [id] = useState(() => `o${++overlayN}`)
   const c = useRef(close)
   c.current = close
-  const o = useRef(opts)
-  o.current = opts
   useEffect(() => {
     if (!open) return
-    const b = o.current?.base?.()
-    if (b && b !== location.href) history.replaceState(history.state, '', b)
-    history.pushState(
-      { ...(history.state || {}), wwo: [...overlayStack(), id] },
-      '',
-      o.current?.href?.() ?? location.href,
-    )
+    /* one that opens as another closes (More, then Settings) takes over its step; a step back for the first would close the second */
+    const under = overlayStack().filter(x => x !== closing)
+    const state = { ...(history.state || {}), wwo: [...under, id] }
+    if (under.length < overlayStack().length) history.replaceState(state, '', location.href)
+    else history.pushState(state, '', location.href)
     const pop = () => {
       if (!overlayStack().includes(id)) c.current()
     }
     addEventListener('popstate', pop)
     return () => {
       removeEventListener('popstate', pop)
-      const st = overlayStack()
-      if (st[st.length - 1] === id) history.back()
+      closing = id
+      queueMicrotask(() => {
+        closing = null
+        const st = overlayStack()
+        if (st[st.length - 1] === id) history.back()
+      })
     }
   }, [open, id])
 }

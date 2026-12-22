@@ -28,7 +28,7 @@ import {
   type LiveMap,
   type Route,
 } from '../data/data'
-import { toRoute } from '../pages/views'
+import { feedRoute } from '../pages/views'
 
 /* The bell: the week's changes from the same stream as What changed (contract.tier), newest first, with live alerts on top
    (emergency squawks, incidents at sea). It opens a panel over any page, so looking at the news never leaves the page you were on.
@@ -120,7 +120,7 @@ function notes(brief: Brief, live?: LiveMap): Note[] {
         theatre: f.theatre,
         title: f.title,
         detail: (hazardWord(f) ? hazardWord(f) + ' · ' : '') + feedDetail(f.detail),
-        to: toRoute(f.to),
+        to: feedRoute(f, brief),
         key: isKey(f),
       })
   return out.sort((a, b) => Number(!!b.live) - Number(!!a.live) || b.date.localeCompare(a.date))

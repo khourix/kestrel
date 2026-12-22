@@ -40,3 +40,42 @@ export function restoreScroll(top: number) {
   }
   requestAnimationFrame(step)
 }
+
+/* ---------------------------------------------------------------- focus, kept per step */
+/* What was pressed to leave the page, as a selector: a row of a list, or a link by its address. Back puts the keyboard on it again,
+   so a reader who walks a list with Tab goes on from the row they opened, not from the top of the page. */
+export function focusKey(): string | null {
+  const a = document.activeElement
+  if (!a || a === document.body) return null
+  for (const k of ['data-row', 'data-sid', 'data-focus']) {
+    const row = a.closest(`[${k}]`)
+    if (row) return `[${k}="${CSS.escape(row.getAttribute(k)!)}"]`
+  }
+  const href = a.closest('a[href]')?.getAttribute('href')
+  return href ? `a[href="${CSS.escape(href)}"]` : null
+}
+/* the page may still be drawing its rows: it is tried again for up to a second, and given up when the reader does something else */
+export function restoreFocus(key: unknown) {
+  if (typeof key !== 'string' || !key) return
+  try {
+    document.querySelector(key)
+  } catch {
+    return // not a selector this version wrote
+  }
+  const end = performance.now() + 1000
+  let stop = false
+  const off = () => (stop = true)
+  addEventListener('keydown', off, { once: true })
+  addEventListener('pointerdown', off, { once: true })
+  const step = () => {
+    if (stop) return
+    const el = [...document.querySelectorAll<HTMLElement>(key)].find(x => x.offsetParent && !x.closest('[inert]'))
+    const to = el?.matches('a,button') ? el : el?.querySelector<HTMLElement>('a,button')
+    if (to) {
+      to.focus({ preventScroll: true })
+      const r = to.getBoundingClientRect()
+      if (r.bottom < 0 || r.top > innerHeight) to.scrollIntoView({ block: 'nearest' })
+    } else if (performance.now() < end) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}

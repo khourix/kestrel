@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { m } from 'motion/react'
 import { ChevronRight, Info } from 'lucide-react'
+import { useSetWalk } from '../app/walk'
 import { useReplay } from '../app/replay'
 import {
   parseGen,
@@ -43,7 +44,7 @@ import { EarlyWarning } from './warning'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
 import { ThreeFacts, dangerFact } from './facts'
 import { figures } from '../data/facts'
-import { NotFound } from '../pages/notfound'
+import { NoSuch } from '../pages/notfound'
 import { NAME } from '../data/brand'
 import {
   Spark,
@@ -97,6 +98,7 @@ const NEXT_SAYS: Record<string, string> = {
 export function TheatreView({
   id,
   tab,
+  wire,
   brief,
   live,
   go,
@@ -104,6 +106,7 @@ export function TheatreView({
 }: {
   id: string
   tab?: string
+  wire?: string
   brief: Brief
   live?: LiveMap
   go: Go
@@ -296,7 +299,7 @@ export function TheatreView({
           <Tabs id="th" label={`${t.name} dossier`} value={sub} onChange={setTab} panel tabs={tabs} />
         </div>
         <div {...tabPanel('th', sub)} className="px-3 pt-3 outline-none">
-          {sub === 'now' && <Overview t={t} bt={bt} brief={brief} on={on} go={go} setTab={setTab} phone />}
+          {sub === 'now' && <Overview t={t} bt={bt} wire={wire} brief={brief} on={on} go={go} setTab={setTab} phone />}
           {sub === 'ground' && <GroundTab id={id} t={t} live={live} brief={brief} go={go} phone />}
           {sub === 'signals' && <SignalsTab t={t} go={go} phone />}
           {sub === 'history' && <HistoryTab t={t} brief={brief} on={on} phone />}
@@ -314,7 +317,9 @@ export function TheatreView({
       <div className="relative min-h-0 flex-1 overflow-hidden border-t border-line">
         <Slide k={sub} dir={dir} className="absolute inset-0">
           <div {...tabPanel('th', sub)} className="h-full outline-none">
-            {sub === 'now' && <Overview t={t} bt={bt} brief={brief} on={on} go={go} setTab={setTab} phone={phone} />}
+            {sub === 'now' && (
+              <Overview t={t} bt={bt} wire={wire} brief={brief} on={on} go={go} setTab={setTab} phone={phone} />
+            )}
             {sub === 'ground' && <GroundTab id={id} t={t} live={live} brief={brief} go={go} phone={phone} />}
             {sub === 'signals' && <SignalsTab t={t} go={go} phone={phone} />}
             {sub === 'history' && <HistoryTab t={t} brief={brief} on={on} phone={phone} />}
@@ -355,12 +360,14 @@ function QuestionLine({ q, phone }: { q: NonNullable<Theatre['question']>; phone
 function Overview({
   t,
   bt,
+  wire,
   brief,
   on,
   go,
   setTab,
   phone,
 }: {
+  wire?: string
   t: Theatre
   bt?: BriefTheatre
   brief: Brief
@@ -389,7 +396,7 @@ function Overview({
   )
   const tiles: [string, ReactNode][] = [
     ['Signals', <Reading t={t} active={on} today={!!rp} sure={sure} />],
-    ['Tripwires', <WireTile t={t} bt={bt} phone={phone} />],
+    ['Tripwires', <WireTile t={t} bt={bt} wire={wire} phone={phone} />],
     ["What makes up today's signals", <MakeUp t={t} brief={brief} go={go} setTab={setTab} phone={phone} />],
     ...((t.situation?.length ?? 0) > 0
       ? [
@@ -766,7 +773,18 @@ function TrendLine({ t, W }: { t: Theatre; W: number }) {
 
 /* The 12 tripwires as a light panel. "2 of 12 lit" is said here, once. Picking a light shows its record in the line below; the
    first lit one is shown to begin with. */
-function WireTile({ t: today, bt, phone = false }: { t: Theatre; bt?: BriefTheatre; phone?: boolean }) {
+function WireTile({
+  t: today,
+  bt,
+  wire,
+  phone = false,
+}: {
+  t: Theatre
+  bt?: BriefTheatre
+  /* the tripwire the page was opened at (What changed): picked, and brought on to the screen */
+  wire?: string
+  phone?: boolean
+}) {
   const rp = useReplay(),
     day = rp?.theatres[today.id],
     unknown = !!day && !day.wires
@@ -776,7 +794,13 @@ function WireTile({ t: today, bt, phone = false }: { t: Theatre; bt?: BriefTheat
     return { ...today, tells: today.tells.map(x => ({ ...x, on: m.has(x.id), date: null })) }
   }, [today, day])
   const lit = t.tells.filter(x => x.on)
-  const [pick, setPick] = useState<string | null>(null)
+  const [pick, setPick] = useState<string | null>(wire ?? null)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!wire) return
+    setPick(wire)
+    box.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+  }, [wire])
   const x = t.tells.find(w => w.id === pick) || lit[0] || null
   /* the usual count lit at a run here, from the days the record kept (brief.wires) */
   const usual = useMemo(() => {
@@ -811,6 +835,7 @@ function WireTile({ t: today, bt, phone = false }: { t: Theatre; bt?: BriefTheat
         )
       }
     >
+      <div ref={box} className="scroll-my-24" />
       <LightPanel
         tells={t.tells}
         unknown={unknown}
@@ -1218,6 +1243,7 @@ function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
         .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z))),
     [all, g],
   )
+  useSetWalk(useMemo(() => shown.map(s => s.id), [shown]))
   const [box, fit] = useFit<HTMLUListElement>(phone ? 52 : 54, 4)
   const p = usePager(shown, fit, g)
   const counts = useMemo(() => Object.fromEntries(GROUPS.map(k => [k, all.filter(s => s.group === k).length])), [all])
@@ -1565,7 +1591,7 @@ export function ProvisionalTheatre({
   const q = usePlaces()
   const headRef = useHeadFocus('theatre/' + id)
   const row = q.data?.places.find(p => p.k === 't' && p.id === id)
-  if (q.isSuccess && !row) return <NotFound kind="theatre" id={id} go={go} phone={phone} />
+  if (q.isSuccess && !row) return <NoSuch kind="theatre" id={id} />
   const name = row?.n || brief?.newer?.find(n => n.id === id)?.name || id
   const members = (q.data?.places || []).filter(p => p.k === 'c' && p.in?.includes(id))
   const state = row?.e ? 'emerging' : row?.p ? 'provisional' : 'none'

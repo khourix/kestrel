@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { GroupBars } from './watch'
 import {
   Tabs,
   NowMark,
@@ -620,12 +619,6 @@ export default function Kit() {
             <NowMark now="strikes" />
             <NowMark now="tension" />
             <NowMark now={null} />
-          </div>
-          <div>
-            <span className="k">Group bars</span>
-            <GroupBars g={{ Logistics: 0.2, Markets: 0.2, People: 0.2, News: 0.2, Physical: 0.2 }} />
-            <GroupBars g={{ Logistics: 0.5, Markets: 1.5, People: 2.5, News: 3.5, Physical: null }} />
-            <GroupBars g={null} />
           </div>
           <div>
             <span className="k">Evidence</span>

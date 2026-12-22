@@ -4,7 +4,7 @@
    would be. */
 import { levelWord, shortDate, useLane, usePlaces, type LaneFile, type LaneSignal, type Route } from '../data/data'
 import { Lnk, NowMark } from '../components/ui'
-import { NotFound } from '../pages/notfound'
+import { NoSuch } from '../pages/notfound'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
 import { Absent, ChangeList, FollowButton, Part, TripwirePanel } from './parts'
 import { followKey } from '../app/follow'
@@ -21,7 +21,7 @@ export function LaneDossier({ id, go, phone = false }: { id: string; go: Go; pho
   const row = places.data?.places.find(p => p.k === 'l' && p.id === id)
   const l = q.data
   const missing = q.isError && /HTTP 404/.test(String(q.error))
-  if (missing && !row && !places.isPending) return <NotFound kind="lane" id={id} go={go} phone={phone} />
+  if (missing && !row && !places.isPending) return <NoSuch kind="lane" id={id} />
   const name = l?.name || row?.n || 'Sea lane'
   const theatres = l?.theatres || []
   const back: Route = theatres[0] ? { v: 'theatre', id: theatres[0].id } : { v: 'places', q: { kind: 'lane' } }

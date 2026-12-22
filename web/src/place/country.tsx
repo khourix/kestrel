@@ -25,6 +25,7 @@ import {
   CONTINENT,
 } from '../data/data'
 import { NAME } from '../data/brand'
+import { NoSuch } from '../pages/notfound'
 import { AdviceRows, AlertRows, Missing, OutlookRows, monthName, opening } from './context'
 import { PlaceHead, PlaceShell, useHeadFocus, type HeadState } from './shell'
 import { ThreeFacts, nextFact } from './facts'
@@ -43,6 +44,7 @@ import {
 } from './parts'
 import { followKey } from '../app/follow'
 
+import { useSetWalk } from '../app/walk'
 type Go = (r: Route, replace?: boolean) => void
 export const COUNTRY_TAB_WORD: Record<string, string> = {
   now: 'Overview',
@@ -100,6 +102,7 @@ export function CountryDossier({
   )
   const notFound = !c && q.error && /404/.test(String((q.error as Error)?.message ?? q.error))
   const common = { kind: 'country' as const, tid: 'ct', crumbs, back: { v: 'brief' } as Route, go, name, tabs, phone }
+  if (notFound && !listed && places) return <NoSuch kind="country" id={id} />
   if (q.isPending)
     return (
       <PlaceShell
@@ -292,6 +295,7 @@ function SignalsTab({ c, go }: { c: CountryFile; go: Go }) {
     }
     return [...GROUP_ORDER, 'sight' as const].filter(k => by.has(k)).map(k => [k, by.get(k)!] as const)
   }, [c.signals])
+  useSetWalk(useMemo(() => groups.flatMap(([, xs]) => xs.map(x => `${x.id}.${c.id}`)), [groups, c.id]))
   if (!c.signals?.length)
     return (
       <Part title="Signals">

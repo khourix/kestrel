@@ -2,53 +2,34 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, 
 import { m } from 'motion/react'
 import NumberFlow from '@number-flow/react'
 import {
-  GROUPS,
   short,
-  levelWord,
   byLevel,
   boardTheatres,
-  dayWord,
-  theatreWord,
-  warnChance,
-  warnWhy,
-  levelSay,
-  membersSay,
-  membersTop,
-  chanceWord,
-  groupTone,
   feedDetail,
   hazardWord,
-  fmtZ,
-  fmtChange,
   shortDate,
   parseGen,
   isKey,
-  NOW_WORD,
   type Brief,
   type BriefTheatre,
   type FeedItem,
   type Route,
   wholeScore,
-  levelVar,
-  usePlaces,
-  usePrefetchTheatre,
 } from '../data/data'
 import { usePrefs, fmtTime } from '../app/settings'
-import { toRoute } from './views'
+import { feedRoute } from './views'
 import { feedKey, type Since } from '../app/since'
-import { Tabs, Explain, NowMark, Spark, hoverTheatre, useHoveredTheatre, LevelChip, Lnk } from '../components/ui'
+import { Tabs } from '../components/ui'
 import { Glyph } from '../components/glyph'
 import { ChartTable } from '../components/charttable'
-import { X, Pin, ChevronLeft, ChevronRight, ChevronRight as Arrow, Play, Pause, ArrowLeft, Ship } from 'lucide-react'
-import { useFollow } from '../app/follow'
-import { useReplay, minusDays, WINDOW, isWave, type Replay, type DayTheatre } from '../app/replay'
-import { Keys, leaveIntent, useArrowKeys, markTravel, EASE as E2, T } from '../components/pane'
-import { EASE_CSS, EASE_X, EASE_X_CSS, MS } from '../app/motion'
+import { X, ChevronLeft, ChevronRight, MonitorPlay, Play, Pause, Ship } from 'lucide-react'
+import { useReplay, minusDays, WINDOW, isWave, type Replay } from '../app/replay'
+import { Keys, useArrowKeys, EASE as E2, T } from '../components/pane'
+import { EASE_CSS, EASE_X_CSS, MS } from '../app/motion'
 
 /* World: the dispatch, the theatre board, what changed, and the 30-day timeline under the map. Everything here is written
-   from brief.json in the browser. The 0 to 100 "unusual readings" number has shown no predictive skill, so its meter and
-   number stay grey at every value; colour on the board belongs to the signal groups and the tripwires.
-   One screen: all 17 theatres on one line each, What changed one day at a time (proposal 2). */
+   from brief.json in the browser. The list of theatres and countries is board.tsx.
+   One screen: all 25 theatres on one line each, What changed one day at a time (proposal 2). */
 
 type Go = (r: Route) => void
 const EASE = E2
@@ -71,7 +52,7 @@ export const byChance = (b: Brief) => b.theatres.some(t => t.levelFrom)
 export const byWarning = (b: Brief) => b.theatres.some(t => t.levelFrom === 'warning')
 const underLine = (b: Brief, t?: BriefTheatre) => !!t && lineSets(b, t) && t.score! < 50
 const utcDay = (d: Date) => d.toISOString().slice(0, 10)
-const still = (m: string) => m === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches
+export const still = (m: string) => m === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /* ---------------------------------------------------------------- the top bar's status sentence */
 export function Status({ brief }: { brief: Brief }) {
@@ -112,7 +93,7 @@ function attacksSay(brief: Brief): ReactNode {
     </>
   )
 }
-/* "A warning is on for Iran. Yemen and Mozambique are flaring up." (share.warnings_say says it the same way) */
+/* "Yemen and Mozambique are flaring up. A warning is on for Iran." (share.warnings_say says it the same way) */
 function warningsSay(brief: Brief): ReactNode {
   const all = boardTheatres(brief).sort(byLevel)
   const names = (st: string) => all.filter(t => t.warning?.state === st).map(t => short(t.name))
@@ -129,17 +110,19 @@ function warningsSay(brief: Brief): ReactNode {
     hot = names('flaring')
   return (
     <>
-      {on.length ? (
-        <>
-          {on.length === 1 ? 'A warning is' : 'Warnings are'} on for {some(on)}.{' '}
-        </>
-      ) : (
-        'No theatre has a warning on. '
-      )}
       {hot.length > 0 && (
         <>
           {some(hot)} {hot.length === 1 ? 'is' : 'are'} flaring up.{' '}
         </>
+      )}
+      {on.length ? (
+        <>
+          {on.length === 1 ? 'A warning is' : 'Warnings are'} on for {some(on)}.{' '}
+        </>
+      ) : hot.length ? (
+        'No other theatre has a warning on. '
+      ) : (
+        'No theatre has a warning on. '
       )}
     </>
   )
@@ -205,8 +188,25 @@ export function sentence(brief: Brief, full = true): ReactNode {
   )
 }
 
-/* The sentence is the page's heading on World; with a theatre or base open, that dossier's name is. Its three figures are doors,
-   with an arrow, into the page that lists what they count: the tripwire record, Ground's changed bases, Signals' strong ones. */
+/* the words of a node, for its length */
+const wordsOf = (n: ReactNode): string =>
+  n == null || typeof n === 'boolean'
+    ? ''
+    : Array.isArray(n)
+      ? n.map(wordsOf).join('')
+      : typeof n === 'object'
+        ? wordsOf((n as { props?: { children?: ReactNode } }).props?.children)
+        : String(n)
+const TWO_LINES = 100 /* characters of the headline that fit two lines of the column */
+/* The headline: which warnings are on, in two lines at most. Today's attacks on ships join it where there is room for them; they are
+   always in What changed. */
+function headline(brief: Brief): ReactNode {
+  const full = sentence(brief, false)
+  return byWarning(brief) && wordsOf(full).trim().length > TWO_LINES ? warningsSay(brief) : full
+}
+
+/* The sentence is the page's heading on World; with a theatre or base open, that dossier's name is. Under it, on one line, the week's
+   three counts. Each is a door into the page that lists what it counts: the tripwires, the changed sites, the strong signals. */
 export function Dispatch({
   brief,
   heading,
@@ -240,54 +240,42 @@ export function Dispatch({
   )
   const usual = rp ? null : litUsual(brief)
   const scoring = brief.health?.statuses?.ok
-  /* replaying: the same card, written from what the day keeps (replay.tsx). A count the data does not keep for that day is a dash
-     with the reason, never a zero. Live, each figure opens the page that lists what it counts. */
-  /* emphasis follows the data: when this week's tripwires run above their usual range, the figure gets the amber lamp and its line
-     says "above usual". The number stays ink; the other figures have no usual range, so they stay as they are. */
+  /* when this week's tripwires run above their usual range, the count gets the amber lamp and its note says so. The number stays ink;
+     the other counts have no usual range. */
   const above = !!usual && c.tells > usual.high
-  const facts: [number | null, ReactNode, ReactNode, (() => void) | null, boolean?][] = rp
-    ? replayFacts(rp).map(([v, l]) => [v, l, null, null])
+  /* [the count, its words, the note a pointer or a screen reader gets, what it opens, the lamp] */
+  const facts: [number | null, string, string, (() => void) | null, boolean?][] = rp
+    ? replayFacts(rp).map(([v, l, note]) => [v, l, note, null])
     : [
         [
           c.tells,
-          <>{c.tells === 1 ? 'tripwire' : 'tripwires'} fired this week</>,
-          usual ? (
-            <span title={`Tripwires lit at each day's run across all theatres, over the last ${usual.n} kept days`}>
-              {above ? 'above usual' : 'usual'} {usual.median}{' '}
-              <span className="num whitespace-nowrap">
-                ({usual.low}–{usual.high})
-              </span>
-            </span>
-          ) : null,
+          c.tells === 1 ? 'tripwire' : 'tripwires',
+          `${c.tells === 1 ? 'Tripwire' : 'Tripwires'} fired this week${usual ? `, ${above ? 'above' : 'against'} a usual ${usual.median} (${usual.low} to ${usual.high})` : ''}. Opens the list.`,
           () => {
-            leaveIntent('only', 'wires')
-            go({ v: 'signals' })
+            go({ v: 'signals', show: 'tripwires' })
           },
           above,
         ],
         [
           c.bases,
-          c.bases === 1 ? 'site changed on radar' : 'sites changed on radar',
-          c.basesWatched ? <>of {c.basesWatched} watched</> : null,
+          c.bases === 1 ? 'site changed' : 'sites changed',
+          `Changed on radar this week${c.basesWatched ? `, of ${c.basesWatched} watched` : ''}. Opens Satellite.`,
           () => {
-            leaveIntent('ground', 'changed')
-            go({ v: 'ground' })
+            go({ v: 'ground', show: 'changed' })
           },
         ],
         [
           c.strong,
-          <>strong {c.strong === 1 ? 'signal' : 'signals'}</>,
-          scoring ? <>of {scoring} scored</> : null,
+          c.strong === 1 ? 'strong signal' : 'strong signals',
+          `Far outside their usual range today${scoring ? `, of ${scoring} scored` : ''}. Opens the list.`,
           () => {
-            leaveIntent('only', 'strong')
-            go({ v: 'signals' })
+            go({ v: 'signals', show: 'strong' })
           },
         ],
       ]
-  const door = `group relative flex min-w-0 flex-col rounded-r2 border border-inkline px-3 text-left transition-colors duration-hover ${compact ? 'pb-1 pt-2' : 'pb-2 pt-2'}`
-  /* while a day replays, the card only grows, never shrinks, so the board under it does not bob up and down as the days step past
+  /* while a day replays, the card only grows, never shrinks, so the list under it does not bob up and down as the days step past
      (click-through audit); back on today it takes its own height again */
-  /* the sentence holds its lines too, so the three figures under it stay where they were */
+  /* the sentence holds its lines too, so the counts under it stay where they were */
   const box = useRef<HTMLElement>(null),
     head = useRef<HTMLHeadingElement>(null),
     liveH = useRef<[number, number]>([0, 0]),
@@ -312,10 +300,10 @@ export function Dispatch({
       ref={box}
       aria-label="Dispatch"
       data-tour="dispatch"
-      className={`shrink-0 px-4 ${compact ? 'pb-2 pt-3' : 'pb-3 pt-4'}`}
+      className="shrink-0 px-4 pb-2 pt-3"
       style={floor ? { minHeight: floor[0] } : undefined}
     >
-      <div className="eyebrow flex flex-wrap items-center gap-x-2">
+      <div className="eyebrow flex min-h-6 flex-wrap items-center gap-x-2">
         {rp ? (
           <>
             <span>Replay</span>
@@ -323,55 +311,55 @@ export function Dispatch({
           </>
         ) : (
           <>
-            <span>Dispatch</span>
-            <span>·</span>
             <span>{date}</span>
             <span>{fmtTime(at, prefs.tz)}</span>
           </>
         )}
         {brief.demo && <span className="text-crit">demo data</span>}
+        {!compact && (
+          <button
+            onClick={() => go({ v: 'wall' })}
+            title="World on one full screen, for a wall or a second monitor"
+            className="tap -mr-1 ml-auto inline-flex h-6 items-center gap-1 rounded-r1 px-1 font-sans text-2xs normal-case tracking-normal text-fg2 hover:bg-s2 hover:text-fg"
+          >
+            <MonitorPlay size={13} aria-hidden />
+            Wall view
+          </button>
+        )}
       </div>
       <H
         ref={head}
-        className={`mt-2 font-serif font-normal leading-tight tracking-tight text-fg [text-wrap:balance] ${compact ? 'text-md !leading-tight' : 'text-lg'}`}
+        className="mt-1 font-serif text-md font-normal leading-tight tracking-tight text-fg [text-wrap:pretty]"
         style={floor ? { minHeight: floor[1] } : undefined}
       >
-        {rp ? daySentence(brief, rp) : sentence(brief, false)}
+        {rp ? daySentence(brief, rp) : headline(brief)}
       </H>
-      <ul className={`grid grid-cols-3 gap-2 ${compact ? 'mt-2' : 'mt-3'}`}>
-        {facts.map(([v, label, sub, open, lamp], i) => {
+      <ul className="-mx-1 mt-1 flex flex-wrap items-center gap-x-2" aria-label={rp ? 'That day' : 'This week'}>
+        {facts.map(([v, label, note, open, lamp], i) => {
           const body = (
             <>
-              <span
-                className={`num flex items-center justify-between ${compact ? 'text-lg' : 'text-lg'} font-medium leading-none tracking-tighter text-fg`}
-              >
-                <span className="flex items-center gap-2">
-                  {v == null ? <span aria-label="not kept">–</span> : num(v)}
-                  {lamp && <i aria-hidden className="h-2 w-2 rounded-full bg-z2" />}
-                  {lamp && compact && <span className="sr-only">above usual</span>}
-                </span>
-                {open && (
-                  <Arrow
-                    size={14}
-                    aria-hidden
-                    className="text-fg3 transition-transform duration-hover group-hover:translate-x-0.5 group-hover:text-fg"
-                  />
-                )}
-              </span>
-              <span className="mt-1 block text-2xs leading-tight text-fg2">
-                {label}
-                {sub && !compact && <span className="mt-0.5 block text-2xs leading-snug text-fg3">{sub}</span>}
-              </span>
+              {v == null ? <span aria-label="not kept">–</span> : <b className="num font-medium text-fg">{num(v)}</b>}
+              {lamp && <i aria-hidden className="h-1.5 w-1.5 rounded-full bg-z2" />}
+              <span>{label}</span>
+              <span className="sr-only">. {note}</span>
             </>
           )
+          const cls = 'inline-flex min-h-7 items-center gap-1 whitespace-nowrap px-1 text-2xs text-fg2'
           return (
-            <li key={i} className="flex min-w-0">
+            <li key={i}>
               {open ? (
-                <button type="button" onClick={open} className={`${door} w-full hover:border-line2 hover:bg-s2`}>
+                <button
+                  type="button"
+                  onClick={open}
+                  title={note}
+                  className={`${cls} tap lnk rounded-r1 hover:text-fg max-[899px]:min-h-11`}
+                >
                   {body}
                 </button>
               ) : (
-                <div className={`${door} w-full`}>{body}</div>
+                <span className={cls} title={note}>
+                  {body}
+                </span>
               )}
             </li>
           )
@@ -392,45 +380,37 @@ export function litUsual(brief: Brief): { median: number; low: number; high: num
   return { median: v[Math.floor(v.length / 2)], low: v[0], high: v[v.length - 1], n: v.length }
 }
 
-/* the replayed day's three counts: tripwires lit at that day's run, base changes and heat reports in the week to it */
-function replayFacts(rp: Replay): [number | null, ReactNode][] {
+/* the replayed day's three counts, each with a note on what it covers: tripwires lit at that day's run, base changes and heat reports
+   in the week to it. A count the data does not keep for that day is a dash with the reason, never a zero. */
+function replayFacts(rp: Replay): [number | null, string, string][] {
   const d = shortDate(rp.day),
     lit = Object.values(rp.theatres).reduce((a, x) => a + (x.wires?.length ?? 0), 0)
   const n = (k: FeedItem['kind'], from = '') => rp.week.filter(f => f.kind === k && f.date.slice(0, 10) >= from).length
-  const wk = minusDays(rp.day, WINDOW - 1)
+  const wk = minusDays(rp.day, WINDOW - 1),
+    sites = n('base')
   /* heat: kept from heatFrom only; a day before it has no count, a week that starts before it counts from heatFrom */
-  const heat: [number | null, ReactNode] =
-    rp.heatFrom && rp.day < rp.heatFrom
-      ? [null, 'heat reports: not kept that far back']
-      : rp.heatFrom && wk < rp.heatFrom
-        ? [
-            n('fire', rp.heatFrom),
-            `${n('fire', rp.heatFrom) === 1 ? 'heat report' : 'heat reports'} from ${shortDate(rp.heatFrom)} to ${d}, as far back as heat is kept`,
-          ]
-        : [n('fire'), `${n('fire') === 1 ? 'heat report' : 'heat reports'} in the week to ${d}`]
+  const old = !!rp.heatFrom && rp.day < rp.heatFrom,
+    part = !old && !!rp.heatFrom && wk < rp.heatFrom,
+    heat = old ? null : n('fire', part ? rp.heatFrom! : '')
   return [
     rp.wiresKept
-      ? [
-          lit,
-          <>
-            <Explain k="tripwire">{lit === 1 ? 'tripwire' : 'tripwires'}</Explain> lit at the run of {d}
-          </>,
-        ]
-      : [
-          null,
-          <>
-            <Explain k="tripwire">tripwires</Explain> lit on {d}: not kept
-          </>,
-        ],
-    /* a week that starts before the data does counts from its first day, and says so on the figure (as heat does), so no note
-       has to appear under the card on those days and push the board down (click-through audit) */
+      ? [lit, lit === 1 ? 'tripwire lit' : 'tripwires lit', `Lit at the run of ${d}`]
+      : [null, 'tripwires', `Which tripwires were lit on ${d} was not kept`],
+    /* a week that starts before the data does counts from its first day, and says so on the count (as heat does) */
     [
-      n('base'),
-      rp.partial
-        ? `${n('base') === 1 ? 'site change' : 'site changes'} on radar from ${shortDate(rp.feedFrom)} to ${d}`
-        : `${n('base') === 1 ? 'site change' : 'site changes'} on radar in the week to ${d}`,
+      sites,
+      sites === 1 ? 'site changed' : 'sites changed',
+      rp.partial ? `On radar, from ${shortDate(rp.feedFrom)} to ${d}` : `On radar, in the week to ${d}`,
     ],
-    heat,
+    [
+      heat,
+      heat === 1 ? 'heat report' : 'heat reports',
+      old
+        ? 'Not kept that far back'
+        : part
+          ? `From ${shortDate(rp.heatFrom!)} to ${d}, as far back as heat is kept`
+          : `In the week to ${d}`,
+    ],
   ]
 }
 
@@ -507,680 +487,6 @@ function ReplayStatus({ brief, rp }: { brief: Brief; rp: Replay }) {
             : `${up.length} of ${kept.length} theatres with a level kept at Watch or above`}
       </span>
     </>
-  )
-}
-
-/* ---------------------------------------------------------------- the theatre board */
-export type Order = 'closest' | 'region'
-/* the board in its live order (by reading), or a replayed day's (by that day's level, then its lit tripwires) */
-export function useBoardOrder(brief: Brief) {
-  const rp = useReplay()
-  return useMemo(
-    () =>
-      rp
-        ? brief.theatres
-            .map((t, k) => [t, k] as const)
-            .sort(
-              ([a, i], [b, j]) =>
-                RANK[rp.theatres[b.id].level ?? 'Normal'] - RANK[rp.theatres[a.id].level ?? 'Normal'] ||
-                (rp.theatres[b.id].wires?.length ?? 0) - (rp.theatres[a.id].wires?.length ?? 0) ||
-                i - j,
-            )
-            .map(x => x[0])
-        : boardTheatres(brief).sort(byChance(brief) ? byLevel : byScore),
-    [brief, rp],
-  )
-}
-/* ↑ ↓ move a highlight through the rows, Enter opens it (the board); on a theatre, ↑ ↓ switch to the next theatre (the switcher) */
-function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur: string | null, live = false) {
-  const [at, setAt] = useState<string | null>(null)
-  const r = useRef({ ids, at, cur, open })
-  r.current = { ids, at, cur, open }
-  useEffect(() => {
-    if (!on) return
-    const k = (e: globalThis.KeyboardEvent) => {
-      if (
-        e.defaultPrevented ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey ||
-        (e.target as HTMLElement)?.closest?.(
-          'input,textarea,select,[contenteditable],[role=slider],[role=tablist],[role=grid],[role=listbox],[role=tab],[cmdk-root]',
-        ) ||
-        document.querySelector('[aria-modal="true"]')
-      )
-        return
-      const { ids, at, cur, open } = r.current,
-        from = ids.indexOf((live ? cur : at) ?? cur ?? '')
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault()
-        const i = from < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, from + (e.key === 'ArrowDown' ? 1 : -1)))
-        if (live) open(ids[i])
-        else {
-          setAt(ids[i])
-          document.querySelector<HTMLElement>(`[data-row="${ids[i]}"]`)?.scrollIntoView({ block: 'nearest' })
-        }
-      } else if (e.key === 'Enter' && !live && at && !(e.target as HTMLElement)?.closest?.('button,a')) {
-        e.preventDefault()
-        open(at)
-      }
-    }
-    addEventListener('keydown', k)
-    return () => removeEventListener('keydown', k)
-  }, [on, live])
-  return at
-}
-
-const MAX_WATCH = 12 /* the board names at most this many; the rest are one link away, in Places */
-/* Places at Watch or above (KESTREL_SPEC.md 8.1, from K2b): the countries whose shown level is Watch or above, highest level first
-   (the cap keeps the highest), under their first
-   theatre in the board's region order, then "Outside any theatre". Absent while none is, and always before the gate passed. On a
-   laptop it stops at 160 px and scrolls, so a busy day never pushes the theatres off the board. */
-function PlacesAtWatch({ brief, go, flow }: { brief: Brief; go: Go; flow: boolean }) {
-  const list = brief.places?.watch ?? []
-  const places = usePlaces().data?.places
-  if (!list.length) return null
-  const chance = (id: string) => places?.find(p => p.k === 'c' && p.id === id)?.ch
-  const name: Record<string, string> = Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))
-  const order = brief.regions.flatMap(r => r.theatres)
-  /* a country's first theatre on the board; one whose theatres are all provisional goes under the first of them */
-  const home = (c: (typeof list)[number]) => {
-    const on = (c.in ?? []).filter(id => name[id]).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0]
-    return on ?? (c.in ?? []).find(id => c.inNames?.[id]) ?? ''
-  }
-  const label = (tid: string) => {
-    const prov = list.map(c => c.inNames?.[tid]).find(Boolean)
-    return name[tid] ?? (prov ? `${prov} (provisional)` : 'Outside any theatre')
-  }
-  const shown = list.slice(0, MAX_WATCH)
-  const groups = new Map<string, typeof list>()
-  for (const id of order) groups.set(id, [])
-  for (const c of shown) {
-    const h = home(c)
-    if (!groups.has(h)) groups.set(h, [])
-    groups.get(h)!.push(c)
-  }
-  const none = groups.get('')
-  groups.delete('')
-  if (none) groups.set('', none)
-  return (
-    <section
-      aria-label="Standing danger, by country"
-      data-places-watch
-      className={`shrink-0 border-t border-line pb-1 pt-2 ${flow ? '' : 'scroll-thin max-h-32 overflow-y-auto'}`}
-    >
-      <h2 className="px-4 pb-1 text-sm font-semibold tracking-tight">Standing danger, by country</h2>
-      {[...groups].map(
-        ([tid, xs]) =>
-          xs.length > 0 && (
-            <p key={tid || 'none'} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-1">
-              <span className="text-2xs text-fg3">{tid ? label(tid) : 'Outside any theatre'}</span>
-              {xs.map(c => (
-                <Lnk
-                  key={c.id}
-                  to={{ v: 'country', id: c.id }}
-                  go={go}
-                  className="tap lnk inline-flex min-h-6 items-baseline gap-2 text-xs text-fg max-[899px]:min-h-11"
-                >
-                  {c.name}
-                  {c.level && <LevelChip level={c.level} chance={chance(c.id)} />}
-                </Lnk>
-              ))}
-            </p>
-          ),
-      )}
-      {list.length > shown.length && (
-        <p className="px-4 py-1">
-          <Lnk
-            to={{ v: 'places', q: { kind: 'country', level: 'watch' } }}
-            go={go}
-            className="tap lnk inline-flex min-h-6 items-center text-2xs text-fg2 max-[899px]:min-h-11"
-          >
-            {list.length - shown.length} more in Places
-          </Lnk>
-        </p>
-      )}
-    </section>
-  )
-}
-
-/* The board: every theatre on one line, so all 17 fit. "Steady" is said once, in the heading; a row names its level only when it
-   is not steady. Each row: what is happening now (the mark), the name and its lit tripwires, the five group bars, the last 30 days of
-   the reading, the reading on its bar, the number and its change over 7 days. The rows scroll inside the board when followed theatres
-   or a short window push them past the screen; the page itself never does. */
-export function Board({
-  brief,
-  sel,
-  go,
-  order,
-  setOrder,
-  keys = true,
-  limit,
-  flow = false,
-}: {
-  brief: Brief
-  sel: string | null
-  go: Go
-  order: Order
-  setOrder: (o: Order) => void
-  keys?: boolean
-  limit?: number
-  flow?: boolean
-}) {
-  const first = useRef(true)
-  useEffect(() => {
-    first.current = false
-  }, [])
-  const rp = useReplay()
-  const { ids: follow } = useFollow()
-  const byId = useMemo(
-    () => Object.fromEntries((rp ? brief.theatres : boardTheatres(brief)).map(t => [t.id, t])),
-    [brief, rp],
-  )
-  /* the board's regions, each with its watched theatres and then its newer ones */
-  const regions = brief.regions.map(r => ({
-    ...r,
-    theatres: [...r.theatres, ...(rp ? [] : (brief.newer ?? []).filter(n => n.region === r.id).map(n => n.id))],
-  }))
-  const sorted = useBoardOrder(brief)
-  const line = !rp && brief.theatres.some(t => lineSets(brief, t))
-  const pinned = follow.map(id => byId[id]).filter(Boolean)
-  const rest = (L: BriefTheatre[]) =>
-    L.filter(t => !follow.includes(t.id)).slice(0, limit ? Math.max(0, limit - pinned.length) : undefined)
-  const flat =
-    order === 'closest'
-      ? [...pinned, ...rest(sorted)]
-      : [...pinned, ...regions.flatMap(r => rest(r.theatres.map(id => byId[id]).filter(Boolean)))]
-  const at = useRowKeys(
-    flat.map(t => t.id),
-    keys,
-    id => go({ v: 'theatre', id }),
-    sel,
-  )
-  const row = (t: BriefTheatre, i: number) => (
-    <BoardRow
-      key={t.id}
-      t={t}
-      i={i}
-      rise={first.current}
-      on={sel === t.id}
-      at={at === t.id}
-      line={lineSets(brief, t)}
-      go={go}
-      day={rp ? rp.theatres[t.id] : null}
-      dayIs={rp ? (l: string) => dayWord(l, rp.day, brief.warningSince) : undefined}
-    />
-  )
-  return (
-    /* flow (the phone): every theatre in the page's own scroll, rows 48 px tall (styles.css .ww-tall), nothing scrolls inside */
-    <section
-      aria-label="Theatres"
-      data-tour="board"
-      className={flow ? 'ww-tall flex flex-col' : 'flex min-h-0 flex-1 flex-col'}
-    >
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-2">
-        <h2 className="text-sm font-semibold tracking-tight">
-          Theatres{rp && <span className="font-normal text-fg2"> {shortDate(rp.day)}</span>}
-        </h2>
-        <Tabs
-          variant="seg"
-          size="sm"
-          label="Order of the board"
-          value={order}
-          onChange={setOrder}
-          tabs={[
-            [
-              'closest',
-              !rp && byWarning(brief) ? 'By warning' : rp || byChance(brief) ? 'By level' : 'Closest to Watch',
-            ],
-            ['region', 'By region'],
-          ]}
-        />
-      </div>
-      {/* the column heads, on the row's own grid (BOARD_COLS), so each head sits over its column */}
-      {/* the phone's top eight (limit) leave out the heads and the foot: the Guide's live row names each part */}
-      {!limit && !flow && (
-        <div className={`grid h-[20px] shrink-0 ${BOARD_COLS} items-end pb-1 pl-4 pr-4 text-2xs text-fg3`} aria-hidden>
-          <span />
-          <span>Theatre</span>
-          <span title="The five signal groups, slowest to move first: Logistics, Markets, People, News, Physical. Taller and warmer is further from usual.">
-            Groups
-          </span>
-          <span title="How unusual the signals were, over the last 30 days">30 days</span>
-          <span
-            className="col-span-2"
-            title={
-              rp
-                ? 'The signals number, 0 to 100, is not kept per day.'
-                : `How unusual today's signals are, 0 to 100.${line ? ' The tick is the Watch line at 50.' : ''}`
-            }
-          >
-            {rp ? 'Not kept' : 'Signals'}
-          </span>
-          <span className="text-right" title="The change in that number over the last 7 days">
-            7 d
-          </span>
-        </div>
-      )}
-      <div className={flow ? '' : 'scroll-thin min-h-0 flex-1 overflow-y-auto overflow-x-hidden'}>
-        {pinned.length > 0 && (
-          <div role="group" aria-label="Following">
-            <div className="px-4 pb-1 pt-1 text-2xs font-medium text-fg2">Following</div>
-            {pinned.map(row)}
-            <div className="h-1.5" />
-          </div>
-        )}
-        {order === 'closest' ? (
-          <div role={pinned.length ? 'group' : undefined} aria-label={pinned.length ? 'All theatres' : undefined}>
-            {pinned.length > 0 && <div className="px-4 pb-1 pt-1 text-2xs font-medium text-fg2">All theatres</div>}
-            {rest(sorted).map(row)}
-          </div>
-        ) : (
-          regions.map(r => {
-            const L = rest(r.theatres.map(id => byId[id]).filter(Boolean))
-            return (
-              L.length > 0 && (
-                <div key={r.id} role="group" aria-label={r.name}>
-                  <div className="px-4 pb-1 pt-2 text-2xs font-medium text-fg3">{r.name}</div>
-                  {L.map(row)}
-                </div>
-              )
-            )
-          })
-        )}
-        {rp && (
-          <p className="mx-4 mb-2 mt-2 text-2xs leading-normal text-fg3">
-            Each theatre's level is the one shown at the first run of {shortDate(rp.day)}
-            {rp.groupsKept
-              ? ", and the five cells are that day's signal groups, rebuilt from each signal's own history"
-              : rp.groupsPending
-                ? '; the group cells for that day are loading'
-                : '; the group cells for that day could not be loaded'}
-            .{' '}
-            {rp.wiresKept ? (
-              <>
-                The dot counts the <Explain k="tripwire">tripwires</Explain> lit at that run.
-              </>
-            ) : (
-              <>
-                Which <Explain k="tripwire">tripwires</Explain> were lit that day was not kept.
-              </>
-            )}{' '}
-            The signals number, 0 to 100, is not kept per day.
-          </p>
-        )}
-      </div>
-      {/* the countries come after the theatres: the board leads with what may be coming */}
-      {!rp && <PlacesAtWatch brief={brief} go={go} flow={flow} />}
-      {!limit && (
-        <div
-          className={`flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4 ${flow ? 'h-11' : ''}`}
-        >
-          <Keys
-            items={[
-              [['↑', '↓'], 'move'],
-              [['↵'], 'open'],
-            ]}
-          />
-          <button onClick={() => go({ v: 'glossary', term: 'read' })} className="tap lnk text-2xs text-fg2">
-            How to read a row
-          </button>
-        </div>
-      )}
-    </section>
-  )
-}
-
-/* the group cells in words, for the row's name: only groups at 1 SD or more, as the cells colour them */
-const groupWords = (g: Record<string, number | null>) => {
-  const w = GROUPS.flatMap(k => {
-    const z = g[k]
-    return z == null || z < 1 ? [] : [`${k} ${z >= 3 ? 'very strong' : z >= 2 ? 'strong' : 'unusual'}`]
-  })
-  return w.length ? w.join(', ') : 'No signal group unusual'
-}
-
-/* The board's columns: what is happening now (a mark), the theatre, the five group bars, the 30-day line, the reading's bar and
-   number, and its change over 7 days. The head (Board) and every row share them, so heads and values line up. */
-/* a name with a mark tied to its last word (a tripwire count or dot), so the mark never sits alone on a line */
-function NameWith({ name, nameClass, mark }: { name: string; nameClass: string; mark: ReactNode }) {
-  const k = name.lastIndexOf(' ')
-  return (
-    <span data-name className={nameClass}>
-      {k > 0 ? name.slice(0, k + 1) : ''}
-      <span className="whitespace-nowrap">
-        {k > 0 ? name.slice(k + 1) : name}
-        {mark}
-      </span>
-    </span>
-  )
-}
-/* the space before a row's level: its own box, so a level that wraps to a second line starts under the name */
-const Gap = () => <i aria-hidden className="inline-block w-2" />
-export const BOARD_COLS = 'grid-cols-[12px_minmax(0,1fr)_42px_50px_minmax(34px,58px)_22px_28px] gap-x-2'
-/* a group's bar: height and colour both carry the step (none, 1, 2, 3+ SD), so the bars read in greyscale and for colour-blind
-   readers; a group with no reading is a dashed outline */
-const STEP_H = ['h-[4px]', 'h-[8px]', 'h-[12px]', 'h-[16px]']
-export function GroupBars({
-  g,
-  className = '',
-}: {
-  g: Partial<Record<string, number | null>> | null
-  className?: string
-}) {
-  return (
-    <span
-      className={`grid h-4 grid-cols-5 items-end gap-1 ${className}`}
-      aria-hidden
-      title={
-        g
-          ? GROUPS.map(k => `${k} ${g[k] == null ? 'no data' : fmtZ(g[k]) + ' SD'}`).join(' · ')
-          : 'Not kept for this day'
-      }
-    >
-      {GROUPS.map(k => {
-        const z = g?.[k]
-        const st = z == null ? -1 : z < 1 ? 0 : z < 2 ? 1 : z < 3 ? 2 : 3
-        return (
-          <i
-            key={k}
-            className={`block rounded-r1 ${st < 0 ? 'h-[4px] border border-dashed border-line2' : STEP_H[st]}`}
-            style={st < 0 ? undefined : { background: groupTone(z) }}
-          />
-        )
-      })}
-    </span>
-  )
-}
-
-/* a row: the theatre (opens its dossier) and its follow pin, shown on hover beside the name. Replaying (day), the level, bars and
-   tripwire count are that day's, and the reading and its change are left empty because they are not kept per day. A reading that
-   changes while the page is open (a new run) rolls to its new value and the row washes once in ivory. Rows slide to a new rank. */
-export function BoardRow({
-  t,
-  i,
-  rise,
-  on,
-  at,
-  line,
-  go,
-  day,
-  dayIs = levelWord,
-}: {
-  t: BriefTheatre
-  i: number
-  rise: boolean
-  on: boolean
-  at: boolean
-  line: boolean
-  go: Go
-  day: DayTheatre | null
-  /* a past day's level in the words of that day */
-  dayIs?: (l: string) => string
-}) {
-  const { has, toggle } = useFollow()
-  const prefetch = usePrefetchTheatre()
-  const lit = useHoveredTheatre() === t.id
-  const { prefs } = usePrefs()
-  const st = still(prefs.motion)
-  const pin = has(t.id)
-  const score = day ? null : t.score == null ? null : Math.max(0, Math.min(100, t.score))
-  const level = day ? day.level : t.level,
-    groups = day ? day.groups : t.groups,
-    wires = day ? (day.wires?.length ?? 0) : t.tellsOn
-  const ch = day ? null : (t.change7 ?? null)
-  /* a new run that moved the whole number: wash the row once (1.8 s), never on first paint */
-  const prev = useRef(score == null ? null : wholeScore(score)),
-    [wash, setWash] = useState(0)
-  useEffect(() => {
-    const w = score == null ? null : wholeScore(score)
-    if (prev.current !== w && prev.current != null && w != null) setWash(k => k + 1)
-    prev.current = w
-  }, [score])
-  const lvSay = !day ? levelSay(t) : level ? dayIs(level).toLowerCase() : 'none for this day'
-  const w = day ? null : t.warning,
-    why = w && (w.state !== 'watch' || w.by === 'hit' || w.by === 'few') ? warnWhy(w) : null
-  const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. ${day ? 'That day' : 'Next four weeks'}: ${lvSay}.${why ? ` ${why}.` : ''} ${t.newer ? 'Its signals are not read yet' : groups ? groupWords(groups) : 'Signal groups not kept for this day'}.${day ? '' : ` Signals ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
-  return (
-    <m.div
-      layout={st ? false : 'position'}
-      transition={{ layout: { duration: T.travel, ease: EASE_X } }}
-      data-row={t.id}
-      className={`group relative border-t border-line transition-colors duration-hover ${on ? 'bg-s3' : lit || at ? 'bg-s2' : 'hover:bg-s2'} ${rise ? 'rise' : ''}`}
-      style={{ ['--i' as string]: i }}
-      onPointerEnter={e => {
-        if (e.pointerType === 'mouse') {
-          hoverTheatre(t.id)
-          prefetch(t.id)
-        }
-      }}
-      onPointerDown={() => prefetch(t.id)}
-      onFocus={() => prefetch(t.id)}
-      onPointerLeave={() => hoverTheatre(null)}
-    >
-      {wash > 0 && !st && <i key={wash} aria-hidden className="ww-wash pointer-events-none absolute inset-0" />}
-      <button
-        onClick={e => {
-          markTravel(t.id, e.currentTarget.querySelector('[data-name]'))
-          go({ v: 'theatre', id: t.id })
-        }}
-        aria-current={on ? 'true' : undefined}
-        className={`relative grid min-h-[28px] w-full ${BOARD_COLS} items-center py-0.5 pl-4 pr-4 text-left`}
-      >
-        {(on || at) && <i className={`absolute inset-y-0 left-0 w-[2px] ${on ? 'bg-sel' : 'bg-fg3'}`} aria-hidden />}
-        <span className="grid place-items-center" aria-hidden>
-          <NowMark now={day ? null : t.now} word={false} />
-        </span>
-        {/* a name is never cut and never split inside a word; the tripwire count rides on its last word and the level word follows
-            in the same line of text, so a long name takes two lines at most and the row grows to hold them (click-through audit) */}
-        <span className="min-w-0 text-sm leading-tight" aria-hidden>
-          <NameWith
-            name={short(t.name)}
-            nameClass="font-medium [overflow-wrap:break-word]"
-            mark={
-              wires > 0 && (
-                <span className="ml-2 inline-flex items-center gap-1 align-[1px] font-mono text-2xs font-medium leading-none text-z2t">
-                  <i className="h-1.5 w-1.5 rounded-full bg-z2 shadow-[0_0_6px_color-mix(in_srgb,var(--z2)_70%,transparent)]" />
-                  {wires}
-                </span>
-              )
-            }
-          />
-          {(level ? level !== 'Normal' : day || membersTop(t.memberLevels)) && <Gap />}
-          {level && level !== 'Normal' && (
-            <span className="inline-block text-2xs font-medium" style={{ color: levelVar(level) }}>
-              {day ? dayIs(level) : theatreWord(t)}
-              {!day && t.levelFrom === 'chance' && t.rollup != null && (
-                <span className="num ml-1 font-normal text-fg2">{chanceWord(t.rollup)}</span>
-              )}
-              {warnChance(w) && <span className="num ml-1 font-normal text-fg2">{warnChance(w)}</span>}
-            </span>
-          )}
-          {/* a theatre of several countries: how many of them stand highest, in ink, since the theatre has no level to colour */}
-          {!level && (
-            <span className="inline-block text-2xs text-fg2">
-              {day ? 'no level' : membersTop(t.memberLevels) && membersSay(t.memberLevels)}
-            </span>
-          )}
-        </span>
-        <GroupBars g={groups} />
-        {day ? <span /> : <Spark v={t.trend || []} w={50} h={16} variant="trend" rule={line ? 50 : false} />}
-        <span className="relative h-1.5 rounded-r1 bg-z0" aria-hidden>
-          <m.i
-            className="absolute inset-0 origin-left rounded-r1 bg-fg2"
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: (score ?? 0) / 100 }}
-            transition={{ duration: st ? 0 : T.travel, ease: EASE_X, delay: rise ? Math.min(i, 8) * 0.02 : 0 }}
-          />
-          {line && !day && <i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" />}
-        </span>
-        <b className="num text-right text-xs font-medium leading-none text-fg" aria-hidden>
-          {score == null ? (
-            '–'
-          ) : (
-            <NumberFlow
-              value={wholeScore(score)}
-              animated={!st}
-              transformTiming={{ duration: MS.arrive, easing: EASE_CSS }}
-              spinTiming={{ duration: MS.arrive, easing: EASE_CSS }}
-            />
-          )}
-        </b>
-        <span
-          className={`num text-right text-2xs leading-none ${ch != null && Math.round(ch) !== 0 ? 'text-fg2' : 'text-fg3'}`}
-          aria-hidden
-        >
-          {fmtChange(ch)}
-        </span>
-        {/* what a warning rests on, on a line of its own under the row: a reader need not open the theatre to learn what to look for */}
-        {why && (
-          <span className="col-span-6 col-start-2 pb-1 text-2xs leading-snug text-fg2" aria-hidden>
-            {why}
-          </span>
-        )}
-        {/* the row's name for a screen reader: the drawn parts above are hidden from it (a label would not contain their text) */}
-        <span className="sr-only">{say}</span>
-      </button>
-      {/* the follow pin sits over the start of the bars on hover or focus; it takes no column, so no name is shortened for it */}
-      <button
-        onClick={() => toggle(t.id)}
-        data-follow={t.id}
-        aria-pressed={pin}
-        aria-label={pin ? `Following ${short(t.name)}, press to stop` : `Follow ${short(t.name)}`}
-        title={
-          pin
-            ? `Following ${short(t.name)}. Press to stop.`
-            : `Follow ${short(t.name)}: keep it at the top of the board`
-        }
-        className={`tap absolute left-0 top-0 grid h-[28px] w-4 place-items-center pointer-coarse:hidden transition-opacity duration-hover ${pin ? 'text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : 'text-fg3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100'}`}
-      >
-        <Pin size={10} strokeWidth={pin ? 2.2 : 1.7} fill={pin ? 'currentColor' : 'none'} aria-hidden />
-      </button>
-    </m.div>
-  )
-}
-
-/* ---------------------------------------------------------------- the theatre switcher */
-/* With a theatre or a base open, the board narrows to a switcher beside the map: change theatre without going back to World.
-   ↑ ↓ move through them all. */
-export function Switcher({
-  brief,
-  sel,
-  go,
-  keys = true,
-}: {
-  brief: Brief
-  sel: string | null
-  go: Go
-  keys?: boolean
-}) {
-  const rp = useReplay()
-  const sorted = useBoardOrder(brief)
-  const prefetch = usePrefetchTheatre()
-  useRowKeys(
-    sorted.map(t => t.id),
-    keys,
-    id => go({ v: 'theatre', id }),
-    sel,
-    true,
-  )
-  /* ↑ ↓ step to the theatre above or below: have both files ready */
-  useEffect(() => {
-    const k = sorted.findIndex(t => t.id === sel)
-    if (k < 0) return
-    for (const t of [sorted[k - 1], sorted[k + 1]]) if (t) prefetch(t.id)
-  }, [sel])
-  return (
-    <nav aria-label="Switch theatre" className="flex h-full min-h-0 flex-col">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-3">
-        <button
-          onClick={() => go({ v: 'brief' })}
-          className="tap inline-flex h-8 items-center gap-2 rounded-r1 px-2 text-xs text-fg2 hover:bg-s2 hover:text-fg"
-        >
-          <ArrowLeft size={14} aria-hidden />
-          World
-        </button>
-        <span className="ml-auto text-2xs text-fg3">{sorted.length} theatres</span>
-      </div>
-      {/* rows give up height before a name is cut (proposal 32), and a name on three lines makes its row taller */}
-      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(min-content,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[minmax(45px,auto)]">
-        {sorted.map(t => {
-          const on = sel === t.id,
-            s = rp ? null : t.score,
-            wires = rp ? (rp.theatres[t.id]?.wires?.length ?? 0) : t.tellsOn,
-            lv = rp ? rp.theatres[t.id]?.level : t.level
-          return (
-            <li key={t.id} data-row={t.id} className="min-h-8 border-b border-line">
-              <button
-                onClick={e => {
-                  markTravel(t.id, e.currentTarget.querySelector('[data-name]'))
-                  go({ v: 'theatre', id: t.id })
-                }}
-                aria-current={on ? 'true' : undefined}
-                onPointerEnter={e => {
-                  if (e.pointerType === 'mouse') {
-                    hoverTheatre(t.id)
-                    prefetch(t.id)
-                  }
-                }}
-                onPointerDown={() => prefetch(t.id)}
-                onFocus={() => prefetch(t.id)}
-                onPointerLeave={() => hoverTheatre(null)}
-                className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 py-0.5 text-left transition-colors duration-hover ${on ? 'bg-s3' : 'hover:bg-s2'}`}
-              >
-                {on && (
-                  <m.i
-                    layoutId="switcher"
-                    className="absolute inset-y-0 left-0 w-[2px] bg-sel"
-                    transition={{ duration: T.leave, ease: EASE }}
-                    aria-hidden
-                  />
-                )}
-                <span className="grid place-items-center">
-                  <NowMark now={rp ? null : t.now} word={false} />
-                </span>
-                <span className="min-w-0 text-xs leading-tight">
-                  <NameWith
-                    name={short(t.name)}
-                    nameClass={`[overflow-wrap:break-word] ${on ? 'font-medium text-fg' : 'text-fg'}`}
-                    mark={
-                      wires > 0 && (
-                        <i
-                          className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-z2 align-middle"
-                          title={`${wires} ${wires === 1 ? 'tripwire' : 'tripwires'}`}
-                        />
-                      )
-                    }
-                  />
-                  {(lv ? lv !== 'Normal' : !rp && membersTop(t.memberLevels)) && <Gap />}
-                  {lv && lv !== 'Normal' && (
-                    <span className="inline-block text-2xs font-medium" style={{ color: levelVar(lv) }}>
-                      {rp ? dayWord(lv, rp.day, brief.warningSince) : theatreWord(t)}
-                    </span>
-                  )}
-                  {!rp && !lv && membersTop(t.memberLevels) && (
-                    <span className="inline-block text-2xs text-fg2">{membersSay(t.memberLevels)}</span>
-                  )}
-                </span>
-                <span className="relative h-1 rounded-r1 bg-z0" aria-hidden>
-                  {s != null && (
-                    <i
-                      className="absolute inset-y-0 left-0 rounded-r1 bg-fg2"
-                      style={{ width: `${Math.max(2, Math.min(100, s))}%` }}
-                    />
-                  )}
-                  {!rp && !t.levelFrom && <i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" />}
-                </span>
-                <span className="num text-right text-2xs text-fg2">{s == null ? '–' : wholeScore(s)}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      <div className="flex h-9 shrink-0 items-center border-t border-line px-3">
-        <Keys items={[[['↑', '↓'], 'switch theatre']]} />
-      </div>
-    </nav>
   )
 }
 
@@ -1332,7 +638,7 @@ export function Feed({
         return (
           <li key={i} className="border-b border-line last:border-0">
             <button
-              onClick={() => go(toRoute(f.to))}
+              onClick={() => go(feedRoute(f, brief))}
               className="group grid w-full scroll-mt-9 grid-cols-[16px_minmax(0,1fr)] gap-x-3 px-4 py-2 text-left transition-colors duration-hover hover:bg-s2 focus-visible:relative focus-visible:z-raised focus-visible:outline-offset-[-2px]"
             >
               <span className="grid h-[18px] w-4 place-items-center" aria-hidden>

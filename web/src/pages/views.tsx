@@ -2,7 +2,7 @@
    item's route, the level and z marks, the breadcrumbs, the tile frame and a tripwire's record line. */
 import type { ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import type { FeedItem, Route, Tell } from '../data/data'
+import type { Brief, FeedItem, Route, Tell } from '../data/data'
 import { Lnk, CopyLink } from '../components/ui'
 import { cameFrom, goBack } from '../app/from'
 
@@ -19,6 +19,14 @@ export const toRoute = (to: FeedItem['to']): Route =>
           : to.view === 'guide'
             ? { v: 'glossary' }
             : { v: 'brief' }
+
+/* where an item of What changed opens: a tripwire opens its theatre at that tripwire */
+export const feedRoute = (f: FeedItem, brief: Brief): Route => {
+  const to = toRoute(f.to)
+  if (f.kind !== 'tell' || to.v !== 'theatre') return to
+  const wire = Object.entries(brief.replay?.tripwires ?? {}).find(([, name]) => name === f.title)?.[0]
+  return wire ? { v: 'theatre', id: to.id, wire } : to
+}
 
 /* How unusual a signal reads, as a mark (the end of a sparkline); its number stays ink. The app's z already points the way that
    warns (dashboard.py: a fall in airliners is a rise here), so a minus is unusual on the calm side: grey, however far. */
@@ -80,7 +88,8 @@ export function Crumbs({
         </ol>
       </nav>
       {aside}
-      <CopyLink />
+      {/* the wide layout has its one Copy link in the top bar */}
+      <CopyLink className="[.ww-wide_&]:hidden" />
     </div>
   )
 }

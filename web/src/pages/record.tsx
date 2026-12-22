@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useState, type ReactNode, useEffect } from 'react'
 import { m } from 'motion/react'
 import { Check, CircleDashed } from 'lucide-react'
 import {
@@ -26,7 +26,8 @@ import {
 } from '../data/data'
 import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door, Opening } from '../components/ui'
 import { recordLine } from './views'
-import { ScoreTile, Slide, useDirection, takeIntent, useGrow, More, JumpChips, pinTop, calm } from '../components/pane'
+import { useParam } from '../app/param'
+import { ScoreTile, Slide, useDirection, useGrow, More, JumpChips, pinTop, calm } from '../components/pane'
 import { VList } from '../components/vlist'
 import { usePrefs, fmtTime } from '../app/settings'
 import { StatusBar, statusRows } from '../app/health'
@@ -52,10 +53,7 @@ const RTABS: RTab[] = ['levels', 'past', 'wires', 'model', 'unseen', 'method']
 export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go; phone?: boolean }) {
   const rq = useRecord()
   const tq = useTheatre(brief.theatres[0]?.id || '')
-  const [tab, setTab] = useState<RTab>(() => {
-    const i = takeIntent('record')
-    return i === 'wires' ? 'wires' : 'levels'
-  })
+  const [tab, setTab] = useParam<RTab>('tab', 'levels', RTABS)
   const dir = useDirection(tab, RTABS)
   /* a tile opens the tab that answers it and points at the answer there: two tiles share the Levels tab, which is often open
      already, so without the mark a press on them showed nothing */
@@ -199,6 +197,11 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
         top: el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc) - 52,
       })
   }
+  /* an address that names a part (?tab=wires) opens the phone's one page at that part, once its data is in */
+  const ready = !!rq.data
+  useEffect(() => {
+    if (phone && ready && tab !== 'levels') requestAnimationFrame(() => jumpTo('rp-' + tab))
+  }, [phone, ready])
   if (phone)
     return (
       <Flow.Provider value>
@@ -268,7 +271,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
             {rq.data && (
               <div id="rp-unseen">
                 <Unseen brief={brief} rec={rq.data} go={go} />
-                <details className={`${card} mt-3 px-4 py-2`}>
+                <details id="rp-method" className={`${card} mt-3 px-4 py-2`}>
                   <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg">
                     How it works
                   </summary>
