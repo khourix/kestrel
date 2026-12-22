@@ -1428,7 +1428,7 @@ function CloseX({ onClose }: { onClose: () => void }) {
     <button
       onClick={onClose}
       aria-label="Close the signal"
-      className="-mr-2 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg"
+      className="-mr-2 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg max-[899px]:h-11 max-[899px]:w-11"
     >
       <X size={15} />
     </button>
@@ -1524,15 +1524,7 @@ function SignalDetail({
             {s.group}
             {s.sub ? ` · ${s.sub}` : ''}
           </p>
-          {onClose && (
-            <button
-              onClick={onClose}
-              aria-label="Close the signal"
-              className="-mr-2 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg"
-            >
-              <X size={15} />
-            </button>
-          )}
+          {onClose && <CloseX onClose={onClose} />}
         </div>
         <H className={`mt-1 font-semibold leading-tight tracking-tighter text-fg ${page ? 'text-lg' : 'text-md'}`}>
           {s.label}
@@ -1622,7 +1614,7 @@ function SignalDetail({
           <Lnk
             to={{ v: 'theatre', id: s.theatre }}
             go={go}
-            className="inline-flex items-center rounded-r2 bg-sel px-3 py-1 text-xs font-medium text-selink"
+            className="inline-flex min-h-6 items-center rounded-r2 bg-sel px-3 py-1 text-xs font-medium text-selink max-[899px]:min-h-11"
           >
             Open {short(theatre.name)}
           </Lnk>
@@ -1635,7 +1627,7 @@ function SignalDetail({
               e.preventDefault()
               go({ v: 'signal', id: s.id })
             }}
-            className="inline-flex items-center rounded-r2 border border-line2 px-3 py-1 text-xs text-fg2 hover:text-fg"
+            className="inline-flex min-h-6 items-center rounded-r2 border border-line2 px-3 py-1 text-xs text-fg2 hover:text-fg max-[899px]:min-h-11"
           >
             Its own page
           </a>
