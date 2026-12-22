@@ -32,7 +32,7 @@ export const TERMS = {
   /* warning.py: WATCH 0.05, LINE 0.15, FRESH_JUMP 4 weeks; the record is flareup.json's */
   warning: {
     term: 'Early warning',
-    says: 'Whether a theatre looks likely to flare up in the next four weeks. Watch starts at a 5% chance and Warning at 15%. Flaring up means attacks have already jumped in the last four weeks counted. Deaths play no part.',
+    says: 'Whether a theatre looks likely to flare up in the next four weeks. Watch starts at a 5% chance and Warning at 15%. A theatre is also on Watch for four weeks after an attack that betting markets had asked about. Flaring up means attacks have already jumped in the last four weeks counted. Deaths play no part.',
     from: 'It rests on two signs, each shown on its own: betting markets that ask about an attack by a date, and the pattern of weekly attack counts. The higher of the two sets the state. In a test on 2023 to 2026, about a third of the weeks with a warning on were followed by a flare-up, against 6 in 100 steady ones. Most flare-ups still came without a warning, so Steady is not a promise.',
   },
   flareup: {

@@ -9,7 +9,7 @@ import {
   boardTheatres,
   dayWord,
   theatreWord,
-  warnPct,
+  warnChance,
   warnWhy,
   levelSay,
   membersSay,
@@ -936,7 +936,7 @@ export function BoardRow({
   }, [score])
   const lvSay = !day ? levelSay(t) : level ? dayIs(level).toLowerCase() : 'none for this day'
   const w = day ? null : t.warning,
-    why = w && w.state !== 'watch' ? warnWhy(w) : null
+    why = w && (w.state !== 'watch' || w.by === 'hit') ? warnWhy(w) : null
   const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. Level ${lvSay}.${why ? ` ${why}.` : ''} ${t.newer ? 'Its signals are not read yet' : groups ? groupWords(groups) : 'Group readings not kept for this day'}.${day ? '' : ` Reading ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
   return (
     <m.div
@@ -990,9 +990,7 @@ export function BoardRow({
               {!day && t.levelFrom === 'chance' && t.rollup != null && (
                 <span className="num ml-1 font-normal text-fg2">{chanceWord(t.rollup)}</span>
               )}
-              {w && (w.state === 'watch' || w.state === 'warning') && (
-                <span className="num ml-1 font-normal text-fg2">{warnPct(w.p)}</span>
-              )}
+              {warnChance(w) && <span className="num ml-1 font-normal text-fg2">{warnChance(w)}</span>}
             </span>
           )}
           {/* a theatre of several countries: how many of them stand highest, in ink, since the theatre has no level to colour */}
@@ -1101,15 +1099,15 @@ export function Switcher({
         </button>
         <span className="ml-auto text-2xs text-fg3">{sorted.length} theatres</span>
       </div>
-      {/* rows give up height before a name is cut: all 17 fit down to a 720 px screen (proposal 32) */}
-      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(32px,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[minmax(45px,auto)]">
+      {/* rows give up height before a name is cut (proposal 32), and a name on three lines makes its row taller */}
+      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(min-content,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[minmax(45px,auto)]">
         {sorted.map(t => {
           const on = sel === t.id,
             s = rp ? null : t.score,
             wires = rp ? (rp.theatres[t.id]?.wires?.length ?? 0) : t.tellsOn,
             lv = rp ? rp.theatres[t.id]?.level : t.level
           return (
-            <li key={t.id} data-row={t.id} className="border-b border-line">
+            <li key={t.id} data-row={t.id} className="min-h-8 border-b border-line">
               <button
                 onClick={e => {
                   markTravel(t.id, e.currentTarget.querySelector('[data-name]'))
@@ -1125,7 +1123,7 @@ export function Switcher({
                 onPointerDown={() => prefetch(t.id)}
                 onFocus={() => prefetch(t.id)}
                 onPointerLeave={() => hoverTheatre(null)}
-                className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 text-left transition-colors duration-hover ${on ? 'bg-s3' : 'hover:bg-s2'}`}
+                className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 py-0.5 text-left transition-colors duration-hover ${on ? 'bg-s3' : 'hover:bg-s2'}`}
               >
                 {on && (
                   <m.i

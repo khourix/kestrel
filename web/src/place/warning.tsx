@@ -36,9 +36,11 @@ export function EarlyWarning({ w }: { w: Warning }) {
         ? a?.jump
           ? `Attacks already jumped in the week of ${shortDate(a.jump)}. Nothing points to a new attack in the next four weeks.`
           : 'Neither sign points to worse in the next four weeks.'
-        : w.by === 'markets' && w.markets[0]
-          ? `${cap(w.markets[0].what)}: ${warnPct(w.p)} chance in the next four weeks.`
-          : `A jump in attacks: ${warnPct(w.p)} chance in the next four weeks.`
+        : w.by === 'hit' && w.hit
+          ? `${cap(w.hit.what)} around ${shortDate(w.hit.day)}. Neither sign points to more, but it stays on Watch for four weeks.`
+          : w.by === 'markets' && w.markets[0]
+            ? `${cap(w.markets[0].what)}: ${warnPct(w.p)} chance in the next four weeks.`
+            : `A jump in attacks: ${warnPct(w.p)} chance in the next four weeks.`
   return (
     <Tile
       title={
@@ -95,6 +97,13 @@ export function EarlyWarning({ w }: { w: Warning }) {
             ))
           ) : (
             <p className="text-fg2">No open market asks about an attack here.</p>
+          )}
+          {w.hit && (
+            <a href={w.hit.url} target="_blank" rel="noreferrer" className="tap group text-2xs leading-normal text-fg2">
+              Already happened: {w.hit.what}. The bet paid out on {shortDate(w.hit.day)}, so its price is left out here
+              for four weeks.
+              <ExternalLink size={11} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />
+            </a>
           )}
           {w.markets.length > 0 && (
             <p className="text-2xs leading-normal text-fg3">

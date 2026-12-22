@@ -59,8 +59,8 @@ def chances():
 
 
 def warnings(cores, day):
-    """Made-up early warnings in warning.read_all's shape: one theatre flaring up, two with a warning on (one from each sign), two on
-    Watch and the rest steady, so the demo shows every state."""
+    """Made-up early warnings in warning.read_all's shape: one theatre flaring up, two with a warning on (one from each sign), three on
+    Watch, one of them for an attack that just landed, and the rest steady, so the demo shows every state."""
     import datetime as dt
     import warning
     to, by = (day - dt.timedelta(days=23)).isoformat(), (day + dt.timedelta(days=40)).isoformat()
@@ -71,7 +71,8 @@ def warnings(cores, day):
     a.update(yemen=att(0.0, 187, 44, jump=jump, flaring=True), horn=att(.17, 61, 40), sudan=att(.08, 52, 41), taiwan=att(None, 0, 0), korea=att(None, 0, 0))
     m = {"iran": [mk("the US attacks Iran", .31, .42), mk("Israel attacks Iran", .22, .33)], "taiwan": [mk("China invades Taiwan", .01, .06)],
          "venezuela": [mk("the US and Venezuela clash", .07, .16)]}
-    out = warning.join(cores, a, {t: v for t, v in m.items() if t in cores})
+    hit = {"afpak": {"what": "Pakistan attacked Afghanistan", "day": (day - dt.timedelta(days=12)).isoformat(), "url": "https://polymarket.com/"}}
+    out = warning.join(cores, a, {t: v for t, v in m.items() if t in cores}, hit)
     for w in out.values():
         w["since"] = (day - dt.timedelta(days=9)).isoformat()
     return out

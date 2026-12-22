@@ -13,7 +13,7 @@ import {
   byLevel,
   boardTheatres,
   theatreWord,
-  warnPct,
+  warnChance,
   levelSay,
   membersTop,
   membersSay,
@@ -378,8 +378,8 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
             }}
           >
             {theatreWord(t)}
-            {t.warning && t.warning.state !== 'flaring' && (
-              <span className="num ml-[.35em] font-normal text-fg2">{warnPct(t.warning.p)}</span>
+            {warnChance(t.warning) && (
+              <span className="num ml-[.35em] font-normal text-fg2">{warnChance(t.warning)}</span>
             )}
             {t.levelFrom === 'chance' && t.rollup != null && (
               <span className="num ml-[.35em] font-normal text-fg2">{chanceWord(t.rollup)}</span>

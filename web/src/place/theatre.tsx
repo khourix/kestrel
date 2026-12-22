@@ -37,7 +37,8 @@ import {
   chanceWord,
   dayWord,
   theatreWord,
-  warnPct,
+  warnChance,
+  type WarningRow,
 } from '../data/data'
 import { GroundTab } from '../pages/ground'
 import { Crumbs, Tile, recordLine, zMark } from '../pages/views'
@@ -328,7 +329,7 @@ function AnswerChips({
   day,
   word = levelWord,
 }: {
-  t: Omit<ChipSource, 'warning'> & { warning?: { state: string; p: number } }
+  t: Omit<ChipSource, 'warning'> & { warning?: Pick<WarningRow, 'state' | 'by' | 'p'> }
   on: boolean
   day?: string | null
   /* a replayed day's level in the words of that day */
@@ -375,9 +376,7 @@ function AnswerChips({
             {!lv ? 'none that day' : replay ? word(lv) : theatreWord(t)}
           </b>
         )}
-        {!replay && t.warning && (t.warning.state === 'watch' || t.warning.state === 'warning') && (
-          <span className="num text-fg2">{warnPct(t.warning.p)}</span>
-        )}
+        {!replay && warnChance(t.warning) && <span className="num text-fg2">{warnChance(t.warning)}</span>}
         {!replay && t.levelFrom === 'chance' && t.rollup != null && (
           <span className="num text-fg2">{chanceWord(t.rollup)} chance</span>
         )}

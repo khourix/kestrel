@@ -203,6 +203,10 @@ class Markets:
             self.days[d] = {k: v for k, v in now.items() if v is not None}
         return self.days[d]
 
+    def hit(self, t, d):
+        """An attack a market asked about landed in the theatre in the 28 days before d, that day itself left out (warning.hits)."""
+        return any(t in M.landed(k, self.cores) and any(0 < (d - y).days <= M.AHEAD for y in ys) for k, ys in self.yes.items())
+
     def came(self, key, d):
         return any(0 < (y - d).days <= M.AHEAD for y in self.yes[key])
 
@@ -431,7 +435,7 @@ def report(cache):
             for i, d in enumerate(ms):
                 k = (d - F.START).days // 7 - late
                 hot = c.jumped(k) and k - c.jump_at[k] <= W.FRESH_JUMP
-                st[(t, d)] = W.state(max(A[late][t][i], MP[t][i]), hot)
+                st[(t, d)] = W.state(max(A[late][t][i], MP[t][i]), hot, mk.hit(t, d))
         res["built"][late] = as_built(st, Y, flare, ms, T)
     return res
 
@@ -554,7 +558,8 @@ def given(path, weights):
     a, b = Attacks(), Given(path)
     T = list(a.th)
     ms = [d for d in a.mon if TEST[0] <= d <= min(TEST[1], b.mon[b.n])]
-    ev, m, ch = coded(a.th), Markets(a.th).chances(ms), b.chances(FRESH, ms[0], ms[-1])
+    ev, mk, ch = coded(a.th), Markets(a.th), b.chances(FRESH, ms[0], ms[-1])
+    m = mk.chances(ms)
     Y1, own = {t: a.f1(t, ms) for t in T}, {t: b.f1(t, ms) for t in T}
     Y = {t: Y1[t] | np.array([any(0 <= (e - d).days < 28 for e in ev[t]) for d in ms]) for t in T}
     A = {t: np.array([ch[t][d] for d in ms]) for t in T}
@@ -576,7 +581,7 @@ def given(path, weights):
         c = b.counts["T:" + t]
         for i, d in enumerate(ms):
             k = (d - F.START).days // 7 - FRESH
-            st[(t, d)] = W.state(P[t][i], c.jumped(k) and k - c.jump_at[k] <= W.FRESH_JUMP)
+            st[(t, d)] = W.state(P[t][i], c.jumped(k) and k - c.jump_at[k] <= W.FRESH_JUMP, mk.hit(t, d))
     record = {"from": ms[0].isoformat(), "to": ms[-1].isoformat(), **page_record(as_built(st, Y, flare, ms, T))}
     print(json.dumps(record))
     if weights:

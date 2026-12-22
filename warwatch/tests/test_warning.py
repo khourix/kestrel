@@ -15,6 +15,7 @@ import lead  # noqa: E402
 import marketwarn as M  # noqa: E402
 import placechanges as P  # noqa: E402
 import share  # noqa: E402
+import sources  # noqa: E402
 import theatres as TH  # noqa: E402
 import warning as W  # noqa: E402
 
@@ -87,6 +88,24 @@ class Markets(unittest.TestCase):
         qs = W.parse([event("US strikes Iran by January 31, 2027?", 0.42),
                       event("US strikes Iran by December 31, 2026?", 0.999, mid="b", closed=True, closedTime="2026-12-20 10:00:00+00")])
         self.assertEqual(W.markets(qs, CORES, DAY, [0.0, 1.0]), {})
+        self.assertEqual(W.hits(qs, CORES, DAY), {"iran": {"what": "the US attacked Iran", "day": "2026-12-20", "url": "https://polymarket.com/event/x"}})
+        self.assertEqual(W.hits(qs, CORES, DAY + dt.timedelta(days=27)), {})
+
+    def test_an_attack_that_landed_is_the_place_attacked_only(self):
+        cores = {"afpak": ["AFG", "PAK"], "southasia": ["IND", "PAK"], "ukraine": ["UKR"]}
+        won = lambda q: W.parse([event(q, 0.999, closed=True, closedTime="2026-12-08 10:00:00+00")])
+        self.assertEqual(list(W.hits(won("Pakistan military action against Afghanistan by January 31, 2027?"), cores, DAY)), ["afpak"])
+        self.assertEqual(W.hits(won("Ukraine strikes a Russian naval vessel again by January 31, 2027?"), cores, DAY), {})
+
+    def test_an_iraqi_militia_is_not_lebanons_hezbollah(self):
+        self.assertIsNone(M.act("Iraqi government forces clash with Kataib Hezbollah by December 31, 2026?"))
+        self.assertEqual(M.act("Israel strikes Hezbollah by December 31, 2026?")[2], "HEZBOLLAH")
+
+    def test_long_pages_are_asked_for_compressed(self):
+        with mock.patch.object(sources, "get", return_value=[]) as g:
+            with self.assertRaises(RuntimeError):
+                W.fetch_questions(DAY)
+        self.assertTrue(all(c.kwargs["headers"] == {"Accept-Encoding": "gzip"} for c in g.call_args_list))
 
     def test_a_quote_nobody_took_is_not_a_price(self):
         self.assertEqual(W.markets(W.parse([event("US strikes Iran by January 31, 2027?", 0.42, volume=20)]), CORES, DAY, [0.0, 1.0]), {})
@@ -96,8 +115,8 @@ class Markets(unittest.TestCase):
             W.fetch_questions(DAY, get=lambda url: [])
         with tempfile.TemporaryDirectory() as tmp:
             p = os.path.join(tmp, "k.json")
-            W._keep({"iran": [{"p": .3}]}, DAY, p)
-            self.assertEqual(W._kept(DAY + dt.timedelta(days=3), p)[1], {"iran": [{"p": .3}]})
+            W._keep({"iran": [{"p": .3}]}, {"yemen": {"day": "2026-12-20"}}, DAY, p)
+            self.assertEqual(W._kept(DAY + dt.timedelta(days=3), p)[1:], ({"iran": [{"p": .3}]}, {"yemen": {"day": "2026-12-20"}}))
             self.assertIsNone(W._kept(DAY + dt.timedelta(days=4), p))
 
     def test_every_topic_is_read_to_its_last_page(self):
@@ -121,6 +140,14 @@ class States(unittest.TestCase):
         self.assertEqual(w["yemen"]["state"], "flaring")
         self.assertNotIn("taiwan", w)
         self.assertEqual(w["yemen"]["markets"], [])
+
+    def test_a_theatre_just_attacked_is_never_steady(self):
+        hit = {t: {"what": "the US attacked Iran", "day": "2026-12-20", "url": ""} for t in ("iran", "yemen", "taiwan", "israel")}
+        w = W.join(CORES, {"iran": {"p": .01, "last4": 3}, "yemen": {"p": 0.0, "flaring": True, "last4": 90}, "horn": {"p": .01, "last4": 3}}, {"israel": [{"p": .3, "what": "x"}]}, hit)
+        self.assertEqual({t: (v["state"], v["by"]) for t, v in w.items()},
+                         {"iran": ("watch", "hit"), "yemen": ("flaring", None), "taiwan": ("watch", "hit"), "israel": ("warning", "markets"), "horn": ("steady", None)})
+        self.assertEqual(contract.warning_row(w["iran"])["what"], "the US attacked Iran")
+        self.assertNotIn("hit", w["horn"])
 
     def test_the_level_follows_the_warning(self):
         res = {"theatres": {t: {"theatre": t, "level": "Critical", "score": 10, "zc": 0.0, "rollup": .4} for t in ("iran", "yemen")}}

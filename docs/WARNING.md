@@ -128,4 +128,24 @@ UCDP's record was read to 29 November 2026, Polymarket's prices to 5 November 20
 One fix to the reader came after the test, on 22 December 2026: it had been dropping questions worded "by end of 2026", because "end" also marks
 questions about a war ending. The numbers above are the first run's and stay as they were. A rerun with the fix gives the same verdicts on every
 test: both signs with fresh counts p 0.016 (was 0.024), with late counts p 0.12 (was 0.17), a warning before 48 of 139 flare-ups (was 47). The
-correction curve and the record shown on the site are the first run's.
+correction curve is the first run's.
+
+Polymarket's live list was first read on 22 December 2026, after the test, and showed two faults of the state, not of the chances:
+
+- **Steady right after an attack.** An attack that has come is left out of the markets' chance for 28 days, since it is no longer ahead. So
+  Afghanistan and Pakistan read Steady two weeks after Pakistan struck Afghanistan. On 2023 to 2026, in theatres with no jump on record in the
+  13 weeks before, 16% of such steady Mondays were followed by a flare-up within 28 days (17 of 105, late counts), against 5% of the other
+  steady ones: that is Watch's rate. A theatre where an attack the markets asked about has just landed now reads Watch for 28 days, and says why.
+- **Kataib Hezbollah**, an Iraqi militia, was read as Lebanon's Hezbollah and put a warning on Lebanon. No question in the test named it.
+
+The record the site quotes is recounted with these changes and the "end of" fix. It was fitted on the same years, so the forward record decides:
+
+| State | Mondays | Followed by a flare-up within 28 days | The same with attack counts 1 to 2 weeks old |
+|---|---|---|---|
+| Steady | 3,429 | 6% | 3,446 Mondays, 6% |
+| Watch | 903 | 17% | 759 Mondays, 17% |
+| Warning | 156 | 37% | 280 Mondays, 30% |
+| Flaring up | 362 | 12% | 365 Mondays, 12% |
+
+Of 139 flare-ups, 28 had a warning a week or more ahead with late counts (43 with fresh ones), 13 (13) came in a theatre already flaring up, 45
+(34) had only a Watch and 53 (49) came out of a steady theatre. The timing test does not change, since it reads the chances and not the states.

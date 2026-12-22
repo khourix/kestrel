@@ -17,7 +17,7 @@ import {
   type Sees,
   fold,
   chanceWord,
-  warnPct,
+  warnChance,
   membersSay,
 } from '../data/data'
 import { Failed, LevelChip, NowMark, Opening, Shape, Tabs } from '../components/ui'
@@ -53,7 +53,7 @@ const NOWS: [NonNullable<PlacesQuery['now']>, string][] = [
 const SEES: Record<Sees, string> = { good: 'Sees well', fair: 'Sees fairly', poor: 'Sees little', unknown: 'Not known' }
 /* level sorts Critical, Elevated, Watch, Steady, none */
 /* a warning's chance, where the state carries one (a theatre at Watch or with a warning on) */
-const warned = (p: PlaceRow) => (p.wn && (p.wn.state === 'watch' || p.wn.state === 'warning') ? warnPct(p.wn.p) : null)
+const warned = (p: PlaceRow) => warnChance(p.wn)
 const LEVEL_RANK: Record<string, number> = { Critical: 0, Elevated: 1, Watch: 2, Normal: 3 }
 type Col = 'name' | 'kind' | 'in' | 'now' | 'level' | 'reading' | 'tw' | 'sees'
 const NOW_RANK: Record<string, number> = { war: 0, strikes: 1, tension: 2 }

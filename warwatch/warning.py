@@ -10,7 +10,7 @@ Two signs that came before past trouble, each a chance for the next 28 days:
 The stronger of the two sets the theatre's state, and the state its level, so the board, the map and "What changed" follow it:
 
     steady    under 5%          Normal
-    watch     5% or more        Watch
+    watch     5% or more, or an attack the markets asked about landed here in the last 28 days     Watch
     warning   15% or more       Elevated
     flaring   attacks jumped in the last four weeks on record: the trouble is here, and warning of it is late     Critical
 
@@ -44,10 +44,10 @@ TOP = 4                         # markets shown on a theatre's page
 FIELDS = ["date", "theatre", "state", "chance", "attacks", "attacks_to", "attacks_from", "markets", "market", "model", "prev_hash", "hash"]
 
 
-def state(p, flaring=False):
+def state(p, flaring=False, hit=False):
     if flaring:
         return "flaring"
-    return "warning" if (p or 0) >= LINE else "watch" if (p or 0) >= WATCH else "steady"
+    return "warning" if (p or 0) >= LINE else "watch" if (p or 0) >= WATCH or hit else "steady"
 
 
 # ------------------------------------------------------------------ attacks
@@ -147,7 +147,7 @@ def fetch_questions(today, get=None, pages=8):
     """Every open question about an attack, and those shut lately, from Polymarket's public list by topic."""
     if get is None:
         import sources as S
-        get = lambda url: S.get(url, retries=2, wait=3)
+        get = lambda url: S.get(url, retries=2, wait=3, headers={"Accept-Encoding": "gzip"})     # its long pages are refused without this
     since = "&end_date_min=" + (today - dt.timedelta(days=M.AHEAD + 7)).isoformat()
 
     def read(job):
@@ -184,19 +184,20 @@ NAMES = {"US": "the US", "ISR": "Israel", "IRN": "Iran", "HOUTHI": "the Houthis"
          "COD": "DR Congo", "RWA": "Rwanda", "LBY": "Libya", "MLI": "Mali", "NER": "Niger", "NGA": "Nigeria", "SOM": "Somalia", "SHIPS": "ships in the Red Sea",
          "EUR3": "Britain, France or Germany"}
 VERB = {"strike": "attacks", "invade": "sends troops into", "blockade": "blockades"}
+PAST = {"strike": "attacked", "invade": "sent troops into", "blockade": "blockaded"}
 MANY = {"HOUTHI", "EUR3"}
 PART_WORD = (("nuclear", "nuclear sites"), ("natanz", "nuclear sites"), ("fordow", "nuclear sites"), ("power", "power plants"), ("oil", "oil sites"), ("gas", "gas fields"),
              ("facilit", "a base or facility"), ("base", "a base"), ("major", "a major attack"), ("tanker", "a tanker"), ("port", "a port"), ("leader", "its leaders"))
 
 
-def words(key, q=""):
-    """A group in words: "the US attacks Iran", "NATO and Russia clash"."""
+def words(key, q="", past=False):
+    """A group in words: "the US attacks Iran", "NATO and Russia clash"; in the past for an attack that came."""
     kind, who, where, part = key
     if re.search(r"\bclash|\bx\b|engagement", q, re.I) and kind == "strike":
-        return f"{NAMES[who[0]]} and {NAMES[where]} clash"
-    verb = VERB[kind]
+        return f"{NAMES[who[0]]} and {NAMES[where]} clash{'ed' if past else ''}"
+    verb = PAST[kind] if past else VERB[kind]
     part = next((w for k, w in PART_WORD if part.startswith(k)), part[:1].upper() + part[1:])
-    if who[-1] in MANY or len(who) == 1 and who[0] in MANY:
+    if not past and (who[-1] in MANY or len(who) == 1 and who[0] in MANY):
         verb = {"attacks": "attack", "sends troops into": "send troops into", "blockades": "blockade"}[verb]
     return f"{' or '.join(NAMES[w] for w in who)} {verb} {NAMES[where]}" + (f" ({part})" if part else "")
 
@@ -223,40 +224,51 @@ def markets(questions, cores, today, curve):
     return {t: sorted(v, key=lambda r: -r["p"]) for t, v in out.items()}
 
 
-# ------------------------------------------------------------------ the two together
-def join(cores, att, mkt):
-    """{theatre: {"state", "p", "by", "attacks", "markets"}}; p is the stronger sign's chance and by its name. A theatre neither sign can
-    read is left out."""
+def hits(questions, cores, today):
+    """{theatre: {"what", "day", "url"}}, the newest attack a market asked about that landed there in the last 28 days; day is when it paid
+    out. markets() leaves such an attack out, as it is no longer ahead, so without this a theatre just attacked could read Steady."""
     out = {}
-    for t in cores:
-        a, ms = att.get(t), mkt.get(t) or []
-        pa, pm = (a or {}).get("p"), ms[0]["p"] if ms else None
-        flaring = bool((a or {}).get("flaring"))
-        if pa is None and pm is None and not flaring and not (a and a.get("last4") is not None):
-            continue
-        p = max((x for x in (pa, pm) if x is not None), default=0.0)
-        out[t] = {"state": state(p, flaring), "p": round(p, 4), "by": None if p < WATCH else "markets" if pm == p else "attacks",
-                  "attacks": a or None, "markets": ms[:TOP]}
+    for x in sorted((x for x in questions.values() if x["won"] and x["shut"] and 0 <= (today - x["shut"]).days <= M.AHEAD), key=lambda x: x["shut"]):
+        key = M.act(x["q"])
+        for t in M.landed(key, cores):
+            out[t] = {"what": words(key, x["q"], past=True), "day": x["shut"].isoformat(), "url": x["url"]}
     return out
 
 
-def _keep(mkt, today, path=None):
+# ------------------------------------------------------------------ the two together
+def join(cores, att, mkt, hit=None):
+    """{theatre: {"state", "p", "by", "attacks", "markets", "hit"}}; p is the stronger sign's chance and by its name, or "hit" where only an
+    attack that just landed keeps the theatre on Watch. A theatre nothing can be read for is left out."""
+    out = {}
+    for t in cores:
+        a, ms, h = att.get(t), mkt.get(t) or [], (hit or {}).get(t)
+        pa, pm = (a or {}).get("p"), ms[0]["p"] if ms else None
+        flaring = bool((a or {}).get("flaring"))
+        if pa is None and pm is None and not flaring and not h and not (a and a.get("last4") is not None):
+            continue
+        p = max((x for x in (pa, pm) if x is not None), default=0.0)
+        out[t] = {"state": state(p, flaring, bool(h)), "p": round(p, 4), "by": ("hit" if h and not flaring else None) if p < WATCH else "markets" if pm == p else "attacks",
+                  "attacks": a or None, "markets": ms[:TOP], **({"hit": h} if h else {})}
+    return out
+
+
+def _keep(mkt, hit, today, path=None):
     """Writes the day's first reading of the markets."""
     old = _kept(today, path)
     if old and old[0] == today:
         return
     with open(path or KEPT, "w", encoding="utf-8") as f:
-        json.dump({"day": today.isoformat(), "theatres": mkt}, f, indent=1, sort_keys=True)
+        json.dump({"day": today.isoformat(), "theatres": mkt, "hits": hit}, f, indent=1, sort_keys=True)
         f.write("\n")
 
 
 def _kept(today, path=None):
-    """(day, {theatre: groups}) of the last reading kept, when it is at most KEEP_DAYS old, else None."""
+    """(day, {theatre: groups}, {theatre: hit}) of the last reading kept, when it is at most KEEP_DAYS old, else None."""
     try:
         with open(path or KEPT, encoding="utf-8") as f:
             d = json.load(f)
         day = dt.date.fromisoformat(d["day"])
-        return (day, d["theatres"]) if 0 <= (today - day).days <= KEEP_DAYS else None
+        return (day, d["theatres"], d["hits"]) if 0 <= (today - day).days <= KEEP_DAYS else None
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -266,7 +278,7 @@ def read_all(cores, today, questions=None, errors=None):
     the other sign counts alone after that."""
     errors = errors if errors is not None else []
     model = F.load() or {}
-    att, mkt = {}, {}
+    att, mkt, hit = {}, {}, {}
     try:
         att = attacks(cores, today, model or None)
     except Exception as e:
@@ -275,13 +287,14 @@ def read_all(cores, today, questions=None, errors=None):
     if fresh and (not att or next(iter(fresh.values()))["to"] > next(iter(att.values()))["to"]):
         att = {**att, **fresh}
     try:
-        mkt = markets(fetch_questions(today) if questions is None else questions, cores, today, model.get("curve") or FIRST_CURVE)
+        qs = fetch_questions(today) if questions is None else questions
+        mkt, hit = markets(qs, cores, today, model.get("curve") or FIRST_CURVE), hits(qs, cores, today)
         if questions is None:
-            _keep(mkt, today)
+            _keep(mkt, hit, today)
     except Exception as e:
         errors.append(f"war markets: {str(e)[:120]}")
-        mkt = (_kept(today) or (None, {}))[1]
-    return join(cores, att, mkt)
+        _, mkt, hit = _kept(today) or (None, {}, {})
+    return join(cores, att, mkt, hit)
 
 
 def apply(res, ws, regions=None):

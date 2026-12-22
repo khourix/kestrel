@@ -799,9 +799,10 @@ def brief(data):
 
 def warning_row(w):
     """A theatre's early warning as the board and the lists read it: its state, the stronger sign's chance, which sign it is, in words
-    where a market names the attack, and since when."""
+    where a market names the attack (coming, or one that just landed), and since when."""
     ms = w.get("markets") or []
-    return {"state": w["state"], "p": w["p"], "by": w["by"], "what": ms[0]["what"] if ms and w["by"] == "markets" else None, "since": w.get("since")}
+    what = ms[0]["what"] if ms and w["by"] == "markets" else w["hit"]["what"] if w["by"] == "hit" else None
+    return {"state": w["state"], "p": w["p"], "by": w["by"], "what": what, "since": w.get("since")}
 
 
 def warning_record(path=None):

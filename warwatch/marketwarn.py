@@ -16,7 +16,7 @@ _MON = "|".join(MONTHS)
 
 # Who and where: name in the question -> ISO3 (or a group), the longest first where one holds another.
 ACTORS = [("US", r"\bu\.?s\.?(?![a-z])|united states|american?\b|trump"), ("ISR", r"\bisrael|\bidf\b"), ("IRN", r"\biran|tehran|fordow|natanz|bushehr|kharg"), ("HOUTHI", r"houthi"), ("YEM", r"yemen"),
-          ("HEZBOLLAH", r"hezbollah"), ("LBN", r"lebanon|beirut"), ("SYR", r"syria|damascus"), ("IRQ", r"\biraq"), ("PSE", r"gaza|hamas|west bank|rafah"),
+          ("HEZBOLLAH", r"(?<!kataib )(?<!kata'ib )hezbollah"), ("LBN", r"lebanon|beirut"), ("SYR", r"syria|damascus"), ("IRQ", r"\biraq"), ("PSE", r"gaza|hamas|west bank|rafah"),
           ("RUS", r"russia|moscow"), ("UKR", r"ukrain|kyiv|odesa|kharkiv|crimea"), ("NATO", r"\bnato\b"), ("POL", r"poland"), ("EST", r"estonia"),
           ("LTU", r"lithuania"), ("LVA", r"latvia"), ("FIN", r"finland"), ("MDA", r"moldova"), ("CHN", r"\bchina|chinese"), ("TWN", r"taiwan"),
           ("PHL", r"philippin"), ("JPN", r"japan"), ("PRK", r"north korea"), ("KOR", r"south korea"), ("IND", r"\bindian?\b"), ("PAK", r"pakistan"),
@@ -93,6 +93,11 @@ def group_chance(prices):
 def corrected(p, curve):
     p = min(max(p, 0.001), 0.999)
     return 1 / (1 + math.exp(-(curve[0] + curve[1] * math.log(p / (1 - p)))))
+
+
+def landed(key, cores):
+    """The theatres holding the place attacked, for an attack that has come: its attacker's own theatre is left out."""
+    return places((key[0], (), key[2], key[3]), cores)
 
 
 def places(key, cores):

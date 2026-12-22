@@ -36,12 +36,13 @@ export type Now = 'war' | 'strikes' | 'tension'
 export type MemberLevels = { n: number } & Partial<Record<Exclude<Level, 'Normal'>, number>>
 /* Added 22 December 2026 (warwatch/warning.py): a theatre's early warning, from two signs kept apart: betting markets on a coming
    attack, and the jump in weekly attack counts. `by` is the stronger sign, `what` the attack a market names, `p` its chance within 28
-   days. A theatre flaring up has seen the jump already, so it carries no chance. */
+   days. A theatre flaring up has seen the jump already, so it carries no chance. Neither does one kept on Watch ("hit") because an
+   attack a market asked about landed there in the last 28 days. */
 export type WarnState = 'steady' | 'watch' | 'warning' | 'flaring'
 export type WarningRow = {
   state: WarnState
   p: number
-  by: 'attacks' | 'markets' | null
+  by: 'attacks' | 'markets' | 'hit' | null
   what: string | null
   since?: string | null
 }
@@ -49,8 +50,9 @@ export type WarningSource = 'UCDP' | 'ACLED'
 export type Warning = {
   state: WarnState
   p: number
-  by: 'attacks' | 'markets' | null
+  by: 'attacks' | 'markets' | 'hit' | null
   since?: string | null
+  hit?: { what: string; day: string; url: string }
   attacks: {
     p: number | null
     to: string | null
@@ -1146,10 +1148,14 @@ export const theatreWord = (t: { level: Level | null; levelFrom?: string }) =>
   !t.level ? 'no level' : t.levelFrom === 'warning' ? warnWord(t.level) : levelWord(t.level)
 export const dayWord = (l: string, day: string, since?: string | null) =>
   since && day >= since ? warnWord(l) : levelWord(l)
+/* a warning's chance in words, or null where its state carries none */
+export const warnChance = (w: Pick<WarningRow, 'state' | 'by' | 'p'> | null | undefined) =>
+  w && w.by !== 'hit' && (w.state === 'watch' || w.state === 'warning') ? warnPct(w.p) : null
 /* what the warning rests on, in a line: "The US attacks Iran, say betting markets" */
 export function warnWhy(w: Pick<WarningRow, 'state' | 'by' | 'what'>): string | null {
   if (w.state === 'flaring') return 'Attacks have jumped'
   if (w.state === 'steady') return null
+  if (w.by === 'hit' && w.what) return `${w.what[0].toUpperCase()}${w.what.slice(1)} in the last four weeks`
   if (w.by === 'markets' && w.what) return `${w.what[0].toUpperCase()}${w.what.slice(1)}, from betting markets`
   return 'From the pattern of its recent attacks'
 }
@@ -1281,7 +1287,12 @@ export const boardTheatres = (b: Brief): BriefTheatre[] => [
   ...(b.newer ?? []).map((n): BriefTheatre => ({
     ...n,
     newer: true,
-    warning: { ...n.warning, what: n.warning.by === 'markets' ? (n.warning.markets[0]?.what ?? null) : null },
+    warning: {
+      ...n.warning,
+      what:
+        (n.warning.by === 'markets' ? n.warning.markets[0]?.what : n.warning.by === 'hit' && n.warning.hit?.what) ||
+        null,
+    },
     score: null,
     standingRisk: null,
     tellsOn: 0,
@@ -1296,7 +1307,7 @@ export const boardTheatres = (b: Brief): BriefTheatre[] => [
 ]
 export const levelSay = (t: Pick<BriefTheatre, 'level' | 'levelFrom' | 'rollup' | 'memberLevels' | 'warning'>) =>
   t.levelFrom === 'warning' && t.warning
-    ? `${WARN_WORD[t.warning.state]}${t.warning.state === 'watch' || t.warning.state === 'warning' ? `, ${warnPct(t.warning.p)} chance` : ''}`
+    ? `${WARN_WORD[t.warning.state]}${warnChance(t.warning) ? `, ${warnChance(t.warning)} chance` : ''}`
     : t.level
       ? `${levelWord(t.level)}${t.levelFrom === 'chance' && t.rollup != null ? `, ${chanceWord(t.rollup)} chance` : ''}`
       : (membersSay(t.memberLevels)?.replace(/^(\d+ of \d+|all \d+|both)/, '$1 countries') ?? 'no level')
@@ -1311,6 +1322,8 @@ export function warningSay(w: Warning): string {
     return `Attacks jumped in the week of ${shortDate(w.attacks.jump)}, and nothing points to a new attack in the next four weeks.`
   if (w.state === 'steady')
     return 'Neither betting markets nor the count of attacks points to worse in the next four weeks.'
+  if (w.by === 'hit' && w.hit)
+    return `${w.hit.what[0].toUpperCase()}${w.hit.what.slice(1)} around ${shortDate(w.hit.day)}. That keeps it on Watch for four weeks, though neither sign points to more.`
   const what =
     w.by === 'markets' && top
       ? `betting markets put a ${p} chance on this in the next four weeks: ${top.what}`
