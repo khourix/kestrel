@@ -36,11 +36,13 @@ export function EarlyWarning({ w }: { w: Warning }) {
         ? a?.jump
           ? `Attacks already jumped in the week of ${shortDate(a.jump)}. Nothing points to a new attack in the next four weeks.`
           : 'Neither sign points to worse in the next four weeks.'
-        : w.by === 'hit' && w.hit
-          ? `${cap(w.hit.what)} around ${shortDate(w.hit.day)}. Neither sign points to more, but it stays on Watch for four weeks.`
-          : w.by === 'markets' && w.markets[0]
-            ? `${cap(w.markets[0].what)}: ${warnPct(w.p)} chance in the next four weeks.`
-            : `A jump in attacks: ${warnPct(w.p)} chance in the next four weeks.`
+        : w.by === 'few' && a
+          ? `Attacks jumped in the week of ${shortDate(a.jump ?? '')}, but they are few: ${a.last4} in four weeks.`
+          : w.by === 'hit' && w.hit
+            ? `${cap(w.hit.what)} around ${shortDate(w.hit.day)}. Neither sign points to more, but it stays on Watch for four weeks.`
+            : w.by === 'markets' && w.markets[0]
+              ? `${cap(w.markets[0].what)}: ${warnPct(w.p)} chance in the next four weeks.`
+              : `A jump in attacks: ${warnPct(w.p)} chance in the next four weeks.`
   return (
     <Tile
       title={
@@ -111,7 +113,7 @@ export function EarlyWarning({ w }: { w: Warning }) {
             </p>
           )}
         </Sign>
-        <Sign title="Attack counts" on={w.by === 'attacks' || w.state === 'flaring'}>
+        <Sign title="Attack counts" on={w.by === 'attacks' || w.by === 'few' || w.state === 'flaring'}>
           {a ? (
             <>
               <p className="flex items-baseline justify-between gap-3">

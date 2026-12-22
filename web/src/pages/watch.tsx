@@ -936,7 +936,7 @@ export function BoardRow({
   }, [score])
   const lvSay = !day ? levelSay(t) : level ? dayIs(level).toLowerCase() : 'none for this day'
   const w = day ? null : t.warning,
-    why = w && (w.state !== 'watch' || w.by === 'hit') ? warnWhy(w) : null
+    why = w && (w.state !== 'watch' || w.by === 'hit' || w.by === 'few') ? warnWhy(w) : null
   const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. Level ${lvSay}.${why ? ` ${why}.` : ''} ${t.newer ? 'Its signals are not read yet' : groups ? groupWords(groups) : 'Group readings not kept for this day'}.${day ? '' : ` Reading ${score == null ? 'not available' : `${wholeScore(score)} of 100`}${ch == null ? '' : `, ${Math.round(ch) === 0 ? 'unchanged' : `${Math.round(ch) > 0 ? 'up' : 'down'} ${Math.abs(Math.round(ch))}`} over 7 days`}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
   return (
     <m.div

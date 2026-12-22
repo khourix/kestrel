@@ -618,9 +618,9 @@
    "notice": 27.5,
    "came": {
     "steady": 0.059,
-    "watch": 0.166,
-    "warning": 0.372,
-    "flaring": 0.116
+    "watch": 0.162,
+    "warning": 0.369,
+    "flaring": 0.123
    }
   },
   "ACLED": {

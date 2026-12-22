@@ -150,6 +150,11 @@ The record the site quotes is recounted with these changes and the "end of" fix.
 Of 139 flare-ups, 28 had a warning a week or more ahead with late counts (43 with fresh ones), 13 (13) came in a theatre already flaring up, 45
 (34) had only a Watch and 53 (49) came out of a steady theatre. The timing test does not change, since it reads the chances and not the states.
 
+On the go-live day a third fault showed: the eastern flank read Flaring up on six attacks in four weeks across six countries at peace. A jump to
+fewer than ten attacks in the last four weeks now reads Watch and says so; ten is the line the site already uses for Strikes
+(`countrynow.ACLED_MIN`). It moves 28 of 362 Flaring up Mondays, and one more to a Warning. With it, late counts: Watch 930 Mondays, 16%; Flaring up
+334, 12%; the rest as above.
+
 ## ACLED's own counts
 
 Read for the first time on 22 December 2026, to 13 December, on the private runner; only totals leave it. The rules were in `docs/WARNING_PLAN.md`

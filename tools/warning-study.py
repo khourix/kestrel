@@ -437,8 +437,8 @@ def report(cache):
             c = a.counts["T:" + t]
             for i, d in enumerate(ms):
                 k = (d - F.START).days // 7 - late
-                hot = c.jumped(k) and k - c.jump_at[k] <= W.FRESH_JUMP
-                st[(t, d)] = W.state(max(A[late][t][i], MP[t][i]), hot, mk.hit(t, d))
+                hot, few = W.fresh(c, k)
+                st[(t, d)] = W.state(max(A[late][t][i], MP[t][i]), hot, few or mk.hit(t, d))
         res["built"][late] = as_built(st, Y, flare, ms, T)
     return res
 
@@ -607,7 +607,8 @@ def given(path, weights):
         c = b.counts["T:" + t]
         for i, d in enumerate(ms):
             k = (d - F.START).days // 7 - FRESH
-            st[(t, d)] = W.state(P[t][i], c.jumped(k) and k - c.jump_at[k] <= W.FRESH_JUMP, mk.hit(t, d))
+            hot, few = W.fresh(c, k)
+            st[(t, d)] = W.state(P[t][i], hot, few or mk.hit(t, d))
     record = {"from": ms[0].isoformat(), "to": ms[-1].isoformat(), **page_record(as_built(st, Y, flare, ms, T))}
     print(json.dumps(record))
     second = own_jumps(b, np.random.default_rng(20261222))
