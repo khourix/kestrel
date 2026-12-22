@@ -34,6 +34,10 @@ test('a theatre and its tabs', () => {
   assert.deepEqual(parsePath('iran/ground/'), { v: 'theatre', id: 'iran', tab: 'ground' })
   assert.deepEqual(parsePath('iran/signals/index.html'), { v: 'theatre', id: 'iran', tab: 'signals' })
   assert.deepEqual(parsePath('iran?d=2026-11-10'), { v: 'theatre', id: 'iran', tab: undefined })
+  /* the country's own signals, on a page a theatre shares with its country; nowhere else does it mean anything */
+  assert.equal(pathFor({ v: 'theatre', id: 'iran', tab: 'signals', of: 'country' }), 'iran/signals/?of=country')
+  assert.deepEqual(parsePath('iran/?of=country'), { v: 'theatre', id: 'iran', tab: undefined })
+  assert.deepEqual(parsePath('iran/signals/?of=theatre'), { v: 'theatre', id: 'iran', tab: 'signals' })
 })
 
 test('the query and the anchor are not part of the path', () => {
@@ -58,6 +62,8 @@ test('every route goes back to the address it came from', () => {
     { v: 'signal', id: 'us_boots_awards' },
     { v: 'glossary' },
     { v: 'theatre', id: 'ukraine', wire: 'airspace' },
+    { v: 'theatre', id: 'iran', tab: 'signals', of: 'country' },
+    { v: 'theatre', id: 'iran', tab: 'context' },
     { v: 'signals', show: 'strong' },
     { v: 'signals', place: 'ukr', group: 'news', show: 'tripwires' },
     { v: 'places', q: { kind: 'country', sort: '-name' } },

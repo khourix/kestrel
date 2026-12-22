@@ -1,10 +1,14 @@
 /* A country's dossier (KESTREL_SPEC.md 8.3): it opens beside World's map, which flies to the country's box. Head, lead sentence,
-   then five tabs: Overview, Signals, Ground, History, Context. Everything comes from data/v1/country/<iso3>.json as the contract
-   wrote it; the page composes no sentence of its own beyond saying what is missing. The reading, its lines and its level stay
-   hidden until the country gate passes (reading.shown), as design rule 4 asks. */
+   then the tabs every place has: Overview, Signals, Ground, History, Context. Everything comes from data/v1/country/<iso3>.json as the
+   contract wrote it; the page composes no sentence of its own beyond saying what is missing. The reading, its lines and its level
+   stay hidden until the country gate passes (reading.shown), as design rule 4 asks. A country that shares its name with a theatre opens on
+   the theatre's page (app/pairs.ts), which draws CountrySignals and CountryContext from here. */
 import { useMemo, useState } from 'react'
-import { Lnk, Door, Spark, Tabs } from '../components/ui'
+import { Lnk, Spark, Tabs } from '../components/ui'
 import { ChartTable } from '../components/charttable'
+import { leaveIntent, takeIntent } from '../components/pane'
+import { GroundTab } from '../pages/ground'
+import { PLACE_TABS, TAB_WORD } from '../app/address'
 import {
   useBrief,
   useCountry,
@@ -16,7 +20,7 @@ import {
   shortDate,
   short,
   DOMAIN_GROUP,
-  GROUP_ORDER,
+  GROUPS,
   type CountryFile,
   type CountrySignal,
   type DomainGroup,
@@ -41,20 +45,16 @@ import {
   TripwirePanel,
   type Span,
   FollowButton,
+  GroupChips,
 } from './parts'
+import { MonthTrend, WhatHappened } from './history'
 import { followKey } from '../app/follow'
 
 import { useSetWalk } from '../app/walk'
 type Go = (r: Route, replace?: boolean) => void
-export const COUNTRY_TAB_WORD: Record<string, string> = {
-  now: 'Overview',
-  signals: 'Signals',
-  ground: 'Ground',
-  history: 'History',
-  context: 'Context',
-}
-type Tab = 'now' | 'signals' | 'ground' | 'history' | 'context'
-const TABS: Tab[] = ['now', 'signals', 'ground', 'history', 'context']
+type Tab = (typeof PLACE_TABS)[number]
+/* the tabs a country has: Ground only where there is a site or a sea lane to show */
+const tabsOf = (c: CountryFile) => PLACE_TABS.filter(t => t !== 'ground' || c.sites?.length || c.lanes?.length)
 const SPANS = [
   ['days', '30 days'],
   ['year', 'Year'],
@@ -81,8 +81,10 @@ export function CountryDossier({
   phone?: boolean
 }) {
   const q = useCountry(id)
-  const sub: Tab = (TABS as string[]).includes(tab || '') ? (tab as Tab) : 'now'
   const c = q.data
+  const has = c ? tabsOf(c) : PLACE_TABS
+  const sub: Tab = has.find(t => t === tab) ?? 'now'
+  const brief = useBrief().data
   const headRef = useHeadFocus(`${id}:${!!c}`)
   const setTab = (t: Tab) => go({ v: 'country', id, tab: t }, true)
   /* until its file comes, its name from the list of places; before that, a still bar, never the code */
@@ -94,7 +96,7 @@ export function CountryDossier({
     ['Countries', { v: 'places', q: { kind: 'country' } }],
     [name],
   ]
-  const tabs = TABS.map(t => [t, COUNTRY_TAB_WORD[t]] as const)
+  const tabs = c ? has.map(t => [t, TAB_WORD[t]] as const) : null
   const next = nextFact(
     places,
     (c?.members ?? []).filter(m => m.role === 'core').map(m => m.theatre),
@@ -131,6 +133,11 @@ export function CountryDossier({
     <PlaceShell
       {...common}
       aside={<FollowButton id={followKey('c', c.id)} name={c.name} />}
+      end={{
+        to: { v: 'places', q: { kind: 'country' } },
+        label: 'All countries',
+        sub: 'Advice and alerts everywhere',
+      }}
       tab={sub}
       onTab={setTab}
       lead={c.lead || opening(c)}
@@ -154,27 +161,11 @@ export function CountryDossier({
         />
       }
     >
-      {sub === 'now' && <OverviewTab c={c} go={go} />}
-      {sub === 'signals' && <SignalsTab c={c} go={go} />}
-      {sub === 'ground' && <GroundTab c={c} go={go} live={live} />}
-      {sub === 'history' && <HistoryTab c={c} phone={phone} />}
-      {sub === 'context' && <ContextTab c={c} />}
-      <div className="px-5 pb-5 max-[899px]:px-4">
-        {sub !== 'context' ? (
-          <Door
-            to={{ v: 'country', id, tab: TABS[TABS.indexOf(sub) + 1] }}
-            go={go}
-            label={`${c.name}: ${COUNTRY_TAB_WORD[TABS[TABS.indexOf(sub) + 1]]}`}
-          />
-        ) : (
-          <Door
-            to={{ v: 'places', q: { kind: 'country' } }}
-            go={go}
-            label="All countries"
-            sub="Advice and alerts everywhere"
-          />
-        )}
-      </div>
+      {sub === 'now' && <OverviewTab c={c} go={go} setTab={setTab} />}
+      {sub === 'signals' && <CountrySignals c={c} go={go} />}
+      {sub === 'ground' && <GroundTab name={c.name} sites={c.sites} lanes={c.lanes} live={live} go={go} />}
+      {sub === 'history' && <HistoryTab c={c} through={brief?.eventsThrough ?? ''} phone={phone} />}
+      {sub === 'context' && <CountryContext c={c} />}
     </PlaceShell>
   )
 }
@@ -184,14 +175,21 @@ const chanceNote = (p: number) =>
   `How unusual today's signals are, from 0 to 100. It is not the standing danger: that is the chance of a serious escalation within 30 days, ${chanceWord(p)}, most of it from recent fighting and past escalations.`
 
 /* ---------------------------------------------------------------- Overview */
-function OverviewTab({ c, go }: { c: CountryFile; go: Go }) {
+function OverviewTab({ c, go, setTab }: { c: CountryFile; go: Go; setTab: (t: Tab) => void }) {
   const rd = c.reading
   return (
     <>
       <Part title="Kinds of signal" aside={rd ? `${rd.domains.length} of 5 watched here` : undefined}>
         {rd ? (
           <>
-            <GroupStrips domains={rd.domains} missing={rd.missing} />
+            <GroupStrips
+              domains={rd.domains}
+              missing={rd.missing}
+              onPick={g => {
+                leaveIntent('ctGroup', g)
+                setTab('signals')
+              }}
+            />
             {rd.why && <p className="mt-2 text-2xs text-fg3">{rd.why}</p>}
           </>
         ) : (
@@ -284,18 +282,24 @@ function TheatreWires({ id, country, go }: { id: string; country: string; go: Go
 }
 
 /* ---------------------------------------------------------------- Signals */
-function SignalsTab({ c, go }: { c: CountryFile; go: Go }) {
+type Kind = DomainGroup | 'sight'
+export function CountrySignals({ c, go }: { c: CountryFile; go: Go }) {
   const [span, setSpan] = useState<Span>('days')
+  const [pick, setPick] = useState<Kind | 'all'>(() => (takeIntent('ctGroup') as Kind) || 'all')
   const late = new Set((c.health?.families || []).filter(f => f.late).map(f => f.id))
   const groups = useMemo(() => {
-    const by = new Map<DomainGroup | 'sight', CountrySignal[]>()
+    const by = new Map<Kind, CountrySignal[]>()
     for (const s of c.signals || []) {
       const k = s.role === 'sight' || !s.group ? 'sight' : s.group
       by.set(k, [...(by.get(k) || []), s])
     }
-    return [...GROUP_ORDER, 'sight' as const].filter(k => by.has(k)).map(k => [k, by.get(k)!] as const)
+    return [...GROUPS, 'sight' as const].filter(k => by.has(k)).map(k => [k, by.get(k)!] as const)
   }, [c.signals])
-  useSetWalk(useMemo(() => groups.flatMap(([, xs]) => xs.map(x => `${x.id}.${c.id}`)), [groups, c.id]))
+  const shown = useMemo(() => {
+    const only = groups.filter(([k]) => k === pick)
+    return only.length ? only : groups
+  }, [groups, pick])
+  useSetWalk(useMemo(() => shown.flatMap(([, xs]) => xs.map(x => `${x.id}.${c.id}`)), [shown, c.id]))
   if (!c.signals?.length)
     return (
       <Part title="Signals">
@@ -305,10 +309,6 @@ function SignalsTab({ c, go }: { c: CountryFile; go: Go }) {
   const missing = (c.reading?.missing || []).map(d => DOMAIN_GROUP[d])
   return (
     <>
-      <div className="flex items-center justify-between gap-3 px-5 pt-3 max-[899px]:px-4">
-        <p className="text-2xs text-fg3">Each against its own usual, never against another country.</p>
-        <Tabs tabs={SPANS} value={span} onChange={setSpan} label="How far back the lines go" variant="seg" size="sm" />
-      </div>
       <Part title="Today's signals together">
         {c.reading?.score != null && c.reading.shown ? (
           <ReadingBar
@@ -326,7 +326,28 @@ function SignalsTab({ c, go }: { c: CountryFile; go: Go }) {
           <p className="mt-2 max-w-prose text-2xs text-fg2">{chanceNote(c.reading.chance)}</p>
         )}
       </Part>
-      {groups.map(([k, xs]) => (
+      <div className="grid gap-3 px-5 pt-3 max-[899px]:px-4">
+        <GroupChips
+          groups={[
+            ['all', 'All', c.signals.length] as const,
+            ...groups.map(([k, xs]) => [k, k === 'sight' ? 'Sight only' : k, xs.length] as const),
+          ]}
+          value={shown.length < groups.length ? pick : 'all'}
+          onPick={setPick}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <p className="text-2xs text-fg3">Each against its own usual, never against another country.</p>
+          <Tabs
+            tabs={SPANS}
+            value={span}
+            onChange={setSpan}
+            label="How far back the lines go"
+            variant="seg"
+            size="sm"
+          />
+        </div>
+      </div>
+      {shown.map(([k, xs]) => (
         <Part key={k} title={k === 'sight' ? 'Sight only' : k} aside={`${xs.length}`}>
           <ul>
             {xs.map(s => (
@@ -364,81 +385,15 @@ const LaneLink = ({ id, name, go }: { id: string; name: string; go: Go }) => (
   </Lnk>
 )
 
-/* ---------------------------------------------------------------- Ground */
-function GroundTab({ c, go, live }: { c: CountryFile; go: Go; live?: LiveMap }) {
-  const sites = c.sites || []
-  /* a site opens its page when the run watched it (map/live.json's bases); the rest are named only, until site pages come (K7) */
-  const open = new Set((live?.bases || []).map(b => b.id))
-  return (
-    <>
-      <Part title="On the map" aside="beside this dossier">
-        <p className="text-2xs leading-snug text-fg2">
-          The map is fitted to {c.name}: fire detections, official alerts, the sites the satellites watch and incidents
-          at sea, where those layers are on.
-        </p>
-      </Part>
-      <Part title="Sites" aside={sites.length ? `${sites.length}` : undefined}>
-        {sites.length ? (
-          <ul className="grid gap-px overflow-hidden rounded-r2 border border-line bg-line">
-            {sites.map(s => (
-              <li key={s.id} className="bg-s1">
-                {open.has(s.id) ? (
-                  <Lnk
-                    to={{ v: 'site', id: s.id }}
-                    go={go}
-                    className="flex min-h-10 items-center px-3 py-2 text-xs text-fg hover:bg-s2 max-[899px]:min-h-11"
-                  >
-                    {s.name}
-                  </Lnk>
-                ) : (
-                  <span className="flex min-h-10 items-center px-3 py-2 text-xs text-fg2">{s.name}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-2xs text-fg3">No site the satellites watch is in {c.name}.</p>
-        )}
-      </Part>
-      {c.lanes && c.lanes.length > 0 && (
-        <Part title="Sea lanes off its coast">
-          <ul className="flex flex-wrap gap-x-4 text-xs">
-            {c.lanes.map(l => (
-              <li key={l.id}>
-                <LaneLink id={l.id} name={l.name} go={go} />
-              </li>
-            ))}
-          </ul>
-        </Part>
-      )}
-    </>
-  )
-}
-
 /* ---------------------------------------------------------------- History */
-function HistoryTab({ c, phone }: { c: CountryFile; phone: boolean }) {
+function HistoryTab({ c, through, phone }: { c: CountryFile; through: string; phone: boolean }) {
   const rd = c.reading
-  const year = new Date(Date.parse(c.generated.slice(0, 10) + 'T00:00Z') - 365 * 864e5).toISOString().slice(0, 10)
-  const events = (c.events || []).filter(e => e.date >= year)
   const fired = (c.tripwires || []).filter(t => t.on)
   const reading = (c.signals || []).filter(s => s.role === 'reading' && s.live !== false && (s.weeks?.length ?? 0) > 1)
   return (
     <>
       {rd?.shown && rd.score != null ? (
-        <Part
-          title="Signals, 0 to 100, over the last 30 days"
-          aside={
-            <ChartTable
-              label={`${c.name}: signals, 0 to 100, over the last 30 days`}
-              head={['Day', 'Signals']}
-              rows={rd.trend.map(([d, v]) => [d, v == null ? null : Math.round(v)])}
-              phone={phone}
-              flat
-            />
-          }
-        >
-          <Spark v={rd.trend.map(p => p[1])} w="fill" h={64} variant="trend" label={`${c.name}: signals, 30 days`} />
-        </Part>
+        <MonthTrend name={c.name} trend={rd.trend} phone={phone} />
       ) : (
         <Part
           title="Its scored signals, the last year"
@@ -474,20 +429,7 @@ function HistoryTab({ c, phone }: { c: CountryFile; phone: boolean }) {
           )}
         </Part>
       )}
-      <Part title="Events here, the last year" aside={`from the labelled record`}>
-        {events.length ? (
-          <ul className="grid gap-1">
-            {events.map((e, i) => (
-              <li key={i} className="flex gap-3 border-t border-line pt-1 text-2xs">
-                <span className="num w-12 shrink-0 text-happened">{shortDate(e.date)}</span>
-                <span className="min-w-0 text-fg2">{e.text}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-2xs text-fg3">No labelled event named {c.name} in the last year.</p>
-        )}
-      </Part>
+      <WhatHappened events={c.events || []} through={through} name={c.name} />
       <Part title="Tripwires on">
         {fired.length ? (
           <ul className="grid gap-1 text-2xs text-fg2">
@@ -506,7 +448,7 @@ function HistoryTab({ c, phone }: { c: CountryFile; phone: boolean }) {
 }
 
 /* ---------------------------------------------------------------- Context */
-function ContextTab({ c }: { c: CountryFile }) {
+export function CountryContext({ c }: { c: CountryFile }) {
   const n = c.now
   return (
     <>

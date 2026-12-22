@@ -54,6 +54,8 @@ export function Crumbs({
 }) {
   const from = cameFrom()
   const named = !!from && !items.some(([t]) => t === from)
+  /* a phone has room for one: the nearest page up, since the name itself stands right under it */
+  const up = items.reduce((at, [, r], i) => (r ? i : at), -1)
   return (
     <div className="flex min-w-0 items-center gap-2 px-5 pt-3 text-xs text-fg3 max-[899px]:px-4 max-[899px]:pt-2">
       <button
@@ -68,11 +70,11 @@ export function Crumbs({
       {/* on a phone the way back takes the crumbs' place: the bar at the foot already goes to World */}
       <nav aria-label="Breadcrumb" className={`min-w-0 flex-1 ${named ? 'max-[899px]:hidden' : ''}`}>
         {/* no crumb is cut (a name is never cut): a long theatre name takes the next line instead */}
-        <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 max-[899px]:[&>li:not(:last-child):not(:first-child)]:hidden">
+        <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           {items.map(([t, r], i) => (
-            <li key={i} className="flex min-w-0 items-center gap-2">
+            <li key={i} className={`flex min-w-0 items-center gap-2 ${i === up ? '' : 'max-[899px]:hidden'}`}>
               {i > 0 && (
-                <span aria-hidden className="text-fg3">
+                <span aria-hidden className="text-fg3 max-[899px]:hidden">
                   /
                 </span>
               )}

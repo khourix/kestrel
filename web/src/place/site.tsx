@@ -18,12 +18,12 @@ import {
   type Pic,
   type Route,
 } from '../data/data'
-import { Lnk, Spark, Tabs, Tag, Door } from '../components/ui'
+import { Lnk, Spark, Tabs, Tag } from '../components/ui'
 import { Tile } from '../pages/views'
 import { NoSuch } from '../pages/notfound'
 import { Compare, PassTile, PART_TITLE, KIND, baseMark, baseWord, plainDates, rankBase, whyText } from '../pages/ground'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
-import { Absent, FollowButton, TripwirePanel } from './parts'
+import { Absent, FollowButton, TripwirePanel, WatchedFor } from './parts'
 import { followKey } from '../app/follow'
 
 import { useParam } from '../app/param'
@@ -82,28 +82,18 @@ export function SiteDossier({
   }))
   const state = b?.state || mb?.state || ''
   const chips = (
-    <span className="flex flex-wrap items-center gap-2">
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
       {state && !unwatched && <Tag mark={baseMark(state)}>{baseWord(state, b?.mainPart || mb?.part)}</Tag>}
       {(b?.type || mb?.kind) && <Tag>{KIND[b?.type || mb?.kind || ''] || b?.type || mb?.kind}</Tag>}
       {country && (
-        <Lnk
-          to={{ v: 'country', id: country.id }}
-          go={go}
-          className="inline-flex min-h-6 items-center rounded-full border border-line2 px-2 text-2xs text-fg2 hover:text-fg max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:justify-center"
-        >
-          {country.name}
-        </Lnk>
+        <span className="text-2xs text-fg3">
+          In{' '}
+          <Lnk to={{ v: 'country', id: country.id }} go={go} className="tap lnk text-fg2">
+            {country.name}
+          </Lnk>
+        </span>
       )}
-      {ths.map(t => (
-        <Lnk
-          key={t.id}
-          to={{ v: 'theatre', id: t.id }}
-          go={go}
-          className="inline-flex min-h-6 items-center rounded-full border border-line2 px-2 text-2xs text-fg2 hover:text-fg max-[899px]:min-h-11 max-[899px]:min-w-11 max-[899px]:justify-center"
-        >
-          {t.name}
-        </Lnk>
-      ))}
+      <WatchedFor theatres={ths} go={go} />
     </span>
   )
   const head = (
@@ -121,7 +111,7 @@ export function SiteDossier({
     ? `${name}: no run watches it on radar yet.`
     : b?.lead || (b?.why ? whyText(b.why) : mb?.why ? whyText(mb.why) : undefined)
   const shellState = unwatched ? 'ready' : q.isPending && !mb ? 'loading' : q.isError && !mb ? 'failed' : 'ready'
-  /* the phone's page ends with the next site of the same theatre, changed first (proposal 21) */
+  /* the page ends with the next site of the same theatre, changed first (proposal 21) */
   const peers =
     live && th
       ? live.bases
@@ -143,6 +133,13 @@ export function SiteDossier({
       tabs={SITE_TABS}
       tab={tab}
       onTab={setTab}
+      end={
+        next && {
+          to: { v: 'site', id: next.id },
+          label: next.name.split(',')[0],
+          sub: `Next site in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`,
+        }
+      }
       state={shellState}
       error={q.error}
       retry={() => q.refetch()}
@@ -156,7 +153,7 @@ export function SiteDossier({
       ) : tab === 'history' ? (
         <SiteHistory b={b} mb={mb} />
       ) : b ? (
-        <SiteOverview b={b} mb={mb} th={th} thName={thName} go={go} phone={phone} next={next} />
+        <SiteOverview b={b} mb={mb} th={th} thName={thName} go={go} phone={phone} />
       ) : mb ? (
         <SiteLite b={mb} />
       ) : null}
@@ -237,7 +234,6 @@ function SiteOverview({
   thName,
   go,
   phone,
-  next,
 }: {
   b: BaseFile
   mb?: MapBase
@@ -245,7 +241,6 @@ function SiteOverview({
   thName: string | null
   go: Go
   phone: boolean
-  next?: MapBase
 }) {
   const main = Math.max(
     0,
@@ -339,7 +334,6 @@ function SiteOverview({
           what={showOpt ? 'Sentinel-2 optical image' : 'Sentinel-1 radar image'}
           name={b.name.split(',')[0]}
           className={`min-h-0 ${phone ? '[&>img:first-child]:aspect-[16/10]' : '[&>img:first-child]:aspect-square'} [&>img:first-child]:object-cover`}
-          fitHeight={!phone}
         />
       ) : mb?.thumb ? (
         <div className="overflow-hidden rounded-r2 bg-black">
@@ -429,27 +423,19 @@ function SiteOverview({
   if (phone)
     return (
       <div className="pb-4 pt-3">
-        <div className="grid gap-3 px-4 @min-[600px]:grid-cols-2 @min-[600px]:items-start">
-          {shows}
+        {shows && <div className="px-4 pb-3">{shows}</div>}
+        {/* two columns on a tablet, each filled from the top, so a short tile leaves no hole beside a tall one */}
+        <div className="gap-3 px-4 @min-[600px]:columns-2 [&>*]:mb-3 [&>*]:break-inside-avoid">
           {picture}
           {pass}
           {parts}
           {wire}
           {why}
-          {next && (
-            <Door
-              to={{ v: 'site', id: next.id }}
-              go={go}
-              label={next.name.split(',')[0]}
-              sub={`Next site in ${thName || 'this theatre'} · ${baseWord(next.state, next.part)}`}
-              className="!mt-1 @min-[600px]:col-span-2"
-            />
-          )}
         </div>
       </div>
     )
   return (
-    <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-3 px-5 pb-3 pt-3">
+    <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-start gap-3 px-5 pb-3 pt-3">
       {picture}
       {side}
     </div>

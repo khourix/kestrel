@@ -507,6 +507,9 @@
         ],
         "additionalProperties": false,
         "properties": {
+          "kind": {
+            "type": "string"
+          },
           "date": {
             "type": "string"
           },

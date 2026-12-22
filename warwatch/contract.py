@@ -1610,18 +1610,13 @@ _SCOPE = None
 
 def country_events(iso3, keep=60):
     """The codebook's labelled events whose `where` names the country (data/event_scope.csv), oldest first, the newest `keep`:
-    [{"date", "text", "theatre"}]. For the country's History tab (KESTREL_SPEC.md 8.3)."""
+    [{"date", "kind", "text", "theatre"}]. For the country's History tab (KESTREL_SPEC.md 8.3)."""
     global _SCOPE
     if _SCOPE is None:
-        import csv
-        _SCOPE = []
-        try:
-            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "event_scope.csv"), newline="", encoding="utf-8") as f:
-                _SCOPE = [r for r in csv.DictReader(f) if r.get("date")]
-        except OSError:
-            pass
-    rows = [r for r in _SCOPE if iso3 in [c.strip() for c in (r.get("where") or "").split(";")]]
-    return [{"date": r["date"], "text": r.get("description") or "", "theatre": r.get("theatre") or ""}
+        import theatres as TH
+        _SCOPE = _safe("country events", TH.scope) or []
+    rows = [r for r in _SCOPE if iso3 in r["where"]]
+    return [{"date": r["date"], "kind": r["type"], "text": r["description"], "theatre": r["theatre"]}
             for r in sorted(rows, key=lambda r: r["date"])][-keep:]
 
 

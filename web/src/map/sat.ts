@@ -1,4 +1,4 @@
-import { asset, type Bounds, type LonLat, type MapFire, type BaseFile } from '../data/data'
+import { asset, type Bounds, type LonLat, type MapFire } from '../data/data'
 
 /* Satellite pictures the map can lay on the ground, and the outside viewers that show more. A picture covers `bounds`
    (west, south, east, north), so MapLibre can draw it in place under the live layers. */
@@ -70,22 +70,6 @@ export function fireImages(f: MapFire): SatImage[] {
     date: f.date,
     caption: `NASA VIIRS, ${f.date}: red and yellow dots are every fire seen that day`,
   })
-  return out
-}
-
-/* A base: the whole-site optical and radar chips (latest and earlier pass), all over the same window */
-export function baseImages(b: BaseFile): SatImage[] {
-  const bb = b.bounds,
-    im = b.images,
-    out: SatImage[] = []
-  if (!bb) return out
-  for (const [key, label, p, what] of [
-    ['optical', 'Optical', im.optical, 'Sentinel-2 optical'],
-    ['opticalBefore', 'Optical before', im.opticalBefore, 'Sentinel-2 optical, earlier'],
-    ['radar', 'Radar', im.radar, 'Sentinel-1 radar'],
-    ['radarBefore', 'Radar before', im.radarBefore, 'Sentinel-1 radar, earlier'],
-  ] as const)
-    if (p) out.push({ key, label, url: asset(p.src), bounds: bb, date: p.date, caption: `${what}, ${p.date}` })
   return out
 }
 

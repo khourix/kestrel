@@ -17,9 +17,11 @@ import {
 } from 'lucide-react'
 import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
 import { BaseList } from '../pages/ground'
-import { spec, layoutOf, mapOf, navOf, pageOf, THEATRE_TABS } from './routes'
+import { spec, layoutOf, mapOf, navOf, pageOf } from './routes'
+import { countryOf, onePlace } from './pairs'
 import { Dispatch, Feed, Timeline, Status, TIME_H, byWarning, type Kind } from '../pages/watch'
 import { Board, Switcher, WorldTabs, type CountryOrder, type List, type Order } from '../pages/board'
+import { CountryList, LaneList } from '../pages/placelist'
 import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
 import { ReplayProvider, replayWords, replayHead, replayLive } from './replay'
@@ -28,7 +30,7 @@ import { useNotifier, useFollow, keyRoute } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
 import { focusKey, goBack, restoreFocus, restoreScroll, scrollTop, titleWord } from './from'
-import { isTabName } from './address'
+import { isTabName, PLACE_TABS } from './address'
 import { canMap } from '../map/can'
 import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline, Door } from '../components/ui'
 import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack, JumpChips, jumpTo } from '../components/pane'
@@ -46,6 +48,7 @@ import {
   parseGen,
   shortDate,
   byLevel,
+  theatreWord,
   ROOT,
   type Brief,
   type Route,
@@ -224,16 +227,20 @@ function Shell({ brief }: { brief: Brief }) {
       ? location.pathname.slice(new URL(ROOT).pathname.length)
       : location.pathname
     const known = (id: string) => brief.theatres.some(t => t.id === id)
-    /* a tab this theatre does not have (Ground on a new theatre) opens its Overview, not "no such theatre" */
-    if (r.v === 'theatre' && isTabName(r.tab) && !(known(r.id) && THEATRE_TABS.includes(r.tab!)))
-      r = { v: 'theatre', id: r.id }
+    const listed = (id: string) => known(id) || !!brief.newer?.some(t => t.id === id)
+    /* a country that shares its theatre's page opens there, on the same tab (pairs.ts) */
+    r = onePlace(r)
+    /* a tab no place has any more (Markets) opens the Overview, not "no such theatre"; the page itself does the same for one of the
+       five that is empty on it */
+    if (r.v === 'theatre' && isTabName(r.tab) && !PLACE_TABS.includes(r.tab!)) r = { v: 'theatre', id: r.id }
     if (!old && /^next(\/|$)/.test(rel))
       r = { v: 'brief' } // the old preview's address
-    else if (r.v === 'theatre' && !known(r.id)) {
+    else if (r.v === 'theatre' && !listed(r.id)) {
       if (old) r = { v: 'brief' }
-      /* a provisional theatre (theatres.json) has no file but opens its own dossier, which says Not found for any other id */
-      else if (!/^[a-z_]+$/.test(r.id) || r.tab) return { v: 'notfound', kind: 'theatre', id: r.id }
-    } else if (r.v === 'theatre' && r.tab && !THEATRE_TABS.includes(r.tab))
+      /* a theatre with no early warning yet is in places.json alone: its page looks there, and says Not found for any other id */
+      else if (!/^[a-z_]+$/.test(r.id) || (r.tab && !PLACE_TABS.includes(r.tab)))
+        return { v: 'notfound', kind: 'theatre', id: r.id }
+    } else if (r.v === 'theatre' && r.tab && !PLACE_TABS.includes(r.tab))
       return { v: 'notfound', kind: 'page', id: '/' + rel }
     else if (r.v === 'signals' && r.th && !known(r.th)) return { v: 'notfound', kind: 'theatre', id: r.th }
     if (r.v === 'wall' && innerWidth < 900) r = { v: 'brief' }
@@ -246,7 +253,7 @@ function Shell({ brief }: { brief: Brief }) {
     }
     /* Places' filters are its own query, so an old /country/ becomes /places/?kind=country (KESTREL_SPEC.md 4.5) */
     const to = new URL(routeHref(r)),
-      search = r.v === 'places' ? to.search : location.search
+      search = r.v === 'places' ? to.search : location.search || to.search
     if (old || to.pathname !== location.pathname || (r.v === 'places' && search !== location.search))
       history.replaceState(history.state, '', to.pathname + search + to.hash)
     if ('id' in r && r.id && gone.current.has(`${r.v}/${r.id}`))
@@ -333,12 +340,17 @@ function Shell({ brief }: { brief: Brief }) {
   /* the section of the rail that is lit: a page's own, and for a place the section it was opened from, kept in the step (nav) */
   const section =
     layoutOf(route) === 'dossier' ? ((history.state as { nav?: Route['v'] } | null)?.nav ?? navOf(route)) : navOf(route)
+  /* the list beside an open place: the one it was opened from (go) */
+  const beside = route.v === 'country' || (history.state as { list?: string } | null)?.list === 'countries'
   const sectionNow = useRef(section)
   sectionNow.current = section
   /* replace: change the address without a new history entry (a theatre's tabs, an unknown theatre) */
   const go = useCallback((r: Route, replace = false) => {
     const cur = atNow.current,
       under = pageOf(cur)
+    /* a page opened as a country keeps the list of countries beside it, also where it opens at its theatre's address */
+    const list = r.v === 'country' ? { list: 'countries' } : {}
+    r = onePlace(r)
     /* a signal opened from a page stands over it; opened from another signal's drawer, it takes that one's place */
     if (r.v === 'signal') r = { ...r, over: cur.v === 'signal' ? cur.over : under.v === 'notfound' ? undefined : under }
     /* Each page writes its own query (Places' filters, Signals' place and group: routeHref). Only what outlives a page is carried
@@ -361,13 +373,14 @@ function Shell({ brief }: { brief: Brief }) {
           history.replaceState({ ...(history.state || {}), top: scrollTop(), focus: focusKey() }, '')
           history.pushState(next, '', href)
         }
-      } else if (replace) history.replaceState(cur.v === 'signal' ? kept : history.state, '', href)
+      } else if (replace) history.replaceState({ ...(cur.v === 'signal' ? kept : history.state), ...list }, '', href)
       else {
         /* the step remembers the page it was opened from (from.ts) and its section; and that page how far it was scrolled and what
            was pressed on it */
         const next = {
           ...(cur.v === 'notfound' ? {} : { from: titleWord(document.title) }),
           ...(layoutOf(r) === 'dossier' && under.v !== 'notfound' ? { nav: sectionNow.current } : {}),
+          ...list,
         }
         /* from inside something open (search, a sheet), the new page takes that open thing's step in history, so Back returns to the
            page it was opened over, not to the open thing (proposal 26) */
@@ -790,7 +803,9 @@ function Shell({ brief }: { brief: Brief }) {
         <SettingsSheet open={settings} onClose={() => setSettings(false)} go={go} />
       </Boundary>
       <Boundary what="the follow prompt" quiet>
-        <FollowPrompt names={Object.fromEntries(brief.theatres.map(t => [t.id, t.name]))} />
+        <FollowPrompt
+          names={Object.fromEntries([...brief.theatres, ...(brief.newer ?? [])].map(t => [t.id, t.name]))}
+        />
       </Boundary>
       {tour != null && (
         <Tour step={tour} setStep={setTour} end={endTour} brief={brief} go={go} phone={!wide} setSide={setSide} />
@@ -865,9 +880,9 @@ function Shell({ brief }: { brief: Brief }) {
      foot; a strip of map sits in the flow on World (128 px) and a theatre (96 px), and the whole strip opens the full map. A base
      has no strip: its picture is the map. The full map keeps one fixed screen. */
   if (!wide) {
-    /* the strip of map: World 128 px, a theatre 96 px (176 on a tablet, beside four other theatres), a base none */
+    /* the strip of map: World 128 px, a place 96 px (176 on a tablet, where a theatre has four others beside it) */
     /* no strip where the browser cannot draw a map: the Map tab says so once */
-    const STRIP = !canMap() ? 0 : route.v === 'brief' ? 128 : route.v === 'theatre' ? (tab ? 176 : 96) : 0
+    const STRIP = !canMap() ? 0 : route.v === 'brief' ? 128 : dossier ? (tab ? 176 : 96) : 0
     const phoneBody =
       dossier || page ? (
         view
@@ -953,7 +968,7 @@ function Shell({ brief }: { brief: Brief }) {
                 className="flex h-[calc((100%)/4)] min-h-9 w-full items-center justify-between gap-2 border-b border-line px-3 text-left text-xs last:border-0 hover:bg-s2"
               >
                 <span className="truncate">{brief.theatres.find(x => x.id === t.id)?.name.split(' (')[0]}</span>
-                <span className="num text-2xs text-fg2">{t.score == null ? '–' : Math.round(t.score)}</span>
+                <span className="shrink-0 text-2xs text-fg2">{theatreWord(t)}</span>
               </button>
             ))}
           </nav>
@@ -979,7 +994,7 @@ function Shell({ brief }: { brief: Brief }) {
 
     /* a phone on its side: a 64 px rail, the map in a column with the header over it, the page scrolling beside it (proposal 31) */
     if (land) {
-      const mapCol = route.v === 'map' || (onWatch(route) && canMap())
+      const mapCol = route.v === 'map' || (mapOf(route) && canMap())
       return (
         <MotionConfig reducedMotion={mc}>
           <ReplayProvider brief={brief} day={replaying ? day : null}>
@@ -1225,6 +1240,10 @@ function Shell({ brief }: { brief: Brief }) {
                     switcher &&
                     (route.v === 'site' ? (
                       <BaseList id={route.id} brief={brief} live={live} go={go} />
+                    ) : route.v === 'lane' ? (
+                      <LaneList id={route.id} go={go} />
+                    ) : beside && 'id' in route ? (
+                      <CountryList id={(route.v === 'theatre' && countryOf(route.id)) || route.id || ''} go={go} />
                     ) : (
                       <Switcher brief={brief} sel={sel} go={go} keys={route.v === 'theatre' && !signal} />
                     ))

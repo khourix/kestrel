@@ -2,8 +2,9 @@
    the root and the current address are passed in by data.ts. */
 export type Route =
   | { v: 'brief' }
-  /* wire: the tripwire its Overview opens at */
-  | { v: 'theatre'; id: string; tab?: string; wire?: string }
+  /* wire: the tripwire its Overview opens at. of: on the Signals tab of a page a theatre shares with its country (pairs.ts), the
+     country's own signals */
+  | { v: 'theatre'; id: string; tab?: string; wire?: string; of?: 'country' }
   | { v: 'site'; id: string; tab?: 'history' }
   | { v: 'lane'; id: string }
   | { v: 'places'; q?: PlacesQuery }
@@ -90,8 +91,16 @@ export function placesSearch(q?: PlacesQuery) {
   return s ? '?' + s : ''
 }
 
-/* A country's tabs (KESTREL_SPEC.md 8.3): Overview is the country's own address, the others a step below it */
-export const COUNTRY_TABS = ['now', 'signals', 'ground', 'history', 'context']
+/* The tabs of a place, the same five in the same order on a theatre and a country (KESTREL_SPEC.md 8.3): Overview is the place's own
+   address, the others a step below it. A tab with nothing on it is left out of the row, and its address opens the Overview. */
+export const PLACE_TABS = ['now', 'signals', 'ground', 'history', 'context']
+export const TAB_WORD: Record<string, string> = {
+  now: 'Overview',
+  signals: 'Signals',
+  ground: 'Ground',
+  history: 'History',
+  context: 'Context',
+}
 /* ids (section 4.3): a country is its ISO3 code in lower case; a signal of a place is its family, a dot and the place's id, where a
    three-character place id is a country's code */
 const COUNTRY_ID = /^[a-z]{3}$/
@@ -180,7 +189,7 @@ export function parsePath(rel: string): Route {
     if (!p[1]) return { v: 'places', q: { kind: 'country' } }
     if (!COUNTRY_ID.test(p[1])) return { v: 'notfound', kind: 'country', id: p[1] }
     if (!p[2]) return { v: 'country', id: p[1] }
-    if (p[2] !== 'now' && COUNTRY_TABS.includes(p[2]) && !p[3]) return { v: 'country', id: p[1], tab: p[2] }
+    if (p[2] !== 'now' && PLACE_TABS.includes(p[2]) && !p[3]) return { v: 'country', id: p[1], tab: p[2] }
     return noTab ? { v: 'country', id: p[1] } : { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
   }
   /* a sea lane (K8, 8.6): /lane/<id>/, one page with no tabs */
@@ -190,7 +199,13 @@ export function parsePath(rel: string): Route {
   if (p[0] === 'lane' || p[0] === 'watchlist') return { v: 'notfound', kind: 'page', id: `/${p.join('/')}/` }
   if (p[0] && !VIEWS.includes(p[0])) {
     const wire = p[1] ? null : q.get('wire')
-    return { v: 'theatre', id: p[0], tab: p[1], ...(wire && /^[a-z_]+$/.test(wire) ? { wire } : {}) }
+    return {
+      v: 'theatre',
+      id: p[0],
+      tab: p[1],
+      ...(wire && /^[a-z_]+$/.test(wire) ? { wire } : {}),
+      ...(p[1] === 'signals' && q.get('of') === 'country' ? { of: 'country' as const } : {}),
+    }
   }
   return { v: 'brief' }
 }
@@ -200,7 +215,7 @@ export const pathFor = (r: Route, here = '') =>
     : r.v === 'notfound'
       ? here.replace(/^\//, '')
       : r.v === 'theatre'
-        ? `${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' : r.wire ? `?wire=${r.wire}` : ''}`
+        ? `${r.id}/${r.tab && r.tab !== 'now' ? r.tab + '/' + (r.of && r.tab === 'signals' ? '?of=country' : '') : r.wire ? `?wire=${r.wire}` : ''}`
         : r.v === 'site' && r.tab
           ? `site/${encodeURIComponent(r.id)}/?tab=${r.tab}`
           : r.v === 'record' && r.tab

@@ -1,21 +1,22 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { m } from 'motion/react'
-import { ChevronRight, Info } from 'lucide-react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { useSetWalk } from '../app/walk'
 import { useReplay } from '../app/replay'
+import { countryOf } from '../app/pairs'
+import { PLACE_TABS, TAB_WORD } from '../app/address'
 import {
   parseGen,
   GROUPS,
   useTheatre,
   useSignals,
+  useCountry,
+  useCountryFiles,
   summary,
+  warningSay,
   countWord,
   gatesSentence,
   wireName,
   figName,
-  levelWord,
-  wholeAt,
-  lineWhole,
   groupTone,
   stepFixed,
   short,
@@ -24,9 +25,13 @@ import {
   shortDate,
   useCountries,
   usePlaces,
+  boardTheatres,
   type Brief,
   type BriefTheatre,
+  type Change,
+  type CountryFile,
   type LiveMap,
+  type PlaceRef,
   type Route,
   type Signal,
   type Theatre,
@@ -38,67 +43,41 @@ import {
   type WarningRow,
 } from '../data/data'
 import { GroundTab } from '../pages/ground'
-import { Crumbs, Tile, kindOf, recordLine, zMark } from '../pages/views'
-import { FollowButton, MembersStrip } from './parts'
+import { kindOf, recordLine, zMark } from '../pages/views'
+import { ChangeList, FollowButton, GroupChips, MembersStrip, Part, ReadingBar, SignalRow, tripLine } from './parts'
 import { EarlyWarning } from './warning'
 import { PlaceHead, PlaceShell, useHeadFocus } from './shell'
 import { ThreeFacts, dangerFact } from './facts'
+import { MonthTrend, WhatHappened } from './history'
+import { Squares } from './context'
 import { figures } from '../data/facts'
 import { NoSuch } from '../pages/notfound'
-import { NAME } from '../data/brand'
-import {
-  Spark,
-  Tabs,
-  tabPanel,
-  Lnk,
-  Failed,
-  useWidth,
-  Explain,
-  Shape,
-  Door,
-  AmberKey,
-  AmberRamp,
-} from '../components/ui'
+import { Spark, Lnk, Failed, Explain, Shape, Tabs, AmberKey, AmberRamp } from '../components/ui'
 import { ChartTable } from '../components/charttable'
-import {
-  LightPanel,
-  Pager,
-  Slide,
-  useDirection,
-  usePager,
-  useFit,
-  useTravel,
-  leaveIntent,
-  takeIntent,
-  calm,
-  useGrow,
-  More,
-  pinTop,
-} from '../components/pane'
+import { useTravel, calm, useGrow, More } from '../components/pane'
 import { reducedMotion } from '../app/settings'
-import { EASE_X, T } from '../app/motion'
 
 type Go = (r: Route, replace?: boolean) => void
-/* ---------------------------------------------------------------- Theatre */
 /* Does the 30-day model set this theatre's level? Only when it is active and gives this theatre a chance: a sub-theatre the
    model has not passed for (model.py, "held") keeps its signal-pressure level and carries no chance. */
-export const modelOn = (b: Brief, t: Theatre) => b.model.active && t.chance.p != null
-const held = (b: Brief, t: Theatre) => b.model.active && t.chance.p == null
-const TABS = ['now', 'ground', 'signals', 'history']
-const NEXT_SAYS: Record<string, string> = {
-  ground: 'Bases on satellite radar, reports on the ground and the air picture',
-  signals: 'Its most unusual signals now',
-  history: 'The test model and every event since 2018',
-}
+const modelOn = (b: Brief, t: Theatre) => b.model.active && t.chance?.p != null
+const held = (b: Brief, t: Theatre) => b.model.active && t.chance?.p == null
+type Tab = (typeof PLACE_TABS)[number]
+/* the country's own tabs, on the page the two share; asked for with the country's file, so a tab opens whole */
+const country = () => import('./country')
+const CountrySignals = lazy(() => country().then(m => ({ default: m.CountrySignals })))
+const CountryContext = lazy(() => country().then(m => ({ default: m.CountryContext })))
 
-/* One screen (proposal 3): a header of about 160 px (crumbs, the name with its two answers as chips, the question in the serif
-   voice), the tabs pinned right under it, and the tab's pane below at a fixed height. Changing tab slides the pane 24 px the way
-   of the tab picked. On a phone (proposal 20) the page scrolls down: the tabs pin under the header, each tab is one page that
-   grows down, and each ends with a door to the next tab. */
+/* ---------------------------------------------------------------- Theatre */
+/* A theatre's page, in the frame every place has (shell.tsx; KESTREL_SPEC.md 8.4): the name with its three facts, five tabs in one order,
+   and a body that grows down. Three kinds of theatre share it. Seventeen have signals, tripwires and a history of their own. Eight are
+   newer and have none yet, so theirs are read country by country. Thirteen, of either kind, share their name with their one country:
+   that country's page is this page (app/pairs.ts), with what is counted for the country alone said as such, never mixed in. */
 export function TheatreView({
   id,
   tab,
   wire,
+  of,
   brief,
   live,
   go,
@@ -106,241 +85,215 @@ export function TheatreView({
 }: {
   id: string
   tab?: string
+  /* the tripwire the page was opened at (What changed) */
   wire?: string
+  /* the Signals tab: the signals of the country alone */
+  of?: 'country'
   brief: Brief
   live?: LiveMap
   go: Go
   phone?: boolean
 }) {
-  const q = useTheatre(id)
+  const row = useMemo(() => boardTheatres(brief).find(t => t.id === id), [brief, id])
+  const q = useTheatre(row ? id : '')
+  const twin = countryOf(id)
+  const cq = useCountry(twin ?? '')
   const rp = useReplay(),
     day = rp?.theatres[id] ?? null
-  const sub = tab && TABS.includes(tab) ? tab : 'now'
-  const dir = useDirection(sub, TABS)
-  const bt = brief.theatres.find(t => t.id === id)
-  const regionName = brief.regions.find(r => r.theatres.includes(id))?.name || bt?.region || ''
-  const crumbs: [string, Route?][] = [['World', { v: 'brief' }], [regionName], [bt?.name || id]]
-  const title = useTravel<HTMLHeadingElement>(id, reducedMotion())
-  /* a tab picked further down the page brings its first line up under the pinned tabs */
-  const tabsRef = useRef<HTMLDivElement>(null),
-    firstTab = useRef(true)
+  const t = q.data,
+    c = twin ? cq.data : undefined
+  const waiting = q.isPending || (!!twin && cq.isPending)
   useEffect(() => {
-    if (firstTab.current) {
-      firstTab.current = false
-      return
-    }
-    const el = tabsRef.current,
-      sc = el?.closest('[data-phone-scroll]') as HTMLElement | null
-    if (!el || !sc || !phone) return
-    const y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - pinTop(sc)
-    if (sc.scrollTop > y) sc.scrollTop = y
-  }, [sub, phone])
-  const setTab = (s: string) => go({ v: 'theatre', id, tab: s }, true)
-  const nBases = live ? live.bases.filter(b => b.theatres.includes(id)).length : undefined
-  /* its core countries, from the file once it is here and from the list of places before that */
-  const places = usePlaces().data?.places
-  const core = q.data?.members
-    ? q.data.members.filter(m => m.role === 'core').map(m => m.id)
+    if (twin) void country().catch(() => {})
+  }, [twin])
+  const travel = useTravel<HTMLHeadingElement>(id, reducedMotion()),
+    focus = useHeadFocus(`theatre/${id}:${waiting}`)
+  const pq = usePlaces(),
+    places = pq.data?.places
+  const [sites, lanes] = useMemo(() => {
+    const join = (a: PlaceRef[] = [], b: PlaceRef[] = []) => [...a, ...b.filter(x => !a.some(y => y.id === x.id))]
+    return [join(t?.sites, c?.sites), join(t?.lanes, c?.lanes)]
+  }, [t, c])
+  if (!row) {
+    /* on the list of places but not in this run's early warnings: a page that could not be read, not one that does not exist */
+    const listed = places?.find(p => p.k === 't' && p.id === id)?.n
+    if (pq.isPending) return <Shape kind="theatre" />
+    if (!listed) return <NoSuch kind="theatre" id={id} />
+    return (
+      <PlaceShell
+        kind="theatre"
+        tid="th"
+        crumbs={[['World', { v: 'brief' }], [listed]]}
+        back={{ v: 'brief' }}
+        go={go}
+        name={listed}
+        head={null}
+        tabs={null}
+        tab="now"
+        onTab={() => {}}
+        state="failed"
+        error={new Error('This run has no early warning for it')}
+        retry={() => pq.refetch()}
+        phone={phone}
+      />
+    )
+  }
+  const name = t?.name ?? row.name
+  /* a tab with nothing in it is left out; for the seventeen all five are known before the file is here */
+  const has = PLACE_TABS.filter(k => k !== 'ground' || !row.newer || sites.length > 0 || lanes.length > 0)
+  const sub: Tab = has.find(k => k === tab) ?? 'now'
+  const setTab = (s: Tab) => go({ v: 'theatre', id, tab: s }, true)
+  /* a newer theatre is in no region's list; its row names the region by id */
+  const regionName = brief.regions.find(r => r.theatres.includes(id) || r.id === row.region)?.name || row.region || ''
+  const core = t?.members
+    ? t.members.filter(m => m.role === 'core').map(m => m.id)
     : (places ?? []).filter(p => p.k === 'c' && p.r === 'core' && p.in?.includes(id)).map(p => p.id)
-  const danger = dangerFact(places, core, bt?.name)
-  const facts = (t: FactSource) => {
-    const lv = rp && day ? day.level : t.level,
-      [what, more] = (t.context ?? '').split(/: (.*)/)
-    return (
-      <>
-        <ThreeFacts
-          now={rp ? null : t.now}
-          nowSays={rp ? 'Not kept for past days' : what || null}
-          nowTitle={
-            t.now
-              ? `${t.nowBy === 'members' ? 'Counted from recorded deaths and attacks' : 'Set by hand'}${t.contextChecked ? `, ${t.nowBy === 'members' ? 'to' : 'checked'} ${shortDate(t.contextChecked)}` : ''}. It never changes the early warning.`
-              : 'No fighting or stand-off is on record for its core countries.'
-          }
-          next={
-            lv
-              ? {
-                  level: lv,
-                  says: rp ? dayWord(lv, rp.day, brief.warningSince) : theatreWord({ ...t, level: lv }),
-                  chance: rp ? null : warnChance(t.warning),
-                }
-              : null
-          }
-          danger={rp ? null : danger}
-          go={go}
-        />
-        {!rp && more && <p className="mt-1 text-2xs text-fg3">{more}</p>}
-      </>
-    )
-  }
-  /* the wide header, the same element tree loading and loaded (click-through audit): the name, its two answers from the brief, the
-     question's two lines held in place and the tabs are all there on the first frame, so the tabs never drop when the file lands */
-  const wideHead = (t?: Theatre) => {
-    const a = t ?? bt
-    const dayLit = t && day ? wiresOn(t, day.wires) : null
-    return (
-      <>
-        <Crumbs
-          back={{ v: 'brief' }}
-          items={crumbs}
-          go={go}
-          aside={<FollowButton id={id} name={t?.name ?? bt?.name ?? id} />}
-        />
-        <header className="shrink-0 px-5 pb-3 pt-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 ref={title} className="text-xl font-semibold leading-tight tracking-tighter">
-              {t?.name ?? bt?.name ?? id}
-            </h1>
-          </div>
-          {a && facts(a)}
-          {!t ? (
-            <div className="mt-2 flex h-11 flex-col justify-center gap-2" aria-hidden>
-              <div className="ww-hold h-3.5 w-[92%] rounded-r1 bg-[var(--line)]" />
-              <div className="ww-hold h-3.5 w-[58%] rounded-r1 bg-[var(--line)]" />
-            </div>
-          ) : rp && day ? (
-            <p className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">
-              {daySummary(t.name, rp.day, day.level, dayLit && dayLit.map(x => wireName(x)), brief.warningSince)}
-            </p>
-          ) : t.question ? (
-            <QuestionLine q={t.question} />
-          ) : (
-            <p className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">
-              {summary(t, modelOn(brief, t))}
-            </p>
-          )}
-        </header>
-        <div data-tour="tabs" className="shrink-0">
-          <Tabs
-            id="th"
-            label={`${t?.name ?? bt?.name ?? id} dossier`}
-            value={sub}
-            onChange={setTab}
-            panel
-            tabs={[
-              ['now', 'Overview'],
-              ['ground', 'Ground', nBases],
-              ['signals', 'Signals', t?.signals.total],
-              ['history', 'History', t?.events.length],
-            ]}
-          />
-        </div>
-      </>
-    )
-  }
-  if (q.isPending && !phone)
-    return (
-      <div className="flex h-full min-h-0 flex-col">
-        {wideHead()}
-        <div className="relative min-h-0 flex-1 overflow-hidden border-t border-line">
-          <Shape kind="tiles" n={4} />
-        </div>
-      </div>
-    )
-  if (q.isPending)
-    return (
-      <div className="flex h-full min-h-0 flex-col">
-        <Crumbs back={{ v: 'brief' }} items={crumbs} go={go} />
-        <h1 className="px-5 pt-2 text-xl font-semibold tracking-tighter">{bt?.name || id}</h1>
-        <div className="min-h-0 flex-1">
-          <Shape kind="theatre" />
-        </div>
-      </div>
-    )
-  if (q.isError && !q.data)
-    return (
-      <>
-        <Crumbs back={{ v: 'brief' }} items={crumbs} go={go} />
-        <h1 className="px-5 pt-2 text-xl font-semibold tracking-tighter">{bt?.name || id}</h1>
-        <Failed
-          what={bt?.name || id}
-          error={q.error}
-          retry={() => q.refetch()}
-          back={['Back to World', () => go({ v: 'brief' })]}
-        />
-      </>
-    )
-  const t = q.data
-  const on = modelOn(brief, t)
-  const dayLit = day ? wiresOn(t, day.wires) : null
-  const tabs: [string, string, number?][] = [
-    ['now', 'Overview'],
-    ['ground', 'Ground', nBases],
-    ['signals', 'Signals', t.signals.total],
-    ['history', 'History', t.events.length],
-  ]
-  const next = TABS[TABS.indexOf(sub) + 1],
-    nextName = tabs.find(x => x[0] === next)?.[1]
-  if (phone)
-    return (
-      <div className="pb-4">
-        <Crumbs back={{ v: 'brief' }} items={crumbs} go={go} aside={<FollowButton id={id} name={t.name} />} />
-        <header className="px-4 pb-2 pt-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 ref={title} className="text-lg font-semibold leading-tight tracking-tighter">
-              {t.name}
-            </h1>
-          </div>
-          {facts(t)}
-          {rp && day ? (
-            <p className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">
-              {daySummary(t.name, rp.day, day.level, dayLit && dayLit.map(x => wireName(x)), brief.warningSince)}
-            </p>
-          ) : t.question ? (
-            <QuestionLine q={t.question} phone />
-          ) : (
-            <p className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">{summary(t, on)}</p>
-          )}
-        </header>
-        <div
-          ref={tabsRef}
-          data-tour="tabs"
-          className="sticky top-[var(--ph,56px)] z-sticky border-b border-line bg-s1 [&_[role=tablist]]:justify-between [&_[role=tablist]]:px-2"
-        >
-          <Tabs id="th" label={`${t.name} dossier`} value={sub} onChange={setTab} panel tabs={tabs} />
-        </div>
-        <div {...tabPanel('th', sub)} className="px-3 pt-3 outline-none">
-          {sub === 'now' && <Overview t={t} bt={bt} wire={wire} brief={brief} on={on} go={go} setTab={setTab} phone />}
-          {sub === 'ground' && <GroundTab id={id} t={t} live={live} brief={brief} go={go} phone />}
-          {sub === 'signals' && <SignalsTab t={t} go={go} phone />}
-          {sub === 'history' && <HistoryTab t={t} brief={brief} on={on} phone />}
-          {next ? (
-            <Door to={{ v: 'theatre', id, tab: next }} go={go} label={`${t.name}: ${nextName}`} sub={NEXT_SAYS[next]} />
-          ) : (
-            <Door to={{ v: 'brief' }} go={go} label="Back to World" sub="All theatres on the board" />
-          )}
-        </div>
-      </div>
-    )
+  const status = t?.status === 'provisional' || t?.status === 'emerging' ? t.status : null
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {wideHead(t)}
-      <div className="relative min-h-0 flex-1 overflow-hidden border-t border-line">
-        <Slide k={sub} dir={dir} className="absolute inset-0">
-          <div {...tabPanel('th', sub)} className="h-full outline-none">
-            {sub === 'now' && (
-              <Overview t={t} bt={bt} wire={wire} brief={brief} on={on} go={go} setTab={setTab} phone={phone} />
-            )}
-            {sub === 'ground' && <GroundTab id={id} t={t} live={live} brief={brief} go={go} phone={phone} />}
-            {sub === 'signals' && <SignalsTab t={t} go={go} phone={phone} />}
-            {sub === 'history' && <HistoryTab t={t} brief={brief} on={on} phone={phone} />}
-          </div>
-        </Slide>
-      </div>
-    </div>
+    <PlaceShell
+      kind="theatre"
+      tid="th"
+      crumbs={[['World', { v: 'brief' }], ...(regionName ? [[regionName] as [string]] : []), [name]]}
+      back={{ v: 'brief' }}
+      go={go}
+      name={name}
+      phone={phone}
+      aside={<FollowButton id={id} name={name} />}
+      tabs={waiting && row.newer ? null : has.map(k => [k, TAB_WORD[k]] as const)}
+      tab={sub}
+      onTab={setTab}
+      state={waiting ? 'loading' : t ? 'ready' : 'failed'}
+      error={q.error}
+      retry={() => q.refetch()}
+      end={{ to: { v: 'brief' }, label: 'Back to World', sub: 'All theatres on the board' }}
+      lead={t && <Lead t={t} brief={brief} day={rp && day ? { ...day, day: rp.day } : null} />}
+      head={
+        <PlaceHead
+          kind="theatre"
+          kindWord={twin ? 'Theatre and country' : undefined}
+          where={regionName}
+          name={name}
+          state={status ?? 'none'}
+          phone={phone}
+          headRef={el => {
+            travel(el)
+            focus.current = el
+          }}
+          facts={<Facts t={t ?? row} brief={brief} danger={dangerFact(places, core, name, twin)} go={go} />}
+          members={
+            status && (
+              <Lnk to={{ v: 'glossary', term: 'provisional' }} go={go} className="tap lnk text-2xs text-fg2">
+                What {status} means
+              </Lnk>
+            )
+          }
+        />
+      }
+    >
+      {t && (
+        <Suspense fallback={<Shape kind="rows" n={8} />}>
+          {sub === 'now' && <Overview t={t} row={row} c={c} core={core} wire={wire} go={go} />}
+          {sub === 'signals' &&
+            (c ? (
+              <TwinSignals t={t} c={c} own={of === 'country'} brief={brief} go={go} phone={phone} />
+            ) : t.newer ? (
+              <MemberSignals name={name} ids={core} go={go} />
+            ) : (
+              <TheatreSignals t={t} brief={brief} go={go} phone={phone} />
+            ))}
+          {sub === 'ground' && (
+            <GroundTab id={id} name={name} t={t} sites={sites} lanes={lanes} live={live} brief={brief} go={go} />
+          )}
+          {sub === 'history' && <History t={t} c={c} core={core} brief={brief} phone={phone} />}
+          {sub === 'context' && (
+            <>
+              <Situation t={t} />
+              <Official t={t} />
+              {c ? <CountryContext c={c} /> : <Countries ids={core} go={go} />}
+            </>
+          )}
+        </Suspense>
+      )}
+    </PlaceShell>
   )
 }
 
+/* ---------------------------------------------------------------- the head and the lead */
 /* the theatre's file, or its brief row while the file loads: both carry what its three facts show */
-type FactSource = Pick<Theatre, 'level' | 'levelFrom' | 'now' | 'nowBy' | 'context' | 'contextChecked'> & {
-  warning?: Pick<WarningRow, 'state' | 'by' | 'p'>
+type FactSource = Pick<Theatre, 'level' | 'levelFrom' | 'now' | 'nowBy'> &
+  Partial<Pick<Theatre, 'context' | 'contextChecked'>> & { warning?: Pick<WarningRow, 'state' | 'by' | 'p'> }
+function Facts({
+  t,
+  brief,
+  danger,
+  go,
+}: {
+  t: FactSource
+  brief: Brief
+  danger: ReturnType<typeof dangerFact>
+  go: Go
+}) {
+  const rp = useReplay(),
+    day = rp?.theatres[(t as { id?: string }).id ?? ''] ?? null
+  const lv = rp && day ? day.level : t.level,
+    [what, more] = (t.context ?? '').split(/: (.*)/)
+  return (
+    <>
+      <ThreeFacts
+        now={rp ? null : t.now}
+        nowSays={rp ? 'Not kept for past days' : what || null}
+        nowTitle={
+          t.now
+            ? `${t.nowBy === 'members' ? 'Counted from recorded deaths and attacks' : 'Set by hand'}${t.contextChecked ? `, ${t.nowBy === 'members' ? 'to' : 'checked'} ${shortDate(t.contextChecked)}` : ''}. It never changes the early warning.`
+            : 'No fighting or stand-off is on record for its core countries.'
+        }
+        next={
+          lv
+            ? {
+                level: lv,
+                says: rp ? dayWord(lv, rp.day, brief.warningSince) : theatreWord({ ...t, level: lv }),
+                chance: rp ? null : warnChance(t.warning),
+              }
+            : null
+        }
+        danger={rp ? null : danger}
+        dangerNone={rp ? 'Not kept for past days' : undefined}
+        go={go}
+      />
+      {!rp && more && <p className="mt-1 text-2xs text-fg3">{more}</p>}
+    </>
+  )
+}
+/* one or two sentences that answer the page's question before anything else: the answer to its own question where it has one, the
+   summary otherwise, and what was lit on a replayed day */
+function Lead({
+  t,
+  brief,
+  day,
+}: {
+  t: Theatre
+  brief: Brief
+  day: { day: string; level: string | null; wires: string[] | null } | null
+}) {
+  if (day) {
+    const lit = wiresOn(t, day.wires)
+    return <p>{daySummary(t.name, day.day, day.level, lit && lit.map(x => wireName(x)), brief.warningSince)}</p>
+  }
+  if (t.question) return <QuestionLine q={t.question} />
+  if (!t.newer) return <p>{summary(t, modelOn(brief, t))}</p>
+  return (
+    <p>
+      {t.warning && warningSay(t.warning)}
+      {t.status === 'emerging' &&
+        ' This theatre opened on its own, after fighting there crossed a border, and closes after 60 calm days.'}
+    </p>
+  )
 }
 
 /* The question the theatre opens with (config.QUESTIONS) and its one-line answer from a named series. Context: not in the reading. */
-function QuestionLine({ q, phone }: { q: NonNullable<Theatre['question']>; phone?: boolean }) {
+function QuestionLine({ q }: { q: NonNullable<Theatre['question']> }) {
   return (
-    <p
-      className={`mt-2 font-serif leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-sm !leading-snug' : 'text-md'}`}
-    >
+    <p>
       <span className="text-fg2">{q.q}</span> <b className="font-medium">{q.word}</b> {q.say}{' '}
       <span className="whitespace-nowrap font-sans text-2xs text-fg3">
         {q.url ? (
@@ -356,547 +309,450 @@ function QuestionLine({ q, phone }: { q: NonNullable<Theatre['question']>; phone
   )
 }
 
-/* ---------------------------------------------------------------- Overview: five tiles */
+/* ---------------------------------------------------------------- Overview */
+/* What may be coming and why, the tripwires that are lit, who is involved and what changed. Everything else has its own tab. */
 function Overview({
   t,
-  bt,
+  row,
+  c,
+  core,
   wire,
-  brief,
-  on,
   go,
-  setTab,
-  phone,
 }: {
-  wire?: string
   t: Theatre
-  bt?: BriefTheatre
-  brief: Brief
-  on: boolean
+  row: BriefTheatre
+  c?: CountryFile
+  core: string[]
+  wire?: string
   go: Go
-  setTab: (s: string) => void
-  phone: boolean
 }) {
   const rp = useReplay()
-  const sure = (
+  const others = (c?.members ?? []).filter(m => m.theatre !== t.id)
+  const members = (t.members ?? []).filter(m => m.id !== c?.id)
+  const land = (c?.neighbours ?? [])
+    .filter(n => !members.some(m => m.id === n.id))
+    .map(n => ({ id: n.id, name: n.name, level: n.level ?? null, now: n.now ?? null }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  return (
     <>
-      Confidence is {(t.confidence || 'not rated').toLowerCase()}: {t.signals.scored} of {t.signals.total} signals for{' '}
-      {t.name} are scored today.{' '}
-      {t.levelFrom === 'warning'
-        ? "The early warning comes from betting markets and from the count of attacks, not from this number. This number says how unusual today's signals are. It is not a chance of war."
-        : t.levelFrom === 'chance'
-          ? `The level is ${t.name}'s chance of a serious escalation within 30 days, most of it from recent fighting and past escalations. This number is something else: how unusual today's signals are, not a chance of war.`
-          : t.levelFrom === 'members'
-            ? "Each of its countries has a level of its own, above. The theatre has none, because one country's own war would set it for all. This number says how unusual today's signals are, and is not a chance of war."
-            : on
-              ? 'The level comes from the 30-day model, which has passed its checks. The signals number measures how unusual today is and is not a chance of war.'
-              : held(brief, t)
-                ? 'The level comes from the signals number alone. The 30-day model has passed its checks overall but not yet for this theatre, so it gives no chance here.'
-                : 'The level comes from the signals number alone, which measures how unusual today is and is not a chance of war. A 30-day chance model runs in shadow: its figures are on the History tab.'}
-    </>
-  )
-  const tiles: [string, ReactNode][] = [
-    ['Signals', <Reading t={t} active={on} today={!!rp} sure={sure} />],
-    ['Tripwires', <WireTile t={t} bt={bt} wire={wire} phone={phone} />],
-    ["What makes up today's signals", <MakeUp t={t} brief={brief} go={go} setTab={setTab} phone={phone} />],
-    ...((t.situation?.length ?? 0) > 0
-      ? [
-          [
-            'Situation',
-            <Situation t={t} per={phone || innerHeight >= 1000 ? Math.max(1, t.situation!.length) : 4} phone={phone} />,
-          ] as [string, ReactNode],
-        ]
-      : []),
-    ...(t.official.length > 0 ? [['Official word', <Official t={t} phone={phone} />] as [string, ReactNode]] : []),
-    /* its sea lanes and sites (KESTREL_SPEC.md 8.4); an older file without them keeps the plain list of countries */
-    t.members ? ['Lanes and sites', <LanesAndSites t={t} go={go} />] : ['Countries', <Countries id={t.id} go={go} />],
-  ]
-  /* its countries, core first, under the head (MembersStrip replaces the plain list) */
-  const members = t.members?.length ? <MembersStrip members={t.members} go={go} /> : null
-  /* what may be coming, before today's signals; a replayed day keeps only its level, so the card is today's alone */
-  const ahead = t.warning && !rp ? <EarlyWarning w={t.warning} /> : null
-  /* the phone: the reading, the 12 tripwires once, what makes it up, all the situation figures and the official word, down the page */
-  if (phone)
-    return (
-      <div className="grid gap-3 @min-[600px]:grid-cols-2">
-        {ahead && <div className="@min-[600px]:col-span-2">{ahead}</div>}
-        {members && <div className="@min-[600px]:col-span-2">{members}</div>}
-        {tiles.map(([k, n], i) => (
-          <div key={k} className={i > 1 ? '@min-[600px]:col-span-2' : ''}>
-            {n}
-          </div>
-        ))}
-      </div>
-    )
-  return (
-    <MoreBelow className="grid content-start gap-2 px-3 py-2" what="more below">
-      {ahead && <div>{ahead}</div>}
-      {members && <div>{members}</div>}
-      <div className="grid grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] gap-3">
-        {tiles[0][1]}
-        {tiles[1][1]}
-      </div>
-      {tiles.slice(2).map(([k, n]) => (
-        <div key={k}>{n}</div>
-      ))}
-    </MoreBelow>
-  )
-}
-
-/* A pane that scrolls and says so (audit U5): while tiles sit below the fold a fade at the foot names how many, as a button that
-   scrolls one screen down. The rows used to snap to their tops, which pulled the pane back after each press when a tile was
-   nearly as tall as the pane, so the button did nothing. Nothing is cut without a cue. The module the foot
-   slices stays in view under the fade (click-through audit): hiding it left a blank hole that read as a broken page. */
-export function MoreBelow({
-  children,
-  className = '',
-  what,
-}: {
-  children: ReactNode
-  className?: string
-  what: string
-}) {
-  const box = useRef<HTMLDivElement>(null),
-    [hidden, setHidden] = useState(0)
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const count = () => {
-      const bottom = el.getBoundingClientRect().bottom - 1
-      setHidden(
-        [...el.children].filter(c => !(c as HTMLElement).dataset.more && c.getBoundingClientRect().bottom > bottom)
-          .length,
-      )
-    }
-    count()
-    el.addEventListener('scroll', count, { passive: true })
-    const ro = new ResizeObserver(count)
-    ro.observe(el)
-    for (const c of el.children) ro.observe(c)
-    return () => {
-      el.removeEventListener('scroll', count)
-      ro.disconnect()
-    }
-  }, [children])
-  const next = () => {
-    const el = box.current
-    /* a screen less the fade, so the line that was under it is read again at the top */
-    el?.scrollBy({ top: Math.max(120, el.clientHeight - 72), behavior: calm() ? 'auto' : 'smooth' })
-  }
-  return (
-    <div className="relative h-full min-h-0">
-      <div ref={box} className={`scroll-thin h-full overflow-y-auto ${className}`}>
-        {children}
-      </div>
-      {hidden > 0 && (
-        <div
-          data-more
-          className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-end justify-center bg-gradient-to-t from-s1 via-[color-mix(in_oklab,var(--s1)_70%,transparent)] to-transparent pb-2"
-        >
-          <button
-            type="button"
-            onClick={next}
-            className="tap pointer-events-auto h-7 rounded-full border border-edge bg-s2 px-3 text-2xs text-fg2 shadow-[var(--shadow)] hover:text-fg"
-          >
-            {hidden} {what}
-          </button>
+      {/* a replayed day keeps only its level, so the card is today's alone */}
+      {t.warning && !rp && (
+        <div className="border-b border-line px-5 pb-4 pt-3 max-[899px]:px-4">
+          <EarlyWarning w={t.warning} />
         </div>
       )}
-    </div>
-  )
-}
-
-/* The reading on its track. Grey at every value: it has shown no skill as a forecast. The Watch, Elevated and Critical ticks are
-   drawn only while the model is off, because only then does the reading set the level. Where the lines sit comes from the data
-   (theatre.lines); older data has none, and then Watch is 50, Critical 90 and there is no Elevated tick. The score is rounded to
-   0.1 and the lines to 0.01, while the level is set from the unrounded reading, so neither the number nor the words can come from
-   rounding alone. "How sure is this?" sits behind the info mark. */
-const LEVEL_RANK: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
-function Reading({
-  t,
-  active,
-  today = false,
-  sure,
-}: {
-  t: Theatre
-  active: boolean
-  today?: boolean
-  sure: ReactNode
-}) {
-  const [tip, setTip] = useState(false)
-  const L = t.lines,
-    W = L?.watch ?? 50,
-    C = L?.critical ?? 90,
-    E = L && L.elevated > W && L.elevated < C ? L.elevated : null
-  const reached = active
-    ? []
-    : (
-        [
-          [W, 1],
-          [E, 2],
-          [C, 3],
-        ] as [number | null, number][]
-      )
-        .filter(([x, k]) => x != null && (LEVEL_RANK[t.level ?? ''] ?? -1) >= k)
-        .map(([x]) => x!)
-  const s =
-    t.score == null
-      ? null
-      : reached.reduce((v, x) => (v < x && v >= x - 0.1 ? x : v), Math.max(0, Math.min(100, t.score)))
-  const marks = E == null ? [W, C] : [W, E, C]
-  const w = s == null ? null : wholeAt(s, marks)
-  const line = !active && !t.levelFrom // the lines set a level only while the level is the reading's
-  const B = ({ children }: { children: ReactNode }) => <b className="font-medium text-fg">{children}</b>
-  const below = (to: number, name: string) => {
-    const n = lineWhole(to) - w!
-    return (
-      <>
-        <B>
-          {n} {n === 1 ? 'point' : 'points'}
-        </B>{' '}
-        below {name}
-      </>
-    )
-  }
-  const say: ReactNode =
-    s == null || w == null ? (
-      'No signals number today'
-    ) : t.levelFrom ? (
-      <>{w >= 90 ? 'Very unusual' : w >= 50 ? 'Unusual' : 'Near usual'} for these signals</>
-    ) : !line || !t.level ? (
-      <>Level today: {theatreWord(t)}</>
-    ) : t.level === 'Normal' ? (
-      s < W ? (
-        below(W, 'Watch')
-      ) : (
-        <>
-          <B>At</B> the Watch line, level not raised
-        </>
-      )
-    ) : t.level === 'Critical' ? (
-      s >= C ? (
-        <>
-          <B>Past</B> the Critical line
-        </>
-      ) : (
-        <>
-          Level <B>held</B> at Critical
-        </>
-      )
-    ) : t.level === 'Elevated' ? (
-      E == null ? (
-        s >= W ? (
-          <>
-            <B>Past</B> the Watch line
-          </>
-        ) : (
-          <>
-            Level <B>held</B> at Elevated
-          </>
-        )
-      ) : s >= E ? (
-        <>
-          <B>Past</B> the Elevated line
-        </>
-      ) : (
-        <>
-          Level <B>held</B> at Elevated
-        </>
-      )
-    ) : s >= W ? (
-      E != null && s < E ? (
-        <>
-          <B>Past</B> the Watch line, {below(E, 'Elevated')}
-        </>
-      ) : (
-        <>
-          <B>Past</B> the Watch line
-        </>
-      )
-    ) : (
-      <>
-        Level <B>held</B> at {levelWord(t.level)}
-      </>
-    )
-  const tr = t.trend || [],
-    last = tr[tr.length - 1]?.[1],
-    prevAt = tr.length >= 8 ? tr[tr.length - 8][1] : null
-  const ch = last != null && prevAt != null ? last - prevAt : null
-  const ticks: [number, string][] = [
-    [W, `Watch ${lineWhole(W)}`],
-    ...(E != null ? [[E, `Elevated ${lineWhole(E)}`] as [number, string]] : []),
-    [C, `Critical ${lineWhole(C)}`],
-  ]
-  return (
-    <Tile
-      title={
-        <>
-          <Explain k="unusual">Signals</Explain>, 0 to 100{today && ', live'}
-        </>
-      }
-      /* the view's primary card sits one level up (docs/DESIGN.md, elevation): a stronger edge, and in light one soft shadow */
-      className="relative border-line2 shadow-[var(--shadow-1)]"
-      aside={
-        <button
-          type="button"
-          onClick={() => setTip(!tip)}
-          onBlur={() => setTip(false)}
-          aria-expanded={tip}
-          aria-label="How sure is this?"
-          className="tap -my-1 grid h-6 w-6 place-items-center rounded-full text-fg3 hover:text-fg"
-        >
-          <Info size={14} />
-        </button>
-      }
-      foot={
-        <>
-          <span>
-            <b className="font-medium text-fg">{t.confidence || 'n/a'}</b> confidence
-          </span>
-          <span>
-            <b className="num font-medium text-fg">{t.signals.strong}</b> <Explain k="strong">strong</Explain> of{' '}
-            {t.signals.scored} scored
-          </span>
-        </>
-      }
-    >
-      {tip && (
-        <p
-          role="note"
-          className="absolute inset-x-3 top-9 z-raised rounded-r2 border border-line2 bg-s1 p-3 text-2xs leading-normal text-fg2 shadow-[var(--shadow)]"
-        >
-          <b className="text-fg">How sure is this?</b> {sure}
-        </p>
+      {t.tells.length > 0 && <Wires t={t} row={row} wire={wire} c={c} />}
+      {!t.tells.length && c && <OwnWires c={c} name={short(t.name)} alone />}
+      {(members.length > 0 || land.length > 0) && (
+        <Part title={c ? 'Who else is involved' : 'Who is involved'}>
+          <MembersStrip members={members} land={land} go={go} />
+          {others.length > 0 && (
+            <p className="mt-3 text-2xs leading-relaxed text-fg3">
+              {short(t.name)} also counts in {others.length === 1 ? 'the theatre of' : 'the theatres of'}{' '}
+              {others.map((m, i) => (
+                <span key={m.theatre}>
+                  {i > 0 && (i === others.length - 1 ? ' and ' : ', ')}
+                  <Lnk to={{ v: 'theatre', id: m.theatre }} go={go} className="tap lnk text-fg2">
+                    {short(m.name)}
+                  </Lnk>
+                </span>
+              ))}
+              .
+            </p>
+          )}
+        </Part>
       )}
-      <div className="flex items-end justify-between gap-3">
-        <p className="num whitespace-nowrap text-2xl font-medium leading-none tracking-tighter text-fg2">
-          {w ?? '–'}
-          <span className="ml-2 text-xs font-normal tracking-normal text-fg3">of 100</span>
-        </p>
-        <p className="text-right text-2xs leading-snug text-fg2">
-          {say}
-          <br />
-          <span className="num text-fg3">{ch == null ? '' : `${fmtChange(ch)} over 7 days`}</span>
-        </p>
-      </div>
-      <div
-        className={`relative ${line ? 'mb-5' : 'mb-2'} ${line && E != null ? 'mt-6' : 'mt-3'} h-2 rounded-r1 bg-z0`}
-        aria-hidden
-      >
-        {s != null && (
-          <m.i
-            className="absolute inset-0 origin-left rounded-r1 bg-fg2"
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: Math.max(s, 1.2) / 100 }}
-            transition={{ duration: T.travel, ease: EASE_X }}
-          />
-        )}
-        {line &&
-          ticks.map(([x, l], i) => (
-            <i key={l} className="absolute -bottom-[3px] -top-[3px] w-px bg-fg3" style={{ left: `${x}%` }}>
-              <em
-                className={`absolute left-0 ${i === 1 && E != null ? '-top-[14px]' : 'top-[15px]'} -translate-x-1/2 whitespace-nowrap text-2xs not-italic leading-none text-fg3`}
-              >
-                {l}
-              </em>
-            </i>
-          ))}
-      </div>
-      {line && <p className="sr-only">{ticks.map(x => x[1]).join(', ')}.</p>}
-      {!today && <TrendLine t={t} W={W} />}
-    </Tile>
+      {!rp && <Changed t={t} c={c} core={core} />}
+    </>
   )
 }
 
-/* The reading over the last 30 days (rebuilt from each group's history with today's lines), with the Watch line while the reading
-   sets the level */
-function TrendLine({ t, W }: { t: Theatre; W: number }) {
-  const line = !t.levelFrom
-  const [ref, w] = useWidth<HTMLSpanElement>()
-  const tr = t.trend || [],
-    v = tr.map(x => x[1]),
-    known = v.filter((x): x is number => x != null)
-  if (known.length < 2) return null
-  const last = tr[tr.length - 1][1]
-  const peak = tr.reduce(
-    (b, x) => (x[1] != null && (b == null || x[1] > b[1]!) ? x : b),
-    null as [string, number | null] | null,
-  )
-  const H = 40,
-    hi = Math.max(60, ...known)
-  const X = (i: number) => (i / Math.max(1, v.length - 1)) * (w - 4) + 2,
-    Y = (y: number) => H - 2 - (y / hi) * (H - 4)
-  const d = v
-    .map((y, i) => (y == null ? '' : `${i && v[i - 1] != null ? 'L' : 'M'}${X(i).toFixed(1)},${Y(y).toFixed(1)}`))
-    .join('')
-  return (
-    <div>
-      <div className="mb-1 flex items-baseline justify-between gap-3 text-2xs text-fg3">
-        <span>Last {v.length} days</span>
-        {peak && (
-          <span className="num">
-            peak {Math.round(peak[1]!)} · {shortDate(peak[0])}
-          </span>
-        )}
-      </div>
-      <span
-        ref={ref}
-        className="block w-full"
-        style={{ height: H }}
-        role="img"
-        aria-label={`Signals over the last ${v.length} days, from ${Math.round(known[0])} to ${Math.round(known[known.length - 1])}.${line ? ` The dashed line is Watch at ${lineWhole(W)}.` : ''}`}
-      >
-        {w > 0 && (
-          <svg width={w} height={H} className="overflow-visible" aria-hidden>
-            {line && (
-              <line x1={0} x2={w} y1={Y(W)} y2={Y(W)} stroke="var(--fg3)" strokeDasharray="2 3" strokeWidth={1} />
-            )}
-            <path
-              d={d}
-              fill="none"
-              stroke="var(--fg2)"
-              strokeWidth={1.5}
-              strokeLinejoin="round"
-              className="ww-draw"
-              pathLength={1}
-            />
-            {last != null && <circle cx={X(v.length - 1)} cy={Y(last)} r={2.6} fill="var(--fg)" />}
-          </svg>
-        )}
-      </span>
-      <div className="mt-0.5 flex justify-between font-mono text-2xs text-fg3" aria-hidden>
-        <span>{shortDate(tr[0][0])}</span>
-        <span>today</span>
-      </div>
-    </div>
-  )
-}
-
-/* The 12 tripwires as a light panel. "2 of 12 lit" is said here, once. Picking a light shows its record in the line below; the
-   first lit one is shown to begin with. */
-function WireTile({
-  t: today,
-  bt,
-  wire,
-  phone = false,
-}: {
-  t: Theatre
-  bt?: BriefTheatre
-  /* the tripwire the page was opened at (What changed): picked, and brought on to the screen */
-  wire?: string
-  phone?: boolean
-}) {
+/* The tripwires (rule 5: the first screen answers). The lit ones are named, each with what set it off and what followed it before; the
+   rest are one press away. "2 of 12 lit" is said here, once. */
+function Wires({ t: today, row, wire, c }: { t: Theatre; row: BriefTheatre; wire?: string; c?: CountryFile }) {
   const rp = useReplay(),
     day = rp?.theatres[today.id],
     unknown = !!day && !day.wires
-  const t = useMemo(() => {
-    if (!day) return today
-    const m = new Set((wiresOn(today, day.wires) || []).map(x => x.id))
-    return { ...today, tells: today.tells.map(x => ({ ...x, on: m.has(x.id), date: null })) }
+  const tells = useMemo(() => {
+    if (!day) return today.tells
+    const on = new Set((wiresOn(today, day.wires) || []).map(x => x.id))
+    return today.tells.map(x => ({ ...x, on: on.has(x.id), date: null, line: undefined }))
   }, [today, day])
-  const lit = t.tells.filter(x => x.on)
-  const [pick, setPick] = useState<string | null>(wire ?? null)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  const lit = tells.filter(x => x.on),
+    rest = tells.filter(x => !x.on)
+  const [all, setAll] = useState(() => !!wire && rest.some(x => x.id === wire))
+  const at = useRef<HTMLLIElement>(null)
+  useLayoutEffect(() => {
     if (!wire) return
-    setPick(wire)
-    box.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+    if (rest.some(x => x.id === wire)) setAll(true)
+    requestAnimationFrame(() => at.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }))
   }, [wire])
-  const x = t.tells.find(w => w.id === pick) || lit[0] || null
   /* the usual count lit at a run here, from the days the record kept (brief.wires) */
   const usual = useMemo(() => {
-    const v = (bt?.wires || [])
-      .filter(([d]) => d < (bt?.wires?.[bt.wires.length - 1]?.[0] ?? ''))
+    const v = (row.wires || [])
+      .filter(([d]) => d < (row.wires?.[row.wires.length - 1]?.[0] ?? ''))
       .map(([, ids]) => ids.length)
       .sort((a, b) => a - b)
     return v.length >= 7 ? [v[0], v[v.length - 1]] : null
-  }, [bt])
+  }, [row])
+  const line = (x: Tell) => (
+    <li
+      key={x.id}
+      ref={x.id === wire ? at : undefined}
+      data-wire={x.id}
+      data-on={x.on || undefined}
+      className={`grid scroll-my-24 grid-cols-[10px_minmax(0,1fr)] gap-x-3 border-t border-line py-2 text-xs leading-snug ${x.id === wire ? '-mx-2 rounded-r1 px-2 outline outline-1 outline-sel' : ''}`}
+      title={x.says || undefined}
+    >
+      <i
+        aria-hidden
+        className={`mt-1 h-2.5 w-2.5 rounded-full border-[1.5px] ${x.on ? 'border-fg bg-fg' : unknown ? 'border-dashed border-line2' : 'border-line2'}`}
+      />
+      <span className="min-w-0">
+        <b className={`font-medium ${x.on ? 'text-fg' : 'text-fg2'}`}>{wireName(x)}</b>
+        <span className="text-fg2">
+          {x.on
+            ? x.line
+              ? `, ${x.line[0].toLowerCase()}${x.line.slice(1)}`
+              : rp
+                ? `, lit at the run of ${shortDate(rp.day)}`
+                : x.date
+                  ? `, fired ${shortDate(x.date)}`
+                  : ', fired this week'
+            : ''}
+        </span>
+        <span className="mt-0.5 block text-2xs text-fg3">{pastFirings(x)}</span>
+      </span>
+    </li>
+  )
   return (
-    <Tile
+    <Part
       title={<Explain k="tripwire">Tripwires</Explain>}
       aside={
-        rp ? (
-          unknown ? (
-            `not kept for ${shortDate(rp.day)}`
-          ) : (
-            <>
-              <b className="font-medium text-fg">
-                {lit.length} of {t.tells.length}
-              </b>{' '}
-              lit at the run of {shortDate(rp.day)}
-            </>
-          )
+        unknown ? (
+          `not kept for ${shortDate(rp!.day)}`
         ) : (
           <>
             <b className="font-medium text-fg">
-              {lit.length} of {t.tells.length}
+              {lit.length} of {tells.length}
             </b>{' '}
-            lit{usual ? ` · usual ${usual[0]} to ${usual[1]}` : ''}
+            lit{rp ? ` at the run of ${shortDate(rp.day)}` : usual ? ` · usually ${usual[0]} to ${usual[1]}` : ''}
           </>
         )
       }
     >
-      <div ref={box} className="scroll-my-24" />
-      <LightPanel
-        tells={t.tells}
-        unknown={unknown}
-        cols={phone ? 3 : 4}
-        small
-        className={phone ? 'auto-rows-[46px]' : ''}
-        onPick={id => setPick(pick === id ? null : id)}
-        picked={pick}
-      />
-      <p className="mt-1 min-h-[2.8em] text-2xs leading-snug text-fg2" aria-live="polite">
-        {x ? (
+      {lit.length > 0 ? (
+        <ul data-lit className="[&>li:first-child]:border-0 [&>li:first-child]:pt-0">
+          {lit.map(line)}
+        </ul>
+      ) : (
+        !unknown && <p className="text-xs text-fg2">None is lit{rp ? '' : ' today'}.</p>
+      )}
+      {all && <ul data-rest>{rest.map(line)}</ul>}
+      {rest.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="tap mt-1 inline-flex h-8 items-center text-2xs text-fg2 underline decoration-line2 underline-offset-[3px] hover:text-fg pointer-coarse:h-11"
+        >
+          {all ? 'Show only the lit ones' : `Show all ${tells.length} tripwires`}
+        </button>
+      )}
+      {c && !rp && <OwnWires c={c} name={short(today.name)} />}
+    </Part>
+  )
+}
+/* what followed a tripwire's past firings, from its places' own record where it has one */
+function pastFirings(x: Tell): string {
+  const r = x.placeRecord ?? x.record
+  if (!r?.episodes) return recordLine(x) + '.'
+  const whose = x.recordOf === 'places' ? ' at its places' : x.recordOf === 'box' ? " (the theatre rule's record)" : ''
+  return `An event followed ${r.hits ?? 0} of ${r.episodes} past firings${whose}.`
+}
+/* the tripwires counted inside the country alone: on a shared page they are said apart from the theatre's, which watch its whole area */
+function OwnWires({ c, name, alone = false }: { c: CountryFile; name: string; alone?: boolean }) {
+  const seen = (c.tripwires ?? []).filter(x => x.on != null),
+    on = seen.filter(x => x.on)
+  if (!seen.length) return null
+  const say = on.length ? (
+    <>
+      Counted inside {name} alone,{' '}
+      <b className="font-medium text-fg">
+        {on.length} of {seen.length}
+      </b>{' '}
+      {on.length === 1 ? 'is' : 'are'} on:{' '}
+      {on.map(x => `${x.short.toLowerCase()}, ${tripLine(x, 'country').toLowerCase()}`).join('; ')}.
+    </>
+  ) : seen.length === 1 ? (
+    `Counted inside ${name} alone, the one tripwire watched there, ${seen[0].short.toLowerCase()}, is not on.`
+  ) : (
+    `Counted inside ${name} alone, none of the ${seen.length} watched is on.`
+  )
+  return alone ? (
+    <Part title={<Explain k="tripwire">Tripwires</Explain>}>
+      <p className="text-2xs leading-normal text-fg2">{say}</p>
+    </Part>
+  ) : (
+    <p data-own-wires className="mt-2 border-t border-line pt-2 text-2xs leading-normal text-fg2">
+      {say}
+    </p>
+  )
+}
+
+/* What changed here: the theatre's own, with its country's on a shared page and its countries' on a newer one. A tripwire count of the
+   country alone says so, since the theatre has a count of its own. */
+function Changed({ t, c, core }: { t: Theatre; c?: CountryFile; core: string[] }) {
+  const files = useCountryFiles(t.newer && !c ? core : [])
+  const all = c ? [c] : files.flatMap(f => (f.data ? [f.data] : []))
+  if (!t.changes && !all.some(f => f.changes)) return null
+  const rows: Change[] = [
+    ...(t.changes ?? []),
+    ...all.flatMap(f =>
+      (f.changes ?? []).map(x =>
+        c && x.what === 'tripwire' ? { ...x, text: `${x.text} Counted inside ${short(t.name)} alone.` } : x,
+      ),
+    ),
+  ]
+  rows.sort((a, b) => b.day.localeCompare(a.day))
+  return (
+    <Part title="What changed here" aside="the last 7 days">
+      <ChangeList changes={rows} from={t.changesFrom ?? all[0]?.changesFrom} />
+    </Part>
+  )
+}
+
+/* the theatre's tripwires lit at a replayed day's run (the ids contract.day_wires kept); null when that day was not kept */
+function wiresOn(t: Theatre, ids: string[] | null): Tell[] | null {
+  return ids && t.tells.filter(x => ids.includes(x.id))
+}
+function daySummary(
+  name: string,
+  day: string,
+  level: string | null,
+  wires: string[] | null,
+  since?: string | null,
+): string {
+  const d = shortDate(day)
+  const a = level
+    ? `At the first run of ${d}, ${name} was ${level === 'Normal' ? 'steady' : `at ${dayWord(level, day, since)}`}.`
+    : `${name} has no level for ${d}.`
+  const b = !wires
+    ? ` Which tripwires were lit that day was not kept.`
+    : wires.length
+      ? ` ${countWord(wires.length)} ${wires.length === 1 ? 'tripwire was' : 'tripwires were'} lit at the run of ${d}: ${wires.map(w => w.toLowerCase()).join(', ')}.`
+      : ` No tripwire was lit at the run of ${d}.`
+  return a + b
+}
+/* ---------------------------------------------------------------- Signals */
+/* a theatre and its own country: two sets of signals, one at a time. Around it is read over the whole area, its waters and its
+   neighbours; alone is read inside the border. */
+function TwinSignals({
+  t,
+  c,
+  own,
+  brief,
+  go,
+  phone,
+}: {
+  t: Theatre
+  c: CountryFile
+  own: boolean
+  brief: Brief
+  go: Go
+  phone: boolean
+}) {
+  if (t.newer) return <CountrySignals c={c} go={go} />
+  const name = short(t.name)
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 pt-3 max-[899px]:px-4">
+        <Tabs
+          variant="seg"
+          size="sm"
+          label={`Which signals of ${name}`}
+          tabs={[
+            ['around', `Around ${name}`],
+            ['alone', `${name} alone`],
+          ]}
+          value={own ? 'alone' : 'around'}
+          onChange={v =>
+            go({ v: 'theatre', id: t.id, tab: 'signals', ...(v === 'alone' ? { of: 'country' as const } : {}) }, true)
+          }
+        />
+        <p className="min-w-0 flex-1 basis-[14rem] text-2xs leading-snug text-fg3">
+          {own ? 'Read inside its borders.' : 'Read over the whole theatre: its waters, bases and neighbours too.'}
+        </p>
+      </div>
+      {own ? <CountrySignals c={c} go={go} /> : <TheatreSignals t={t} brief={brief} go={go} phone={phone} />}
+    </>
+  )
+}
+
+/* How unusual today's signals are, what makes that up, and the signals themselves with the most unusual first; a kind picked in either
+   place filters the list. A label wraps; it is never cut. */
+function TheatreSignals({ t, brief, go, phone }: { t: Theatre; brief: Brief; go: Go; phone: boolean }) {
+  const q = useSignals()
+  const rp = useReplay()
+  const [g, setG] = useState<Group | 'all'>('all')
+  const all = useMemo(() => (q.data?.signals || []).filter(s => s.theatre === t.id), [q.data, t.id])
+  const shown = useMemo(
+    () =>
+      all
+        .filter(s => g === 'all' || s.group === g)
+        .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z))),
+    [all, g],
+  )
+  useSetWalk(useMemo(() => shown.map(s => s.id), [shown]))
+  const gr = useGrow(shown, 10, 20, g)
+  const tr = (t.trend || []).map(x => x[1]),
+    last = tr[tr.length - 1],
+    before = tr.length >= 8 ? tr[tr.length - 8] : null
+  const week = last != null && before != null ? last - before : null
+  return (
+    <>
+      <Part
+        title={
           <>
-            <b className="font-medium text-fg">{wireName(x)}</b>
-            {x.on
-              ? rp
-                ? ` lit at the run of ${shortDate(rp.day)}. `
-                : x.date
-                  ? ` fired ${shortDate(x.date)}. `
-                  : ' fired this week. '
-              : ' is not lit. '}
-            {x.on && x.line ? `${x.line}. ` : ''}
-            {(x.placeRecord ?? x.record)?.episodes ? (
-              <>
-                An event followed{' '}
-                <b className="font-medium text-fg">
-                  {(x.placeRecord ?? x.record)!.hits ?? 0} of {(x.placeRecord ?? x.record)!.episodes}
-                </b>{' '}
-                past firings
-                {x.recordOf === 'places'
-                  ? ' at its places'
-                  : x.recordOf === 'box'
-                    ? " (the theatre rule's record)"
-                    : ''}
-                .
-              </>
-            ) : (
-              recordLine(x) + '.'
-            )}
+            <Explain k="unusual">Today's signals together</Explain>, 0 to 100{rp ? ', live' : ''}
           </>
+        }
+        aside={`${t.confidence || 'No'} confidence`}
+      >
+        <ReadingBar score={t.score} lines={t.levelFrom ? null : (t.lines ?? null)} trend={tr} label={t.name} />
+        <p className="mt-2 text-2xs leading-normal text-fg2">
+          {t.score != null &&
+            `${t.score >= 90 ? 'Very unusual' : t.score >= 50 ? 'Unusual' : 'Near usual'} for these signals${week == null ? '' : `, ${fmtChange(week)} over 7 days`}. `}
+          <b className="num font-medium text-fg">{t.signals.strong}</b> <Explain k="strong">strong</Explain> of{' '}
+          {t.signals.scored} scored, {t.signals.total} in all. {notAChance(t, brief)}
+        </p>
+      </Part>
+      <MakeUp t={t} brief={brief} picked={g} onPick={k => setG(g === k ? 'all' : k)} phone={phone} />
+      <Part title="Most unusual now" aside="SD from usual">
+        <GroupChips
+          groups={[
+            ['all', 'All', all.length] as const,
+            ...GROUPS.map(k => [k, k, all.filter(s => s.group === k).length] as const),
+          ]}
+          value={g}
+          onPick={setG}
+        />
+        {q.isPending ? (
+          <Shape kind="rows" n={8} />
+        ) : q.isError && !q.data ? (
+          <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="my-3" />
         ) : (
-          'No tripwire is lit. Pick one to see its record.'
+          <ul className="mt-1">
+            {gr.shown.length === 0 ? (
+              <li className="py-3 text-xs text-fg3">No signal for this theatre is scored today.</li>
+            ) : (
+              gr.shown.map(s => (
+                <li key={s.id} className="border-t border-line first:border-0">
+                  <UnusualRow s={s} go={go} />
+                </li>
+              ))
+            )}
+          </ul>
         )}
+        <More more={gr.more} step={gr.step} onClick={gr.grow} label="signals" />
+        <Lnk
+          to={{ v: 'signals', th: t.id }}
+          go={go}
+          className="mt-2 inline-flex min-h-8 items-center gap-1 text-2xs text-fg2 hover:text-fg pointer-coarse:min-h-11"
+        >
+          <span className="underline decoration-line2 underline-offset-[3px]">Open all {all.length} in Signals</span>
+          <ChevronRight size={13} aria-hidden />
+        </Lnk>
+      </Part>
+    </>
+  )
+}
+/* what the number is not, and where the level comes from instead */
+const notAChance = (t: Theatre, brief: Brief): string =>
+  t.levelFrom === 'warning'
+    ? "This says how unusual today's signals are, not a chance of war. The early warning comes from betting markets and the count of attacks."
+    : t.levelFrom === 'chance'
+      ? `This is not the level: that is ${t.name}'s chance of a serious escalation within 30 days, most of it from recent fighting.`
+      : t.levelFrom === 'members'
+        ? 'This is not a chance of war. Each of its countries has a level of its own.'
+        : modelOn(brief, t)
+          ? 'This is not a chance of war. The level comes from the 30-day model, which has passed its checks.'
+          : held(brief, t)
+            ? 'This sets the level and is not a chance of war: the 30-day model has not passed its checks for this theatre.'
+            : 'This sets the level and is not a chance of war. The 30-day chance model runs in shadow, on the History tab.'
+
+/* a newer theatre has no signals of its own: each core country's number, and its most unusual signals */
+function MemberSignals({ name, ids, go }: { name: string; ids: string[]; go: Go }) {
+  const files = useCountryFiles(ids)
+  const top = files.map(f =>
+    (f.data?.signals ?? [])
+      .filter(s => s.z != null)
+      .sort((a, b) => Math.abs(b.z!) - Math.abs(a.z!))
+      .slice(0, 3),
+  )
+  useSetWalk(files.flatMap((f, i) => top[i].map(s => `${s.id}.${f.data!.id}`)))
+  return (
+    <>
+      <p className="px-5 pt-3 text-2xs leading-snug text-fg3 max-[899px]:px-4">
+        {name} has no signals of its own yet, so these are its core countries', each against its own usual.
       </p>
-    </Tile>
+      {files.map((f, i) =>
+        f.data ? (
+          <Part
+            key={ids[i]}
+            title={f.data.name}
+            aside={
+              <Lnk
+                to={{ v: 'country', id: ids[i], tab: 'signals' }}
+                go={go}
+                className="tap lnk"
+              >{`All ${f.data.signals?.length ?? 0} signals`}</Lnk>
+            }
+          >
+            <ReadingBar
+              score={f.data.reading?.shown ? f.data.reading.score : null}
+              lines={null}
+              trend={f.data.reading?.trend.map(p => p[1])}
+              label={f.data.name}
+            />
+            {top[i].length > 0 && (
+              <ul className="mt-3">
+                {top[i].map(s => (
+                  <SignalRow
+                    key={s.id}
+                    s={s}
+                    span="days"
+                    place={f.data!.name}
+                    to={{ v: 'signal', id: `${s.id}.${f.data!.id}` }}
+                    go={go}
+                  />
+                ))}
+              </ul>
+            )}
+          </Part>
+        ) : f.isPending ? (
+          <Shape key={ids[i]} kind="rows" n={4} />
+        ) : null,
+      )}
+    </>
   )
 }
 
 /* What makes up the reading: each group's share today, its last 60 days as cells (the board's own steps) and its SD today.
-   The groups keep the app's one order (GROUPS, audit U6). A row opens that group on the Signals tab; nothing here changes height.
+   The groups keep the app's one order (GROUPS, audit U6). A row filters the list under it to that group.
    On a phone (audit V8) the 60 days sit under the rows in one strip that shows the last 30, dated at both ends, and scrolls
    sideways for the 30 before. */
 function MakeUp({
   t,
   brief,
-  setTab,
+  picked,
+  onPick,
   phone = false,
 }: {
   t: Theatre
   brief: Brief
-  go: Go
-  setTab: (s: string) => void
+  picked: Group | 'all'
+  onPick: (g: Group) => void
   phone?: boolean
 }) {
   const sh = t.shares || {}
@@ -945,7 +801,7 @@ function MakeUp({
     />
   )
   return (
-    <Tile
+    <Part
       title={<Explain k="group">What makes up today's signals</Explain>}
       aside={
         phone ? (
@@ -967,12 +823,11 @@ function MakeUp({
           return (
             <li key={g}>
               <button
-                onClick={() => {
-                  leaveIntent('thGroup', g)
-                  setTab('signals')
-                }}
-                title={`Open ${g} on the Signals tab`}
-                className={`${cols} -mx-2 min-h-6 pointer-coarse:min-h-11 w-[calc(100%+12px)] rounded-r1 px-2 text-left text-xs transition-colors duration-hover hover:bg-s3`}
+                type="button"
+                onClick={() => onPick(g)}
+                aria-pressed={picked === g}
+                title={`Show only the ${g} signals below`}
+                className={`${cols} -mx-2 min-h-6 pointer-coarse:min-h-11 w-[calc(100%+16px)] rounded-r1 px-2 text-left text-xs transition-colors duration-hover hover:bg-s3 ${picked === g ? 'bg-s3' : ''}`}
               >
                 <span className="text-fg">{g}</span>
                 <span className="relative h-1.5 rounded-r1 bg-z0" aria-hidden>
@@ -984,7 +839,7 @@ function MakeUp({
                 <span className="num text-right text-fg">{Math.round(p)}%</span>
                 {!phone && cells(h)}
                 <span className="num text-right text-fg2">{d?.z == null ? '–' : stepFixed(d.z)}</span>
-                <span className="sr-only">{`: ${Math.round(p)}% of the score, ${d?.z == null ? 'no data today' : `${stepFixed(d.z)} standard deviations from usual today`}. Open its signals.`}</span>
+                <span className="sr-only">{`: ${Math.round(p)}% of the score, ${d?.z == null ? 'no data today' : `${stepFixed(d.z)} standard deviations from usual today`}. Show only its signals.`}</span>
               </button>
             </li>
           )
@@ -1020,12 +875,134 @@ function MakeUp({
           <AmberKey brief className="mt-1" />
         </div>
       )}
-    </Tile>
+    </Part>
+  )
+}
+
+function UnusualRow({ s, go }: { s: Signal; go: Go }) {
+  const z = s.z,
+    w = z == null ? 0 : Math.min(50, Math.abs(z) * 10)
+  return (
+    <Lnk
+      to={{ v: 'signal', id: s.id }}
+      go={go}
+      className="group grid min-h-[47px] grid-cols-[minmax(0,1fr)_72px_64px_40px] items-center gap-3 py-1"
+    >
+      <span className="min-w-0">
+        <span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere] group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">
+          {s.label}
+        </span>
+        <span className="block text-2xs text-fg3">
+          {kindOf(s)}
+          {s.lagging ? ' · confirms' : ''}
+          {s.stale ? ' · last good copy' : ''}
+        </span>
+      </span>
+      <Spark v={s.spark} w={72} h={22} stroke="var(--fg3)" dot={zMark(z)} variant="line" />
+      <span className="relative h-1 rounded-full bg-z0" aria-hidden>
+        <i className="absolute inset-y-0 w-px bg-fg3" style={{ left: '50%' }} />
+        {z != null && (
+          <i
+            className="absolute inset-y-0 rounded-full"
+            style={{ background: zMark(z), left: z < 0 ? `${50 - w}%` : '50%', width: `${w}%` }}
+          />
+        )}
+      </span>
+      <span className="num text-right text-2xs font-medium text-fg">{fmtZ(z)}</span>
+    </Lnk>
+  )
+}
+
+/* ---------------------------------------------------------------- History */
+/* its last 30 days, every past event since 2018, and the test model's line; a newer theatre's 30 days are its countries' */
+function History({
+  t,
+  c,
+  core,
+  brief,
+  phone,
+}: {
+  t: Theatre
+  c?: CountryFile
+  core: string[]
+  brief: Brief
+  phone: boolean
+}) {
+  const files = useCountryFiles(t.newer && !c ? core : [])
+  const on = !t.newer && modelOn(brief, t)
+  const rows = t.history.filter((x): x is [string, number, number, string] => x[1] != null && Number.isFinite(x[1]))
+  const last = rows[rows.length - 1],
+    p = t.chance?.p,
+    pct = (x: number) => `${Math.round(x * 100)}%`
+  const trend = t.trend?.length ? t.trend : c?.reading?.shown ? c.reading.trend : []
+  const events = t.events.length ? t.events : (c?.events ?? [])
+  return (
+    <>
+      <MonthTrend name={t.name} trend={trend} phone={phone} />
+      {files.some(f => f.data?.reading?.shown) && (
+        <Part title="Its countries' signals, 0 to 100, over the last 30 days">
+          <ul className="grid gap-3 pt-1">
+            {files.map(
+              f =>
+                f.data?.reading?.shown && (
+                  <li
+                    key={f.data.id}
+                    className="grid grid-cols-[8rem_minmax(0,1fr)_2rem] items-center gap-3 text-xs text-fg2"
+                  >
+                    <span>{f.data.name}</span>
+                    <Spark
+                      v={f.data.reading.trend.map(x => x[1])}
+                      w="fill"
+                      h={28}
+                      variant="trend"
+                      label={`${f.data.name}: signals, 30 days`}
+                    />
+                    <span className="num text-right text-fg">
+                      {f.data.reading.score == null ? '–' : Math.round(f.data.reading.score)}
+                    </span>
+                  </li>
+                ),
+            )}
+          </ul>
+        </Part>
+      )}
+      <WhatHappened events={events} through={brief.eventsThrough} warning={t.warning} name={t.name} />
+      {rows.length > 1 && (
+        <Part
+          title={
+            <>
+              <Explain k="standing">The test model against its usual</Explain>, since {shortDate(rows[0][0])}
+            </>
+          }
+          aside={
+            <span className="num">
+              <b className="font-medium text-fg">{last[1].toFixed(2)}×</b> usual, today
+            </span>
+          }
+        >
+          <Spark
+            v={rows.map(x => x[1])}
+            w="fill"
+            h={48}
+            variant="line"
+            label={`The test model against its usual since ${shortDate(rows[0][0])}, from ${rows[0][1]} to ${last[1]} times the usual chance.`}
+          />
+          <p className="mt-1 text-2xs leading-normal text-fg3">
+            {p == null
+              ? held(brief, t)
+                ? 'The 30-day model has passed its checks overall but not yet for this theatre.'
+                : 'The model gives no chance here today.'
+              : `${on ? 'Model' : 'Shadow model'}: ${pct(p)} chance in 30 days${t.chance.usual != null ? `, against a usual ${pct(t.chance.usual)}` : ''}.`}{' '}
+            {gatesSentence(brief.model.gates, on)}
+          </p>
+        </Part>
+      )}
+    </>
   )
 }
 
 /* ---------------------------------------------------------------- Situation */
-/* The theatre's context numbers (contract.situation), four to a page with a pager: each with its value, its change over 7 days, a
+/* The theatre's context numbers (contract.situation): each with its value, its change over 7 days, a
    strip of its usual range with today's mark, and its source. Grey and tagged: none of them is in the reading. */
 const fmtN = (x: number) =>
   Math.abs(x) >= 100
@@ -1033,30 +1010,20 @@ const fmtN = (x: number) =>
     : Math.abs(x) >= 10
       ? x.toFixed(0)
       : x.toFixed(1).replace(/\.0$/, '')
-function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean }) {
+function Situation({ t }: { t: Theatre }) {
   const L = useMemo(() => figures(t.situation || []), [t])
-  const p = usePager(L, per, t.id)
-  if (!L.length) return <Tile title="Situation" empty="No context figure for this theatre in this run." />
+  if (!L.length) return null
   return (
-    <Tile
+    <Part
       title="Situation"
       aside={
-        phone ? (
-          <>
-            <Explain k="context">context</Explain>, not scored
-          </>
-        ) : (
-          <span className="flex items-center justify-end gap-3">
-            <span>
-              <Explain k="context">context</Explain>, not scored
-            </span>
-            <Pager {...p} label="figures" dots />
-          </span>
-        )
+        <>
+          <Explain k="context">context</Explain>, not scored
+        </>
       }
     >
-      <ul className={`grid gap-2 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}>
-        {p.slice.map(c => {
+      <ul className="grid grid-cols-2 gap-2 @min-[560px]:grid-cols-3 @min-[860px]:grid-cols-4">
+        {L.map(c => {
           const u = c.usual,
             /* the figure the theatre's question answers from is given as the question gives it, the mean of the last week, with
                the newest day under it */
@@ -1064,7 +1031,7 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
             v = week ?? c.value,
             hi = u ? Math.max(u.high, v) * 1.1 || 1 : 1
           return (
-            <li key={c.id} className="flex min-w-0 flex-col gap-0.5 rounded-r2 border border-line bg-s1 px-3 py-1">
+            <li key={c.id} className="flex min-w-0 flex-col gap-0.5 rounded-r2 border border-line bg-s1 px-3 py-2">
               <span className="flex items-baseline gap-2">
                 <b className="num text-lg font-medium leading-none tracking-tighter">{fmtN(v)}</b>
                 {week == null && c.change7 != null && c.change7 !== 0 && (
@@ -1127,560 +1094,53 @@ function Situation({ t, per, phone }: { t: Theatre; per: number; phone: boolean 
           )
         })}
       </ul>
-    </Tile>
+    </Part>
   )
 }
-/* the official word in one row: each government step, its value and its date */
-function Official({ t, phone }: { t: Theatre; phone: boolean }) {
-  const p = usePager(t.official, phone ? Math.max(1, t.official.length) : 4, t.id)
+/* the official word: each government step, its value and its date */
+function Official({ t }: { t: Theatre }) {
+  if (!t.official.length) return null
   return (
-    <section aria-label="Official word" className="flex items-center gap-3 rounded-r3 border border-line px-4 py-2">
-      <dl
-        className={`grid min-w-0 flex-1 gap-x-3 gap-y-1 ${phone ? 'grid-cols-2 @min-[600px]:grid-cols-4' : 'grid-cols-4'}`}
-      >
-        {p.slice.map((o, i) => (
-          <div key={i} className="min-w-0 border-l border-line pl-3 first:border-0 first:pl-0">
-            <dt className="text-2xs leading-snug text-fg3">{o.name}</dt>
-            <dd className="text-xs font-medium leading-snug text-fg" title={shortDate(o.date)}>
-              {o.value.split(';')[0]}
-            </dd>
+    <Part title="Official word" aside="government steps, as published">
+      <dl className="grid gap-px overflow-hidden rounded-r2 border border-line bg-line">
+        {t.official.map(o => (
+          <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 bg-s1 px-3 py-2">
+            <dt className="text-2xs leading-snug text-fg2">{o.name}</dt>
+            <dd className="text-2xs font-medium leading-snug text-fg">{o.value.split(';')[0]}</dd>
+            <dd className="num text-2xs leading-snug text-fg3">{shortDate(o.date)}</dd>
           </div>
         ))}
       </dl>
-      {p.pages > 1 && <Pager {...p} label="steps" />}
-    </section>
+    </Part>
   )
 }
-
-/* the countries the theatre covers, each a door to its country page: four governments' travel advice and the official alerts
-   open there (December 2026) */
-/* the theatre's sea lanes and sites, as one row each: each opens its page */
-function LanesAndSites({ t, go }: { t: Theatre; go: Go }) {
-  const lanes = t.lanes || [],
-    sites = t.sites || []
-  if (!lanes.length && !sites.length) return null
-  return (
-    <section aria-label="Sea lanes and sites" className="grid gap-1 rounded-r3 border border-line px-4 py-2">
-      {lanes.length > 0 && (
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-2xs text-fg3">{lanes.length === 1 ? 'Sea lane' : 'Sea lanes'}</span>
-          {lanes.map(l => (
-            <Lnk key={l.id} to={{ v: 'lane', id: l.id }} go={go} className="tap lnk text-xs text-fg">
-              {l.name}
-            </Lnk>
-          ))}
-        </p>
-      )}
-      {sites.length > 0 && (
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-2xs text-fg3">{sites.length === 1 ? 'Site' : 'Sites'}</span>
-          {sites.map(s => (
-            <Lnk key={s.id} to={{ v: 'site', id: s.id }} go={go} className="tap lnk text-xs text-fg">
-              {s.name.split(',')[0]}
-            </Lnk>
-          ))}
-        </p>
-      )}
-    </section>
-  )
-}
-function Countries({ id, go }: { id: string; go: Go }) {
-  const rows = useCountries(true).data?.countries.filter(r => r.theatres.includes(id)) || []
+/* its core countries' travel advice and official alerts, each a door to the country's own Context tab, where they are given in full */
+function Countries({ ids, go }: { ids: string[]; go: Go }) {
+  const all = useCountries(true).data?.countries
+  const rows = ids.flatMap(id => all?.find(r => r.id === id) ?? [])
   if (!rows.length) return null
   return (
-    <section
-      aria-label="Countries"
-      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-r3 border border-line px-4 py-2"
-    >
-      <span className="text-2xs text-fg3">Countries</span>
-      {rows.map(r => (
-        <Lnk key={r.id} to={{ v: 'country', id: r.id }} go={go} className="tap lnk text-xs text-fg">
-          {r.name}
-          {r.alerts > 0 && (
-            <span className="ml-1 text-2xs text-fg2">
-              {r.alerts} {r.alerts === 1 ? 'alert' : 'alerts'}
-            </span>
-          )}
-        </Lnk>
-      ))}
-    </section>
-  )
-}
-
-/* the theatre's tripwires lit at a replayed day's run (the ids contract.day_wires kept); null when that day was not kept */
-function wiresOn(t: Theatre, ids: string[] | null): Tell[] | null {
-  return ids && t.tells.filter(x => ids.includes(x.id))
-}
-function daySummary(
-  name: string,
-  day: string,
-  level: string | null,
-  wires: string[] | null,
-  since?: string | null,
-): string {
-  const d = shortDate(day)
-  const a = level
-    ? `At the first run of ${d}, ${name} was ${level === 'Normal' ? 'steady' : `at ${dayWord(level, day, since)}`}.`
-    : `${name} has no level for ${d}.`
-  const b = !wires
-    ? ` Which tripwires were lit that day was not kept.`
-    : wires.length
-      ? ` ${countWord(wires.length)} ${wires.length === 1 ? 'tripwire was' : 'tripwires were'} lit at the run of ${d}: ${wires.map(w => w.toLowerCase()).join(', ')}.`
-      : ` No tripwire was lit at the run of ${d}.`
-  return a + b
-}
-/* ---------------------------------------------------------------- Signals tab */
-/* The theatre's most unusual signals, with the five groups as chips to filter, a page of what fits, and a door to all of them in
-   Signals. A label wraps; it is never cut. */
-function SignalsTab({ t, go, phone }: { t: Theatre; go: Go; phone: boolean }) {
-  const q = useSignals()
-  const [g, setG] = useState<Group | 'all'>(() => (takeIntent('thGroup') as Group) || 'all')
-  const all = useMemo(() => (q.data?.signals || []).filter(s => s.theatre === t.id), [q.data, t.id])
-  const shown = useMemo(
-    () =>
-      all
-        .filter(s => g === 'all' || s.group === g)
-        .sort((a, b) => (b.z == null ? -1 : Math.abs(b.z)) - (a.z == null ? -1 : Math.abs(a.z))),
-    [all, g],
-  )
-  useSetWalk(useMemo(() => shown.map(s => s.id), [shown]))
-  const [box, fit] = useFit<HTMLUListElement>(phone ? 52 : 54, 4)
-  const p = usePager(shown, fit, g)
-  const counts = useMemo(() => Object.fromEntries(GROUPS.map(k => [k, all.filter(s => s.group === k).length])), [all])
-  const gr = useGrow(shown, 8, 20, g)
-  const chips = (wrap: boolean) => (
-    <div
-      role="group"
-      aria-label="Filter by group"
-      className={`flex shrink-0 gap-2 pb-2 ${wrap ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:none]'}`}
-    >
-      {(
-        [
-          ['all', 'All', all.length],
-          ...GROUPS.map(k => [k, k, counts[k]]),
-        ] /* the app's one group order (audit U6) */ as [Group | 'all', string, number][]
-      ).map(([k, l, n]) => (
-        <button
-          key={k}
-          type="button"
-          aria-pressed={g === k}
-          disabled={!n}
-          onClick={() => setG(k)}
-          className={`tap h-7 shrink-0 rounded-full border px-3 text-2xs transition-colors duration-hover ${g === k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
-        >
-          {l} <span className="num font-normal">{n}</span>
-        </button>
-      ))}
-    </div>
-  )
-  /* the phone: the chips wrap, the list starts with the eight most unusual and grows by 20 (proposal 18) */
-  if (phone)
-    return (
-      <div>
-        {chips(true)}
-        <section aria-label="Most unusual signals" className="rounded-r3 border border-line bg-s2 px-4 pt-2">
-          <div className="flex justify-between gap-3 pb-1 text-2xs text-fg3">
-            <span>Most unusual now</span>
-            <span>SD from usual</span>
-          </div>
-          {q.isPending ? (
-            <Shape kind="rows" n={8} />
-          ) : q.isError && !q.data ? (
-            <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="my-3" />
-          ) : (
-            <ul>
-              {gr.shown.length === 0 ? (
-                <li className="py-3 text-xs text-fg3">No signal for this theatre is scored today.</li>
-              ) : (
-                gr.shown.map(s => (
-                  <li key={s.id} className="border-t border-line first:border-0">
-                    <SignalRow s={s} go={go} />
-                  </li>
-                ))
-              )}
-            </ul>
-          )}
-        </section>
-        <More more={gr.more} step={gr.step} onClick={gr.grow} label="signals" />
-        <Lnk
-          to={{ v: 'signals', th: t.id }}
-          go={go}
-          className="mt-2 flex h-11 items-center justify-center gap-1 rounded-r2 border border-edge text-xs text-fg hover:border-fg3"
-        >
-          Open all {all.length} in Signals
-          <ChevronRight size={13} aria-hidden />
-        </Lnk>
-      </div>
-    )
-  return (
-    <div className="flex h-full min-h-0 flex-col px-3 pt-3">
-      {chips(true)}
-      <div className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2">
-        <div className="flex shrink-0 justify-between gap-3 px-4 pb-1 pt-2 text-2xs text-fg3">
-          <span>Most unusual now, against each signal's own history</span>
-          <span>SD from usual</span>
-        </div>
-        {q.isPending ? (
-          <Shape kind="rows" n={8} />
-        ) : q.isError && !q.data ? (
-          <Failed what="the signals" error={q.error} retry={() => q.refetch()} className="m-3" />
-        ) : (
-          <ul ref={box} className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4">
-            {p.slice.length === 0 ? (
-              <li className="py-3 text-xs text-fg3">No signal for this theatre is scored today.</li>
-            ) : (
-              p.slice.map(s => (
-                <li key={s.id} className="border-t border-line first:border-0">
-                  <SignalRow s={s} go={go} />
-                </li>
-              ))
-            )}
-          </ul>
-        )}
-      </div>
-      <div className="flex h-11 shrink-0 items-center justify-between gap-3">
-        <Pager {...p} label="signals" keys />
-        <Lnk
-          to={{ v: 'signals', th: t.id }}
-          go={go}
-          className="inline-flex h-8 items-center gap-1 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
-        >
-          Open all {all.length} in Signals
-          <ChevronRight size={13} aria-hidden />
-        </Lnk>
-      </div>
-    </div>
-  )
-}
-function SignalRow({ s, go }: { s: Signal; go: Go }) {
-  const z = s.z,
-    w = z == null ? 0 : Math.min(50, Math.abs(z) * 10)
-  return (
-    <Lnk
-      to={{ v: 'signal', id: s.id }}
-      go={go}
-      className="group grid min-h-[47px] grid-cols-[minmax(0,1fr)_72px_64px_40px] items-center gap-3 py-1"
-    >
-      <span className="min-w-0">
-        <span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere] group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">
-          {s.label}
-        </span>
-        <span className="block text-2xs text-fg3">
-          {kindOf(s)}
-          {s.lagging ? ' · confirms' : ''}
-          {s.stale ? ' · last good copy' : ''}
-        </span>
-      </span>
-      <Spark v={s.spark} w={72} h={22} stroke="var(--fg3)" dot={zMark(z)} variant="line" />
-      <span className="relative h-1 rounded-full bg-z0" aria-hidden>
-        <i className="absolute inset-y-0 w-px bg-fg3" style={{ left: '50%' }} />
-        {z != null && (
-          <i
-            className="absolute inset-y-0 rounded-full"
-            style={{ background: zMark(z), left: z < 0 ? `${50 - w}%` : '50%', width: `${w}%` }}
-          />
-        )}
-      </span>
-      <span className="num text-right text-2xs font-medium text-fg">{fmtZ(z)}</span>
-    </Lnk>
-  )
-}
-
-/* ---------------------------------------------------------------- History */
-/* The standing-risk line, every past event since 2018 as a dot on one track, and the latest eight with a pager */
-function HistoryTab({ t, brief, on, phone }: { t: Theatre; brief: Brief; on: boolean; phone: boolean }) {
-  const rows = t.history.filter((x): x is [string, number, number, string] => x[1] != null && Number.isFinite(x[1]))
-  const hs = rows.map(x => x[1]),
-    last = rows[rows.length - 1]
-  const events = useMemo(() => [...t.events].sort((a, b) => b.date.localeCompare(a.date)), [t.events])
-  const [box, fit] = useFit<HTMLOListElement>(30, 3)
-  const p = usePager(events, fit, t.id)
-  const evs = useGrow(events, 8, 20, t.id)
-  const c = t.chance,
-    pct = (x: number) => `${Math.round(x * 100)}%`
-  const model = held(brief, t)
-    ? 'The 30-day model has passed its checks overall but not yet for this theatre.'
-    : c.p != null
-      ? `${on ? 'Model' : 'Shadow model'}: ${pct(c.p)} chance in 30 days${c.usual != null ? `, against a usual ${pct(c.usual)}` : ''}.`
-      : 'The model gives no chance here today.'
-  const track = <EventTrack events={t.events} through={brief.eventsThrough} />
-  const risk = hs.length > 1 && (
-    <section className="shrink-0 rounded-r3 border border-line bg-s2 px-4 pb-2 pt-2">
-      <div className="mb-1 flex items-baseline justify-between gap-3">
-        <h2 className="eyebrow">
-          <Explain k="standing">The test model against its usual</Explain>, since {shortDate(rows[0][0])}
-        </h2>
-        <span className="num text-2xs text-fg2">
-          <b className="font-medium text-fg">{last[1].toFixed(2)}×</b> usual, today
-        </span>
-      </div>
-      <span
-        role="img"
-        aria-label={`The test model against its usual since ${shortDate(rows[0][0])}, from ${hs[0]} to ${last[1]} times the usual chance.`}
-        className="block"
-      >
-        <Spark v={hs} w="fill" h={phone ? 40 : 52} variant="line" />
-      </span>
-      <p className="mt-1 text-2xs leading-normal text-fg3">
-        {on
-          ? "The model's 30-day chance here, divided by its usual chance. The model has passed its checks and sets the level."
-          : `The shadow model's 30-day chance here, divided by its usual chance. ${brief.model.gates?.pass || brief.model.active ? 'It does not set the level for this theatre.' : 'It has not passed its tests and does not set the level.'}`}
-      </p>
-    </section>
-  )
-  const list = (
-    <section className="flex min-h-0 flex-1 flex-col rounded-r3 border border-line bg-s2 px-4 pt-2">
-      <ol ref={box} className="scroll-thin min-h-0 flex-1 overflow-y-auto">
-        {p.slice.map((e, i) => (
-          <li
-            key={i}
-            className="grid min-h-[30px] grid-cols-[86px_64px_minmax(0,1fr)] items-baseline gap-3 border-t border-line py-1 first:border-0 max-[899px]:grid-cols-[76px_minmax(0,1fr)]"
-          >
-            <span className="num font-mono text-2xs text-fg3">
-              {new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-                timeZone: 'UTC',
-              })}
-            </span>
-            <span className="text-2xs text-fg3 max-[899px]:hidden">{e.kind}</span>
-            <span className="text-xs leading-snug text-fg max-[899px]:truncate" title={e.text}>
-              {e.text}
-            </span>
+    <Part title="Travel advice and alerts" aside="its core countries">
+      <ul className="grid gap-px overflow-hidden rounded-r2 border border-line bg-line">
+        {rows.map(r => (
+          <li key={r.id} className="bg-s1">
+            <Lnk
+              to={{ v: 'country', id: r.id, tab: 'context' }}
+              go={go}
+              className="grid min-h-10 grid-cols-[minmax(0,1fr)_auto_7rem] items-center gap-3 px-3 py-2 text-xs text-fg hover:bg-s2 pointer-coarse:min-h-11"
+            >
+              {r.name}
+              <Squares
+                level={r.advice}
+                label={r.advice ? `highest travel advice level ${r.advice} of 4` : 'no travel advice'}
+              />
+              <span className="text-right text-2xs text-fg2">
+                {r.alerts ? `${r.alerts} ${r.alerts === 1 ? 'alert' : 'alerts'} open` : 'No alert open'}
+              </span>
+            </Lnk>
           </li>
         ))}
-        {events.length === 0 && (
-          <li className="py-2 text-xs text-fg3">No labelled event in this theatre since 2018.</li>
-        )}
-      </ol>
-    </section>
-  )
-  const foot = (
-    /* the model's line is never clamped mid-word: the foot takes a third line when it must, and the list above gives up the room */
-    <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 py-1">
-      <Pager {...p} label="events" keys />
-      <span
-        className="min-w-0 text-right text-2xs leading-snug text-fg3"
-        title={`${model} ${gatesSentence(brief.model.gates, on)}`}
-      >
-        {model} {gatesSentence(brief.model.gates, on).split('. ')[0].replace(/\.$/, '')}.
-      </span>
-    </div>
-  )
-  /* the phone: the risk line, the track, then the newest events growing by 20 (proposal 20) */
-  if (phone)
-    return (
-      <div className="grid gap-3">
-        {risk}
-        {track}
-        <section aria-label="Latest events" className="rounded-r3 border border-line bg-s2 px-4 pt-2">
-          <h2 className="eyebrow pb-1">Latest events</h2>
-          <ol>
-            {evs.shown.map((e, i) => (
-              <li
-                key={i}
-                className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-3 border-t border-line py-2"
-              >
-                <span className="num font-mono text-2xs text-fg3">
-                  {new Date(e.date + 'T00:00Z').toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                    timeZone: 'UTC',
-                  })}
-                </span>
-                <span className="text-xs leading-snug text-fg">
-                  {e.text} <span className="text-2xs text-fg3">{e.kind}</span>
-                </span>
-              </li>
-            ))}
-            {events.length === 0 && (
-              <li className="py-2 text-xs text-fg3">No labelled event in this theatre since 2018.</li>
-            )}
-          </ol>
-        </section>
-        {evs.more > 0 && <More more={evs.more} step={evs.step} onClick={evs.grow} label="events" className="!mt-0" />}
-        <p className="text-2xs leading-normal text-fg3">
-          {model} {gatesSentence(brief.model.gates, on)}
-        </p>
-      </div>
-    )
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-3 px-3 pt-3">
-      {risk}
-      {track}
-      {list}
-      {foot}
-    </div>
-  )
-}
-/* every labelled event since 2018 on one track: onsets filled, on the line; strikes and the rest on the row above */
-function EventTrack({ events, through }: { events: Theatre['events']; through: string }) {
-  const [ref, w] = useWidth<HTMLDivElement>()
-  const big = (k: string) => ['war', 'onset', 'invasion'].includes(k)
-  const t0 = Date.parse('2018-01-01T00:00Z'),
-    t1 = Date.parse((through || new Date().toISOString().slice(0, 10)) + 'T00:00Z')
-  const X = (d: string) => 6 + ((Date.parse(d + 'T00:00Z') - t0) / Math.max(1, t1 - t0)) * Math.max(1, w - 12)
-  const years = Array.from({ length: new Date(t1).getUTCFullYear() - 2017 }, (_, i) => 2018 + i)
-  return (
-    <section className="shrink-0 rounded-r3 border border-line bg-s2 px-4 pb-2 pt-2">
-      <div className="mb-1 flex items-baseline justify-between gap-3">
-        <h2 className="eyebrow">What has happened here</h2>
-        <span className="text-2xs text-fg3">
-          {events.length} events the model is tested on, to {shortDate(through)}
-        </span>
-      </div>
-      <div ref={ref} className="relative h-[54px]" role="img" aria-label={`${events.length} events since 2018`}>
-        {w > 0 && (
-          <>
-            <i className="absolute inset-x-0 top-[30px] h-px bg-line2" />
-            {years.map(y => (
-              <span
-                key={y}
-                className="absolute top-[38px] -translate-x-1/2 font-mono text-2xs text-fg3"
-                style={{ left: X(`${y}-01-01`) }}
-              >
-                {y}
-              </span>
-            ))}
-            {events.map((e, i) => (
-              <i
-                key={i}
-                title={`${shortDate(e.date)} ${e.date.slice(0, 4)}: ${e.text}`}
-                className="absolute h-[9px] w-[9px] -translate-x-1/2 rounded-full border-[1.5px] border-happened"
-                style={{
-                  left: X(e.date),
-                  top: big(e.kind) ? 26 : 12,
-                  background: big(e.kind) ? 'var(--happened)' : 'var(--s2)',
-                }}
-              />
-            ))}
-          </>
-        )}
-      </div>
-      <p className="flex gap-4 text-2xs text-fg3">
-        <span className="inline-flex items-center gap-2">
-          <i className="h-2 w-2 rounded-full bg-happened" />
-          war onset, on the line
-        </span>
-        <span className="inline-flex items-center gap-2">
-          <i className="h-2 w-2 rounded-full border-[1.5px] border-happened" />
-          strikes and the rest, above
-        </span>
-      </p>
-    </section>
-  )
-}
-
-/* ---------------------------------------------------------------- Provisional theatre */
-/* A theatre with no labelled history (KESTREL_SPEC.md 8.4; docs/ROLLUP_PLAN.md): provisional in theatres.json, emerging when
-   the rule opened it, or confirmed by rule. It has no theatre file; places.json names it and its countries, and gives a one-country
-   theatre its country's level (lm, theatrelife.one_country), and one of several countries their levels, counted (ml). An id that is no theatre at all opens Not found. */
-export function ProvisionalTheatre({
-  id,
-  brief,
-  go,
-  phone = false,
-}: {
-  id: string
-  brief?: Brief
-  go: Go
-  phone?: boolean
-}) {
-  const q = usePlaces()
-  const headRef = useHeadFocus('theatre/' + id)
-  const row = q.data?.places.find(p => p.k === 't' && p.id === id)
-  if (q.isSuccess && !row) return <NoSuch kind="theatre" id={id} />
-  const name = row?.n || brief?.newer?.find(n => n.id === id)?.name || id
-  const members = (q.data?.places || []).filter(p => p.k === 'c' && p.in?.includes(id))
-  const state = row?.e ? 'emerging' : row?.p ? 'provisional' : 'none'
-  const danger = dangerFact(
-    q.data?.places,
-    members.filter(m => m.r === 'core').map(m => m.id),
-    name,
-  )
-  const w = brief?.newer?.find(n => n.id === id)?.warning
-  const level = row?.wn || row?.lm ? row.lv : null
-  const how = w
-    ? 'it has an early warning, and its signals are not scored yet'
-    : row?.ml
-      ? 'each of its countries has its own level and the theatre has none'
-      : level
-        ? `its level comes from its country's chance of escalation`
-        : `${NAME} gives it no level yet`
-  const lead =
-    state === 'emerging'
-      ? `${name} opened on its own: fighting there that crosses a border, and a raised level on most of ten days. It has no labelled history, so ${how}. It closes after 60 calm days.`
-      : state === 'provisional'
-        ? `${name} is a provisional theatre: it has no labelled history yet, so ${how}.`
-        : `${name} has no labelled history yet, so ${how}.`
-  return (
-    <PlaceShell
-      kind="theatre"
-      tid={`theatre-${id}`}
-      crumbs={[['World', { v: 'brief' }], [name]]}
-      back={{ v: 'brief' }}
-      go={go}
-      head={
-        <PlaceHead
-          kind="theatre"
-          name={name}
-          state={state}
-          phone={phone}
-          headRef={headRef}
-          facts={
-            row && (
-              <ThreeFacts
-                now={row.now}
-                next={
-                  row.wn && row.lv
-                    ? {
-                        level: row.lv,
-                        says: theatreWord({ level: row.lv, levelFrom: 'warning' }),
-                        chance: warnChance(row.wn),
-                      }
-                    : null
-                }
-                danger={danger}
-                go={go}
-              />
-            )
-          }
-          members={
-            state !== 'none' && (
-              <Lnk to={{ v: 'glossary', term: 'provisional' }} go={go} className="tap lnk text-2xs text-fg2">
-                What {state} means
-              </Lnk>
-            )
-          }
-        />
-      }
-      lead={lead}
-      name={name}
-      tabs={[['now', 'Overview']] as const}
-      tab="now"
-      onTab={() => {}}
-      state={q.isPending ? 'loading' : q.isError ? 'failed' : 'ready'}
-      error={q.error}
-      retry={() => q.refetch()}
-      phone={phone}
-    >
-      <div className="@container grid gap-3 px-5 py-3 max-[899px]:px-4">
-        {w && <EarlyWarning w={w} />}
-        {members.length > 0 && (
-          <section aria-label="Countries in this theatre" className="rounded-r3 border border-line px-4 py-2">
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-2xs text-fg3">Countries</span>
-              {members.map(m => (
-                <Lnk key={m.id} to={{ v: 'country', id: m.id }} go={go} className="tap lnk text-xs text-fg">
-                  {m.n}
-                </Lnk>
-              ))}
-            </p>
-          </section>
-        )}
-      </div>
-    </PlaceShell>
+      </ul>
+    </Part>
   )
 }

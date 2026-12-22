@@ -2,13 +2,14 @@
    World's map shows, whether the route is a dossier or a page, which theatre the board marks, and the view itself, where
    these used to be seven chains of route checks. A new kind of place is one new row here. */
 import { lazy, type ReactNode } from 'react'
-import { ProvisionalTheatre, TheatreView } from '../place/theatre'
+import { TheatreView } from '../place/theatre'
 import { SiteDossier } from '../place/site'
 import { LaneDossier } from '../place/lane'
 import { NotFound } from '../pages/notfound'
 import type { Brief, CountryIndex, LiveMap, PlacesFile, Route } from '../data/data'
 import { NAME } from '../data/brand'
-import { placesWords } from './address'
+import { placesWords, TAB_WORD } from './address'
+import { onePlace } from './pairs'
 
 const SignalsView = lazy(() => import('../pages/signals').then(m => ({ default: m.SignalsView })))
 const RecordView = lazy(() => import('../pages/record').then(m => ({ default: m.RecordView })))
@@ -17,14 +18,9 @@ const GlossaryView = lazy(() => import('../pages/glossarypage').then(m => ({ def
 const PlacesView = lazy(() => import('../pages/places').then(m => ({ default: m.PlacesView })))
 const CountryDossier = lazy(() => import('../place/country').then(m => ({ default: m.CountryDossier })))
 
-export const THEATRE_TABS = ['now', 'ground', 'signals', 'history']
-export const TAB_WORD: Record<string, string> = { ground: 'Ground', signals: 'Signals', history: 'History' }
-const COUNTRY_TAB_WORD: Record<string, string> = {
-  signals: 'Signals',
-  ground: 'Ground',
-  history: 'History',
-  context: 'Context',
-}
+/* "Iran, Ground": a place's name with the tab it is open on */
+const withTab = (name: string, tab?: string) =>
+  `${name}${tab && tab !== 'now' ? `, ${TAB_WORD[tab] || tab}` : ''} · ${NAME}`
 
 /* what a row may read: the run, the live map once it is there, and the country list once it is asked for */
 export type RouteData = {
@@ -101,26 +97,26 @@ export const ROUTES: Table = {
     watch: true,
     nav: 'brief',
     title: (r, d) =>
-      `${(d.brief.theatres.find(t => t.id === r.id) ?? d.brief.newer?.find(t => t.id === r.id))?.name || r.id}${r.tab && r.tab !== 'now' ? `, ${TAB_WORD[r.tab] || r.tab}` : ''} · ${NAME}`,
+      withTab(
+        (d.brief.theatres.find(t => t.id === r.id) ?? d.brief.newer?.find(t => t.id === r.id))?.name || r.id,
+        r.tab,
+      ),
     back: toWorld,
     mark: r => r.id,
     key: r => 'theatre/' + r.id,
-    /* a theatre the run reads, or one of the provisional theatres places.json names (KESTREL_SPEC.md 8.4) */
-    view: (r, p) =>
-      p.brief.theatres.some(t => t.id === r.id) ? (
-        <TheatreView
-          key={r.id}
-          id={r.id}
-          tab={r.tab}
-          wire={r.wire}
-          brief={p.brief}
-          live={p.live}
-          go={p.go}
-          phone={p.phone}
-        />
-      ) : (
-        <ProvisionalTheatre key={r.id} id={r.id} brief={p.brief} go={p.go} phone={p.phone} />
-      ),
+    view: (r, p) => (
+      <TheatreView
+        key={r.id}
+        id={r.id}
+        tab={r.tab}
+        wire={r.wire}
+        of={r.of}
+        brief={p.brief}
+        live={p.live}
+        go={p.go}
+        phone={p.phone}
+      />
+    ),
   },
   site: {
     layout: 'dossier',
@@ -256,8 +252,7 @@ export const ROUTES: Table = {
     live: false,
     watch: false,
     nav: 'brief',
-    title: (r, d) =>
-      `${d.countries?.countries.find(c => c.id === r.id)?.name || r.id.toUpperCase()}${r.tab && r.tab !== 'now' ? `, ${COUNTRY_TAB_WORD[r.tab] || r.tab}` : ''} · ${NAME}`,
+    title: (r, d) => withTab(d.countries?.countries.find(c => c.id === r.id)?.name || r.id.toUpperCase(), r.tab),
     back: toWorld,
     mark: none,
     key: r => 'country/' + r.id,
@@ -290,5 +285,10 @@ export const pageOf = (r: Route): Exclude<Route, { v: 'signal' }> => {
   if (r.v !== 'signal') return r
   if (r.over && r.over.v !== 'signal') return r.over
   const pl = r.id.includes('.') ? r.id.slice(r.id.indexOf('.') + 1) : ''
-  return !pl ? { v: 'signals' } : pl.length === 3 ? { v: 'country', id: pl, tab: 'signals' } : { v: 'lane', id: pl }
+  const at: Route = !pl
+    ? { v: 'signals' }
+    : pl.length === 3
+      ? { v: 'country', id: pl, tab: 'signals' }
+      : { v: 'lane', id: pl }
+  return onePlace(at) as Exclude<Route, { v: 'signal' }>
 }

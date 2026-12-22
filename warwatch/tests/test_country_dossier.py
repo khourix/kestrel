@@ -32,7 +32,7 @@ class Events(unittest.TestCase):
         ev = contract.country_events("SYR")
         self.assertTrue(ev)
         self.assertEqual([e["date"] for e in ev], sorted(e["date"] for e in ev))
-        self.assertEqual(set(ev[0]), {"date", "text", "theatre"})
+        self.assertEqual(set(ev[0]), {"date", "kind", "text", "theatre"})
         self.assertEqual(contract.country_events("ATA"), [])
 
 

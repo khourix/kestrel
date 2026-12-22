@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /* The data contract (warwatch/contract.py, schema warwatch/v1). Positions are [lon, lat]. */
 export type Level = 'Normal' | 'Watch' | 'Elevated' | 'Critical'
@@ -6,6 +6,7 @@ export type LonLat = [number, number]
 export type { Route, PlacesQuery } from '../app/address'
 import type { Route } from '../app/address'
 import { parsePath, pathFor, isLegacyPath } from '../app/address'
+import { countryOf, onePlace, setPairs } from '../app/pairs'
 export { parsePath, legacyHash, CONTINENT } from '../app/address'
 /* tier (added November 2026, contract.tier): 'key' for the few changes worth a notification, 'routine' for the rest; older data has
    none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a level change.
@@ -80,6 +81,8 @@ export type Warning = {
 /* a theatre with no labelled history: an early warning, and no reading of its signals */
 export type NewerTheatre = {
   id: string
+  /* the country it shares its page with (app/pairs.ts) */
+  country?: string
   name: string
   region: string
   level: Level
@@ -93,6 +96,8 @@ export type BriefTheatre = {
   warning?: WarningRow
   /* on the board only: one of the brief's `newer` theatres (boardTheatres) */
   newer?: boolean
+  /* the country it shares its page with (app/pairs.ts) */
+  country?: string
   /* Added 21 December 2026 (theatrelife.roll_theatres): 'chance', a one-country theatre with that country's level, from its chance of
      escalation within 30 days (rollup); 'members', a theatre of several countries, which has no level of its own (level null) and
      shows memberLevels instead. ownLevel is the level its own reading would give. Absent while the level is the reading's. */
@@ -239,7 +244,13 @@ export type GroupDetail = {
   top: { id: string; label: string; z: number }[]
 }
 export type Theatre = {
+  /* a theatre with no labelled history: no score, no tripwire and no group of its own; its page shows its countries' (contract.newer_theatre) */
+  newer?: boolean
+  status?: 'provisional' | 'emerging' | string | null
   warning?: Warning
+  country?: string /* the country it shares its page with (app/pairs.ts) */
+  changes?: Change[] /* its own of the last 7 days, once the build has read a day to compare with */
+  changesFrom?: string
   /* as BriefTheatre's */
   levelFrom?: 'chance' | 'members' | 'warning'
   memberLevels?: MemberLevels
@@ -664,6 +675,7 @@ async function get<T>(rel: string): Promise<T> {
 const str = (x: unknown) => typeof x === 'string'
 function wholeBrief(b: Brief): Brief {
   if (!b || typeof b !== 'object') throw new Error('brief.json: not an object')
+  setPairs(b)
   return {
     ...b,
     theatres: (Array.isArray(b.theatres) ? b.theatres : []).filter(t => t && str(t.id) && str(t.name)),
@@ -697,11 +709,11 @@ export const useTheatre = (id: string) => useQuery({ ...theatreQuery(id), enable
    instead of in its loading shape (click-through audit); the query's own cache keeps it from being asked twice */
 export function usePrefetchTheatre() {
   const qc = useQueryClient()
-  /* a newer theatre has no file of its own: its warning came with the brief */
-  return (id: string) =>
-    qc.getQueryData<Brief>(['brief'])?.newer?.some(t => t.id === id)
-      ? undefined
-      : void qc.prefetchQuery(theatreQuery(id))
+  return (id: string) => {
+    void qc.prefetchQuery(theatreQuery(id))
+    const c = countryOf(id)
+    if (c) void qc.prefetchQuery(countryQuery(c))
+  }
 }
 export const useSignals = (on = true) =>
   useQuery({ queryKey: ['signals'], queryFn: () => get<Signals>('signals/index.json'), enabled: on })
@@ -940,7 +952,6 @@ export const DOMAIN_GROUP: Record<Domain, DomainGroup> = {
   information: 'News',
 }
 /* the order the country's Signals tab lists its groups in (section 8.3) */
-export const GROUP_ORDER: DomainGroup[] = ['News', 'Physical', 'People', 'Logistics', 'Markets']
 export type Membership = { theatre: string; name: string; role: 'core' | 'party' | 'neighbour'; provisional?: boolean }
 export type DomainPart = { id: Domain; z: number; contrib: number; series: string[] }
 export type Reading = {
@@ -1001,7 +1012,7 @@ export type Change = {
   to: string | null
   text: string
 }
-export type PlaceEvent = { date: string; text: string; theatre: string }
+export type PlaceEvent = { date: string; kind?: string; text: string; theatre: string }
 export type CountryFile = {
   generated: string
   id: string
@@ -1068,6 +1079,8 @@ export type PlaceRow = {
   wn?: WarningRow
   /* the level is its country's (theatrelife.one_country) */
   lm?: 1
+  /* a theatre: the country it shares its page with (app/pairs.ts) */
+  co?: string
   /* the chance of escalation within 30 days the level comes from */
   ch?: number
   /* a theatre of several countries: how many of them stand at each level; it has none of its own */
@@ -1092,13 +1105,14 @@ export const usePlaces = (on = true, poll = false) =>
     refetchInterval: poll ? 10 * 60_000 : false,
     refetchIntervalInBackground: poll,
   })
-export const useCountry = (id: string, on = true) =>
-  useQuery({
-    queryKey: ['country', id],
-    queryFn: () => get<CountryFile>(`country/${id}.json`),
-    enabled: on && !!id,
-    retry: 1,
-  })
+const countryQuery = (id: string) => ({
+  queryKey: ['country', id],
+  queryFn: () => get<CountryFile>(`country/${id}.json`),
+  retry: 1,
+})
+export const useCountry = (id: string, on = true) => useQuery({ ...countryQuery(id), enabled: on && !!id })
+/* several countries' files, for a theatre that is read through its countries */
+export const useCountryFiles = (ids: string[]) => useQueries({ queries: ids.map(countryQuery) })
 
 /* Images and tiles sit at the site root: img/bases/…, basemap.pmtiles */
 export const asset = (src: string) => new URL(src, ROOT).href
@@ -1363,7 +1377,7 @@ export function summary(t: Theatre, modelActive: boolean): string {
 }
 
 /* Routes are real paths under the root (src/app/address.ts holds the rules and their tests); these read the root and the address */
-export const routePath = (r: Route) => pathFor(r, location.pathname.slice(new URL(ROOT).pathname.length))
+export const routePath = (r: Route) => pathFor(onePlace(r), location.pathname.slice(new URL(ROOT).pathname.length))
 export const routeHref = (r: Route) => new URL(routePath(r), ROOT).href
 export function currentRoute(): Route {
   const root = new URL(ROOT).pathname,

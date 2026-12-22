@@ -45,6 +45,7 @@ import { focusOnMap } from '../map/sat'
 import { gradeAll, GRADE_WORD } from '../data/grade'
 import { EASE, T } from './motion'
 import { NAME } from '../data/brand'
+import { theatreOf } from './pairs'
 
 /* The command menu (⌘K, Ctrl+K or /): pages and actions first, then what was picked lately, theatres, bases, signals and glossary
    terms. Once typing, every place in places.json comes first (KESTREL_SPEC.md 8.12): countries, theatres, sea lanes, then sites,
@@ -211,15 +212,21 @@ export default function CommandMenu({
      watched bases as before */
   const pq = usePlaces(open)
   const fq = useMemo(() => fold(dq), [dq])
+  const others = (p: PlaceRow) => [...(OTHER_NAMES[`${p.k}:${p.id}`] || []), ...(p.a || [])]
   /* all 25 theatres, the eight newer ones included, highest first; one is also found by its core countries ("mali" lists Central
      Sahel after Mali) */
   const theatreIndex = useMemo(() => {
     const core = (id: string) =>
       (pq.data?.places || []).filter(p => p.k === 'c' && p.r === 'core' && p.in?.includes(id)).map(p => p.n)
+    /* a theatre that shares its page with its country is also found by the country's other names, since the country has no row */
+    const twin = (id?: string) => {
+      const p = id && pq.data?.places.find(x => x.k === 'c' && x.id === id)
+      return p ? [p.n, p.id, ...others(p)] : []
+    }
     return boardTheatres(brief)
       .sort(byLevel)
       .map(t => {
-        const other = OTHER_NAMES[`t:${t.id}`] || []
+        const other = [...(OTHER_NAMES[`t:${t.id}`] || []), ...twin(t.country)]
         return {
           hay: fold([t.name, ...other, region(t.region), ...core(t.id), t.id].join(' ')),
           names: [t.name, t.id, ...other].map(fold),
@@ -228,14 +235,16 @@ export default function CommandMenu({
       })
   }, [brief, pq.data])
   const named = useMemo(() => search(theatreIndex, fq), [theatreIndex, fq])
-  const others = (p: PlaceRow) => [...(OTHER_NAMES[`${p.k}:${p.id}`] || []), ...(p.a || [])]
   const placeRows = useMemo(
     () =>
-      (pq.data?.places || []).map(x => ({
-        hay: fold([x.n, ...others(x), x.id].join(' ').replace(/_/g, ' ')),
-        names: [x.n, x.id, ...others(x)].map(fold),
-        x,
-      })),
+      /* one place, one row: a country that shares its theatre's page is under Theatres */
+      (pq.data?.places || [])
+        .filter(x => x.k !== 'c' || !theatreOf(x.id))
+        .map(x => ({
+          hay: fold([x.n, ...others(x), x.id].join(' ').replace(/_/g, ' ')),
+          names: [x.n, x.id, ...others(x)].map(fold),
+          x,
+        })),
     [pq.data],
   )
   const hitsOf = (k: PlaceRow['k']) =>
@@ -316,7 +325,10 @@ export default function CommandMenu({
   /* every country (countries.json, asked for once the menu has opened): from two letters, by name, ISO code or continent */
   const cq = useCountries(open)
   const countryIndex = useMemo(
-    () => (cq.data?.countries || []).map(x => ({ hay: `${x.name} ${x.iso2} ${x.id}`.toLowerCase(), x })),
+    () =>
+      (cq.data?.countries || [])
+        .filter(x => !theatreOf(x.id))
+        .map(x => ({ hay: `${x.name} ${x.iso2} ${x.id}`.toLowerCase(), x })),
     [cq.data],
   )
   const countryHits = useMemo(
