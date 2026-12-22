@@ -23,7 +23,7 @@ Two things were never tested as a warning: how old the fighting data may be, and
 A **flare-up** in a theatre, in the 28 days from a Monday, is either of:
 
 - **F1, fighting jumps.** A week with 5 attacks or more and at least 3 times the median week of the year before, after 13 weeks
-  without one. Attacks are UCDP events placed to within a week. Deaths play no part.
+  without one. Attacks are UCDP's events as the site's record counts them, on the day each began. Deaths play no part.
 - **F2, a coded attack.** An `onset`, `strike` or `maritime` event of the codebook that hit one of the theatre's core countries or
   is filed under the theatre. Known to 12 October 2026, for theatres the codebook watched.
 
@@ -47,8 +47,11 @@ late, as UCDP itself comes out.
 
 Mondays from 2 January 2023 to 14 September 2026, 25 theatres. Attack counts of these years were not read against F1 before.
 
+Tests 1 and 2 leave out the Mondays when a jump is already known in the last 13 weeks. A is 0 there and F1 cannot happen there, so
+keeping them would hand the forecast marks for its own definition.
+
 1. **Timing.** The AUC inside each theatre of A2 with M beats the same chances moved in time inside each theatre: p below 0.05 in
-   1,000 draws. It is also run on its parts: A2 on F1, M on F2 from 2024.
+   1,000 draws. It is also run on its parts: A2 on F1, and M on F2 from 2024 on every Monday.
 2. **Against the old theatre chance**, on the 17 theatres and days it scores, with the old chance's line set so that both warn on
    the same number of Mondays: more flare-ups warned of a week or more ahead, with the 95% interval of the difference above zero
    (theatre-quarters resampled).
