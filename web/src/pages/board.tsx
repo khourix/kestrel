@@ -607,7 +607,8 @@ export function BoardRow({
         <span className="flex min-w-0 items-center justify-end gap-2" aria-hidden title={sig}>
           {!flow &&
             (from && from.n !== name ? (
-              <span className="hidden min-w-0 flex-1 truncate text-right text-2xs text-fg3 @min-[410px]:block">
+              /* a long name takes two tight lines, since a name is never cut; the row keeps its height */
+              <span className="hidden min-w-0 flex-1 text-right text-2xs leading-none text-fg3 @min-[410px]:block">
                 {from.n}
               </span>
             ) : (
