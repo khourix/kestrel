@@ -814,6 +814,36 @@ class LakeDue(_TmpLake, unittest.TestCase):
         self.assertEqual(L.due_groups(h, self.at("2026-12-12T06:30:00")), ["fast", "slow"])
         self.assertEqual(L.due_groups(h, self.at("2026-12-12T12:20:00")), ["fast", "slow", "daily"])
 
+    def test_a_daily_source_that_failed_is_tried_again_the_same_day_twice_at_most(self):
+        """21 Dec 2026: FIRMS answered NOAA-20's world query with no rows at 12:20 UTC, and the day was lost because a group is
+        due once a slot. Now it is tried again an hour later, up to three tries in the slot, on the same UTC day."""
+        slot = "2026-12-21T12:17:00Z"
+        h = {"firms_n20": {"group": "daily", "state": "empty", "last_try": "2026-12-21T12:20:59Z", "slot": slot, "slot_tries": 1},
+             "firms_n21": {"group": "daily", "state": "ok", "last_try": "2026-12-21T12:20:59Z", "slot": slot, "slot_tries": 1},
+             "who_don": {"group": "slow", "state": "down", "last_try": "2026-12-21T06:30:00Z", "slot": "2026-12-21T06:07:00Z", "slot_tries": 3},
+             "gdacs": {"group": "fast", "state": "down", "last_try": "2026-12-21T12:40:00Z", "slot": "2026-12-21T12:37:00Z", "slot_tries": 1}}
+        self.assertEqual(L.retry_due(h, self.at("2026-12-21T13:00:00")), [])              # not an hour yet
+        self.assertEqual(L.retry_due(h, self.at("2026-12-21T13:25:00")), ["firms_n20"])   # the fast group retries every 3 hours anyway
+        self.assertEqual(L.retry_due(dict(h, firms_n20=dict(h["firms_n20"], slot_tries=3)), self.at("2026-12-21T15:00:00")), [])
+        self.assertEqual(L.retry_due(h, self.at("2026-12-22T00:30:00")), [])              # after midnight it would ask for the next day
+        self.assertEqual(L.retry_due(h, self.at("2026-12-22T12:30:00")), [])              # the next slot: due_groups fetches it
+        before = {k: v for k, v in h["firms_n20"].items() if k not in ("slot", "slot_tries")}   # the real row, written before
+        self.assertEqual(L.retry_due(dict(h, firms_n20=before), self.at("2026-12-21T13:25:00")), ["firms_n20"])   # tries were counted
+        self.assertEqual((L.slot_tries(before, slot), L.slot_tries(before, "2026-12-22T12:17:00Z")), (1, 0))
+
+    def test_collect_counts_the_tries_in_a_slot(self):
+        def empty(get, now):
+            return {"rows": []}, 0
+        old = dict(L.SOURCES)
+        L.SOURCES["firms_n20"] = ("daily", empty, 5000)
+        try:
+            for when, tries in (("2026-12-21T12:20:59", 1), ("2026-12-21T13:25:00", 2), ("2026-12-22T12:20:00", 1)):
+                tried, _ = L.collect(["firms_n20"], now=self.at(when), log=lambda *a: None)
+                self.assertEqual((tried["firms_n20"]["slot_tries"], tried["firms_n20"]["state"]), (tries, "empty"))
+        finally:
+            L.SOURCES.clear()
+            L.SOURCES.update(old)
+
     def test_a_late_try_still_counts_for_its_slot(self):
         # the 06:07 slot collected at 19:01 (GitHub ran it 13 hours late): not due again until the next 06:07
         h = {"who_don": {"group": "slow", "last_try": "2026-12-11T19:01:00Z"}}
