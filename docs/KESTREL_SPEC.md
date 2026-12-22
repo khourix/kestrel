@@ -403,6 +403,10 @@ GROUP = {"logistics": "Logistics", "financial": "Markets", "behavioral": "People
 The rows are the table in `COUNTRY_LINES_PLAN.md`. `validate_country.FAMILIES` becomes a view of it (same keys and values
 for the four fields it uses today), and a test asserts the two agree, so a refit reads exactly what the page reads.
 
+From 22 December 2026 a level that is shown but is not in the reading is scored with `shown_scale(family)`: one SD is at least
+1% of its usual, and at least one address block for `net_bgp` and `net_ping`. The same rule scores a theatre's summed level
+when it is shown beside its box. No reading changes, because a level that joins one keeps `SCALE`, the scale of its test.
+
 ### 6.2 Country reading: `warwatch/countryreading.py` (new)
 
 Implements `COUNTRY_LINES_PLAN.md`. Public functions:

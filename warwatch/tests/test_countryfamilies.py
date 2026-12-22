@@ -54,6 +54,13 @@ class CountryFamiliesTest(unittest.TestCase):
             self.assertIsInstance(lagging, bool, f)
         self.assertEqual(set(CF.GROUP), set(C.DOMAINS))
 
+    def test_only_a_level_is_shown_with_another_scale_than_its_test(self):
+        for f in CF.FAMILIES:
+            if CF.kind(f) == "level":
+                self.assertEqual(CF.shown_scale(f), ("level", 0.01, 1.0 if f in ("net_bgp", "net_ping") else 0.0), f)
+            else:
+                self.assertEqual(CF.shown_scale(f), CF.SCALE[CF.kind(f)], f)
+
     def test_the_plan_table(self):
         """COUNTRY_LINES_PLAN.md: the sight-only families, the lagging one, and the three domains countries can use."""
         self.assertEqual({f for f in CF.FAMILIES if CF.domain(f) is None}, {"news_events", "tr_events", "net_tests"})

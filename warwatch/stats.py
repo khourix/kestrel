@@ -189,8 +189,9 @@ def noise_floor(scale, med):
     near-flat history cannot turn one aircraft or a tenth of a percent into a maximal reading.
     scale: None (no floor), "count" (a count per day, scored as a 7-day mean: Poisson sd of that mean,
     with at least one event a week as the volume), "window" (a count over a trailing window, such as
-    warnings in the last 30 days: Poisson sd of the count, at least one), or ("share", one_point)
-    (a share whose one percentage point is `one_point` in the series' units)."""
+    warnings in the last 30 days: Poisson sd of the count, at least one), ("share", one_point)
+    (a share whose one percentage point is `one_point` in the series' units), or ("level", part, step)
+    (a level: `part` of its usual, and at least `step`, the smallest whole change it can make)."""
     if scale is None:
         return 0.0
     if scale == "count":
@@ -199,6 +200,8 @@ def noise_floor(scale, med):
         return math.sqrt(max(med, 1.0))
     if isinstance(scale, (tuple, list)) and scale[0] == "share":
         return float(scale[1])
+    if isinstance(scale, (tuple, list)) and scale[0] == "level":
+        return max(abs(med) * scale[1], float(scale[2]))
     raise ValueError(f"unknown scale {scale!r}")
 
 
