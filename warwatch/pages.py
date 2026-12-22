@@ -109,16 +109,13 @@ COUNTRY = ("travel advice from the US, UK, Canada and Germany in their own words
 
 
 # a theatre's tabs past its overview, each with an address of its own (web/src/pages/views.tsx)
-TABS = (("ground", "Ground"), ("signals", "Signals"), ("history", "History"))
+TABS = (("signals", "Signals"), ("ground", "Ground"), ("history", "History"), ("context", "Context"))   # every theatre's and country's
 
 
 NEXT = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>{NAME}</title>
 <script>location.replace('../' + location.hash)</script></head>
 <body><p>{NAME} has moved to <a href="../">the main address</a>.</p></body></html>
 """
-
-
-COUNTRY_TABS = (("signals", "Signals"), ("ground", "Ground"), ("history", "History"), ("context", "Context"))
 
 
 def robots():
@@ -237,6 +234,10 @@ def build(site, dist, today=None):
             pages[f"{tid}/"] = page(shell, f"{tid}/", f"{p.get('n') or tid} · {NAME}",
                                     f"{p.get('n') or tid}: a theatre with no labelled history yet; its level comes from its countries.", site_img, site_alt)
             thin.add(f"{tid}/")
+            for tab, word in TABS:
+                pages[f"{tid}/{tab}/"] = page(shell, f"{tid}/{tab}/", f"{p.get('n') or tid}, {word} · {NAME}",
+                                              f"{p.get('n') or tid}: a theatre with no labelled history yet.", site_img, site_alt)
+                thin.add(f"{tid}/{tab}/")
     for p in listed_sites:
         sid = p.get("id", "")
         if re.fullmatch(r"[a-z0-9_]+", sid) and f"site/{sid}/" not in pages:
@@ -248,16 +249,20 @@ def build(site, dist, today=None):
         pages["places/"] = page(shell, "places/", f"Places · {NAME}", PLACES, site_img, site_alt)
         # the old list's address opens Places filtered to countries, and the app swaps the address bar (section 4.5)
         pages["country/"] = page(shell, "country/", f"Countries · {NAME}", COUNTRIES, site_img, site_alt, canonical="places/")
+    twins = {p["co"]: p["id"] for p in prov if p.get("co")}   # a country whose theatre carries its name: one page, at the theatre's address
     for ct in countries:
         cid, name = ct.get("id", ""), ct.get("name") or ""
         if re.fullmatch(r"[a-z]{3}", cid) and name:
             f = _place(v1, "country", cid)
             desc = f.get("lead") or f"{name}: {COUNTRY}"   # the page's lead sentence (KESTREL_SPEC.md 6.6, 6.9)
             c_img, c_alt = card("country", cid, name, desc)
-            pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", desc, c_img, c_alt)
-            for tab, word in COUNTRY_TABS:   # the dossier's tabs (KESTREL_SPEC.md 8.3), out of the sitemap as theatre tabs are
+            one = twins.get(cid)   # the app swaps the address bar to the theatre's, tab for tab
+            pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", desc, c_img, c_alt, canonical=one and f"{one}/")
+            if one:
+                thin.add(f"country/{cid}/")
+            for tab, word in TABS:   # the dossier's tabs (KESTREL_SPEC.md 8.3), out of the sitemap
                 pages[f"country/{cid}/{tab}/"] = page(shell, f"country/{cid}/{tab}/", f"{name}, {word} · {NAME}", desc,
-                                                      c_img, c_alt)
+                                                      c_img, c_alt, canonical=one and f"{one}/{tab}/")
             _place_signals(bare, pages, f, cid, name, desc, c_img, c_alt)
     try:   # sea lanes (KESTREL_SPEC.md 8.6): one address each, described by its lead
         lanes = [p for p in json.loads(_read(os.path.join(v1, "places.json"))).get("places") or [] if p.get("k") == "l"]

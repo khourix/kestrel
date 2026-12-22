@@ -80,6 +80,18 @@ class LaneFiles(unittest.TestCase):
         self.assertEqual(len(self.lanes["gulf_of_aden"]["incidents"]), 1)
         self.assertTrue(bab["lead"].startswith("Bab el-Mandeb: 1 incident in 30 days"))
 
+    def test_an_incident_says_what_happened_to_which_ship_and_where(self):
+        """Every row of a lane's list read "Incident reported to UKMTO" (makeover step 4)."""
+        self.assertEqual(self.lanes["bab_el_mandeb"]["incidents"][0]["text"], "Attack on a tanker near the Bab el-Mandeb")
+        self.assertEqual(self.lanes["gulf_of_aden"]["incidents"][0]["text"], "Incident reported to UKMTO")   # one with no words keeps the plain ones
+        row = lambda t: [f"UKMTO 9: {t} 2026-12-10", "2026-12-10", "12.5", "43.33333"]
+        said = lambda t: lanes.incident_words([row(t)]).get(("2026-12-10", 12.5, 43.333))
+        self.assertEqual(said("Attack, Tanker tkr near Strait of Hormuz"), "Attack on a tanker near the Strait of Hormuz")
+        self.assertEqual(said("Suspicious Activity, Other OTHER near Southern Arabian Gulf"), "Suspicious activity around a ship near the southern Persian Gulf")
+        self.assertEqual(said("Advisory, Cargo - near UKMTO VRA"), "Advisory about a cargo ship")
+        self.assertEqual(said("Hijack"), "Hijack of a ship")
+        self.assertIsNone(said("Something new, Tanker near Gulf of Oman"))
+
     def test_the_map_file_keeps_its_budget(self):
         self.assertLessEqual(len(gzip.compress(self.map_bytes)), MAP_GZ)
 

@@ -43,6 +43,12 @@ class TheatreMembers(unittest.TestCase):
                 held = set(T.members(t, d=self.d))
                 self.assertEqual([c for c in cs if to3[c] not in held], [], t)
 
+    def test_a_theatre_named_after_its_country_shares_that_countrys_page(self):
+        """Makeover step 4: one place, one page. Taiwan Strait, Horn of Africa and the groups keep pages of their own."""
+        self.assertEqual(T.pairs(T.load(raw=True)), {
+            "ukraine": "UKR", "iran": "IRN", "iraq": "IRQ", "lebanon": "LBN", "syria": "SYR", "yemen": "YEM", "israel": "ISR", "libya": "LBY",
+            "sudan": "SDN", "drc": "COD", "car": "CAF", "mozambique": "MOZ", "myanmar": "MMR"})
+
     def test_lanes_with_a_chokepoint_box_carry_the_same_box(self):
         for lid, lane in self.d["lanes"].items():
             if "portwatch" in lane:

@@ -253,9 +253,29 @@ def all_countries(rows, signals, acled_rec, theatres, today, theatre_out=None, *
     if theatre_out is not None:
         theatre_out.update(tn)
     eff = {t: (v[0], v[1], v[2]) for t, v in tn.items() if v[2]}
-    return {r["iso3"]: now(ucdp, acled, r["iso3"], r["iso2"], theatres, today, names=names, **dict(kw, context=eff)) for r in rows}
+    out = {r["iso3"]: now(ucdp, acled, r["iso3"], r["iso2"], theatres, today, names=names, **dict(kw, context=eff)) for r in rows}
+    import theatres as TH
+    for t, iso3 in TH.pairs(theatres, rows).items():
+        one_page(out, tn if theatre_out is None else theatre_out, t, iso3)
+    return out
+
+
+def one_page(nows, tn, t, iso3):
+    """A theatre and the country of its name share a page (theatres.pairs), so they say one Now. The country takes the theatre's
+    where it was set by hand or came from another core member (Israel's from Palestine); a theatre with none takes its country's.
+    Until 22 December 2026 Iran the theatre said Strikes while Iran the country said War."""
+    v, cn = tn.get(t), nows.get(iso3)
+    if cn is None:
+        return
+    if v and v[2]:
+        if v[3] != iso3:
+            hand = v[4] == "hand"
+            cn.update(line=v[0], month=v[1], tier=v[2], by="hand" if hand else "rule", basis="hand_theatre" if hand else "theatre_member", theatre=t)
+            cn.pop("as_of", None)
+    elif cn.get("tier"):
+        tn[t] = (cn["line"], cn.get("month"), cn["tier"], iso3, "members")
 
 
 def public(cn):
-    """The CountryNow a country file carries: the rule's own word (kept for the report) is left out until the rule is on."""
+    """The CountryNow a country file carries, without the rule's own word (kept for the report)."""
     return {k: v for k, v in cn.items() if k != "rule"}

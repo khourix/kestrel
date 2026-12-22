@@ -38,7 +38,7 @@ class Events(unittest.TestCase):
 
 class Addresses(unittest.TestCase):
     def test_tabs_are_out_of_the_sitemap(self):
-        self.assertEqual([t for t, _ in pages.COUNTRY_TABS], ["signals", "ground", "history", "context"])
+        self.assertEqual([t for t, _ in pages.TABS], ["signals", "ground", "history", "context"])
         listed = [p for p in ["country/irq/", "country/irq/signals/", "iran/"]
                   if not re.fullmatch(r"country/[a-z]{3}/\w+/", p)]
         self.assertEqual(listed, ["country/irq/", "iran/"])

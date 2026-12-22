@@ -124,7 +124,8 @@ def demo(places, index, today):
     out = {}
     first = lambda pred: next((k for k, r in sorted(now.items()) if pred(k, r)), None)
     moved = {}
-    k = first(lambda k, r: k[0] == "country" and r["now"] not in ("", "none"))
+    twins = _twins(places)
+    k = first(lambda k, r: k[0] == "country" and k not in twins and r["now"] not in ("", "none"))
     if k:
         moved.setdefault(k, {}).update({"now": "none"})
     k = first(lambda k, r: k[0] == "site" and r["tw"] not in ("", "0")) or first(lambda k, r: r["tw"] not in ("", "0"))
@@ -145,9 +146,9 @@ def demo(places, index, today):
 def _words(name, what, frm, to, theatre=False):
     """-> (the sentence, place first; the same without the place, for the feed's row under its bold place name)"""
     if what == "level":
-        said = WARNING_WORD if theatre and C.THEATRE_WARNING else LEVEL_WORD
-        short = f"moved from {said.get(frm, frm)} to {said.get(to, to)}"
-        return f"{name} {short}.", short[0].upper() + short[1:]
+        said, of = (WARNING_WORD, "early warning") if theatre and C.THEATRE_WARNING else (LEVEL_WORD, "standing danger")
+        short = f"{of} moved from {said.get(frm, frm)} to {said.get(to, to)}"
+        return f"{name}'s {short}.", short[0].upper() + short[1:]
     if what == "now":
         if to == "none":
             short = NOW_END.get(frm, f"is no longer {frm}")
@@ -205,6 +206,12 @@ def _sums_quiet(key, day):
     return key[0] == "theatre" and TFM.quiet(day)
 
 
+def _twins(places):
+    """The countries whose theatre carries their name and shares their page (theatres.pairs), where the theatre's own rows are kept:
+    the two say one Now (countrynow.one_page), so a move of it is listed once, as the theatre's."""
+    return {("country", r["co"]) for r in places if r.get("k") == "t" and r.get("co") and not r.get("p")}
+
+
 def changes(snaps, places, index, today, kept=None, quiet=True):
     """-> [Change] (section 5.9), newest first: for each place and kind, the last day in the 7 before today and today where the
     value moved, with the value before and after. A day with no row for the place (a run that did not snapshot), and a value not
@@ -213,13 +220,15 @@ def changes(snaps, places, index, today, kept=None, quiet=True):
     (_now_quiet); the demo, whose moves are made up, passes False."""
     names = {(KIND[r["k"]], r["id"]): r.get("n") or r["id"] for r in places if r.get("k") in KIND}
     now = {(r["kind"], r["id"]): r for r in rows_of(places, index)}
-    days = sorted(d for d in snaps if d < today)
+    days, twins = sorted(d for d in snaps if d < today), _twins(places)
     out = []
     for key, cur in now.items():
         series = [(d, snaps[d][key]) for d in days if key in snaps[d]] + [(today, cur)]
         if kept is not None:
             kept[key] = series[0][0]
         for what in WHAT:
+            if what == "now" and key in twins:
+                continue
             col, last, prev = COL[what], None, None
             for d, r in series:
                 v = r.get(col) or ""
@@ -261,7 +270,7 @@ def feed_items(chs, places):
     """The changes World's What changed shows, as feed items (kind "place"). A theatre's level and tripwires are in the feed already
     (contract.level_items and its tripwire items), so a theatre adds only its Now. Each names its place (where) and links to it."""
     ins = {(KIND[r["k"]], r["id"]): (r.get("in") or [""])[0] for r in places if r.get("k") in KIND}
-    word = {"level": "Level", "now": "Now", "tripwire": "Tripwires", "advice": "Travel advice"}
+    word = {"level": "Standing danger", "now": "Now", "tripwire": "Tripwires", "advice": "Travel advice"}
     out = []
     for c in chs:
         p = c["place"]

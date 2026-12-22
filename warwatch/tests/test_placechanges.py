@@ -94,7 +94,7 @@ class Changes(_BeforeTheSwitch):
         got = {(c["place"]["id"], c["what"]): c for c in chs}
         self.assertNotIn(("jor", "level"), got)         # shown only from today: the gate passing is not a change
         self.assertNotIn(("irq", "tripwire"), got)      # not read on the 19th
-        self.assertEqual(got[("iraq", "level")]["text"], "Iraq moved from Steady to Watch.")
+        self.assertEqual(got[("iraq", "level")]["text"], "Iraq's early warning moved from Steady to Watch.")
         self.assertEqual(got[("iraq", "level")]["day"], "2026-12-20")
 
     def test_an_unread_value_is_skipped_so_a_move_across_it_still_counts(self):
@@ -132,6 +132,19 @@ class Changes(_BeforeTheSwitch):
             self.assertEqual(got("2026-12-20"), [])
             day(snap, "2026-12-20", **{"theatre:iraq": {"now": "none"}})
             self.assertEqual(got("2026-12-21"), ["2026-12-21"])   # two days on, a move counts again
+
+    def test_one_place_with_two_rows_says_its_now_once(self):
+        """Iraq the theatre and Iraq the country share a page and one Now (theatres.pairs): the move is the theatre's row, and the
+        country taking its theatre's word is no news. Its level and advice stay its own."""
+        places = [dict(r, co="irq") if r["id"] == "iraq" else r for r in PLACES]
+        snap = {}
+        day(snap, "2026-12-18", **{"country:irq": {"now": "none", "advice": "3"}, "theatre:iraq": {"now": "tension"}})
+        got = {(c["place"]["id"], c["what"]) for c in P.changes(snap, places, INDEX, "2026-12-20")}
+        self.assertIn(("iraq", "now"), got)
+        self.assertNotIn(("irq", "now"), got)
+        self.assertIn(("irq", "advice"), got)
+        provisional = [dict(r, p=1) if r["id"] == "iraq" else r for r in places]   # its own rows are not kept: the country's stand
+        self.assertIn(("irq", "now"), {(c["place"]["id"], c["what"]) for c in P.changes(snap, provisional, INDEX, "2026-12-20")})
 
     def test_a_change_keeps_the_day_it_was_first_seen_on_build_after_build(self):
         """Review of K8c: the first build of a day writes the day that closed, then reads; a change seen at 16:00 on the 18th is

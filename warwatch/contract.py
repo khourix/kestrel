@@ -762,6 +762,7 @@ def replay_keep(data):
 def brief(data):
     head, counts = share.summary(data)
     reg = _region_of(data)
+    twins = _pairs()
     order = [t for t in data.get("order", data["theatres"]) if t in data["theatres"] and t != "global"]
     ths = []
     for t in order:
@@ -785,6 +786,8 @@ def brief(data):
         w = (data.get("warnings") or {}).get(t)
         if w:
             ths[-1]["warning"] = warning_row(w)
+        if t in twins:
+            ths[-1]["country"] = twins[t]
     mo = data.get("model") or {}
     g = data.get("global") or {}
     return _head("brief", data["generated"], demo=bool(data.get("demo")), eventsThrough=(data.get("events") or {}).get("through", ""),
@@ -795,6 +798,12 @@ def brief(data):
                  changes=(data.get("place_changes") or [])[:placechanges.WORLD_MAX], places={"watch": data.get("place_watch") or [], "colour": level_colour()},
                  model={"version": mo.get("v"), "fitted": mo.get("fitted"), "active": bool(mo.get("active")), "gates": mo.get("gates")},
                  health=_safe("health", health, data), replay=_safe("replay", replay_keep, data))
+
+
+def _pairs():
+    """{theatre: country id} for the theatres that share their country's page (theatres.pairs)."""
+    import theatres as TH
+    return {t: iso3.lower() for t, iso3 in TH.pairs(_theatre_map()).items()}
 
 
 def warning_row(w):
@@ -828,7 +837,7 @@ def newer(data):
     """The theatres with no labelled history (theatres.json status), which have an early warning but no reading of their signals: the
     board lists them with the rest. One with no warning today is left out."""
     import theatres as TH
-    out, land = [], TH.countries()
+    out, land, twins = [], TH.countries(), _pairs()
     for t, m in _theatre_map()["theatres"].items():
         w = (data.get("warnings") or {}).get(t)
         if not w or not m.get("status"):
@@ -836,8 +845,28 @@ def newer(data):
         row = {"id": t, "name": m["name"], "region": C.NEW_REGION.get(t) or REGION_OF.get(land[m["core"][0]]["continent"], ""),
                "level": warning.LEVEL[w["state"]], "levelFrom": "warning", "warning": warning_full(data, t), "now": now_tier(t, data), "center": _box_center(t) or _mean_ll([_capital(land[c]) for c in m["core"]])}
         ml = _safe("member levels", member_levels, data, t)
-        out.append(dict(row, memberLevels=ml) if ml else row)
+        if ml:
+            row["memberLevels"] = ml
+        if t in twins:
+            row["country"] = twins[t]
+        out.append(row)
     return out
+
+
+def newer_theatre(data, row, tm=None):
+    """theatres/<id>.json for a theatre with no labelled history (a row of newer), so its page is built like every other: its early
+    warning, what is happening now, its members, lanes and sites, and the labelled events that touch it. It has no signals of its own
+    yet, so there is no score, no tripwire and no group; its page shows its countries' instead."""
+    import theatres as TH
+    t, tm = row["id"], tm or _theatre_map()
+    ctx, ctxd = _ctx(t, data)
+    regions = {r["id"]: r["name"] for r in data.get("regions") or []}
+    kept = {k: row[k] for k in ("level", "levelFrom", "warning", "now", "center", "memberLevels", "country") if k in row}
+    return _head("theatre", data["generated"], id=t, name=row["name"], region=regions.get(row["region"], ""), **kept, newer=True,
+                 status=tm["theatres"][t].get("status"), score=None, signals={"scored": 0, "total": 0, "strong": 0}, context=ctx, contextChecked=ctxd,
+                 nowBy=now_by(t, data), tells=[], groups={}, official=[], history=[], items=[], countries=[],
+                 events=[{"date": e["date"], "kind": e["type"], "text": e["description"]} for e in TH.scope() if TH.touches(e, t, tm)][-60:],
+                 **(_safe("members", theatre_places, data, t, tm) or {}))
 
 
 REGION_OF = {"AF": "africa_r", "AS": "southasia_r", "OC": "eastasia_r", "EU": "europe_r", "NA": "americas_r", "SA": "americas_r"}     # countries.csv's continents
@@ -864,6 +893,7 @@ def theatre(data, t):
                  signals={"scored": len(sc), "total": sum(1 for s in data["series"] if s["t"] == t), "strong": sum(1 for s in sc if abs(s["z"]) >= 3)},
                  **({"levelFrom": v["lf"], "rollup": v.get("ru"), "ownLevel": v.get("lvo")} if v.get("lf") else {}),
                  **({"memberLevels": ml} if ml else {}),
+                 **({"country": _pairs()[t]} if t in _pairs() else {}),
                  **({"warning": warning_full(data, t)} if t in (data.get("warnings") or {}) else {}),
                  lines=lines(v), standingRisk=v.get("xu"), chance={"p": v.get("p"), "lo": v.get("plo"), "hi": v.get("phi"), "usual": v.get("pb"), "change": v.get("pd")},
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
@@ -1617,11 +1647,15 @@ def country_extras(page, sees, today, checked, tm=None, sites=(), reading=None, 
     entry for the country ({"reading", "signals"}), or None (then the lead falls back to the live domains in the signals);
     now: its CountryNow (countrynow.public), or None; tripwires: its rows from tells.evaluate_places, or None when the place
     replay did not run (then the file carries none and the page says so)."""
+    import theatres as TH
     tm = tm or _theatre_map()
     iso3 = page["iso3"]
     sigs = page.get("signals") or []
     out = {"events": country_events(iso3), "members": members_of(iso3, tm), "health": place_health([(sg["id"], sg.get("day")) for sg in sigs if sg.get("id")], today, checked),
            "lanes": lanes_of(iso3, tm), "sites": list(sites)}
+    page_of = next((t for t, c in TH.pairs(tm).items() if c == iso3), None)
+    if page_of:
+        out["page"] = page_of
     if now is not None:
         out["now"] = now
     if tripwires is not None:
@@ -1680,9 +1714,12 @@ def places(data, index, tm=None, bases=None, site_country=None):
     scores = {i: c.get("score") for i, c in by_iso3.items()}
     pop = {i: float(r.get("population") or 0) for i, r in rows.items()}
     esc = data.get("country_chance") or {}
+    twins = TH.pairs(tm)
     for t, m in tm["theatres"].items():
         v = (data.get("theatres") or {}).get(t)
         row = {"k": "t", "id": t, "n": theatre_name(t, tm)}
+        if t in twins:      # the country it shares its page with (theatres.pairs)
+            row["co"] = twins[t].lower()
         if v and not m.get("status"):
             row["lv"] = v.get("level") or None
             row["sc"] = None if v.get("score") is None else int(round(v["score"]))
@@ -1813,6 +1850,10 @@ def files(data):
         if t != "global":
             out[f"theatres/{t}.json"] = theatre(data, t)
             out[f"status/{t}.json"] = status(data, t)
+    for row in _safe("newer theatres", newer, data) or []:
+        f = _safe("newer theatre", newer_theatre, data, row)
+        if f:
+            out[f"theatres/{row['id']}.json"] = f
     for s in data["series"]:
         if s.get("pts"):
             out[f"signals/series/{s['id']}.json"] = series(data, s)
@@ -1845,8 +1886,7 @@ def write(out_dir, data):
 
 
 def place_file_changes(root, data):
-    """Each country's and lane's own changes into its file (5.4's changes), written by countrydata.write and lanes.write before
-    the snapshot was read. Only when the build read a snapshot: then every file gets its list, empty or not, so the page can say
+    """Each country's, lane's and theatre's own changes into its file (5.4's changes), written before the snapshot was read. Only when the build read a snapshot: then every file gets its list, empty or not, so the page can say
     "Nothing changed here in 7 days." -> files rewritten."""
     if not data.get("place_snapped"):
         return 0
@@ -1854,8 +1894,8 @@ def place_file_changes(root, data):
     for c in data.get("place_changes") or []:
         own.setdefault((c["place"]["kind"], c["place"]["id"]), []).append(c)
     n = 0
-    for kind in ("country", "lane"):
-        d = os.path.join(root, kind)
+    for kind, sub in (("country", "country"), ("lane", "lane"), ("theatre", "theatres")):
+        d = os.path.join(root, sub)
         if not os.path.isdir(d):
             continue
         for name in sorted(os.listdir(d)):

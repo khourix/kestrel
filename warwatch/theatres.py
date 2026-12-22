@@ -86,6 +86,26 @@ def theatres_of(iso3, d=None):
     return {t: r for t, m in d["theatres"].items() for r in ROLES if iso3 in m[r]}
 
 
+SHORT_NAMES = {"DR Congo": "COD"}   # the one theatre whose name countries.csv does not carry
+
+
+def pairs(d=None, rows=None):
+    """{theatre: ISO3} for every theatre that carries its own country's name: Iran the theatre and Iran the country are one
+    place, so the app gives them one page, at the theatre's address, and one Now (makeover step 4, 22 December 2026). The name
+    decides, not the core: the theatre Israel has Palestine in its core as well, and Taiwan Strait is not the country Taiwan."""
+    import config as C
+    import countries as K
+    d, rows = d or load(), rows or countries().values()
+    by_iso2, index = {r["iso2"]: r["iso3"] for r in rows}, K.names_index(rows)
+    out = {}
+    for t, m in d["theatres"].items():
+        name = (C.THEATRES.get(t) or {}).get("name") or m.get("name") or ""
+        iso3 = SHORT_NAMES.get(name) or by_iso2.get(index.get(K.norm(name)))
+        if iso3 in m["core"] and iso3 not in out.values():
+            out[t] = iso3
+    return out
+
+
 def kind(where, acting, areas):
     """inside, cross_border, sea_air or wave, from the three lists. A wave hits three or more countries; an event with a lane
     and fewer is at sea or in the air; force used by or on more than one country is across a border."""

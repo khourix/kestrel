@@ -3146,6 +3146,7 @@ class Pages(unittest.TestCase):
         self.assertIn("https://khourix.github.io/warwatch/", locs)
         self.assertIn("https://khourix.github.io/warwatch/iran/", locs)
         self.assertIn("https://khourix.github.io/warwatch/iran/history/", locs)
+        self.assertIn("https://khourix.github.io/warwatch/iran/context/", locs)
         self.assertIn("https://khourix.github.io/warwatch/signals/", locs)
         self.assertFalse([u for u in locs if "/classic/" in u or "/next/" in u or "/wall/" in u or "/signal/" in u or "/base/" in u])
         for u in locs:
