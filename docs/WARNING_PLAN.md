@@ -85,3 +85,20 @@ own before anything on the page uses them.
 - Reported beside it: the same against ACLED's own jumps, and how often warnings came true.
 - **What it cannot see**: ACLED adds events to recent weeks later. The test reads the counts as they stand today, so live counts will be a little
   thinner than the ones tested.
+
+### What came of it, and a second rule written before its run
+
+Run on 22 December 2026 on ACLED's counts to 13 December: **does not pass**. Both signs against any flare-up: AUC inside each theatre 0.523,
+p 0.195. So by the rule above ACLED's counts do not set the warning. Beside it: against UCDP's jumps p 0.42, against ACLED's own jumps
+p 0.020. UCDP and ACLED count different things, so ACLED's weeks say little about when UCDP's jump.
+
+That leaves one question open: can ACLED's counts warn of a jump in ACLED's own count? The 0.020 above has been seen, so it cannot answer that.
+
+- **The test**: ACLED's counts against ACLED's own jumps, on the Mondays of 2018 to 2022, which no ACLED count has been scored on. Same features,
+  ridge, lines and time-shift test, weights refitted each year on the years before, one whole week missing. One run.
+- **Not wholly new**: the features were chosen on UCDP's counts of 2016 to 2022. The counts are new, the wars are not.
+- **Passes** at p under 0.05. Then ACLED's counts may carry the attack sign, and the page says what each sign was shown to do: the markets for
+  attacks they ask about, the counts for a jump in attacks as ACLED counts them. The failed test above stands and is said too, and the owner
+  decides whether that goes live. Failing, ACLED's counts are used for nothing but to say that attacks have already jumped.
+- Reported beside it, for 2018 to 2022 and 2023 to 2026: how many of ACLED's jumps came after a Watch or a Warning from the counts alone, and
+  how often each came true.

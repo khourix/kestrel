@@ -555,6 +555,29 @@ def fit(cache):
     print("wrote", F.WEIGHTS, out["curve"], json.dumps(out["record"]))
 
 
+def own_jumps(b, rng):
+    """The plan's second rule: the record's counts against its own jumps, on 2018 to 2022, and on the test's years beside it."""
+    T, out = list(b.th), {}
+    for name, first, last in (("THE SECOND TEST, 2018 to 2022", dt.date(2018, 1, 1), dt.date(2022, 12, 26)), ("beside it, 2023 to 2026", TEST[0], min(TEST[1], b.mon[b.n - F.AHEAD]))):
+        ms = [d for d in b.mon if first <= d <= last]
+        ch, free = b.chances(FRESH, first, last), {t: b.free(t, ms, FRESH) for t in T}
+        Y, P = {t: b.f1(t, ms)[free[t]] for t in T}, {t: np.array([ch[t][d] for d in ms])[free[t]] for t in T}
+        q = shifted(Y, P, inside, rng)
+        y, p = np.concatenate(list(Y.values())), np.concatenate(list(P.values()))
+        print(f"{name}, its own jumps: AUC inside each theatre {inside(Y, P):.3f}, moved in time p {q:.3f}, {'passes' if q < .05 else 'does not pass'}")
+        for s, m in (("steady", p < W.WATCH), ("watch", (p >= W.WATCH) & (p < W.LINE)), ("warning", p >= W.LINE)):
+            print(f"  {s}: {int(m.sum())} Mondays, followed by a jump {100 * y[m].mean() if m.any() else 0:.0f}%")
+        seen = collections.Counter()
+        for t in T:
+            for day in b.start_days(t, first, last):
+                x = [ch[t][d] for d in ms if 7 <= (day - d).days <= 28]
+                if x:
+                    seen["warning" if max(x) >= W.LINE else "watch" if max(x) >= W.WATCH else "steady"] += 1
+        print(f"  {sum(seen.values())} jumps, a week or more ahead: {seen['warning']} on Warning, {seen['watch']} on Watch, {seen['steady']} on neither")
+        out[name] = q
+    return out
+
+
 def given(path, weights):
     """The plan's test of another record's counts, on the version the site shows. Prints totals only, never a country's counts."""
     rng = np.random.default_rng(20261222)
@@ -587,6 +610,7 @@ def given(path, weights):
             st[(t, d)] = W.state(P[t][i], c.jumped(k) and k - c.jump_at[k] <= W.FRESH_JUMP, mk.hit(t, d))
     record = {"from": ms[0].isoformat(), "to": ms[-1].isoformat(), **page_record(as_built(st, Y, flare, ms, T))}
     print(json.dumps(record))
+    own_jumps(b, np.random.default_rng(20261222))
     if weights:
         today, short = b.mon[b.n], lambda x: {k: [round(v, 6) for v in y] for k, y in x.items()}
         with open(weights, "w") as f:
