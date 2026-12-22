@@ -1,0 +1,53 @@
+{
+ "links": {
+  "BFA": {
+   "groups": {
+    "MLI": [
+     "IS",
+     "JNIM"
+    ]
+   },
+   "states": []
+  },
+  "MLI": {
+   "groups": {
+    "BFA": [
+     "IS",
+     "JNIM"
+    ]
+   },
+   "states": []
+  },
+  "RUS": {
+   "groups": {},
+   "states": [
+    "UKR"
+   ]
+  },
+  "SAU": {
+   "groups": {
+    "YEM": [
+     "Forces of the Presidential Leadership Council"
+    ]
+   },
+   "states": [
+    "YEM"
+   ]
+  },
+  "UKR": {
+   "groups": {},
+   "states": [
+    "RUS"
+   ]
+  },
+  "YEM": {
+   "groups": {
+    "SAU": [
+     "Forces of the Presidential Leadership Council"
+    ]
+   },
+   "states": []
+  }
+ },
+ "read": "2026-12-22"
+}
