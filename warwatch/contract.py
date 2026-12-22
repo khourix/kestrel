@@ -808,7 +808,13 @@ def warning_record(path=None):
     """What past warnings came to (docs/WARNING.md), for the attack counts in use, or None: {"from", "to", "flareups", "warned", ...}."""
     import flareup
     r = (flareup.load(path) or {}).get("record")
-    return r and {k: {"from": r["from"], "to": r["to"], **r[k]} for k in ("UCDP", "ACLED") if k in r}
+    out = r and {k: {"from": r["from"], "to": r["to"], **r[k]} for k in ("UCDP", "ACLED") if k in r}
+    try:     # ACLED's own test, sent with its counts, in place of the stand-in made from UCDP's
+        with open(warning.ACLED, encoding="utf-8") as f:
+            out["ACLED"] = json.load(f)["record"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return out
 
 
 def warning_full(data, t):

@@ -4,6 +4,8 @@
     python3 tools/warning-study.py --look     # 2016 to 2022 only, attack counts alone: what the plan's lines were set on
     python3 tools/warning-study.py --report   # the test, written to docs/WARNING.md
     python3 tools/warning-study.py --fit      # weights on every year, written to warwatch/data/flareup.json
+    python3 tools/warning-study.py --counts FILE --weights OUT    # the plan's rule for ACLED's own counts: the test, and its weights
+                                              # FILE stays on the private runner: {"to": day, "countries": {ISO3: {"first": day, "weeks": {Monday: n}}}}
     --cache DIR keeps the old theatre chance between runs (validate.py's rolling fit takes a minute)
 
 It scores with the code the build runs: flareup.py, marketwarn.py and warning.py. Needs numpy. docs/WARNING.md and data/flareup.json
@@ -84,6 +86,7 @@ def shifted(Y, P, stat, rng, draws=DRAWS):
 
 # ------------------------------------------------------------------ attacks
 class Attacks:
+    """UCDP's events, by country and by theatre."""
     def __init__(self):
         self.rows = K.load()
         self.th = {t: v["core"] for t, v in TH.load(raw=True)["theatres"].items()}
@@ -143,6 +146,23 @@ class Attacks:
                     if d.year == y and first <= d <= last:
                         out[t][d] = F.chance(self.counts["T:" + t], j - late, m) or 0.0
         return out
+
+
+class Given(Attacks):
+    """Another record's weekly counts, each country from its own first week."""
+    def __init__(self, path):
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        self.th = {t: v["core"] for t, v in TH.load(raw=True)["theatres"].items()}
+        self.n = ((dt.date.fromisoformat(d["to"]) - F.START).days + 1) // 7
+        w = {c: F.weekly(x["weeks"], self.n) for c, x in d["countries"].items()}
+        at = {c: max(1, (dt.date.fromisoformat(x["first"]) - F.START).days // 7) for c, x in d["countries"].items()}
+        self.counts = {c: F.Counts(v, at[c]) for c, v in w.items() if sum(v) >= F.ALIVE}
+        for t, core in self.th.items():
+            have = [c for c in core if c in w]
+            self.counts["T:" + t] = F.Counts([sum(x) for x in zip(*(w[c] for c in have))] if have else [0.0] * self.n, max((at[c] for c in have), default=1))
+        self.starts = {u: F.starts(c.js) for u, c in self.counts.items()}
+        self.mon = [F.START + dt.timedelta(weeks=j) for j in range(self.n + 1)]
 
 
 # ------------------------------------------------------------------ markets
@@ -412,17 +432,28 @@ def report(cache):
                 k = (d - F.START).days // 7 - late
                 hot = c.jumped(k) and k - c.jump_at[k] <= W.FRESH_JUMP
                 st[(t, d)] = W.state(max(A[late][t][i], MP[t][i]), hot)
-        by = {s_: [int(Y[t][i]) for t in T for i, d in enumerate(ms) if st[(t, d)] == s_] for s_ in W.STATES}
-        got, notice = collections.Counter(), []
-        for t in T:
-            for day in flare[t]:
-                seen = [st[(t, d)] for d in ms if 7 <= (day - d).days <= 28]
-                if seen:
-                    got[next(s_ for s_ in ("warning", "flaring", "watch", "steady") if s_ in seen)] += 1
-            notice += [n for _, n in warned([st[(t, d)] == "warning" for d in ms], flare[t], ms) if n is not None]
-        res["built"][late] = {"mondays": {k: len(v) for k, v in by.items()}, "came": {k: float(np.mean(v)) if v else None for k, v in by.items()},
-                              "flareups": sum(got.values()), "before": dict(got), "notice": statistics.median(notice)}
+        res["built"][late] = as_built(st, Y, flare, ms, T)
     return res
+
+
+def as_built(st, Y, flare, ms, T):
+    """What each state came to, and what stood before each flare-up. st: {(theatre, Monday): state}."""
+    by = {s_: [int(Y[t][i]) for t in T for i, d in enumerate(ms) if st[(t, d)] == s_] for s_ in W.STATES}
+    got, notice = collections.Counter(), []
+    for t in T:
+        for day in flare[t]:
+            seen = [st[(t, d)] for d in ms if 7 <= (day - d).days <= 28]
+            if seen:
+                got[next(s_ for s_ in ("warning", "flaring", "watch", "steady") if s_ in seen)] += 1
+        notice += [n for _, n in warned([st[(t, d)] == "warning" for d in ms], flare[t], ms) if n is not None]
+    return {"mondays": {k: len(v) for k, v in by.items()}, "came": {k: float(np.mean(v)) if v else None for k, v in by.items()},
+            "flareups": sum(got.values()), "before": dict(got), "notice": statistics.median(notice) if notice else None}
+
+
+def page_record(x):
+    """as_built in the shape the site quotes (data/flareup.json, record)."""
+    return {"flareups": x["flareups"], "warned": x["before"].get("warning", 0), "flaring": x["before"].get("flaring", 0), "watch": x["before"].get("watch", 0),
+            "steady": x["before"].get("steady", 0), "notice": x["notice"], "came": {s_: None if v is None else round(v, 3) for s_, v in x["came"].items()}}
 
 
 def pct(x, d=0):
@@ -510,21 +541,61 @@ def fit(cache):
            "late": {str(k): short(a.fit(a.design(k), today)) for k in range(1, W.OLDEST + 1)},
            "curve": [round(v, 4) for v in Markets(a.th).curve(dt.date(2026, 11, 1))[0]],
            "record": {"from": TEST[0].isoformat(), "to": TEST[1].isoformat(),
-                      **{k: {"flareups": x["flareups"], "warned": x["before"].get("warning", 0), "flaring": x["before"].get("flaring", 0), "watch": x["before"].get("watch", 0),
-                             "steady": x["before"].get("steady", 0), "notice": x["notice"], "came": {s_: round(v, 3) for s_, v in x["came"].items()}}
-                         for k, x in (("UCDP", r["built"][LATE]), ("ACLED", r["built"][FRESH]))}}}
+                      **{k: page_record(x) for k, x in (("UCDP", r["built"][LATE]), ("ACLED", r["built"][FRESH]))}}}
     with open(F.WEIGHTS, "w") as f:
         json.dump(out, f, indent=1)
         f.write("\n")
     print("wrote", F.WEIGHTS, out["curve"], json.dumps(out["record"]))
 
 
+def given(path, weights):
+    """The plan's test of another record's counts, on the version the site shows. Prints totals only, never a country's counts."""
+    rng = np.random.default_rng(20261222)
+    a, b = Attacks(), Given(path)
+    T = list(a.th)
+    ms = [d for d in a.mon if TEST[0] <= d <= min(TEST[1], b.mon[b.n])]
+    ev, m, ch = coded(a.th), Markets(a.th).chances(ms), b.chances(FRESH, ms[0], ms[-1])
+    Y1, own = {t: a.f1(t, ms) for t in T}, {t: b.f1(t, ms) for t in T}
+    Y = {t: Y1[t] | np.array([any(0 <= (e - d).days < 28 for e in ev[t]) for d in ms]) for t in T}
+    A = {t: np.array([ch[t][d] for d in ms]) for t in T}
+    P = {t: np.maximum(A[t], [m[t].get(d, (0.0, None))[0] for d in ms]) for t in T}
+
+    def line(name, y, p, w):
+        y, p = {t: y[t][w[t]] for t in T}, {t: p[t][w[t]] for t in T}
+        q = shifted(y, p, inside, rng)
+        print(f"{name}: AUC inside each theatre {inside(y, p):.3f}, moved in time p {q:.3f}")
+        return q
+
+    fa, fb = {t: a.free(t, ms, FRESH) for t in T}, {t: b.free(t, ms, FRESH) for t in T}
+    p = line("THE TEST, both signs against any flare-up", Y, P, fa)
+    print("passes" if p < .05 else "does not pass")
+    line("its counts against its own jumps", own, A, fb)
+    line("its counts against UCDP's jumps", Y1, A, fa)
+    st, flare = {}, {t: sorted(set(a.start_days(t, ms[0], ms[-1])) | {d for d in ev[t] if ms[0] <= d <= ms[-1] + dt.timedelta(days=27)}) for t in T}
+    for t in T:
+        c = b.counts["T:" + t]
+        for i, d in enumerate(ms):
+            k = (d - F.START).days // 7 - FRESH
+            st[(t, d)] = W.state(P[t][i], c.jumped(k) and k - c.jump_at[k] <= W.FRESH_JUMP)
+    record = {"from": ms[0].isoformat(), "to": ms[-1].isoformat(), **page_record(as_built(st, Y, flare, ms, T))}
+    print(json.dumps(record))
+    if weights:
+        today, short = b.mon[b.n], lambda x: {k: [round(v, 6) for v in y] for k, y in x.items()}
+        with open(weights, "w") as f:
+            json.dump({"version": "acled-1.0.0", "fitted": today.isoformat(), "features": list(F.NAMES), "passes": bool(p < .05), "p": round(p, 3), "record": record,
+                       "late": {str(k): short(b.fit(b.design(k), today)) for k in range(1, W.OLDEST + 1)}}, f)
+    return p
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for f in ("--look", "--report", "--fit"):
         ap.add_argument(f, action="store_true")
-    ap.add_argument("--cache")
+    for f in ("--cache", "--counts", "--weights"):
+        ap.add_argument(f)
     o = ap.parse_args()
+    if o.counts:
+        given(o.counts, o.weights)
     if o.look:
         look()
     if o.report:
