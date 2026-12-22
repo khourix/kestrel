@@ -121,7 +121,7 @@ export function VList<T>({
                 onClick={() => go(s)}
                 className={`tap h-8 rounded-full border px-2 text-xs transition-colors duration-hover ${s === on ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}
               >
-                {s.label} <span className="num opacity-75">{s.n}</span>
+                {s.label} <span className={`num font-normal ${s === on ? '' : 'text-fg3'}`}>{s.n}</span>
               </button>
             ))
           )}
