@@ -3045,7 +3045,7 @@ class Pages(unittest.TestCase):
         for path in ("signals", "ground", "record", "map"):
             self.assertIn('<base href="/warwatch/">', self._read(site, path, "index.html"))
         ground = self._read(site, "ground", "index.html")     # added November 2026: the Ground page, with the site's share image
-        self.assertIn("<title>Ground · Kestrel</title>", ground)
+        self.assertIn("<title>Satellite · Kestrel</title>", ground)
         self.assertIn('<link rel="canonical" href="https://khourix.github.io/warwatch/ground/">', ground)
         self.assertIn('<meta property="og:image" content="https://khourix.github.io/warwatch/og.jpg?v=202610240117">', ground)
         nb = len(self.files["map/live.json"]["bases"])
