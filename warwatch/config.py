@@ -84,6 +84,9 @@ COUNTRY_NOW_RULE = True   # switched on by K3b, 20 December 2026: Anthony signed
 # The day K3b switches the rule on ("YYYY-MM-DD"), set in the same PR: What changed leaves out country Now moves on or before it,
 # which are the switch and not news (placechanges._now_quiet, review of K8c). None until then.
 COUNTRY_NOW_SINCE = "2026-12-21"   # K3b; with the day after it, covers a merge late on the 20th or on the 21st
+# The day a theatre's Now began to come from its core members' (#160) instead of a hand entry: theatre Now moves on it and the day
+# after are that change of method, not news (placechanges._now_quiet).
+THEATRE_NOW_SINCE = "2026-12-21"
 # K9 (phase 5b): the 17 theatres read their core members' summed signals in the composite (theatrefrommembers.py); Anthony chose
 # on 20 December 2026 to switch it on without the four-week side-by-side. The chance model is not touched (THEATRE_ROUTES.md).
 THEATRE_FROM_MEMBERS = True

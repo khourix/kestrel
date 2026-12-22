@@ -28,14 +28,15 @@ def day(snap, d, **moved):
 
 
 class _BeforeTheSwitch(unittest.TestCase):
-    """These cases date their moves around 18 to 20 December 2026; the Now switch (config.COUNTRY_NOW_SINCE, set by K3b) would
-    quiet them, so they run as if it had not happened. The switch itself has its own test."""
+    """These cases date their moves around 18 to 20 December 2026; the Now switches (config.COUNTRY_NOW_SINCE and
+    THEATRE_NOW_SINCE) would quiet them, so they run as if neither had happened. Each switch has its own test."""
 
     def setUp(self):
         from unittest import mock
-        p = mock.patch.object(P.C, "COUNTRY_NOW_SINCE", None, create=True)
-        p.start()
-        self.addCleanup(p.stop)
+        for name in ("COUNTRY_NOW_SINCE", "THEATRE_NOW_SINCE"):
+            p = mock.patch.object(P.C, name, None, create=True)
+            p.start()
+            self.addCleanup(p.stop)
 
 
 class Snapshot(unittest.TestCase):
@@ -112,12 +113,24 @@ class Changes(_BeforeTheSwitch):
         with mock.patch.object(P.C, "COUNTRY_NOW_SINCE", "2026-12-18", create=True):
             got = {(c["place"]["id"], c["what"]) for c in P.changes(snap, PLACES, INDEX, "2026-12-20")}
         self.assertNotIn(("irq", "now"), got)
-        self.assertIn(("iraq", "now"), got)   # a theatre's Now is set by hand, as before
+        self.assertIn(("iraq", "now"), got)   # a theatre's Now has a switch day of its own
         day(snap, "2026-12-19", **{"country:irq": {"now": "war"}})   # the day after the switch: a merge near midnight
         day(snap, "2026-12-20")   # back to tension, as today
         with mock.patch.object(P.C, "COUNTRY_NOW_SINCE", "2026-12-18", create=True):
             got = [c for c in P.changes(snap, PLACES, INDEX, "2026-12-21") if c["place"]["id"] == "irq" and c["what"] == "now"]
         self.assertEqual([c["day"] for c in got], ["2026-12-20"])   # two days on, a move counts again
+
+    def test_theatre_now_moves_with_the_switch_to_its_members_are_left_out(self):
+        """22 December 2026: World said South Asia "is now at war" the day its Now began to come from its members' Now."""
+        from unittest import mock
+        snap = {}
+        day(snap, "2026-12-17", **{"theatre:iraq": {"now": "none"}})
+        day(snap, "2026-12-18")
+        got = lambda today: [c["day"] for c in P.changes(snap, PLACES, INDEX, today) if c["place"]["id"] == "iraq" and c["what"] == "now"]
+        with mock.patch.object(P.C, "THEATRE_NOW_SINCE", "2026-12-18"):
+            self.assertEqual(got("2026-12-20"), [])
+            day(snap, "2026-12-20", **{"theatre:iraq": {"now": "none"}})
+            self.assertEqual(got("2026-12-21"), ["2026-12-21"])   # two days on, a move counts again
 
     def test_a_change_keeps_the_day_it_was_first_seen_on_build_after_build(self):
         """Review of K8c: the first build of a day writes the day that closed, then reads; a change seen at 16:00 on the 18th is
