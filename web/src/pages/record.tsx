@@ -177,8 +177,8 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           q="Is the data holding up today?"
           figure={
             <>
-              {st.ok || 0}
-              <span className="text-md font-normal text-fg3"> of {total} scored</span>
+              {(st.ok || 0).toLocaleString('en-US')}
+              <span className="text-md font-normal text-fg3"> of {total.toLocaleString('en-US')} scored</span>
             </>
           }
           scale={total ? <StatusBar st={st} /> : undefined}
@@ -312,9 +312,9 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   )
   return (
     <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1280px] px-5 pt-4'}`}>
-      <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+      <div className="shrink-0">
         <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Record</h1>
-        {!phone && <Opening sentence={opening} how={how} />}
+        {!phone && <Opening sentence={opening} how={how} className="mt-2" />}
       </div>
       {phone && (
         <Tabs
@@ -341,6 +341,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               value={tab}
               onChange={k => setTab(k as RTab)}
               panel
+              className="!px-0"
               tabs={[
                 ['levels', 'Standing danger'],
                 ['past', 'Before past events', rq.data?.past?.length],
