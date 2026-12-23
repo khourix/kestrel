@@ -293,6 +293,42 @@ const placeSignalFixture = c => ({
         },
   ),
 })
+/* World's list at every window width it has to hold: a name on one line and whole, no text over the column beside it, and every × usual
+   on one right edge */
+const LIST_WIDTHS = {
+  laptop: [2560, 1920, 1728, 1440, 1366, 1280, 1200, 1100, 1024, 900],
+  phone: [899, 820, 768, 600, 430, 414, 390, 375, 360],
+}
+const listFaults = () => {
+  const list = document.querySelector('[data-list]')
+  const text = e => {
+    const r = document.createRange()
+    r.selectNodeContents(e)
+    return r.getBoundingClientRect()
+  }
+  const out = [],
+    edges = new Set()
+  for (const row of list?.querySelectorAll('[data-row]') ?? []) {
+    const cells = [...row.querySelector('[data-line], a').children].filter(e => {
+      const s = getComputedStyle(e)
+      return s.display !== 'none' && s.position !== 'absolute'
+    })
+    for (const c of cells) {
+      const box = c.getBoundingClientRect(),
+        t = text(c)
+      if (c.textContent && (t.right > box.right + 0.5 || t.left < box.left - 0.5))
+        out.push(`${row.dataset.row}: "${c.textContent}" is ${Math.round(t.width)} px wide in ${Math.round(box.width)}`)
+    }
+    const name = row.querySelector('[data-name]')
+    if (name && !/^[ls]:/.test(row.dataset.row) && name.getClientRects().length > 1)
+      out.push(`${row.dataset.row}: "${name.textContent}" takes two lines`)
+    const times = row.querySelector('[data-times]')
+    if (times?.textContent) edges.add(Math.round(text(times).right))
+  }
+  if (!list?.querySelector('[data-row]')) out.push('the list is empty')
+  if (edges.size > 1) out.push(`× usual ends at ${[...edges].join(', ')} px`)
+  return out
+}
 const BRIEF = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/brief.json'), 'utf8'))
 /* the country with the highest standing danger, which World's Countries list opens with */
 const TOP = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/places.json'), 'utf8'))
@@ -529,6 +565,23 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         await page.waitForTimeout(400)
         const top = await page.evaluate(() => document.querySelector('[data-list="countries"] [data-row]')?.dataset.row)
         if (top !== `c:${TOP.id}`) failures.push(`${id}: the Countries list opens with ${top}, not ${TOP.n}`)
+      }
+      if (name === 'world') {
+        for (const list of ['Theatres', 'Countries']) {
+          await page.getByRole('tab', { name: new RegExp(`^${list}`) }).click()
+          for (const width of LIST_WIDTHS[set.mobile ? 'phone' : 'laptop']) {
+            await page.setViewportSize({ width, height: set.vp.height })
+            await page.waitForTimeout(150)
+            let bad = await page.evaluate(listFaults)
+            /* the columns follow the list's own width, which a busy page can apply a moment after the window's */
+            for (let i = 0; bad.length && i < 4; i++) {
+              await page.waitForTimeout(250)
+              bad = await page.evaluate(listFaults)
+            }
+            if (bad.length) failures.push(`${id}: ${list} at ${width} px: ${bad.slice(0, 3).join('; ')}`)
+          }
+        }
+        await page.setViewportSize(set.vp)
       }
       if (name === 'country') {
         const ch = await page.evaluate(() =>

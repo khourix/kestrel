@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import { Search, Play, ArrowLeft } from 'lucide-react'
 import { TERMS, ORDER, type TermKey } from '../data/glossary'
 import { BoardRow } from './board'
+import { byStatus } from '../data/list'
 import { Lnk, NowMark, Door, Opening } from '../components/ui'
 import { LightPanel, Keys } from '../components/pane'
 import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from '../data/grade'
@@ -25,7 +26,7 @@ import {
 import { NAME, FORMER } from '../data/brand'
 
 /* The Guide on one screen (proposal 10): an index on the left with a search, and the part picked on the right. "How to read it"
-   is a live board row with six callouts (pointing at a callout lights its part in the row), the two scales with the chance each
+   is a live row of World's list with five callouts (pointing at a callout lights its part in the row), the two scales with the chance each
    step starts at and how many places stand on it, the three Now marks, the tripwire light panel and the evidence grades on a real report. A word opens in place. The
    tour plays again from here. Every term keeps its address (#sd, #tripwire), so a link or the search opens it. */
 type Go = (r: Route) => void
@@ -169,7 +170,7 @@ export function GlossaryView({
             {nx && nxName ? (
               <Door to={{ v: 'glossary', term: nx }} go={go} label={nxName} sub="Next in the Guide" />
             ) : (
-              <Door to={{ v: 'brief' }} go={go} label="World" sub="Back to the board" />
+              <Door to={{ v: 'brief' }} go={go} label="World" sub="Back to the list" />
             )}
           </>
         )}
@@ -187,16 +188,17 @@ export function GlossaryView({
 /* ---------------------------------------------------------------- how to read it */
 const CALLOUTS: [string, string, string][] = [
   ['1', 'Now', 'Filled square: war. Half filled: strikes. Outline: tension.'],
-  ['2', 'Theatre', 'An amber dot and its count: tripwires that fired this week.'],
-  [
-    '3',
-    'Next four weeks',
-    'The early warning, and its chance where it has one. Rest on the row to read what it is based on.',
-  ],
+  ['2', 'Theatre', 'An amber dot and its count: tripwires that fired this week. A bookmark: you follow it.'],
+  ['3', 'Trend', 'Attacks each month, the last 18 months. Each theatre is on its own scale.'],
   [
     '4',
-    'Signals',
-    'How unusual today is, from 0 to 100. It is not a chance of war. A newer theatre shows its most unusual country, by name.',
+    'Against its usual',
+    'Attacks in the last four weeks over the usual four. A theatre flaring up, or with a warning, gives both counts under its name.',
+  ],
+  [
+    '5',
+    'Next four weeks',
+    'The early warning, and its chance where it has one. Rest on the row to read what it is based on.',
   ],
 ]
 /* the two scales, highest first, each with the chance its steps start at: warning.py (WATCH, LINE) and theatrelife.CHANCE_LINES */
@@ -227,6 +229,8 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
     ? [...brief.theatres].sort((a, b) => b.tellsOn - a.tellsOn || (b.score ?? -1) - (a.score ?? -1))[0]
     : undefined
   const lead = most || top
+  /* the live row: the first of the list, whose row says the most */
+  const row = brief ? boardTheatres(brief).sort(byStatus)[0] : undefined
   const tq = useTheatre(lead?.id || '')
   const counts = brief?.countries?.now
   const live = useLiveMap().data
@@ -257,19 +261,19 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           soon. <b className="font-semibold">Standing danger</b> is how dangerous a country is at any time.
         </h2>
       </section>
-      {top && brief && (
-        <section className={tiles} aria-label="A board row, live">
+      {row && brief && (
+        <section className={tiles} aria-label="A row of the list, live">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="eyebrow">A board row, live: {short(top.name)} today</h3>
+            <h3 className="eyebrow">A row of the list, live: {short(row.name)} today</h3>
             <span className="text-2xs text-fg3">point at a part, or press it, and it lights up in the row</span>
           </div>
           <div data-lit={lit ?? undefined} className="guide-row overflow-hidden rounded-r2 border border-line2 bg-s2">
-            <BoardRow t={top} i={0} rise={false} on={false} at={false} go={go} day={null} flow={phone} />
+            <BoardRow t={row} i={0} rise={false} on={false} at={false} go={go} day={null} flow={phone} />
           </div>
           <div
             role="group"
-            aria-label="The parts of a board row"
-            className={`mt-3 grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-2 @min-[820px]:grid-cols-4'}`}
+            aria-label="The parts of a row"
+            className={`mt-3 grid gap-3 ${phone ? 'grid-cols-1' : 'grid-cols-2 @min-[820px]:grid-cols-5'}`}
           >
             {CALLOUTS.map(([k, h, says], i) => (
               <button
@@ -281,7 +285,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
                 onBlur={() => setOver(null)}
                 onClick={() => setPick(pick === k ? null : k)}
                 aria-pressed={pick === k}
-                className={`block rounded-r2 px-2 py-1 text-left align-top transition-colors duration-hover ${lit === k ? 'bg-s3' : ''}`}
+                className={`block self-start rounded-r2 px-2 py-1 text-left transition-colors duration-hover ${lit === k ? 'bg-s3' : ''}`}
               >
                 <span
                   className={`grid h-5 w-5 place-items-center rounded-full border text-2xs font-medium ${lit === k ? 'border-sel bg-sel text-selink' : 'border-fg3 text-fg'}`}
@@ -519,7 +523,7 @@ function Term({ k, go }: { k: TermKey; go: Go }) {
 const KEYS: [string[], string][] = [
   [
     ['↑', '↓'],
-    'Move through rows on the board; on a theatre, the next theatre; on a site, the next site; in a signal drawer, the next signal',
+    'Move through the rows of the list; on a theatre, the next theatre; on a site, the next site; in a signal drawer, the next signal',
   ],
   [['←', '→'], 'Step a day in What changed and on the 30-day strip; turn a page of a list'],
   [['↵'], 'Open the highlighted row'],

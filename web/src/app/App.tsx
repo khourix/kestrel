@@ -20,8 +20,9 @@ import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
 import { BaseList } from '../pages/ground'
 import { spec, layoutOf, mapOf, navOf, pageOf } from './routes'
 import { countryOf, onePlace } from './pairs'
-import { Dispatch, Feed, Timeline, Status, TIME_H, byWarning, type Kind } from '../pages/watch'
-import { Board, Switcher, WorldTabs, type CountryOrder, type List, type Order } from '../pages/board'
+import { Dispatch, Feed, Timeline, Status, TIME_H, type Kind } from '../pages/watch'
+import { Board, Switcher, WorldTabs, type List } from '../pages/board'
+import type { CountryOrder, Order } from '../data/list'
 import { CountryList, LaneList } from '../pages/placelist'
 import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
@@ -312,9 +313,10 @@ function Shell({ brief }: { brief: Brief }) {
   useEffect(() => setOrder(prefs.order), [prefs.order])
   const [kind, setKind] = useState<Kind>('key')
   /* the list World's left column shows: the theatres, the countries, or (below 1180 px, where it has no column of its own) What
-     changed; and the order of the countries */
+     changed; the order of the countries, and what is typed to find one */
   const [side, setSide] = useState<List>('theatres')
   const [by, setBy] = useState<CountryOrder>('danger')
+  const [find, setFind] = useState('')
   const { since, dismiss: dismissSince } = useSinceLastVisit(brief)
   const [newOnly, setNewOnly] = useState(false)
   const dismiss = useCallback(() => {
@@ -791,8 +793,6 @@ function Shell({ brief }: { brief: Brief }) {
         onChange={setSide}
         order={order}
         setOrder={setOrder}
-        by={by}
-        setBy={setBy}
         changes={wide && !roomy}
       />
       {list !== 'changes' && (
@@ -805,6 +805,8 @@ function Shell({ brief }: { brief: Brief }) {
           order={order}
           by={by}
           setBy={setBy}
+          find={find}
+          setFind={setFind}
           flow={!wide}
           keys={wide && !dossier && !page && route.v !== 'map' && !signal}
         />
@@ -1474,12 +1476,13 @@ function PhoneWorld({
           ['pw-days', '30 days'],
         ]}
       />
-      {/* an upright tablet sets the board and What changed side by side (proposal 30) */}
-      <div className="@min-[600px]:grid @min-[600px]:grid-cols-2 @min-[600px]:items-start">
-        <div id="pw-theatres" className="@min-[600px]:border-r @min-[600px]:border-line">
+      {/* an upright tablet sets the list and What changed side by side (proposal 30), from the width where half the page still holds
+          the longest name on one line */}
+      <div className="@min-[720px]:grid @min-[720px]:grid-cols-2 @min-[720px]:items-start">
+        <div id="pw-theatres" className="@min-[720px]:border-r @min-[720px]:border-line">
           {board}
         </div>
-        <div id="pw-changes" className="border-t border-line @min-[600px]:border-t-0">
+        <div id="pw-changes" className="border-t border-line @min-[720px]:border-t-0">
           {feed}
         </div>
       </div>
@@ -1523,7 +1526,7 @@ function Tour({
     [
       '[data-tour="dispatch"]',
       'The dispatch',
-      'The state of the world at the last run. Each count under it is a door: it opens the page that lists what it counts.',
+      'Where attacks have jumped, and where they may. Each name opens its page, and each count under it opens the page that lists what it counts.',
       () => {
         setSide('theatres')
         go({ v: 'brief' })
@@ -1532,9 +1535,7 @@ function Tour({
     [
       '[data-tour="board"]',
       'The theatres',
-      byWarning(brief)
-        ? 'Every theatre on one line: what is happening now, how likely things are to get worse in the next four weeks, and how unusual its signals are today. Countries is the tab beside it.'
-        : 'Every theatre on one line: what is happening now, the chance of a serious escalation within 30 days, and how unusual its signals are today. Countries is the tab beside it.',
+      'Each row runs from now to next: what is happening there, its attacks over 18 months, the last four weeks against the usual, and the chance of a jump in the next four. Countries is the tab beside it.',
       () => {
         setSide('theatres')
         go({ v: 'brief' })

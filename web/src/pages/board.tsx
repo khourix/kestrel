@@ -1,9 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { m } from 'motion/react'
-import NumberFlow from '@number-flow/react'
 import {
   short,
-  byLevel,
   boardTheatres,
   dayWord,
   theatreWord,
@@ -12,7 +10,6 @@ import {
   levelSay,
   levelWord,
   chanceWord,
-  fmtChange,
   shortDate,
   NOW_WORD,
   type Brief,
@@ -26,41 +23,44 @@ import {
   usePlaces,
   usePrefetchTheatre,
 } from '../data/data'
+import {
+  attacksLine,
+  byStatus,
+  COUNTRY_ORDER,
+  findsPlace,
+  HIGH,
+  isTall,
+  stateOf,
+  timesUsual,
+  timesWord,
+  type CountryOrder,
+  type Order,
+} from '../data/list'
 import { usePrefs } from '../app/settings'
-import { Tabs, Explain, NowMark, hoverTheatre, useHoveredTheatre, LevelChip, Lnk } from '../components/ui'
-import { CircleHelp, Pin } from 'lucide-react'
+import { Tabs, Explain, NowMark, hoverTheatre, useHoveredTheatre, Lnk } from '../components/ui'
+import { MonthsSpark } from '../components/months'
+import { VList } from '../components/vlist'
+import { Bookmark, CircleHelp } from 'lucide-react'
 import { followKey, keyRoute, parseKey, useFollow } from '../app/follow'
 import { useReplay, type DayTheatre } from '../app/replay'
 import { ListHead } from '../components/listpanel'
 import { Keys, markTravel, EASE, T } from '../components/pane'
-import { EASE_CSS, EASE_X, MS } from '../app/motion'
-import { byChance, still } from './watch'
+import { EASE_X } from '../app/motion'
+import { still } from './watch'
 
-/* World's list: every theatre on one line, or every country on one line, behind two tabs. A row gives three things in the same order
-   as a place's own page: what is happening now, what may come in the next four weeks (a theatre) or how dangerous the place is at any
-   time (a country), and how unusual its signals are today, 0 to 100. The signals number has shown no skill at telling what comes
-   next, so it stays grey at every value. The five signal groups and the 30-day line are on the place's own page. */
+/* World's list: every theatre, or every country, behind two tabs. A theatre's row reads from now to next: what is happening there, the
+   attacks of the last 18 months, the last four weeks against the usual four, and the early warning for the next four weeks. The rows
+   that say most (Flaring up, Warning) are taller and give the two counts under the name. A country's row gives its standing danger and
+   how unusual its signals are today. A name never wraps and is never cut: the widths below leave room for the longest at every window
+   width, and scripts/smoke.mjs checks it. */
 
 type Go = (r: Route) => void
 const RANK: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
 
-/* ---------------------------------------------------------------- the theatre board */
-export type Order = 'closest' | 'region'
-/* A newer theatre has no signals number of its own yet: its most unusual country stands in for it, by name. */
-function useLeads() {
-  const places = usePlaces().data?.places
-  return useMemo(() => {
-    const m: Record<string, PlaceRow> = {}
-    for (const p of places ?? [])
-      if (p.k === 'c' && p.sc != null) for (const id of p.in ?? []) if (!m[id] || p.sc > (m[id].sc ?? -1)) m[id] = p
-    return m
-  }, [places])
-}
-/* the board in its live order: the highest warning first, and the steady theatres, which carry no chance to compare, by the signals
-   number their rows show. A replayed day's is by that day's level, then its lit tripwires. */
+/* ---------------------------------------------------------------- the theatres in order */
+/* the theatres in the list's order (data/list.ts). A replayed day's is by that day's level, then its lit tripwires. */
 export function useBoardOrder(brief: Brief) {
-  const rp = useReplay(),
-    leads = useLeads()
+  const rp = useReplay()
   return useMemo(() => {
     if (rp)
       return brief.theatres
@@ -72,12 +72,8 @@ export function useBoardOrder(brief: Brief) {
             i - j,
         )
         .map(x => x[0])
-    const shown = (t: BriefTheatre) => t.score ?? leads[t.id]?.sc ?? -1
-    const all = boardTheatres(brief)
-    if (!byChance(brief)) return all.sort((a, b) => shown(b) - shown(a))
-    const up = all.filter(t => RANK[t.level ?? 'Normal'] > 0).sort(byLevel)
-    return [...up, ...all.filter(t => !up.includes(t)).sort((a, b) => shown(b) - shown(a))]
-  }, [brief, rp, leads])
+    return boardTheatres(brief).sort(byStatus)
+  }, [brief, rp])
 }
 /* ↑ ↓ move a highlight through the rows, Enter opens it (the board); on a theatre, ↑ ↓ switch to the next theatre (the switcher) */
 function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur: string | null, live = false) {
@@ -121,17 +117,14 @@ function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur:
 
 /* ---------------------------------------------------------------- the two lists */
 export type List = 'theatres' | 'countries' | 'changes'
-export type CountryOrder = 'danger' | 'signals'
-/* the tabs over World's left column. Below 1180 px What changed shares the column, so it is a third tab there. The order of the open
-   list sits beside them. */
+/* the tabs over World's left column. Below 1180 px What changed shares the column, so it is a third tab there. The order of the
+   theatres sits beside them; the countries have theirs in a row of its own, with the field that finds one. */
 export function WorldTabs({
   brief,
   value,
   onChange,
   order,
   setOrder,
-  by,
-  setBy,
   changes,
 }: {
   brief: Brief
@@ -139,8 +132,6 @@ export function WorldTabs({
   onChange: (v: List) => void
   order: Order
   setOrder: (o: Order) => void
-  by: CountryOrder
-  setBy: (o: CountryOrder) => void
   changes?: boolean
 }) {
   const rp = useReplay()
@@ -156,7 +147,7 @@ export function WorldTabs({
         tabs={[
           ['theatres', 'Theatres', changes ? undefined : n] as const,
           ['countries', 'Countries', changes ? undefined : countries] as const,
-          ...(changes ? [['changes', 'What changed'] as const] : []),
+          ...(changes ? [['changes', 'Changes'] as const] : []), // What changed: its whole name does not fit beside the order
         ]}
       />
       {value === 'theatres' && (
@@ -167,21 +158,8 @@ export function WorldTabs({
           value={order}
           onChange={setOrder}
           tabs={[
-            ['closest', 'Highest'],
+            ['status', 'Status'],
             ['region', 'Region'],
-          ]}
-        />
-      )}
-      {value === 'countries' && (
-        <Tabs
-          variant="seg"
-          size="sm"
-          label="Order of the countries"
-          value={by}
-          onChange={setBy}
-          tabs={[
-            ['danger', 'Danger'],
-            ['signals', 'Signals'],
           ]}
         />
       )}
@@ -190,10 +168,9 @@ export function WorldTabs({
 }
 
 const COUNTRY_PHONE = 25 /* a phone lists this many countries in World's page; Places has them all */
-const rowBox = (flow: boolean) => (flow ? '' : 'max-h-9 shrink-0 grow')
 
-/* The open list. On a laptop the rows share the height there is, from 24 to 36 px each, so all the theatres fit one screen; the page
-   itself never scrolls, the list does when the window is short. On a phone (flow) every row is 48 px, in the page's own scroll. */
+/* The open list. On a laptop the rows share the height there is, so all the theatres fit one screen; the page itself never scrolls,
+   the list does when the window is short. On a phone (flow) every row is 54 px, in the page's own scroll. */
 export function Board({
   brief,
   sel,
@@ -203,6 +180,8 @@ export function Board({
   order,
   by,
   setBy,
+  find,
+  setFind,
   keys = true,
   flow = false,
 }: {
@@ -214,6 +193,9 @@ export function Board({
   order: Order
   by: CountryOrder
   setBy: (o: CountryOrder) => void
+  /* what is typed in Find a country */
+  find: string
+  setFind: (q: string) => void
   keys?: boolean
   flow?: boolean
 }) {
@@ -221,46 +203,39 @@ export function Board({
   useEffect(() => {
     first.current = false
   }, [])
+  /* the foot's "Most unusual": the countries, in that order */
+  const more = () => {
+    setBy('unusual')
+    setFind('')
+    setList('countries')
+  }
   const rp = useReplay()
   const { keys: followed } = useFollow()
   const places = usePlaces().data?.places
-  const byId = useMemo(
-    () => Object.fromEntries((rp ? brief.theatres : boardTheatres(brief)).map(t => [t.id, t])),
-    [brief, rp],
-  )
-  /* the board's regions, each with its watched theatres and then its newer ones */
-  const regions = brief.regions.map(r => ({
-    ...r,
-    theatres: [...r.theatres, ...(rp ? [] : (brief.newer ?? []).filter(n => n.region === r.id).map(n => n.id))],
-  }))
   const sorted = useBoardOrder(brief)
+  /* a region's watched theatres and its newer ones, in the list's order */
+  const regions = brief.regions
+    .map(r => ({ ...r, rows: sorted.filter(t => t.region === r.id || r.theatres.includes(t.id)) }))
+    .filter(r => r.rows.length)
   const countries = useMemo(
-    () =>
-      (places ?? [])
-        .filter(p => p.k === 'c')
-        .sort((a, b) =>
-          by === 'signals'
-            ? (b.sc ?? -1) - (a.sc ?? -1) || a.n.localeCompare(b.n)
-            : (b.ch ?? -1) - (a.ch ?? -1) || (b.sc ?? -1) - (a.sc ?? -1) || a.n.localeCompare(b.n),
-        ),
-    [places, by],
+    () => (places ?? []).filter(p => p.k === 'c' && findsPlace(p, find)).sort(COUNTRY_ORDER[by]),
+    [places, by, find],
   )
-  const leads = useLeads()
-  /* every followed place, of any kind, first and under its own heading, whichever list is open */
-  const pinned = followed.filter(k => {
-    const { k: kind, id } = parseKey(k)
-    return kind === 't' ? !!byId[id] : !rp && !!places?.some(p => p.k === kind && p.id === id)
-  })
-  const isPinned = (k: string) => pinned.includes(k)
-  const rest = (L: BriefTheatre[]) => L.filter(t => !isPinned(followKey('t', t.id)))
-  const nations = countries.filter(c => !isPinned(followKey('c', c.id)))
-  const shown = flow ? nations.slice(0, COUNTRY_PHONE) : nations
-  const theatres =
-    order === 'closest' ? rest(sorted) : regions.flatMap(r => rest(r.theatres.map(id => byId[id]).filter(Boolean)))
-  const ids = [
-    ...pinned.map(k => (k.startsWith('t:') ? k.slice(2) : k)),
-    ...(list === 'theatres' ? theatres.map(t => t.id) : shown.map(c => followKey('c', c.id))),
-  ]
+  const shown = flow ? countries.slice(0, COUNTRY_PHONE) : countries
+  /* a followed theatre or country has a bookmark in its own row; a followed sea lane or site has no row here, so it gets one */
+  const kept = rp
+    ? []
+    : followed
+        .map(k => parseKey(k))
+        .filter(k => k.k === 'l' || k.k === 's')
+        .flatMap(k => places?.find(p => p.k === k.k && p.id === k.id) ?? [])
+  const ids =
+    list === 'countries'
+      ? shown.map(c => followKey('c', c.id))
+      : [
+          ...(order === 'status' ? sorted : regions.flatMap(r => r.rows)).map(t => t.id),
+          ...kept.map(p => followKey(p.k, p.id)),
+        ]
   const at = useRowKeys(
     ids,
     keys,
@@ -270,7 +245,7 @@ export function Board({
     },
     sel,
   )
-  const row = (t: BriefTheatre, i: number) => (
+  const row = (t: BriefTheatre, i: number, all: BriefTheatre[]) => (
     <BoardRow
       key={t.id}
       t={t}
@@ -278,82 +253,137 @@ export function Board({
       rise={first.current}
       on={sel === t.id}
       at={at === t.id}
-      lead={leads[t.id]}
       go={go}
       flow={flow}
       day={rp ? rp.theatres[t.id] : null}
       dayIs={rp ? (l: string) => dayWord(l, rp.day, brief.warningSince) : undefined}
+      parts={
+        order === 'status' &&
+        i < all.length - 1 &&
+        (rp ? rp.theatres[all[i + 1].id].level !== rp.theatres[t.id].level : stateOf(all[i + 1]) !== stateOf(t))
+      }
     />
   )
   const place = (p: PlaceRow) => (
-    <PlaceLine key={p.k + p.id} p={p} at={at === followKey(p.k, p.id)} go={go} flow={flow} />
+    <PlaceLine key={p.k + p.id} p={p} by={by} at={at === followKey(p.k, p.id)} go={go} flow={flow} />
   )
-  const head = (t: string, k?: string) => (
-    <div key={k} className="shrink-0 px-4 pb-1 pt-2 text-2xs font-medium text-fg2">
-      {t}
-    </div>
+  const head = (t: string) => (
+    <div className="shrink-0 px-4 pb-1 pt-2 text-2xs font-medium text-fg2 @max-[397px]:px-3">{t}</div>
   )
+  const none = !places ? (
+    <p className="px-4 py-3 text-xs text-fg3">Loading the countries.</p>
+  ) : (
+    !countries.length && <p className="px-4 py-3 text-xs text-fg3">No country by that name.</p>
+  )
+  if (list === 'countries')
+    return (
+      <section aria-label="Countries" className={`@container flex flex-col ${flow ? 'ww-tall' : 'min-h-0 flex-1'}`}>
+        <div className="flex shrink-0 items-center gap-2 px-4 py-2 @max-[397px]:px-3">
+          <Tabs
+            variant="seg"
+            size="sm"
+            label="Order of the countries"
+            value={by}
+            onChange={setBy}
+            tabs={[
+              ['danger', 'Danger'],
+              ['unusual', 'Unusual'],
+              ['name', 'Name'],
+            ]}
+          />
+          <input
+            type="search"
+            value={find}
+            onChange={e => setFind(e.target.value)}
+            aria-label="Find a country"
+            placeholder="Find a country"
+            className="h-7 min-w-0 flex-1 rounded-r2 border border-edge bg-s1 px-2 text-xs text-fg placeholder:text-fg3 max-[899px]:h-11"
+          />
+        </div>
+        <Heads cols={flow ? PLACE_FLOW : PLACE_COLS}>
+          <span />
+          <span>Country</span>
+          <span
+            className={`text-right ${flow && by === 'unusual' ? NARROW_OFF : ''}`}
+            title="Standing danger: the chance of a serious escalation within 30 days, from the past record."
+          >
+            Danger
+          </span>
+          <span
+            className={`text-right ${flow && by !== 'unusual' ? NARROW_OFF : ''}`}
+            title="How unusual today's signals are, 0 to 100, against the country's own past. It is not a chance of war."
+          >
+            Unusual
+          </span>
+        </Heads>
+        <div data-list="countries" className={flow ? '' : 'flex min-h-0 flex-1 flex-col'}>
+          {none ||
+            (flow ? (
+              shown.map(place)
+            ) : (
+              <VList
+                items={shown}
+                rowH={28}
+                phone={false}
+                label="Countries"
+                row={place}
+                keyOf={p => p.id}
+                measure
+                at={at ? ids.indexOf(at) : undefined}
+              />
+            ))}
+          {rp && (
+            <p className="shrink-0 px-4 py-2 text-2xs leading-normal text-fg3">
+              Countries are not kept per day: these are today's.
+            </p>
+          )}
+        </div>
+        <Foot list={list} countries={places?.filter(p => p.k === 'c')} go={go} flow={flow} more={more} />
+      </section>
+    )
   return (
-    <section
-      aria-label={list === 'theatres' ? 'Theatres' : 'Countries'}
-      className={flow ? 'ww-tall flex flex-col' : '@container flex min-h-0 flex-1 flex-col'}
-    >
+    <section aria-label="Theatres" className={`@container flex flex-col ${flow ? 'ww-tall' : 'min-h-0 flex-1'}`}>
       {/* the column heads, on the rows' own grid, so each head sits over its column */}
       {!flow && (
-        <div
-          className={`grid h-5 shrink-0 items-end px-4 pt-1 text-2xs leading-none text-fg3 ${list === 'theatres' ? BOARD_COLS : PLACE_COLS}`}
-          aria-hidden
-        >
-          <span>Now</span>
-          <span>{list === 'theatres' ? 'Theatre' : 'Country'}</span>
-          <span>{list === 'theatres' ? (rp ? 'That day' : 'Next 4 weeks') : 'Standing danger'}</span>
-          <span className="text-right" title="How unusual today's signals are, 0 to 100. It is not a chance of war.">
-            Signals
+        <Heads cols={BOARD_COLS}>
+          <span />
+          <span>Theatre</span>
+          <span
+            className={rp ? 'invisible' : '@max-[381px]:invisible'}
+            title="Attacks each month, the last 18 months. Each theatre is on its own scale."
+          >
+            Trend
           </span>
-        </div>
+          <span
+            className={rp ? 'invisible' : 'flex justify-end'}
+            title="Attacks in the last four weeks counted, over the usual four weeks. 2× is twice the usual."
+          >
+            × usual
+          </span>
+          <span title="The early warning: the chance of a jump in attacks in the next four weeks.">
+            {rp ? 'That day' : 'Next 4 weeks'}
+          </span>
+        </Heads>
       )}
       <div
-        className={flow ? '' : 'scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pt-1'}
-        data-list={list}
+        className={flow ? '' : 'scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden'}
+        data-list="theatres"
       >
-        {pinned.length > 0 && (
-          <div role="group" aria-label="Following" data-following className="shrink-0">
-            {head('Following')}
-            {pinned.map((k, i) => {
-              const { k: kind, id } = parseKey(k)
-              if (kind === 't') return row(byId[id], i)
-              const p = places?.find(x => x.k === kind && x.id === id)
-              return p && place(p)
-            })}
-            {head(list === 'theatres' ? 'All theatres' : 'All countries')}
+        {order === 'status'
+          ? sorted.map(row)
+          : regions.map(r => (
+              <div key={r.id} role="group" aria-label={r.name} className="contents">
+                {head(r.name)}
+                {r.rows.map(row)}
+              </div>
+            ))}
+        {kept.length > 0 && (
+          <div role="group" aria-label="Sea lanes and sites you follow" data-following className="shrink-0">
+            {head('Sea lanes and sites you follow')}
+            {kept.map(place)}
           </div>
         )}
-        {list === 'countries' ? (
-          <>
-            {shown.map(place)}
-            {!places && <p className="px-4 py-3 text-xs text-fg3">Loading the countries.</p>}
-            {rp && (
-              <p className="px-4 py-3 text-2xs leading-normal text-fg3">
-                Countries are not kept per day: these are today's.
-              </p>
-            )}
-          </>
-        ) : order === 'closest' ? (
-          rest(sorted).map(row)
-        ) : (
-          regions.map(r => {
-            const L = rest(r.theatres.map(id => byId[id]).filter(Boolean))
-            return (
-              L.length > 0 && (
-                <div key={r.id} role="group" aria-label={r.name} className="shrink-0">
-                  {head(r.name)}
-                  {L.map(row)}
-                </div>
-              )
-            )
-          })
-        )}
-        {rp && list === 'theatres' && (
+        {rp && (
           <p className="mx-4 mb-2 mt-2 text-2xs leading-normal text-fg3">
             Each theatre's level is the one shown at the first run of {shortDate(rp.day)}.{' '}
             {rp.wiresKept ? (
@@ -365,26 +395,27 @@ export function Board({
                 Which <Explain k="tripwire">tripwires</Explain> were lit that day was not kept.
               </>
             )}{' '}
-            The signals number, 0 to 100, is not kept per day.
+            The attacks against their usual are not kept per day.
           </p>
         )}
       </div>
-      <Foot
-        list={list}
-        countries={places?.filter(p => p.k === 'c')}
-        go={go}
-        flow={flow}
-        more={() => {
-          setBy('signals')
-          setList('countries')
-        }}
-      />
+      <Foot list={list} countries={places?.filter(p => p.k === 'c')} go={go} flow={flow} more={more} />
     </section>
   )
 }
 
-/* under the theatres: the three countries whose signals are most unusual today, which no theatre row says; under the countries: the
-   way to Places and its filters */
+/* the heads over the columns, hidden from a screen reader: each row says its own facts in full */
+const Heads = ({ cols, children }: { cols: string; children: ReactNode }) => (
+  <div
+    aria-hidden
+    className={`grid h-6 shrink-0 items-center whitespace-nowrap text-2xs leading-none text-fg3 ${cols}`}
+  >
+    {children}
+  </div>
+)
+
+/* under both lists: the three countries whose signals are most unusual today, which no theatre's row says. A phone lists only the
+   first countries, so there the foot leads to all of them. */
 function Foot({
   list,
   countries,
@@ -400,13 +431,13 @@ function Foot({
 }) {
   const rp = useReplay()
   const top = [...(countries ?? [])].filter(c => c.sc != null).sort((a, b) => b.sc! - a.sc!)
-  const box = `@container flex shrink-0 items-center gap-x-3 border-t border-line px-4 text-2xs ${flow ? 'flex-wrap py-1' : 'h-8'}`
+  const box = `flex shrink-0 items-center gap-x-3 border-t border-line px-4 text-2xs @max-[397px]:px-3 ${flow ? 'flex-wrap py-1' : 'h-8'}`
   const link = 'tap lnk inline-flex min-h-6 shrink-0 items-center text-fg2 max-[899px]:min-h-11'
-  if (list === 'countries')
+  if (list === 'countries' && flow)
     return (
       <div className={box}>
         <Lnk to={{ v: 'places', q: { kind: 'country' } }} go={go} className={link}>
-          {flow ? `All ${countries?.length ?? ''} countries, with filters` : 'Filter them in Places'}
+          {`All ${countries?.length ?? ''} countries, with filters`}
         </Lnk>
       </div>
     )
@@ -414,7 +445,11 @@ function Foot({
     <div className={box} data-unusual>
       {!rp && top.length > 0 && (
         <>
-          <button onClick={more} title="All countries, most unusual first" className={link}>
+          <button
+            onClick={more}
+            title="How unusual a country's signals are today, 0 to 100, against its own past. Opens them all, most unusual first."
+            className={link}
+          >
             Most unusual
           </button>
           {top.slice(0, 3).map((c, i) => (
@@ -422,9 +457,9 @@ function Foot({
               key={c.id}
               to={{ v: 'country', id: c.id }}
               go={go}
-              className={`tap lnk min-h-6 min-w-0 items-center gap-1 text-fg max-[899px]:min-h-11 ${i === 2 && !flow ? 'hidden @min-[350px]:inline-flex' : 'inline-flex'}`}
+              className={`tap lnk min-h-6 min-w-0 items-center gap-1 text-fg max-[899px]:min-h-11 inline-flex ${i === 2 && !flow ? '@max-[381px]:hidden' : ''}`}
             >
-              <span className="truncate">{c.n}</span>
+              <span className="truncate">{c.s ?? c.n}</span>
               <span className="num text-fg2">{wholeScore(c.sc!)}</span>
             </Lnk>
           ))}
@@ -442,64 +477,67 @@ function Foot({
   )
 }
 
-/* a name with a mark tied to its last word (a tripwire count or dot), so the mark never sits alone on a line */
-function NameWith({ name, nameClass, mark }: { name: string; nameClass: string; mark: ReactNode }) {
-  const k = name.lastIndexOf(' ')
-  return (
-    <span data-name className={nameClass}>
-      {k > 0 ? name.slice(0, k + 1) : ''}
-      <span className="whitespace-nowrap">
-        {k > 0 ? name.slice(k + 1) : name}
-        {mark}
-      </span>
-    </span>
-  )
-}
-/* the space before a row's level: its own box, so a level that wraps to a second line starts under the name */
-const Gap = () => <i aria-hidden className="inline-block w-2" />
+/* The columns. The heads and every row share them, so they line up, and each step down in width takes from the figures what the names
+   need. A theatre: its sign, the name, the trend, the attacks over their usual, the next four weeks. A country: its sign, the name, the
+   standing danger, how unusual today is. FLOW: the same in a phone's page, where the row has no × usual (the line under the name says
+   it) and, in the narrowest, no trend; a country shows the one figure the list is sorted by, so that its name stays whole. */
+const PAD = 'gap-x-2 px-4 @max-[397px]:px-3'
+export const BOARD_COLS = `${PAD} grid-cols-[12px_minmax(0,1fr)_44px_40px_90px] @max-[397px]:grid-cols-[12px_minmax(0,1fr)_35px_36px_86px] @max-[381px]:grid-cols-[12px_minmax(0,1fr)_28px_34px_84px]`
+const FLOW_COLS =
+  'gap-x-3 px-4 grid-cols-[12px_minmax(0,1fr)_48px_96px] @max-[430px]:gap-x-2 @max-[430px]:grid-cols-[12px_minmax(0,1fr)_36px_90px] @max-[390px]:grid-cols-[12px_minmax(0,1fr)_88px]'
+const PLACE_COLS = `${PAD} grid-cols-[12px_minmax(0,1fr)_92px_78px] @max-[397px]:grid-cols-[12px_minmax(0,1fr)_84px_70px]`
+const PLACE_FLOW =
+  'gap-x-3 px-4 grid-cols-[12px_minmax(0,1fr)_88px_76px] @max-[560px]:grid-cols-[12px_minmax(0,1fr)_84px]'
+/* the narrowest list has room for 14 of the 18 months at a whole pixel each: the oldest four go */
+const TREND_FIT = '@max-[381px]:[&>:nth-last-child(n+15)]:hidden'
+const NARROW_OFF = '@max-[560px]:hidden'
 
-/* The columns, the same four facts for a theatre and a country: now, the name, the next four weeks or the standing danger, the signals
-   number. The heads and every row share them, so they line up. In a narrow column (a tablet on its side) the number stands without
-   its bar, and the name takes the room: "Thailand and Cambodia" stays on one line. */
-export const BOARD_COLS =
-  'grid-cols-[22px_minmax(0,1fr)_84px_38px] gap-x-2 @min-[410px]:grid-cols-[22px_minmax(0,1fr)_84px_96px]'
-const PLACE_COLS = 'grid-cols-[22px_minmax(0,1fr)_122px_44px] gap-x-2'
-const FLOW_COLS = 'grid-cols-[14px_minmax(0,1fr)_auto_26px] gap-x-2'
-
-/* the follow pin, shown over the start of a row on hover or focus; it takes no column, so no name is shortened for it */
-function FollowPin({ k, name }: { k: string; name: string }) {
+/* the follow mark, shown over the start of a row on hover or focus; it takes no column, so no name is shortened for it */
+function FollowMark({ k, name }: { k: string; name: string }) {
   const { has, toggle } = useFollow()
-  const pin = has(k)
+  const on = has(k)
   return (
     <button
       onClick={() => toggle(k, name)}
       data-follow={k.replace(/^t:/, '')}
-      aria-pressed={pin}
-      aria-label={pin ? `Following ${name}, press to stop` : `Follow ${name}`}
-      title={pin ? `Following ${name}. Press to stop.` : `Follow ${name}: keep it at the top of World`}
-      className={`tap absolute left-0 top-0 grid h-full w-4 place-items-center pointer-coarse:hidden transition-opacity duration-hover ${pin ? 'text-fg opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : 'text-fg3 opacity-0 hover:text-fg focus-visible:opacity-100 group-hover:opacity-100'}`}
+      aria-pressed={on}
+      aria-label={on ? `Following ${name}, press to stop` : `Follow ${name}`}
+      title={on ? `Following ${name}. Press to stop.` : `Follow ${name}: be told when it changes, or start on it`}
+      className={`tap absolute left-0 top-0 grid h-full w-4 place-items-center opacity-0 transition-opacity duration-hover focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:hidden @max-[397px]:w-3 ${on ? 'text-fg' : 'text-fg3 hover:text-fg'}`}
     >
-      <Pin size={10} strokeWidth={pin ? 2.2 : 1.7} fill={pin ? 'currentColor' : 'none'} aria-hidden />
+      <Bookmark size={10} strokeWidth={on ? 2.2 : 1.7} fill={on ? 'currentColor' : 'none'} aria-hidden />
     </button>
   )
 }
+/* beside a followed place's name */
+const Followed = () => (
+  <Bookmark size={11} fill="currentColor" aria-hidden className="shrink-0 text-fg2" data-followed />
+)
 const Mark = ({ on }: { on: boolean }) => (
-  <i className={`absolute inset-y-0 left-0 w-[2px] ${on ? 'bg-sel' : 'bg-fg3'}`} aria-hidden />
+  <i className={`absolute inset-y-0.5 left-0 rounded-r-r1 ${on ? 'w-[3px] bg-sel' : 'w-[2px] bg-fg3'}`} aria-hidden />
+)
+/* the line under a row starts at the name; a stronger one across the whole width parts one state from the next */
+const Rule = ({ parts, flow }: { parts?: boolean; flow?: boolean }) => (
+  <i
+    aria-hidden
+    data-rule={parts ? 'state' : 'row'}
+    className={`pointer-events-none absolute bottom-0 h-px ${parts ? 'inset-x-0 bg-line2' : `right-4 bg-line/70 ${flow ? 'left-10 @max-[430px]:left-9' : 'left-9 @max-[397px]:left-8 @max-[397px]:right-3'}`}`}
+  />
 )
 
-/* A theatre on one line. Replaying (day), the level and the tripwire count are that day's, and the signals number is left empty
-   because it is not kept per day. A number that changes while the page is open (a new run) rolls to its new value and the row washes
-   once in ivory. Rows slide to a new rank. On a phone the line under the name says what a warning rests on. */
+/* A theatre's row. Replaying (day), the state and the tripwire count are that day's; the trend and the attacks against their usual are
+   not kept per day, so they stay empty. When a new run changes what the row says, the row washes once in ivory. Rows slide to a new
+   rank. */
 export function BoardRow({
   t,
   i,
   rise,
   on,
   at,
-  lead,
   go,
   day,
   flow = false,
+  parts = false,
   dayIs = levelWord,
 }: {
   t: BriefTheatre
@@ -507,54 +545,59 @@ export function BoardRow({
   rise: boolean
   on: boolean
   at: boolean
-  /* a newer theatre's most unusual country */
-  lead?: PlaceRow
   go: Go
   day: DayTheatre | null
   flow?: boolean
+  /* the last row of its state */
+  parts?: boolean
   /* a past day's level in the words of that day */
   dayIs?: (l: string) => string
 }) {
   const prefetch = usePrefetchTheatre()
   const lit = useHoveredTheatre() === t.id
   const { prefs } = usePrefs()
+  const followed = useFollow().has(followKey('t', t.id))
   const st = still(prefs.motion)
   const name = short(t.name)
-  const from = !day && t.score == null ? lead : undefined
-  const raw = day ? null : (t.score ?? from?.sc ?? null)
-  const score = raw == null ? null : Math.max(0, Math.min(100, raw))
   const level = day ? day.level : t.level,
     wires = day ? (day.wires?.length ?? 0) : t.tellsOn
-  const ch = day ? null : (t.change7 ?? null)
-  /* a new run that moved the whole number: wash the row once (1.8 s), never on first paint */
-  const prev = useRef(score == null ? null : wholeScore(score)),
-    [wash, setWash] = useState(0)
-  useEffect(() => {
-    const w = score == null ? null : wholeScore(score)
-    if (prev.current !== w && prev.current != null && w != null) setWash(k => k + 1)
-    prev.current = w
-  }, [score])
-  const lvSay = !day ? levelSay(t) : level ? dayIs(level).toLowerCase() : 'none for this day'
   const w = day ? null : t.warning,
     why = w && w.state !== 'steady' ? warnWhy(w) : null
   const word = level ? (day ? dayIs(level) : theatreWord(t)) : day ? 'not kept' : 'no level'
-  const chance = warnChance(w) ?? (!day && t.levelFrom === 'chance' && t.rollup != null ? chanceWord(t.rollup) : null)
-  const moved = ch == null ? '' : Math.round(ch) === 0 ? ', unchanged over 7 days' : `, ${fmtChange(ch)} over 7 days`
-  const sig =
-    score == null
-      ? 'Signals not available'
-      : from
-        ? `Signals ${wholeScore(score)} of 100 in ${from.n}, its most unusual country`
-        : `Signals ${wholeScore(score)} of 100${moved}`
-  const say = `${t.name}. Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}. ${day ? 'That day' : 'Next four weeks'}: ${lvSay}.${why ? ` ${why}.` : ''}${day ? '' : ` ${sig}.`}${day && !day.wires ? ' Tripwires not kept for this day.' : wires ? ` ${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.` : ''}`
   const steady = !level || level === 'Normal'
-  const sub = flow && !day ? (why ?? (from && from.n !== name ? `Most unusual: ${from.n}` : null)) : null
+  const chance = warnChance(w) ?? (!day && t.levelFrom === 'chance' && t.rollup != null ? chanceWord(t.rollup) : null)
+  const times = timesWord(w),
+    line = attacksLine(w)
+  const tall = !day && !flow && isTall(stateOf(t))
+  /* a new run that changed the state or the figures: wash the row once (1.8 s), never on first paint */
+  const now = day ? null : `${word} ${chance} ${times}`,
+    prev = useRef(now),
+    [wash, setWash] = useState(0)
+  useEffect(() => {
+    if (prev.current !== now && prev.current != null && now != null) setWash(k => k + 1)
+    prev.current = now
+  }, [now])
+  const lvSay = !day ? levelSay(t) : level ? dayIs(level).toLowerCase() : 'none for this day'
+  const say = [
+    `${t.name}.`,
+    `Now: ${t.now && !day ? NOW_WORD[t.now].toLowerCase() : 'nothing set'}.`,
+    `${day ? 'That day' : 'Next four weeks'}: ${lvSay}.`,
+    why && `${why}.`,
+    line && `${line}, in the last four weeks counted.`,
+    day && !day.wires && 'Tripwires not kept for this day.',
+    wires > 0 &&
+      `${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.`,
+    followed && 'You follow this.',
+  ]
+    .filter(Boolean)
+    .join(' ')
   return (
     <m.div
       layout={st ? false : 'position'}
       transition={{ layout: { duration: T.travel, ease: EASE_X } }}
       data-row={t.id}
-      className={`group relative border-b border-line/60 transition-colors duration-hover ${rowBox(flow)} ${on ? 'bg-s3' : lit || at ? 'bg-s2' : 'hover:bg-s2'} ${rise ? 'rise' : ''}`}
+      data-tall={tall || undefined}
+      className={`group relative transition-colors duration-hover ${flow ? '' : `shrink-0 grow pointer-coarse:max-h-none ${tall ? 'max-h-[50px]' : 'max-h-[33px]'}`} ${on ? 'bg-s3' : lit || at ? 'bg-s2' : 'hover:bg-s2'} ${rise ? 'rise' : ''}`}
       style={{ ['--i' as string]: i }}
       onPointerEnter={e => {
         if (e.pointerType === 'mouse') {
@@ -575,124 +618,175 @@ export function BoardRow({
         aria-current={on ? 'true' : undefined}
         title={why ?? undefined}
         data-line
-        className={`relative grid h-full min-h-6 w-full ${flow ? FLOW_COLS : BOARD_COLS} items-center px-4 text-left`}
+        className={`relative grid h-full w-full items-center text-left ${flow ? FLOW_COLS : `${BOARD_COLS} ${tall ? 'min-h-[37px]' : 'min-h-6'}`}`}
       >
         {(on || at) && <Mark on={on} />}
-        <span aria-hidden className={flow ? '' : 'pl-1'}>
+        <span aria-hidden>
           <NowMark now={day ? null : t.now} word={false} />
         </span>
-        <span className="min-w-0 text-sm leading-tight" aria-hidden>
-          <NameWith
-            name={name}
-            nameClass="font-medium [overflow-wrap:break-word]"
-            mark={
-              wires > 0 && (
-                <span className="ml-2 inline-flex items-center gap-1 align-[1px] font-mono text-2xs font-medium leading-none text-z2t">
-                  <i className="h-1.5 w-1.5 rounded-full bg-z2 shadow-[0_0_6px_color-mix(in_srgb,var(--z2)_70%,transparent)]" />
-                  {wires}
-                </span>
-              )
-            }
-          />
-          {sub && <span className="block text-2xs leading-snug text-fg3">{sub}</span>}
-        </span>
-        <span
-          className={`whitespace-nowrap text-2xs ${steady ? 'text-fg3' : 'font-medium'} ${flow ? 'text-right' : ''}`}
-          style={steady ? undefined : { color: levelVar(level!) }}
-          aria-hidden
-        >
-          {word[0].toUpperCase() + word.slice(1)}
-          {chance && !steady && <span className="num ml-1 font-normal text-fg2">{chance}</span>}
-        </span>
-        <span className="flex min-w-0 items-center justify-end gap-2" aria-hidden title={sig}>
-          {!flow &&
-            (from && from.n !== name ? (
-              /* a long name takes two tight lines, since a name is never cut; the row keeps its height */
-              <span className="hidden min-w-0 flex-1 text-right text-2xs leading-none text-fg3 @min-[410px]:block">
-                {from.n}
+        <span className="grid min-w-0" aria-hidden>
+          <span
+            data-name-line
+            className={`flex min-w-0 items-center gap-2 whitespace-nowrap leading-tight ${flow ? 'text-sm' : 'text-xs'}`}
+          >
+            <span data-name>{name}</span>
+            {followed && <Followed />}
+            {wires > 0 && (
+              <span className="num inline-flex shrink-0 items-center gap-1 text-2xs leading-none text-z2t">
+                <i className="h-1.5 w-1.5 rounded-full bg-z2" />
+                {wires}
               </span>
-            ) : (
-              <span className="relative hidden h-1 min-w-0 flex-1 rounded-r1 bg-z0 @min-[410px]:block">
-                <m.i
-                  className="absolute inset-0 origin-left rounded-r1 bg-fg3"
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: (score ?? 0) / 100 }}
-                  transition={{ duration: st ? 0 : T.travel, ease: EASE_X, delay: rise ? Math.min(i, 8) * 0.02 : 0 }}
-                />
-              </span>
-            ))}
-          <b className="num w-[22px] shrink-0 text-right text-xs font-medium leading-none text-fg max-[899px]:w-full">
-            {score == null ? (
-              '–'
-            ) : (
-              <NumberFlow
-                value={wholeScore(score)}
-                animated={!st}
-                transformTiming={{ duration: MS.arrive, easing: EASE_CSS }}
-                spinTiming={{ duration: MS.arrive, easing: EASE_CSS }}
-              />
             )}
-          </b>
+          </span>
+          {(tall || (flow && !day)) && line && (
+            <span data-count className="num whitespace-nowrap text-2xs leading-tight text-fg3">
+              {line}
+            </span>
+          )}
+        </span>
+        <MonthsSpark
+          months={day ? undefined : t.months}
+          color={steady ? undefined : levelVar(level!)}
+          className={flow ? 'h-6 @max-[390px]:hidden' : `${tall ? 'h-[26px]' : 'h-[15px]'} ${TREND_FIT}`}
+        />
+        {!flow && (
+          <span
+            aria-hidden
+            data-times
+            className={`num text-right text-xs ${(timesUsual(w) ?? 0) >= HIGH || times === 'new' ? 'font-medium text-fg' : 'text-fg2'}`}
+          >
+            {day ? '' : times}
+          </span>
+        )}
+        <span
+          aria-hidden
+          data-next
+          className="flex items-baseline justify-between gap-1 whitespace-nowrap text-xs"
+          style={{ color: levelVar(level) }}
+        >
+          <span>{word[0].toUpperCase() + word.slice(1)}</span>
+          {chance && !steady && <span className="num">{chance}</span>}
         </span>
         {/* the row's name for a screen reader: the drawn parts above are hidden from it (a label would not contain their text) */}
         <span className="sr-only">{say}</span>
       </button>
-      <FollowPin k={followKey('t', t.id)} name={name} />
+      <Rule parts={parts} flow={flow} />
+      <FollowMark k={followKey('t', t.id)} name={name} />
     </m.div>
   )
 }
 
 const KIND_SAY = { c: 'Country', t: 'Theatre', l: 'Sea lane', s: 'Site' }
-/* a country on one line, and a followed sea lane or site in the same row. Memoised: the list holds all 250. */
-const PlaceLine = memo(function PlaceLine({ p, at, go, flow }: { p: PlaceRow; at: boolean; go: Go; flow: boolean }) {
+const DANGER_FULL = 0.3 /* the chance that fills the danger bar: few countries are ever above it */
+const UNUSUAL = 60 /* from here on the bar turns to ink */
+/* a figure on a small bar, on the row's right edge */
+const Meter = ({ share, fill, children }: { share: number; fill: string; children: ReactNode }) => (
+  <>
+    <span className="h-1 overflow-hidden rounded-full bg-z0">
+      <i className={`block h-full rounded-full ${fill}`} style={{ width: `${Math.min(100, share * 100)}%` }} />
+    </span>
+    <span className="num text-right text-xs text-fg2">{children}</span>
+  </>
+)
+/* a country's row, and a followed sea lane or site in the same shape. Memoised: the list holds all 250. */
+export const PlaceLine = memo(function PlaceLine({
+  p,
+  by,
+  at,
+  go,
+  flow,
+}: {
+  p: PlaceRow
+  by: CountryOrder
+  at: boolean
+  go: Go
+  flow: boolean
+}) {
   const k = followKey(p.k, p.id),
-    to = keyRoute(k)!
-  const lv = p.lv ?? null,
-    steady = !lv || lv === 'Normal'
-  const say =
-    p.k === 'c'
-      ? `${p.n}. Now: ${p.now ? NOW_WORD[p.now].toLowerCase() : 'nothing set'}. Standing danger: ${lv ? `${levelWord(lv)}${p.ch != null ? `, ${chanceWord(p.ch)} within 30 days` : ''}` : 'not rated'}. ${p.sc == null ? 'Signals not available' : `Signals ${wholeScore(p.sc)} of 100`}.`
-      : `${p.n}. ${KIND_SAY[p.k]}.`
+    to = keyRoute(k)!,
+    country = p.k === 'c',
+    lv = p.lv ?? null
+  const followed = useFollow().has(k)
+  const say = country
+    ? `${p.n}. Now: ${p.now ? NOW_WORD[p.now].toLowerCase() : 'nothing set'}. Standing danger: ${lv ? `${levelWord(lv)}${p.ch != null ? `, ${chanceWord(p.ch)} within 30 days` : ''}` : 'not rated'}. ${p.sc == null ? 'Signals not available' : `Signals ${wholeScore(p.sc)} of 100`}.${followed ? ' You follow this.' : ''}`
+    : `${p.n}. ${KIND_SAY[p.k]}.`
+  const meter = 'grid grid-cols-[minmax(0,1fr)_38px] items-center gap-1'
   return (
     <div
       data-row={k}
-      className={`group relative border-b border-line/60 transition-colors duration-hover [content-visibility:auto] [contain-intrinsic-size:auto_28px] ${flow ? '' : 'min-h-7 shrink-0'} ${at ? 'bg-s2' : 'hover:bg-s2'}`}
+      className={`group relative transition-colors duration-hover ${at ? 'bg-s2' : 'hover:bg-s2'}`}
+      title={p.s ? p.n : undefined}
     >
       <Lnk
         to={to}
         go={go}
-        className={`relative grid h-full min-h-7 w-full ${flow ? FLOW_COLS : PLACE_COLS} items-center px-4 text-left`}
+        className={`relative grid min-h-7 w-full items-center pointer-coarse:min-h-11 ${flow ? PLACE_FLOW : country ? PLACE_COLS : `${PAD} grid-cols-[12px_minmax(0,1fr)_max-content]`}`}
       >
         {at && <Mark on={false} />}
-        <span aria-hidden className={flow ? '' : 'pl-1'}>
+        <span aria-hidden>
           <NowMark now={p.now} word={false} />
         </span>
-        <span data-name className="min-w-0 text-sm font-medium leading-tight [overflow-wrap:break-word]" aria-hidden>
-          {p.n}
+        <span
+          data-name-line
+          aria-hidden
+          className={`flex min-w-0 items-center gap-2 leading-tight ${country ? 'whitespace-nowrap' : ''} ${flow ? 'text-sm' : 'text-xs'}`}
+        >
+          <span data-name>{p.s ?? p.n}</span>
+          {followed && country && <Followed />}
         </span>
-        <span className="whitespace-nowrap text-2xs text-fg3" aria-hidden>
-          {p.k !== 'c' ? (
-            KIND_SAY[p.k]
-          ) : steady ? (
-            <>
-              {lv ? levelWord(lv) : 'Not rated'}
-              {p.ch != null && <span className="num ml-1">{chanceWord(p.ch)}</span>}
-            </>
-          ) : (
-            <LevelChip level={lv!} chance={p.ch} plain />
-          )}
-        </span>
-        <b className="num text-right text-xs font-medium leading-none text-fg" aria-hidden>
-          {p.k !== 'c' ? '' : p.sc == null ? '–' : wholeScore(p.sc)}
-        </b>
+        {country ? (
+          <>
+            <span aria-hidden className={`${meter} ${flow && by === 'unusual' ? NARROW_OFF : ''}`}>
+              <Meter share={(p.ch ?? 0) / DANGER_FULL} fill="bg-risk">
+                {p.ch == null ? '–' : chanceWord(p.ch)}
+              </Meter>
+            </span>
+            <span aria-hidden className={`${meter} ${flow && by !== 'unusual' ? NARROW_OFF : ''}`}>
+              <Meter share={(p.sc ?? 0) / 100} fill={(p.sc ?? 0) >= UNUSUAL ? 'bg-fg' : 'bg-edge'}>
+                {p.sc == null ? '–' : wholeScore(p.sc)}
+              </Meter>
+            </span>
+          </>
+        ) : (
+          <span aria-hidden className="whitespace-nowrap text-right text-2xs text-fg3">
+            {KIND_SAY[p.k]}
+          </span>
+        )}
         <span className="sr-only">{say}</span>
       </Lnk>
-      <FollowPin k={k} name={p.n} />
+      <Rule flow={flow} />
+      <FollowMark k={k} name={p.n} />
     </div>
   )
 })
 
 /* ---------------------------------------------------------------- the theatre switcher */
+/* a name with a mark tied to its last word (a tripwire count or dot), so the mark never sits alone on a line */
+function NameWith({ name, nameClass, mark }: { name: string; nameClass: string; mark: ReactNode }) {
+  const k = name.lastIndexOf(' ')
+  return (
+    <span data-name className={nameClass}>
+      {k > 0 ? name.slice(0, k + 1) : ''}
+      <span className="whitespace-nowrap">
+        {k > 0 ? name.slice(k + 1) : name}
+        {mark}
+      </span>
+    </span>
+  )
+}
+/* the space before a level: its own box, so a level that wraps to a second line starts under the name */
+const Gap = () => <i aria-hidden className="inline-block w-2" />
+
+/* A newer theatre has no signals number of its own yet: its most unusual country stands in for it. */
+function useLeads() {
+  const places = usePlaces().data?.places
+  return useMemo(() => {
+    const m: Record<string, PlaceRow> = {}
+    for (const p of places ?? [])
+      if (p.k === 'c' && p.sc != null) for (const id of p.in ?? []) if (!m[id] || p.sc > (m[id].sc ?? -1)) m[id] = p
+    return m
+  }, [places])
+}
 /* With a theatre or a base open, the board narrows to a switcher beside the map: change theatre without going back to World.
    ↑ ↓ move through them all. */
 export function Switcher({
@@ -734,7 +828,7 @@ export function Switcher({
       <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(min-content,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[minmax(45px,auto)]">
         {sorted.map(t => {
           const on = sel === t.id,
-            /* a newer theatre's number is its most unusual country's, as on the board */
+            /* a newer theatre's number is its most unusual country's */
             s = rp ? null : (t.score ?? leads[t.id]?.sc ?? null),
             wires = rp ? (rp.theatres[t.id]?.wires?.length ?? 0) : t.tellsOn,
             lv = rp ? rp.theatres[t.id]?.level : t.level

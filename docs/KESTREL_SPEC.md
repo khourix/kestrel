@@ -646,14 +646,20 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
 ### 8.1 World (`/`)
 
 - The map fills the centre as today, tinted by country (section 9).
-- The board (left on wide screens) has two lists (from 22 December 2026; a section of Places at Watch or above stood over the
-  theatres before). **Theatres**: all 25 on one screen, one line each, with Now, the next four weeks and the signals number; the
-  highest warning first, then the steady ones by their signals, or by region. **Countries**: all 250, by standing danger or by
-  signals. Followed places of every kind come first in both, and the foot names the most unusual countries.
+- The list (left on wide screens) opens with one sentence that names every theatre flaring up and every one with a warning, each
+  name a link. Under it, two lists (rebuilt 23 December 2026, step 2 of the World build; the rules are in `web/src/data/list.ts`):
+  - **Theatres**, all 25: the Now sign, the name, 18 months of attacks, the last four weeks over the usual four, and the early
+    warning with its chance. Flaring up and Warning rows are taller and give both counts under the name. The order is by status
+    (Flaring up by × usual, Warning and Watch by chance, Steady by Now and then by attacks), or the same by region.
+  - **Countries**, all 250: the Now sign, the name, standing danger in violet and how unusual today is in grey, ordered by either or
+    by name, with a field that finds one by any of its spellings.
+  - A name stays on one line and is never cut, from 360 to 2560 px wide; `web/scripts/smoke.mjs` checks every row at 19 widths. Names
+    too long for a row have a short form (`shortnames.PLACE`).
+  - A followed theatre or country has a bookmark beside its name and keeps its place in the order. Followed sea lanes and sites, which
+    have no row of their own, stand under the theatres. The foot names the three most unusual countries.
 - **What changed** (its own column from 1180 px, as today) reads `brief.changes`: level, Now, tripwire, travel advice and
   official alert changes for every place, newest first, place name first.
 - The health readout (8.12) sits in the header with the live dot.
-- The lead sentence of World stays as today.
 
 ### 8.2 Places (`/places/`)
 

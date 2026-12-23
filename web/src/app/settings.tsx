@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { m, AnimatePresence } from 'motion/react'
 import { X } from 'lucide-react'
 import { ROOT, short, usePlaces, type Route } from '../data/data'
+import type { Order } from '../data/list'
 import {
   useFollow,
   followKey,
@@ -30,7 +31,8 @@ export type Prefs = {
   motion: 'on' | 'reduced'
   /* single-key shortcuts (/ search, ? the Guide, F the wall's full screen); off for speech input and switch users (WCAG 2.1.4) */
   keys: 'on' | 'off'
-  order: 'closest' | 'region'
+  /* the order the theatres open in (data/list.ts) */
+  order: Order
   units: 'nautical' | 'metric'
   /* where the app opens when its home address is opened: 'world', or a followed place's key (KESTREL_SPEC.md 8.12) */
   start: string
@@ -43,7 +45,7 @@ const DEFAULTS: Prefs = {
   tz: 'utc',
   motion: 'on',
   keys: 'on',
-  order: 'closest',
+  order: 'status',
   units: 'nautical',
   start: 'world',
 }
@@ -57,6 +59,7 @@ function load(): Prefs {
     const p = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }
     const t = localStorage.getItem('ww-theme') // the theme the inline script in index.html restores before first paint
     if (t === 'light' || t === 'dark' || t === 'system') p.theme = t
+    if (p.order !== 'region') p.order = 'status' // it was kept as "closest" until December 2026
     return p
   } catch {
     return DEFAULTS
@@ -280,7 +283,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
         'The order the board opens in.',
         'order',
         [
-          ['closest', 'Highest warning first'],
+          ['status', 'By status'],
           ['region', 'By region'],
         ],
       ],
@@ -629,7 +632,7 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
     return () => removeEventListener('ww-followed', f)
   }, [])
   const box = useRef<HTMLDivElement>(null)
-  /* the row moves to "Following" when pinned, so the pressed control may be a new element: found again by its theatre */
+  /* the pressed control may have been drawn anew since: found again by its place */
   const close = () => {
     const p = pin.current,
       at = id
@@ -682,7 +685,7 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
           </div>
           <p className="mb-2 mt-0.5 text-xs leading-normal text-fg2">
             {id && !/^[cls]:/.test(id)
-              ? 'It sits at the top of the board, in this browser only. '
+              ? 'It has a bookmark in the list of theatres, in this browser only. '
               : 'It is kept in this browser only, and you can start on it from Settings. '}
             {id?.startsWith('s:')
               ? 'You can also be notified when a tripwire turns on there.'

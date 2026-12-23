@@ -37,7 +37,8 @@ import {
   More,
   JumpChips,
 } from '../components/pane'
-import type { Tell, Level } from '../data/data'
+import type { BriefTheatre, Level, Tell, WarnState } from '../data/data'
+import { BoardRow, PlaceLine } from './board'
 import { NAME } from '../data/brand'
 import { PlaceKit } from '../place/kit'
 
@@ -53,6 +54,35 @@ const WIRES: [string, string][] = [
   ['sea', 'Sea firing warnings'],
   ['wave', 'Strike waves'],
   ['base', 'Bases emptying'],
+]
+/* one theatre for each thing a row can say */
+const row = (
+  id: string,
+  name: string,
+  level: Level,
+  state: WarnState,
+  p: number,
+  [last4, usual4]: [number, number],
+  now: BriefTheatre['now'],
+  tellsOn = 0,
+) =>
+  ({
+    id,
+    name,
+    level,
+    levelFrom: 'warning',
+    warning: { state, p, by: 'attacks', what: null, last4, usual4 },
+    months: [9, 12, 11, 8, 14, 10, 12, 9, 13, 11, 10, 12, 14, 11, 12, last4 / 20, last4 / 12, last4 / 9],
+    now,
+    tellsOn,
+  }) as BriefTheatre
+const ROWS = [
+  row('kit-a', 'Yemen', 'Critical', 'flaring', 0, [1899, 221], 'war', 1),
+  row('kit-b', 'Thailand and Cambodia', 'Elevated', 'warning', 0.22, [8, 15], 'tension'),
+  row('kit-c', 'Afghanistan and Pakistan', 'Watch', 'watch', 0.06, [357, 501], 'war'),
+  row('kit-d', 'Lebanon', 'Normal', 'steady', 0.01, [210, 227], 'strikes', 2),
+  row('kit-e', 'Korea', 'Normal', 'steady', 0.01, [3, 0], null),
+  row('kit-f', 'Taiwan Strait', 'Normal', 'steady', 0.01, [0, 0], null),
 ]
 const DAYS = ['Thu 26', 'Fri 27', 'Sat 28', 'Sun 29', 'Mon 30', 'Tue 1', 'Today']
 export default function Kit() {
@@ -533,6 +563,32 @@ export default function Kit() {
                     {x}
                   </button>
                 )}
+              />
+            </div>
+          </section>
+          <section className={part} aria-label="World's list">
+            <h2 className={h}>18 · World's list</h2>
+            <span className="text-2xs text-fg3">a theatre, from flaring up to steady, then a country</span>
+            <div className="@container -mx-4 flex flex-col">
+              {ROWS.map((t, i) => (
+                <BoardRow
+                  key={t.id}
+                  t={t}
+                  i={i}
+                  rise={false}
+                  on={i === 1}
+                  at={false}
+                  go={() => {}}
+                  day={null}
+                  parts={t.warning?.state !== ROWS[i + 1]?.warning?.state}
+                />
+              ))}
+              <PlaceLine
+                p={{ k: 'c', id: 'ssd', n: 'South Sudan', now: 'strikes', lv: 'Critical', ch: 0.31, sc: 66 }}
+                by="danger"
+                at={false}
+                go={() => {}}
+                flow={false}
               />
             </div>
           </section>
