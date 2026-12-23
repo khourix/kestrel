@@ -190,7 +190,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
   /* the count World gives. The list is the feed's firings, which can miss one still on from before the week */
   const fired = brief.counts.tells
   const name = (id: string) => short(brief.theatres.find(t => t.id === id)?.name || id)
-  const size = wide ? 'clamp(.8125rem, min(0.9vw, 1.6vh), 2.5rem)' : 'var(--text-md)'
+  const size = wide ? 'clamp(.8125rem, min(1vw, 1.6vh), 2.5rem)' : 'var(--text-md)'
 
   /* the bar: at the foot of the globe, right, clear of the map's credit on the left */
   const ctl = 'h-[2.6em] min-h-11 rounded-full border border-edge bg-s1 px-[1.1em] font-medium text-fg hover:border-fg3'
