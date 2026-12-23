@@ -9,3 +9,6 @@ at,job,budget,what,seconds,series
 2026-12-20T19:43:05Z,build,fires layer 6 min,firms.modaps.eosdis.nasa.gov,360,ukraine europe_east iran yemen israel korea libya
 2026-12-21T03:19:46Z,build,series 180 s,www.sealagom.com,180,navwarn_ukraine
 2026-12-22T01:11:29Z,build,fires layer 6 min,firms.modaps.eosdis.nasa.gov,360,europe_east iran yemen israel korea libya
+2026-12-23T08:24:26Z,build,host 8 min,www.energy-charts.info,540,
+2026-12-23T08:24:26Z,build,series 180 s,www.energy-charts.info,180,power_pl
+2026-12-23T08:24:26Z,build,series 180 s,www.energy-charts.info,180,power_lt
