@@ -393,7 +393,7 @@ All of it optional: a page that finds a field missing shows what it showed befor
 | `lane/<id>.json` | on `transits`: `week` and `week_to`, `by` (who counted) and `also` (other sources' counts of the same strait), the numbers the theatre's question gives too | `lanes.flow` |
 | `site/<id>.json`, `map/live.json` | `thumb`, and `small` on `bases`: a picture of 300 by 200 for lists | `basewatch.small_pictures` |
 | `map/live.json` | `theatres` holds all theatres, the ones with no labelled history too | `contract.map_theatres` |
-| `places.json` | `s`, a short form of the seven names too long for a table row | `shortnames.PLACE` |
+| `places.json` | `s`, a short form of the eight names too long for a table row | `shortnames.PLACE` |
 | `signals/index.json` | `short`, the signal's name on its own theatre's page; `part`: 1 where the newest day is not whole | `shortnames.signals`, `contract._part` |
 | `alerts.json` | `id` | `countrydata.alert_id` |
 

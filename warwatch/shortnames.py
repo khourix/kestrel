@@ -8,7 +8,7 @@ import re
 from collections import Counter
 
 PLACE = {"BES": "Caribbean Netherlands", "VCT": "Saint Vincent", "UMI": "US Outlying Islands", "HMD": "Heard and McDonald", "SGS": "South Georgia",
-         "IOT": "British Indian Ocean", "ATF": "French Southern Lands"}
+         "IOT": "British Indian Ocean", "ATF": "French Southern Lands", "COD": "DR Congo"}
 
 _SCORED = re.compile(r", (?:\d+-(?:day|month) % change|scored on its change over \d+ days)$")
 _PAREN = re.compile(r"\s*\((?:[^()]|\([^()]*\))*\)$")       # the source, or a unit's name, last in the label
