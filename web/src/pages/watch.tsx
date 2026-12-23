@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type KeyboardEvent,
+} from 'react'
 import { m } from 'motion/react'
 import NumberFlow from '@number-flow/react'
 import {
@@ -14,12 +23,14 @@ import {
   type BriefTheatre,
   type FeedItem,
   type Route,
+  type WarnState,
   wholeScore,
 } from '../data/data'
+import { byStatus, stateOf } from '../data/list'
 import { usePrefs, fmtTime } from '../app/settings'
 import { feedRoute } from './views'
 import { feedKey, type Since } from '../app/since'
-import { Tabs } from '../components/ui'
+import { Lnk, Tabs } from '../components/ui'
 import { Glyph } from '../components/glyph'
 import { ChartTable } from '../components/charttable'
 import { X, ChevronLeft, ChevronRight, MonitorPlay, Play, Pause, Ship } from 'lucide-react'
@@ -29,7 +40,7 @@ import { EASE_CSS, EASE_X_CSS, MS } from '../app/motion'
 
 /* World: the dispatch, the theatre board, what changed, and the 30-day timeline under the map. Everything here is written
    from brief.json in the browser. The list of theatres and countries is board.tsx.
-   One screen: all 25 theatres on one line each, What changed one day at a time (proposal 2). */
+   One screen: all 25 theatres, What changed one day at a time (proposal 2). */
 
 type Go = (r: Route) => void
 const EASE = E2
@@ -93,7 +104,7 @@ function attacksSay(brief: Brief): ReactNode {
     </>
   )
 }
-/* "Yemen and Mozambique are flaring up. A warning is on for Iran." (share.warnings_say says it the same way) */
+/* "Yemen and Mozambique are flaring up. A warning is on for Iran.", on the wall (share.warnings_say says it the same way) */
 function warningsSay(brief: Brief): ReactNode {
   const all = boardTheatres(brief).sort(byLevel)
   const names = (st: string) => all.filter(t => t.warning?.state === st).map(t => short(t.name))
@@ -188,21 +199,43 @@ export function sentence(brief: Brief, full = true): ReactNode {
   )
 }
 
-/* the words of a node, for its length */
-const wordsOf = (n: ReactNode): string =>
-  n == null || typeof n === 'boolean'
-    ? ''
-    : Array.isArray(n)
-      ? n.map(wordsOf).join('')
-      : typeof n === 'object'
-        ? wordsOf((n as { props?: { children?: ReactNode } }).props?.children)
-        : String(n)
-const TWO_LINES = 100 /* characters of the headline that fit two lines of the column */
-/* The headline: which warnings are on, in two lines at most. Today's attacks on ships join it where there is room for them; they are
-   always in What changed. */
-function headline(brief: Brief): ReactNode {
-  const full = sentence(brief, false)
-  return byWarning(brief) && wordsOf(full).trim().length > TWO_LINES ? warningsSay(brief) : full
+/* The headline: every theatre that is flaring up and every one with a warning, in the list's order, each name a link to its page. A
+   name keeps on one line with the comma or the full stop after it. */
+function Headline({ brief, go }: { brief: Brief; go: Go }) {
+  if (!byWarning(brief)) return sentence(brief, false)
+  const all = boardTheatres(brief).sort(byStatus)
+  const say = (state: WarnState, end = '') =>
+    all
+      .filter(t => stateOf(t) === state)
+      .map((t, i, xs) => (
+        <Fragment key={t.id}>
+          {i > 0 && (i === xs.length - 1 ? ' and ' : ' ')}
+          <Lnk to={{ v: 'theatre', id: t.id }} go={go} className="lnk whitespace-nowrap">
+            {short(t.name)}
+          </Lnk>
+          {i < xs.length - 2 ? ',' : i === xs.length - 1 ? end : ''}
+        </Fragment>
+      ))
+  const hot = say('flaring'),
+    on = say('warning', '.')
+  return (
+    <>
+      {hot.length ? (
+        <>
+          {hot} {hot.length === 1 ? 'is' : 'are'} flaring up.
+        </>
+      ) : (
+        'Nothing is flaring up.'
+      )}{' '}
+      {on.length ? (
+        <>
+          {on.length === 1 ? 'A warning for' : 'Warnings for'} {on}
+        </>
+      ) : (
+        'No warnings.'
+      )}
+    </>
+  )
 }
 
 /* The sentence is the page's heading on World; with a theatre or base open, that dossier's name is. Under it, on one line, the week's
@@ -300,39 +333,32 @@ export function Dispatch({
       ref={box}
       aria-label="Dispatch"
       data-tour="dispatch"
-      className="shrink-0 px-4 pb-2 pt-3"
+      className="@container shrink-0 px-4 pb-1 pt-3"
       style={floor ? { minHeight: floor[0] } : undefined}
     >
-      <div className="eyebrow flex min-h-6 flex-wrap items-center gap-x-2">
-        {rp ? (
-          <>
-            <span>Replay</span>
-            <span>{shortDate(rp.day)}</span>
-          </>
-        ) : (
-          <>
-            <span>{date}</span>
-            <span>{fmtTime(at, prefs.tz)}</span>
-          </>
-        )}
-        {brief.demo && <span className="text-crit">demo data</span>}
-        {!compact && (
-          <button
-            onClick={() => go({ v: 'wall' })}
-            title="World on one full screen, for a wall or a second monitor"
-            className="tap -mr-1 ml-auto inline-flex h-6 items-center gap-1 rounded-r1 px-1 font-sans text-2xs normal-case tracking-normal text-fg2 hover:bg-s2 hover:text-fg"
-          >
-            <MonitorPlay size={13} aria-hidden />
-            Wall view
-          </button>
-        )}
-      </div>
+      {/* the time of the reading is in the bar at the top; a phone has no such bar, and a replayed day or the demo must say so */}
+      {(compact || rp || brief.demo) && (
+        <div className="eyebrow mb-1 flex min-h-6 flex-wrap items-center gap-x-2">
+          {rp ? (
+            <>
+              <span>Replay</span>
+              <span>{shortDate(rp.day)}</span>
+            </>
+          ) : (
+            <>
+              <span>{date}</span>
+              <span>{fmtTime(at, prefs.tz)}</span>
+            </>
+          )}
+          {brief.demo && <span className="text-crit">demo data</span>}
+        </div>
+      )}
       <H
         ref={head}
-        className="mt-1 font-serif text-md font-normal leading-tight tracking-tight text-fg [text-wrap:pretty]"
+        className="font-serif text-md font-normal leading-tight tracking-tight text-fg [text-wrap:pretty]"
         style={floor ? { minHeight: floor[1] } : undefined}
       >
-        {rp ? daySentence(brief, rp) : headline(brief)}
+        {rp ? daySentence(brief, rp) : <Headline brief={brief} go={go} />}
       </H>
       <ul className="-mx-1 mt-1 flex flex-wrap items-center gap-x-2" aria-label={rp ? 'That day' : 'This week'}>
         {facts.map(([v, label, note, open, lamp], i) => {
@@ -364,6 +390,18 @@ export function Dispatch({
             </li>
           )
         })}
+        {!compact && (
+          <li className="ml-auto">
+            <button
+              onClick={() => go({ v: 'wall' })}
+              title="Wall view: World on one full screen, for a wall or a second monitor"
+              className="tap inline-flex h-6 items-center gap-1 rounded-r1 px-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg"
+            >
+              <MonitorPlay size={13} aria-hidden />
+              <span className="@max-[370px]:sr-only">Wall view</span>
+            </button>
+          </li>
+        )}
       </ul>
     </section>
   )

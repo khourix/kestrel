@@ -98,7 +98,7 @@ export type NewerTheatre = {
   region: string
   level: Level
   levelFrom: 'warning'
-  warning: Warning
+  warning: Warning & Pick<WarningRow, 'last4' | 'usual4' | 'to'>
   now?: Now | null
   center: LonLat | null
   memberLevels?: MemberLevels

@@ -17,7 +17,7 @@ import {
 import { NAME } from '../data/brand'
 import { theatreOf } from './pairs'
 
-/* Following a theatre: the theatres a reader pins sit at the top of the board. The list, and whether to notify, are kept in this
+/* Following: a followed place has a bookmark beside its name in World's list. What is followed, and whether to notify, are kept in this
    browser only ("ww-follow", "ww-notify"); with storage blocked they last this visit. Settings' Clear removes both.
 
    Notifications: only in a desktop browser while a Kestrel tab is open. There is no server, no push and no service worker, so a
@@ -169,11 +169,11 @@ export async function askPermission(): Promise<Permission> {
 export const WHERE = `Works in desktop browsers while ${NAME} is open in a tab.`
 export const permissionLine = (p: Permission, fail = false) =>
   fail
-    ? 'This browser would not show a notification from the page, so this is off. Following still pins the theatre to the top of the board.'
+    ? "This browser would not show a notification from the page, so this is off. Following still marks the place in World's list."
     : p === 'phone'
       ? 'Phones do not let a page notify unless it runs in the background, so this is off here.'
       : p === 'unsupported'
-        ? 'This browser cannot show notifications, so following only pins the theatre to the top of the board.'
+        ? "This browser cannot show notifications, so following only marks the place in World's list."
         : p === 'denied'
           ? `Notifications are blocked for ${NAME} in this browser. Allow them in the site settings of the browser, then switch this on again.`
           : null

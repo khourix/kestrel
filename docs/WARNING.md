@@ -155,11 +155,12 @@ fewer than ten attacks in the last four weeks now reads Watch and says so; ten i
 (`countrynow.ACLED_MIN`). It moves 28 of 362 Flaring up Mondays, and one more to a Warning. With it, late counts: Watch 930 Mondays, 16%; Flaring up
 334, 12%; the rest as above.
 
-**A bet counts for the country attacked**, from 23 December 2026 on. Until then a bet also moved the attacker's own theatre, so Afghanistan and
-Pakistan, and South Asia, read Watch on a bet that Pakistan would attack Yemen. The attacker's page still lists the bet and says that it is not
-counted there. A clash between two sides counts for both, NATO against Russia for the eastern flank, and an attack on ships for the attacker's
-theatre, as before. The lines at 5% and 15% and the correction curve did not change. The rule was picked after seeing the live page and checked on
-the same Mondays, so the forward record decides; its rows name the rule from that day (`-bets2` in `model`).
+**A bet counts for the country attacked**, from 23 December 2026 on. Until then a bet also counted for the attacker's own theatre, so the
+pages of Afghanistan and Pakistan, and of South Asia, gave a bet that Pakistan would attack Yemen as their reason for Watch. Both read Watch
+without it too. The attacker's page still lists the bet and says that it is not counted there. A clash between two sides counts for both, NATO
+against Russia for the eastern flank, and an attack on ships for the attacker's theatre, as before. The lines at 5% and 15% and the correction
+curve did not change. The rule was picked after seeing the live page and checked on the same Mondays, so the forward record decides; its rows name
+the rule from that day (`-bets2` in `model`).
 
 | Attack counts | Warning Mondays, before and after | Of these, came true | Flare-ups warned | With no sign | Timing p, both signs |
 |---|---|---|---|---|---|

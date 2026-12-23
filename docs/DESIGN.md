@@ -181,11 +181,11 @@ or the app's setting, turns every move into a cut.
 
 ## Layout
 
-Phone under 600 px; upright tablet 600 to 899 (phone bars, two columns); wide from 900 (rail, board, map); roomy from 1180 (World's
-What changed in its own column, so an 11-inch iPad on its side sees it); from 1200 an open theatre or base keeps the theatre
-switcher beside it; from 1800 the type steps up one size. Under 960 px tall (the `mid` variant) Signals' grid and build-up wall
-give up a little row height so the list beside them keeps several rows; under 800 px tall (`short`) a page scrolls instead of
-cutting its last tile.
+Phone under 600 px; upright tablet 600 to 899 (phone bars; World's two columns start at 720, where a name still fits half the
+page); wide from 900 (rail, board, map); roomy from 1180 (World's What changed in its own column, so an 11-inch iPad on its side
+sees it); from 1200 an open theatre or base keeps the theatre switcher beside it; from 1800 the type steps up one size. Under 960
+px tall (the `mid` variant) Signals' grid and build-up wall give up a little row height so the list beside them keeps several
+rows; under 800 px tall (`short`) a page scrolls instead of cutting its last tile.
 
 ## Stability
 
