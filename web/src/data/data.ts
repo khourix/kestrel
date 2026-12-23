@@ -819,7 +819,7 @@ export type ShipReport = {
   lane?: string
   theatre?: string
 }
-export type ShipsFile = { generated: string; days: number; checked: string | null; reports: ShipReport[] }
+type ShipsFile = { generated: string; days: number; checked: string | null; reports: ShipReport[] }
 export const useShips = (on = true) =>
   useQuery({ queryKey: ['ships'], queryFn: () => get<ShipsFile>('ships.json'), enabled: on, retry: 1 })
 /* the lanes' shapes for the map (map/lanes.json): one feature per lane, its id the lane's */

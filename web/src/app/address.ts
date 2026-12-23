@@ -4,9 +4,9 @@ export type Route =
   | { v: 'brief' }
   /* wire: the tripwire its Overview opens at. of: on the Signals tab of a page a theatre shares with its country (pairs.ts), the
      country's own signals */
-  | { v: 'theatre'; id: string; tab?: string; wire?: string; of?: 'country' }
-  | { v: 'site'; id: string; tab?: 'history' }
-  | { v: 'lane'; id: string }
+  | ({ v: 'theatre'; id: string; tab?: string; wire?: string; of?: 'country' } & Wide)
+  | ({ v: 'site'; id: string; tab?: 'history' } & Wide)
+  | ({ v: 'lane'; id: string } & Wide)
   | { v: 'places'; q?: PlacesQuery }
   /* a signal opens in a drawer over the page it was opened from: over, kept in the history step, never in the address */
   | { v: 'signal'; id: string; over?: Route }
@@ -21,8 +21,13 @@ export type Route =
   | { v: 'ground'; show?: 'changed' }
   | { v: 'glossary'; term?: string }
   | { v: 'wall' }
-  | { v: 'country'; id: string; tab?: string }
+  | ({ v: 'country'; id: string; tab?: string } & Wide)
   | { v: 'notfound'; kind: 'page' | 'theatre' | 'site' | 'lane' | 'signal' | 'country'; id?: string }
+
+/* a place's page as its full briefing, over the whole of World: ?view=full */
+type Wide = { full?: boolean }
+export type Place = Extract<Route, { v: 'theatre' | 'country' | 'site' | 'lane' }>
+export const isPlace = (r: Route): r is Place => ['theatre', 'country', 'site', 'lane'].includes(r.v)
 
 /* the pages a mark or a list can stand on: World and the places that open in its right panel */
 export type Under = Extract<Route, { v: 'brief' | 'theatre' | 'country' | 'site' | 'lane' }>
@@ -156,7 +161,8 @@ export const VIEWS = [
 ]
 export function parsePath(rel: string): Route {
   const q = new URLSearchParams(rel.split('#')[0].split('?')[1] || '')
-  const r = pathOf(rel, q)
+  const place = pathOf(rel, q),
+    r: Route = isPlace(place) && q.get('view') === 'full' ? { ...place, full: true } : place
   return standsOn(r) ? (markOrList(q, r) ?? r) : r.v === 'map' ? (markOrList(q) ?? r) : r
 }
 /* what stands on a place: a mark, or a list. A value it does not know is dropped, and the place opens without it. */
@@ -252,7 +258,11 @@ function pathOf(rel: string, q: URLSearchParams): Route {
 export const plainQuery = (s: string) =>
   s.replace(/%2E/gi, '.').replace(/%3A/gi, ':').replace(/%2C/gi, ',').replace(/%2F/gi, '/')
 export const pathFor = (r: Route, here = ''): string =>
-  r.v === 'mark' || r.v === 'list' ? withQuery(pathFor(r.over ?? { v: 'brief' }), ownQuery(r)) : placePath(r, here)
+  r.v === 'mark' || r.v === 'list'
+    ? withQuery(pathFor(r.over ?? { v: 'brief' }), ownQuery(r))
+    : isPlace(r) && r.full
+      ? withQuery(placePath(r, here), { view: 'full' })
+      : placePath(r, here)
 const withQuery = (path: string, q: Record<string, string>) => {
   const [p, had] = path.split('?'),
     u = new URLSearchParams(had)

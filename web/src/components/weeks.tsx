@@ -6,7 +6,7 @@ const DAY = 864e5
 const ms = (d: string) => Date.parse(d + 'T00:00Z'),
   iso = (t: number) => new Date(t).toISOString().slice(0, 10)
 /* how many reports, and how many of them attacks, in each of the last n weeks, the last one ending on `to` */
-export function byWeek(rows: { day: string; attack: boolean }[], to: string, n = 13): [all: number, attacks: number][] {
+function byWeek(rows: { day: string; attack: boolean }[], to: string, n = 13): [all: number, attacks: number][] {
   const out: [number, number][] = Array.from({ length: n }, () => [0, 0])
   for (const r of rows) {
     const k = n - 1 - Math.floor((ms(to) - ms(r.day)) / (7 * DAY))

@@ -39,7 +39,7 @@ export const STEPS: Record<Tint, { step: number; word: string; token: string; sh
 export const stepWord = (s: Tint, step: number) => STEPS[s].find(x => x.step === step)?.word ?? '–'
 
 /* what the map hands over */
-export type Choices = {
+type Choices = {
   layers: Layers
   set: (patch: Partial<Layers>) => void
   /* how many of each there are, said in a line */

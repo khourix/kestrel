@@ -18,8 +18,6 @@ import {
   type Route,
   wholeScore,
   levelVar,
-  membersSay,
-  membersTop,
   usePlaces,
   usePrefetchTheatre,
 } from '../data/data'
@@ -44,10 +42,9 @@ import { VList } from '../components/vlist'
 import { Bookmark, CircleHelp } from 'lucide-react'
 import { followKey, keyRoute, parseKey, useFollow } from '../app/follow'
 import { useReplay, type DayTheatre } from '../app/replay'
-import { ListHead } from '../components/listpanel'
 import { HideButton } from '../components/panelbar'
 import { countryOf } from '../app/pairs'
-import { Keys, markTravel, EASE, T } from '../components/pane'
+import { markTravel, T } from '../components/pane'
 import { EASE_X } from '../app/motion'
 import { still } from './watch'
 
@@ -136,28 +133,35 @@ export function WorldTabs({
   order,
   setOrder,
   counts = true,
+  phone = false,
 }: {
   brief: Brief
-  value: List
-  onChange: (v: List) => void
+  value: List | 'today'
+  onChange: (v: List | 'today') => void
   order: Order
   setOrder: (o: Order) => void
   /* how many of each, where the row has room for the numbers */
   counts?: boolean
+  /* the sheet over the globe has a third tab, with what the right panel shows elsewhere, and keeps the row in view */
+  phone?: boolean
 }) {
   const rp = useReplay()
   const countries = usePlaces().data?.places.filter(p => p.k === 'c').length
   const n = rp ? brief.theatres.length : boardTheatres(brief).length
   return (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-y border-line pr-3" data-tour="board">
+    <div
+      className={`flex shrink-0 items-center justify-between gap-2 border-y border-line pr-3 ${phone ? 'sticky top-0 z-sticky bg-s1' : ''}`}
+      data-tour="board"
+    >
       <Tabs
         label="World's lists"
         value={value}
         onChange={onChange}
-        className="!gap-0 !px-1"
+        className={`!gap-0 !px-1 ${phone ? 'max-[379px]:[&>button]:px-1' : ''}`}
         tabs={[
           ['theatres', 'Theatres', counts ? n : undefined] as const,
           ['countries', 'Countries', counts ? countries : undefined] as const,
+          ...(phone ? [['today', 'Today', undefined] as const] : []),
         ]}
       />
       <span className="flex shrink-0 items-center gap-1">
@@ -792,151 +796,3 @@ export const PlaceLine = memo(function PlaceLine({
 })
 
 /* ---------------------------------------------------------------- the theatre switcher */
-/* a name with a mark tied to its last word (a tripwire count or dot), so the mark never sits alone on a line */
-function NameWith({ name, nameClass, mark }: { name: string; nameClass: string; mark: ReactNode }) {
-  const k = name.lastIndexOf(' ')
-  return (
-    <span data-name className={nameClass}>
-      {k > 0 ? name.slice(0, k + 1) : ''}
-      <span className="whitespace-nowrap">
-        {k > 0 ? name.slice(k + 1) : name}
-        {mark}
-      </span>
-    </span>
-  )
-}
-/* the space before a level: its own box, so a level that wraps to a second line starts under the name */
-const Gap = () => <i aria-hidden className="inline-block w-2" />
-
-/* A newer theatre has no signals number of its own yet: its most unusual country stands in for it. */
-function useLeads() {
-  const places = usePlaces().data?.places
-  return useMemo(() => {
-    const m: Record<string, PlaceRow> = {}
-    for (const p of places ?? [])
-      if (p.k === 'c' && p.sc != null) for (const id of p.in ?? []) if (!m[id] || p.sc > (m[id].sc ?? -1)) m[id] = p
-    return m
-  }, [places])
-}
-/* With a theatre or a base open, the board narrows to a switcher beside the map: change theatre without going back to World.
-   ↑ ↓ move through them all. */
-export function Switcher({
-  brief,
-  sel,
-  tab,
-  go,
-  keys = true,
-}: {
-  brief: Brief
-  sel: string | null
-  /* the tab the open theatre is on: the next one opens on it too, so one tab can be read down the list */
-  tab?: string
-  go: Go
-  keys?: boolean
-}) {
-  const to = (id: string) => ({ v: 'theatre' as const, id, ...(tab ? { tab } : {}) })
-  const rp = useReplay()
-  const sorted = useBoardOrder(brief),
-    leads = useLeads()
-  const prefetch = usePrefetchTheatre()
-  useRowKeys(
-    sorted.map(t => t.id),
-    keys,
-    id => go(to(id)),
-    sel,
-    true,
-  )
-  /* ↑ ↓ step to the theatre above or below: have both files ready */
-  useEffect(() => {
-    const k = sorted.findIndex(t => t.id === sel)
-    if (k < 0) return
-    for (const t of [sorted[k - 1], sorted[k + 1]]) if (t) prefetch(t.id)
-  }, [sel])
-  return (
-    <nav aria-label="Switch theatre" className="flex h-full min-h-0 flex-col">
-      <ListHead up="World" onUp={() => go({ v: 'brief' })} count={`${sorted.length} theatres`} />
-      {/* rows give up height before a name is cut (proposal 32), and a name on three lines makes its row taller */}
-      <ul className="scroll-thin grid min-h-0 flex-1 auto-rows-[minmax(min-content,42px)] content-start overflow-y-auto pointer-coarse:auto-rows-[minmax(45px,auto)]">
-        {sorted.map(t => {
-          const on = sel === t.id,
-            /* a newer theatre's number is its most unusual country's */
-            s = rp ? null : (t.score ?? leads[t.id]?.sc ?? null),
-            wires = rp ? (rp.theatres[t.id]?.wires?.length ?? 0) : t.tellsOn,
-            lv = rp ? rp.theatres[t.id]?.level : t.level
-          return (
-            <li key={t.id} data-row={t.id} className="min-h-8 border-b border-line">
-              <button
-                onClick={e => {
-                  markTravel(t.id, e.currentTarget.querySelector('[data-name]'))
-                  go(to(t.id))
-                }}
-                aria-current={on ? 'true' : undefined}
-                onPointerEnter={e => {
-                  if (e.pointerType === 'mouse') {
-                    hoverTheatre(t.id)
-                    prefetch(t.id)
-                  }
-                }}
-                onPointerDown={() => prefetch(t.id)}
-                onFocus={() => prefetch(t.id)}
-                onPointerLeave={() => hoverTheatre(null)}
-                className={`relative grid h-full w-full grid-cols-[12px_minmax(0,1fr)_40px_22px] items-center gap-2 px-3 py-0.5 text-left transition-colors duration-hover ${on ? 'bg-s3' : 'hover:bg-s2'}`}
-              >
-                {on && (
-                  <m.i
-                    layoutId="switcher"
-                    className="absolute inset-y-0 left-0 w-[2px] bg-sel"
-                    transition={{ duration: T.leave, ease: EASE }}
-                    aria-hidden
-                  />
-                )}
-                <span className="grid place-items-center">
-                  <NowMark now={rp ? null : t.now} word={false} />
-                </span>
-                <span className="min-w-0 text-xs leading-tight">
-                  <NameWith
-                    name={short(t.name)}
-                    nameClass={`[overflow-wrap:break-word] ${on ? 'font-medium text-fg' : 'text-fg'}`}
-                    mark={
-                      wires > 0 && (
-                        <i
-                          className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-z2 align-middle"
-                          title={`${wires} ${wires === 1 ? 'tripwire' : 'tripwires'}`}
-                        />
-                      )
-                    }
-                  />
-                  {(lv ? lv !== 'Normal' : !rp && membersTop(t.memberLevels)) && <Gap />}
-                  {lv && lv !== 'Normal' && (
-                    <span className="inline-block text-2xs font-medium" style={{ color: levelVar(lv) }}>
-                      {rp ? dayWord(lv, rp.day, brief.warningSince) : theatreWord(t)}
-                    </span>
-                  )}
-                  {!rp && !lv && membersTop(t.memberLevels) && (
-                    <span className="inline-block text-2xs text-fg2">{membersSay(t.memberLevels)}</span>
-                  )}
-                </span>
-                <span className="relative h-1 rounded-r1 bg-z0" aria-hidden>
-                  {s != null && (
-                    <i
-                      className="absolute inset-y-0 left-0 rounded-r1 bg-fg2"
-                      style={{ width: `${Math.max(2, Math.min(100, s))}%` }}
-                    />
-                  )}
-                  {!rp && !t.levelFrom && <i className="absolute -inset-y-1 left-1/2 w-px bg-fg3" />}
-                </span>
-                <span className="num text-right text-2xs text-fg2">{s == null ? '–' : wholeScore(s)}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      {/* the keys step through theatres, so the hint shows only where one is open */}
-      {keys && (
-        <div className="flex h-9 shrink-0 items-center border-t border-line px-3 pointer-coarse:hidden">
-          <Keys items={[[['↑', '↓'], 'switch theatre']]} />
-        </div>
-      )}
-    </nav>
-  )
-}

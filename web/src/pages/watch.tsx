@@ -223,11 +223,15 @@ export function Dispatch({
   heading,
   go,
   compact = false,
+  handle = false,
 }: {
   brief: Brief
   heading: boolean
   go: Go
+  /* a phone, which has no bar at the top with the time of the reading */
   compact?: boolean
+  /* under the sheet's handle, which is all the air it needs above */
+  handle?: boolean
 }) {
   const H = heading ? 'h1' : 'p'
   const { prefs } = usePrefs()
@@ -266,11 +270,13 @@ export function Dispatch({
       ref={box}
       aria-label="Dispatch"
       data-tour="dispatch"
-      className="@container shrink-0 px-4 pb-1 pt-3"
+      data-peek
+      className={`@container shrink-0 px-4 pb-1 ${handle ? '' : 'pt-3'}`}
       style={floor ? { minHeight: floor[0] } : undefined}
     >
-      {/* the time of the reading is in the bar at the top; a phone has no such bar, and a replayed day or the demo must say so */}
-      {(compact || rp || brief.demo) && (
+      {/* the time of the reading is in the bar at the top; a phone has no such bar, though it says over this which day it replays. The
+          demo must always say so. */}
+      {(compact !== !!rp || brief.demo) && (
         <div className={`eyebrow mb-1 flex flex-wrap items-center gap-x-2 ${compact ? 'min-h-6' : 'min-h-4'}`}>
           {rp ? (
             <>

@@ -600,16 +600,7 @@ export function CoachMark({
   useEffect(() => {
     let n = 0,
       id = 0
-    /* on a page that scrolls (a phone), the step's target is brought into view first */
-    let shown = false
     const tick = () => {
-      if (!shown) {
-        const el = document.querySelector(target)
-        if (el) {
-          shown = true
-          el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior })
-        }
-      }
       measure()
       if (n++ < 30) id = requestAnimationFrame(tick)
     }
@@ -646,11 +637,13 @@ export function CoachMark({
     pad = 6
   const pos = (() => {
     if (!r) return { left: (innerWidth - W) / 2, top: innerHeight / 2 - 120 }
-    const right = r.right + 18 + W < innerWidth - 16,
+    /* beside it on a wide screen and on a phone on its side, under or over it on a phone held upright */
+    const beside = innerWidth >= 900 || innerWidth > innerHeight,
+      right = r.right + 18 + W < innerWidth - 16,
       left = r.left - 18 - W > 16
-    if (innerWidth >= 900 && right)
+    if (beside && right)
       return { left: r.right + 18, top: Math.max(16, Math.min(innerHeight - 300, r.top + r.height / 2 - 140)) }
-    if (innerWidth >= 900 && left)
+    if (beside && left)
       return { left: r.left - 18 - W, top: Math.max(16, Math.min(innerHeight - 300, r.top + r.height / 2 - 140)) }
     const below = r.bottom + 12 + 240 < innerHeight
     return {

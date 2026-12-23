@@ -1,7 +1,17 @@
 // Unit tests for the names on the map: none covers a name, a mark or a panel, the ones that matter are never lost, and it is quick.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { facing, place, towards, words, type Box, type Name, type Placed, type Room } from '../src/map/names.ts'
+import {
+  facing,
+  place,
+  siteName,
+  towards,
+  words,
+  type Box,
+  type Name,
+  type Placed,
+  type Room,
+} from '../src/map/names.ts'
 
 const H = 22
 const AREA: Box = [430, 74, 1000, 700]
@@ -134,4 +144,21 @@ test('placing 25 names among 100 marks takes under 2 ms', () => {
     return performance.now() - t
   }).sort((a, b) => a - b)
   assert.ok(times[50] < 2, `${times[50].toFixed(2)} ms`)
+})
+
+test('a site is named by its place, never by half of what it is', () => {
+  for (const [name, says] of [
+    ['Lipetsk-2 air base', 'Lipetsk-2'],
+    ['Cam Ranh naval and air base, Vietnam', 'Cam Ranh'],
+    ['Bandar Abbas: 9th air base and naval base', 'Bandar Abbas'],
+    ['Port Sudan airport and naval base', 'Port Sudan'],
+    ['Dezful (Vahdati) 4th Tactical Air Base', 'Dezful'],
+    ['Kermanshah (Bakhtaran) underground missile base', 'Kermanshah'],
+    ['Adampur Air Force Station, India', 'Adampur'],
+    ['Belaya air base (Tu-22M3)', 'Belaya'],
+    ['PAF Base Nur Khan, Rawalpindi', 'PAF Base Nur Khan'],
+    ['Hodeidah port, Yemen', 'Hodeidah port'],
+    ['Diego Garcia', 'Diego Garcia'],
+  ])
+    assert.equal(siteName(name), says)
 })

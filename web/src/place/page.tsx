@@ -1,6 +1,7 @@
 /* The frame of a page in World's right panel (docs/DESIGN.md, "The right panel"): a head that stays, with the way back and where this is;
    a title; a row that jumps to the page's sections, where there are more than three; and the sections, each one or more cards. The
-   whole page is one scroll. On a phone it is the page itself, with the phone's own bar over it. */
+   whole page is one scroll. On a phone it stands in the sheet over the globe, which scrolls it. A place's page also opens as a full
+   briefing: the same page over the whole of World, with the globe behind its title and its cards in columns. */
 import {
   useCallback,
   useContext,
@@ -16,9 +17,10 @@ import { useIsPresent } from 'motion/react'
 import { ArrowLeft } from 'lucide-react'
 import { cameFrom, goBack } from '../app/from'
 import { calm, pinTop } from '../components/pane'
-import { HideButton, ICON, PanelStep, StepButtons } from '../components/panelbar'
-import { Failed, Lnk } from '../components/ui'
-import { Crumbs } from '../pages/views'
+import { MapCredits } from '../components/credits'
+import { FullButton, HideButton, ICON, PanelFull, PanelStep, StepButtons } from '../components/panelbar'
+import { CopyLink, Failed, Lnk } from '../components/ui'
+import { PAGE_BAR_PHONE } from '../app/panels'
 import type { Route } from '../data/data'
 
 type Go = (r: Route) => void
@@ -32,6 +34,7 @@ function useSections<K extends string>(
   anchor: string | undefined,
   phone: boolean,
   ready: boolean,
+  full: boolean,
 ) {
   const box = useRef<HTMLDivElement>(null),
     row = useRef<HTMLElement>(null)
@@ -48,11 +51,11 @@ function useSections<K extends string>(
       sc.getBoundingClientRect().top + (phone ? pinTop(sc) : 0) + (row.current?.offsetHeight ?? 0) + 12,
     [phone],
   )
-  const spot = useCallback(
-    (key: K, card?: string) =>
-      box.current?.querySelector<HTMLElement>(card ? `[data-card="${card}"]` : `[data-sec="${key}"]`) ?? null,
-    [],
-  )
+  /* where a section begins: in a full briefing its cards stand in the page's own columns, and its first one says so */
+  const spot = useCallback((key: K, card?: string) => {
+    const el = box.current?.querySelector<HTMLElement>(card ? `[data-card="${card}"]` : `[data-sec="${key}"]`)
+    return el && !el.getClientRects().length ? (el.firstElementChild as HTMLElement | null) : (el ?? null)
+  }, [])
   /* read as it is when the page moves: a newer theatre learns its sections only once its file is there */
   const order = useRef(keys)
   order.current = keys
@@ -62,10 +65,10 @@ function useSections<K extends string>(
         el = spot(key, card)
       if (!sc || !el) return
       const first = !card && key === (order.current[0] ?? key)
-      const top = first && (!phone || !smooth) ? 0 : sc.scrollTop + el.getBoundingClientRect().top - line(sc)
+      const top = first ? 0 : sc.scrollTop + el.getBoundingClientRect().top - line(sc)
       sc.scrollTo({ top: Math.max(0, Math.round(top)), behavior: smooth && !calm() ? 'smooth' : 'auto' })
     },
-    [scroller, spot, line, phone],
+    [scroller, spot, line],
   )
   const all = keys.join('|')
   useEffect(() => {
@@ -145,7 +148,49 @@ function useSections<K extends string>(
       events.forEach(e => removeEventListener(e, stop))
     }
   }, [asked, anchor])
+  /* a full briefing opens and closes at the section the reader is in */
+  const was = useRef(full)
+  useLayoutEffect(() => {
+    if (was.current === full) return
+    was.current = full
+    to(at, false)
+  }, [full])
   return { box, row, at, press }
+}
+
+/* ---------------------------------------------------------------- a full briefing's columns */
+/* Each column fills from the top, so no card leaves a hole beside a taller one. The grid has rows of ROW px (styles.css,
+   [data-briefing]) and a card takes as many as it is tall, with the gap under it. */
+const ROW = 4,
+  UNDER = 12
+function useRows(grid: RefObject<HTMLElement | null>, on: boolean) {
+  useLayoutEffect(() => {
+    const el = grid.current
+    if (!el || !on) return
+    const set = (card: Element) =>
+      (card as HTMLElement).style.setProperty(
+        '--rows',
+        String(Math.ceil((card.getBoundingClientRect().height + UNDER) / ROW)),
+      )
+    const sizes = new ResizeObserver(seen => seen.forEach(e => set(e.target)))
+    const had = new Set<Element>()
+    const read = () => {
+      for (const part of el.children)
+        for (const card of part.matches('[data-sec]') ? part.children : [part])
+          if (!had.has(card)) {
+            had.add(card)
+            set(card)
+            sizes.observe(card)
+          }
+    }
+    read()
+    const more = new MutationObserver(read)
+    for (const e of [el, ...el.querySelectorAll('[data-sec]')]) more.observe(e, { childList: true })
+    return () => {
+      sizes.disconnect()
+      more.disconnect()
+    }
+  }, [on])
 }
 
 /* ---------------------------------------------------------------- the page */
@@ -197,18 +242,24 @@ export function PlacePage<K extends string>({
   children?: ReactNode
 }) {
   const keys = sections.map(s => s[0])
-  const s = useSections(keys, keys.includes(section) ? section : (keys[0] ?? section), anchor, phone, state === 'ready')
+  const full = useContext(PanelFull)?.on ?? false
+  const asked = keys.includes(section) ? section : (keys[0] ?? section)
+  const s = useSections(keys, asked, anchor, phone, state === 'ready', full)
   const present = useIsPresent()
+  const cards = useRef<HTMLDivElement>(null)
+  useRows(cards, full && state === 'ready')
   const title = useRef<HTMLHeadingElement | null>(null)
   /* the name joins the way back once its heading has scrolled out of sight, so it never shows twice */
   const [gone, setGone] = useState(false)
   useEffect(() => {
     const el = title.current,
-      root = s.box.current
-    if (phone || !el || !root) return
-    const seen = new IntersectionObserver(([e]) => setGone(!e.isIntersecting && e.boundingClientRect.top < 200), {
-      root,
-    })
+      root = phone ? s.box.current?.closest('[data-phone-scroll]') : s.box.current
+    if (!el || !root) return
+    /* on a phone the head lies over the top of what scrolls */
+    const seen = new IntersectionObserver(
+      ([e]) => setGone(!e.isIntersecting && e.boundingClientRect.top < e.rootBounds!.top),
+      { root, rootMargin: phone ? `-${PAGE_BAR_PHONE}px 0px 0px` : undefined },
+    )
     seen.observe(el)
     return () => seen.disconnect()
   }, [phone, state])
@@ -217,20 +268,14 @@ export function PlacePage<K extends string>({
     onSection(k)
     if (byKey) s.box.current?.querySelector<HTMLElement>(`[data-sec="${k}"]`)?.focus({ preventScroll: true })
   }
-  const head = phone ? (
-    <Crumbs
-      back={back}
-      items={[['World', { v: 'brief' }], ...(trail ? [trail] : []), [name]]}
-      go={go}
-      aside={state === 'ready' ? aside : undefined}
-    />
-  ) : (
+  const head = (
     <PageHead
       back={back}
       trail={trail}
       name={gone ? name : null}
       aside={state === 'ready' ? aside : undefined}
       go={go}
+      phone={phone}
     />
   )
   if (state === 'failed')
@@ -242,7 +287,14 @@ export function PlacePage<K extends string>({
     )
   const body = (
     <>
-      <header className="px-5 pb-2 pt-3 max-[899px]:px-4 max-[899px]:pt-1">
+      <header
+        data-peek
+        className={
+          full
+            ? 'relative flex min-h-[var(--hero)] flex-col justify-end px-6 pb-6 pt-4 [background:linear-gradient(0deg,var(--bg),transparent_40%),var(--fade)] max-[899px]:[background:linear-gradient(0deg,var(--bg)_12%,transparent_72%)] max-[899px]:px-4 max-[899px]:pb-4'
+            : 'px-5 pb-2 pt-3 max-[899px]:px-4'
+        }
+      >
         <p className="eyebrow">{eyebrow}</p>
         <h1
           ref={el => {
@@ -250,11 +302,12 @@ export function PlacePage<K extends string>({
             headRef?.(el)
           }}
           tabIndex={-1}
-          className="mt-1 text-xl font-medium leading-tight tracking-tight outline-none [text-wrap:balance]"
+          className={`mt-1 leading-tight tracking-tight outline-none [text-wrap:balance] ${full ? 'max-w-[14em] font-serif text-2xl' : 'text-xl font-medium'}`}
         >
           {name}
         </h1>
-        {sub && <div className="mt-1 text-xs leading-snug text-fg2">{sub}</div>}
+        {sub && <div className={`mt-1 leading-snug text-fg2 ${full ? 'text-sm' : 'text-xs'}`}>{sub}</div>}
+        {full && <MapCredits className="absolute bottom-3 right-4" />}
       </header>
       {sections.length > 3 && (
         <nav
@@ -262,7 +315,7 @@ export function PlacePage<K extends string>({
           aria-label={`Parts of ${name}`}
           data-tour="tabs"
           data-sections
-          className={`sticky z-sticky flex justify-between border-b border-line bg-s1 px-3 ${phone ? 'top-[var(--ph,56px)] h-11 px-1' : 'top-0 h-10 items-center'}`}
+          className={`sticky z-sticky flex border-line bg-s1 px-3 ${phone ? 'top-[var(--ph,56px)] h-11 px-1' : 'top-0 h-10 items-center'} ${full && !phone ? 'mx-3 gap-1 rounded-r3 border' : 'justify-between border-b'}`}
         >
           {sections.map(([k, label]) => (
             <button
@@ -278,20 +331,31 @@ export function PlacePage<K extends string>({
           ))}
         </nav>
       )}
-      <div data-cards className="grid grid-cols-[minmax(0,1fr)] gap-3 px-5 pb-8 pt-3 max-[899px]:px-3">
+      <div
+        ref={cards}
+        data-cards
+        data-briefing={full || undefined}
+        className={`grid grid-cols-[minmax(0,1fr)] gap-3 pb-8 pt-3 max-[899px]:px-3 ${full ? 'min-h-full bg-bg px-3' : 'px-5'}`}
+      >
         {state === 'loading' ? <Loading /> : children}
       </div>
     </>
   )
   if (phone)
     return (
-      <div ref={s.box} className="@container relative" data-place={data} data-state={state}>
+      <div ref={s.box} className="@container" data-place={data} data-state={state}>
         {head}
         {body}
       </div>
     )
   return (
-    <div className="flex h-full min-h-0 flex-col" data-place={data} data-state={state}>
+    <div
+      className="relative flex h-full min-h-0 flex-col"
+      style={full ? { ['--fade' as string]: FADE } : undefined}
+      data-place={data}
+      data-state={state}
+    >
+      {full && <i aria-hidden className="absolute inset-x-0 top-0 h-[58px] [background:var(--fade)]" />}
       {head}
       <div
         ref={s.box}
@@ -305,6 +369,10 @@ export function PlacePage<K extends string>({
   )
 }
 
+/* the globe behind a full briefing gives way to its title from the left */
+const FADE =
+  'linear-gradient(90deg, var(--bg) 6%, color-mix(in oklab, var(--bg) 62%, transparent) 34%, transparent 58%)'
+
 /* the bar over a page in the panel: 46 px that never scroll away. Today has no way back, only its date. */
 export function PageHead({
   back,
@@ -312,6 +380,7 @@ export function PageHead({
   name,
   aside,
   go,
+  phone = false,
   children,
 }: {
   back?: Route
@@ -319,13 +388,18 @@ export function PageHead({
   name?: string | null
   aside?: ReactNode
   go: Go
+  phone?: boolean
   children?: ReactNode
 }) {
+  const full = useContext(PanelFull)?.on
   const step = useContext(PanelStep),
     from = cameFrom()
   const say = from ? `Back to ${from}` : 'Back'
   return (
-    <div data-page-head className="flex h-[46px] shrink-0 items-center gap-0.5 border-b border-line pl-2 pr-2">
+    <div
+      data-page-head
+      className={`flex shrink-0 items-center border-line px-2 ${phone ? 'sticky top-0 z-sticky h-12 gap-3 border-b bg-s1' : `h-[46px] gap-0.5 ${full ? 'z-sticky mx-3 mt-3 rounded-r3 border bg-s1' : 'border-b'}`}`}
+    >
       {back && (
         <button type="button" onClick={() => goBack(() => go(back))} aria-label={say} title={say} className={ICON}>
           <ArrowLeft size={16} aria-hidden />
@@ -354,6 +428,9 @@ export function PageHead({
       )}
       {back && step && <StepButtons step={step} />}
       {aside}
+      {/* from 900 px the one Copy link is in the bar at the top */}
+      {phone && <CopyLink />}
+      <FullButton />
       <HideButton />
     </div>
   )

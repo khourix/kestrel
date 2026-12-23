@@ -20,7 +20,8 @@ import { EventDays } from '../components/eventlist'
 import { DANGER_FULL, Meter } from '../components/meter'
 import { MonthsChart } from '../components/months'
 import { Tiles } from '../pages/today'
-import { Card, CardNote, Fold, PageHead } from './page'
+import { Card, CardNote, Fold, PageHead, PageSection, PlacePage } from './page'
+import { PanelFull } from '../components/panelbar'
 import { AttacksCard, Bettors, NextFourWeeks, warnColour } from './warning'
 import { AdviceCard, AlertsCard, SightCard } from './context'
 import { FarLine } from './farrow'
@@ -33,6 +34,12 @@ import { Wire } from './theatre'
 import { WiresCard } from './wires'
 
 const go = (_: Route) => {}
+const SECTIONS = [
+  ['now', 'Now'],
+  ['signals', 'Signals'],
+  ['sites', 'Sites'],
+  ['history', 'History'],
+] as const
 const MONTHS = [42, 48, 40, 51, 60, 52, 38, 44, 41, 39, 36, 40, 43, 47, 38, 36, 34, 41, 39, 37, 62, 130, 218, 190, 104]
 const RECORD = {
   from: '2023-01-02',
@@ -442,6 +449,43 @@ export function PanelKit({ part, h }: { part: string; h: string }) {
             go={go}
           />
           <EventDays days={[[DAY, []]]} today={DAY} brief={BRIEF} live={LIVE} name={() => ''} go={go} />
+        </section>
+        <section className={`${part} col-span-full`} aria-label="A full briefing">
+          <h2 className={h}>
+            R9 · A full briefing: the head over the globe, the row of its sections, its cards in columns
+          </h2>
+          <div
+            className="h-[620px] overflow-hidden rounded-r3 border border-line bg-s3"
+            style={{ ['--hero' as string]: '200px' }}
+          >
+            <PanelFull.Provider value={{ on: true, toggle: () => {} }}>
+              <PlacePage
+                data="kit"
+                name="Yemen"
+                eyebrow="Theatre and country, Middle East"
+                sub="Conflict under way"
+                sections={SECTIONS}
+                section="now"
+                onSection={() => {}}
+                back={{ v: 'brief' }}
+                go={go}
+              >
+                {SECTIONS.map(([k, label], i) => (
+                  <PageSection key={k} k={k} label={label}>
+                    {[2, 7, 4].slice(i % 2).map(n => (
+                      <Card key={n} title={`${label}, a card of ${n} lines`}>
+                        {Array.from({ length: n }, (_, j) => (
+                          <p key={j} className="text-xs text-fg2">
+                            A line of it.
+                          </p>
+                        ))}
+                      </Card>
+                    ))}
+                  </PageSection>
+                ))}
+              </PlacePage>
+            </PanelFull.Provider>
+          </div>
         </section>
       </div>
     </>

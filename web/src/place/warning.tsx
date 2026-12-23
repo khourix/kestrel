@@ -31,7 +31,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
 const per100 = (p: number) => <b className="num font-medium text-fg">{Math.round(100 * p)}</b>
 
 /* the one figure: how far above usual where that is the news, else the chance; at Steady there is often none */
-export function warnFigure(w: Warning): [string, string] | null {
+function warnFigure(w: Warning): [string, string] | null {
   if (w.state !== 'steady' && w.state !== 'flaring' && (w.by === 'attacks' || w.by === 'markets'))
     return [warnPct(w.p), 'chance']
   const r = timesUsual(w.attacks)
@@ -90,7 +90,7 @@ const END = 0.4,
   WATCH = 0.05,
   WARN = 0.15
 const share = (p: number) => `${Math.min(100, (100 * p) / END)}%`
-export function ChanceScale({ p }: { p: number }) {
+function ChanceScale({ p }: { p: number }) {
   return (
     <div className="mt-3 pb-4" role="img" aria-label={`${warnPct(p)} chance. Watch starts at 5%, Warning at 15%.`}>
       <div className="relative h-1.5">

@@ -1,7 +1,6 @@
-import { Fragment, useEffect, useMemo, useRef, useState, useCallback, lazy, Suspense } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback, lazy, Suspense } from 'react'
 import { m, AnimatePresence, MotionConfig } from 'motion/react'
 import {
-  Info,
   Globe,
   Activity,
   ClipboardCheck,
@@ -17,18 +16,17 @@ import {
   Ellipsis,
 } from 'lucide-react'
 import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
-import { BaseList, sitePeers } from '../pages/ground'
-import { inPanel, isOver, keyOf, layoutOf, LIST_TITLE, mapOf, navOf, pageOf, placeUnder, spec } from './routes'
+import { sitePeers } from '../pages/ground'
+import { inPanel, keyOf, layoutOf, LIST_TITLE, mapOf, navOf, pageOf, placeUnder, spec } from './routes'
 import { stepsOf } from './steps'
 import { useWalk } from './walk'
-import { countryOf, onePlace } from './pairs'
+import { onePlace } from './pairs'
 import { last30 } from '../data/events'
 import { Timeline } from '../components/timeline'
 import { Dispatch, Status, type Kind } from '../pages/watch'
 import { Today } from '../pages/today'
-import { Board, Switcher, WorldTabs, useBoardOrder, type List } from '../pages/board'
+import { Board, WorldTabs, useBoardOrder, type List } from '../pages/board'
 import { byRegion, type CountryOrder, type Order } from '../data/list'
-import { CountryList, LaneList } from '../pages/placelist'
 import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
 import { ReplayProvider, replayWords, replayHead, replayLive } from './replay'
@@ -37,25 +35,24 @@ import { useNotifier, useFollow, keyRoute, normKey } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
 import { focusKey, goBack, restoreFocus, restoreScroll, scrollTop, titleWord } from './from'
-import { isTabName, PLACE_TABS, plainQuery } from './address'
+import { isPlace, isTabName, pathFor, PLACE_TABS, plainQuery } from './address'
 import { canMap } from '../map/can'
-import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline, Door } from '../components/ui'
-import { ListClose, ListPanel } from '../components/listpanel'
-import { DetailBar, ListBar, LOOK, PanelStep, SidePanel, useStepKeys, type Step } from '../components/panelbar'
+import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline } from '../components/ui'
+import {
+  DetailBar,
+  ListBar,
+  LOOK,
+  PanelFull,
+  PanelStep,
+  SidePanel,
+  useStepKeys,
+  type Step,
+} from '../components/panelbar'
+import { Sheet } from '../components/sheet'
 import * as P from './panels'
 import { countsLine, oneLine } from './oneline'
 import { inOrder, kindOfMark, marksOf } from '../data/marks'
-import {
-  CoachMark,
-  Drawer,
-  EASE,
-  EASE_EXIT,
-  T,
-  useBackCloses,
-  overlayStack,
-  JumpChips,
-  jumpTo,
-} from '../components/pane'
+import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack } from '../components/pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -70,7 +67,6 @@ import {
   hashIsLegacy,
   routeHref,
   shortDate,
-  byLevel,
   ROOT,
   type Brief,
   type Route,
@@ -92,14 +88,12 @@ const roomy = () => innerWidth >= 900
 /* a phone on its side (proposal 31): under 500 px tall and wider than tall. It takes the phone's page with a rail and a map column,
    even when it is wider than 900 px (a 932 x 430 phone) */
 const sideways = () => innerHeight < 500 && innerWidth > innerHeight && innerWidth < 1100
-/* an upright tablet (proposal 30): the phone's bars with two columns of tiles, and a few theatres beside a theatre's map strip */
-const tablet = () => innerWidth >= 600 && innerWidth < 900 && !sideways()
 const useBreakpoint = () => {
-  const [b, setB] = useState(() => [roomy(), sideways(), tablet()] as const)
+  const [b, setB] = useState(() => [roomy(), sideways()] as const)
   useEffect(() => {
     const f = () =>
       setB(o => {
-        const n = [roomy(), sideways(), tablet()] as const
+        const n = [roomy(), sideways()] as const
         return n.every((x, i) => x === o[i]) ? o : n
       })
     addEventListener('resize', f)
@@ -107,11 +101,10 @@ const useBreakpoint = () => {
   }, [])
   return b
 }
-/* the window's size, followed only where the panels need it: a phone's browser bars come and go as the page scrolls */
-const useWindow = (on: boolean) => {
+/* the window's size, from which the panels and the phone's sheet take theirs */
+const useWindow = () => {
   const [s, set] = useState(() => [innerWidth, innerHeight] as const)
   useEffect(() => {
-    if (!on) return
     let id = 0
     const read = () => set(o => (o[0] === innerWidth && o[1] === innerHeight ? o : [innerWidth, innerHeight]))
     const f = () => {
@@ -124,7 +117,7 @@ const useWindow = (on: boolean) => {
       cancelAnimationFrame(id)
       removeEventListener('resize', f)
     }
-  }, [on])
+  }, [])
   return s
 }
 const keptPanels = () => {
@@ -144,6 +137,8 @@ const PAGE_IN = {
   to: (w: Way) => ({ opacity: 0, x: -32 * w, transition: { duration: T.leave, ease: EASE_EXIT } }),
 }
 const NOTHING: P.Free = { left: 0, right: 0, top: 0, bottom: 0, w: 0, h: 0 }
+/* what the phone's sheet shows on World: one of the lists, or Today */
+type Front = List | 'today'
 /* Ground: a diamond within a diamond (the prototype's mark; lucide has none like it) */
 function GroundIcon({
   size = 19,
@@ -185,11 +180,8 @@ const NAV: Nav = [
    base, the map) the picked day is ?d=2026-11-10 and the map layers, when they differ from the usual set, ?l=bases.fires.
    The address changes in place (replaceState), so these never add steps to Back. */
 const onWatch = (r: Route) => spec(r).watch
-/* the views a picked day changes. With the list beside it, every view of World: the list shows that day's levels whatever is open. On
-   a phone, World and the theatres whose days are kept (brief.theatres): a country, a sea lane, a site and a newer theatre keep no
-   days, so a press on the 30-day strip there said "Replaying" and did nothing. */
-const keepsDays = (r: Route, b: Brief) =>
-  r.v === 'brief' || r.v === 'map' || (r.v === 'theatre' && b.theatres.some(t => t.id === r.id))
+/* the views a picked day changes: every view of World, as the globe shows that day whatever is open over it */
+const replays = (r: Route) => layoutOf(r) === 'world' || layoutOf(r) === 'dossier'
 const query = () => {
   try {
     return new URLSearchParams(location.search)
@@ -255,14 +247,11 @@ function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
   const live = useLiveMap(liveOn).data
   const loadLive = useCallback(() => setLiveOn(true), [])
-  const [big, land, tab] = useBreakpoint(),
+  const [big, land] = useBreakpoint(),
     wide = big && !land
-  const [winW, winH] = useWindow(wide)
+  const [winW, winH] = useWindow()
   /* the phone's one scroller: tapping the open tab goes to the top; a new page starts at the top */
   const scroller = useRef<HTMLDivElement>(null)
-  /* the list beside an open place, on a phone (components/listpanel.tsx) */
-  const [listOpen, setListOpen] = useState(false)
-  const closeList = useCallback(() => setListOpen(false), [])
   const toTop = useCallback(
     () =>
       scroller.current?.scrollTo({
@@ -335,10 +324,6 @@ function Shell({ brief }: { brief: Brief }) {
   routeNowMap.current = route
   const atNow = useRef(at)
   atNow.current = at
-  const replays = useCallback(
-    (r: Route, b: Brief) => (wide ? layoutOf(r) === 'world' || layoutOf(r) === 'dossier' : keepsDays(r, b)),
-    [wide],
-  )
   const { prefs, set, theme } = usePrefs()
   const [settings, setSettings] = useState(false)
   const [cmd, setCmd] = useState(false),
@@ -365,6 +350,10 @@ function Shell({ brief }: { brief: Brief }) {
   const [kind, setKind] = useState<Kind>('key')
   /* the list World's left panel shows: the theatres or the countries; the order of the countries, and what is typed to find one */
   const [side, setSide] = useState<List>('theatres')
+  /* a phone's third tab, and how high its sheet stands; a link to a past day opens on Today, which has that day */
+  const [onToday, setOnToday] = useState(!!day)
+  const [rest, setRest] = useState<P.Rest>('middle'),
+    [peek, setPeek] = useState(P.PEEK)
   const [by, setBy] = useState<CountryOrder>('danger')
   const [find, setFind] = useState('')
   const { since, dismiss: dismissSince } = useSinceLastVisit(brief)
@@ -405,8 +394,6 @@ function Shell({ brief }: { brief: Brief }) {
   /* the section of the rail that is lit: a page's own, and for a place the section it was opened from, kept in the step (nav) */
   const section =
     layoutOf(route) === 'dossier' ? ((history.state as { nav?: Route['v'] } | null)?.nav ?? navOf(route)) : navOf(route)
-  /* the list beside an open place: the one it was opened from (go) */
-  const beside = route.v === 'country' || (history.state as { list?: string } | null)?.list === 'countries'
   const sectionNow = useRef(section)
   sectionNow.current = section
   /* which way the next page in World's panel comes: from the right going deeper, from the left going back, in place for one beside it */
@@ -416,9 +403,13 @@ function Shell({ brief }: { brief: Brief }) {
     const cur = atNow.current,
       under = pageOf(cur)
     way.current = replace || r.v === cur.v ? 0 : r.v === 'brief' || cur.v === 'signal' ? -1 : 1
-    /* a page opened as a country keeps the list of countries beside it, also where it opens at its theatre's address */
-    const list = r.v === 'country' ? { list: 'countries' } : {}
     r = onePlace(r)
+    /* a full briefing stays one while the page moves in place: to another of its sections, or to the place beside it in the list */
+    if (isPlace(r)) {
+      const full = r.full ?? (replace && isPlace(cur) && !!cur.full)
+      r = { ...r, full }
+      if (!full) delete r.full
+    }
     /* a signal opened from a page goes with it; opened from another signal, it takes that one's place */
     if (r.v === 'signal') r = { ...r, over: cur.v === 'signal' ? cur.over : under.v === 'notfound' ? undefined : under }
     /* a mark or a list stands on the place that is open, unless it says another */
@@ -448,15 +439,14 @@ function Shell({ brief }: { brief: Brief }) {
           history.replaceState({ ...(history.state || {}), top: scrollTop(), focus: focusKey() }, '')
           history.pushState(next, '', href)
         }
-      } else if (replace) history.replaceState({ ...(cur.v === 'signal' ? kept : history.state), ...list }, '', href)
+      } else if (replace) history.replaceState(cur.v === 'signal' ? kept : history.state, '', href)
       else {
         /* the step remembers the page it was opened from (from.ts) and its section; and that page how far it was scrolled and what
            was pressed on it */
         const next = {
           ...(cur.v === 'notfound' ? {} : { from: titleWord(document.title) }),
           ...(layoutOf(r) === 'dossier' && under.v !== 'notfound' ? { nav: sectionNow.current } : {}),
-          ...(isOver(r) && kept.list ? { list: kept.list } : {}),
-          ...list,
+          ...(isPlace(r) && r.full ? { full: true } : {}),
           n: depth() + 1,
         }
         /* from inside something open (search, a sheet), the new page takes that open thing's step in history, so Back returns to the
@@ -475,6 +465,19 @@ function Shell({ brief }: { brief: Brief }) {
   const closeSignal = useCallback(() => {
     if ((history.state as { over?: unknown } | null)?.over) history.back()
     else go(pageOf(atNow.current), true)
+  }, [go])
+  /* A full briefing is a step of its own, so Back closes it. Its button and Escape lead to the panel at the section the reader is in,
+     which may not be the one it was opened from: that address waits for the step back (popstate). */
+  const closing = useRef<Route | null>(null)
+  const toggleFull = useCallback(() => {
+    const r = pageOf(atNow.current)
+    if (!isPlace(r)) return
+    if (!r.full) return go({ ...r, full: true })
+    if (!(history.state as { full?: boolean } | null)?.full) return go({ ...r, full: false }, true)
+    const { full, ...place } = r
+    void full
+    closing.current = place
+    history.back()
   }, [go])
   /* the name of the open signal or mark, once its page has read its file */
   const [named, setNamed] = useState<[string, string] | null>(null)
@@ -496,14 +499,14 @@ function Shell({ brief }: { brief: Brief }) {
     if (signal) return
     const sp = query(),
       w = onWatch(route)
-    if (day && replays(route, brief)) sp.set('d', day)
+    if (day && replays(route)) sp.set('d', day)
     else sp.delete('d')
     if (w && !isDefault(layers)) sp.set('l', layersParam(layers))
     else sp.delete('l')
     const qs = sp.toString(),
       next = location.pathname + (qs ? '?' + plainQuery(qs) : '') + location.hash
     if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next)
-  }, [at, route, signal, day, layers, brief, replays])
+  }, [at, route, signal, day, layers])
   /* Copy link: the address, with the layers always named on World so the link opens the map as it is here */
   const [toast, setToast] = useState<string | null>(null)
   const copyLink = useCallback(async () => {
@@ -514,7 +517,7 @@ function Shell({ brief }: { brief: Brief }) {
     const href = u.href
     /* what the link keeps, said for this page: the map layers and a replayed day on World, the term in the Guide */
     const keeps = w
-      ? `, with the same map layers${day && replays(route, brief) ? ` and ${shortDate(day)} replayed` : ''}`
+      ? `, with the same map layers${day && replays(route) ? ` and ${shortDate(day)} replayed` : ''}`
       : route.v === 'glossary' && route.term && !signal
         ? ', at the same term'
         : ''
@@ -523,7 +526,7 @@ function Shell({ brief }: { brief: Brief }) {
         ? `Link copied. It opens this ${signal ? 'signal' : 'page'}${keeps}.`
         : `This browser did not allow copying. The link is ${href}`,
     )
-  }, [route, signal, layers, day, replays, brief])
+  }, [route, signal, layers, day])
   useEffect(() => {
     if (!toast) return
     const t = setTimeout(() => setToast(null), toast.startsWith('Link copied') ? 3000 : 9000)
@@ -576,9 +579,10 @@ function Shell({ brief }: { brief: Brief }) {
   }
   /* asked: the panels as they are on World, also at the map's own address, where all three are closed and a bar opens World */
   const alone = route.v === 'map'
+  const full = isPlace(route) && !!route.full && !held && !land
   const asked = useMemo<P.View>(
-    () => ({ w: winW, h: winH, home: !held && layoutOf(route) !== 'dossier' }),
-    [winW, winH, route, held],
+    () => ({ w: winW, h: winH, home: !held && layoutOf(route) !== 'dossier', full }),
+    [winW, winH, route, held, full],
   )
   const keep = useCallback((f: (s: P.State) => P.State) => {
     setPanels(s => {
@@ -628,16 +632,16 @@ function Shell({ brief }: { brief: Brief }) {
     return () => cancelAnimationFrame(frame)
   }, [panels])
 
-  /* from the bell's panel: World, What changed, only what is new since the last visit. A phone scrolls down to it: it sits under
-     the dispatch and the theatres. */
+  /* from the bell's panel: World, What changed, only what is new since the last visit. On a phone that is the Today tab. */
   const openChanges = useCallback(() => {
     setDay(null)
     setKind('key')
     if (since?.fresh.size) setNewOnly(true)
     showPanel('detail')
     go({ v: 'brief' })
-    if (!wide) requestAnimationFrame(() => requestAnimationFrame(() => jumpTo('pw-changes')))
-  }, [since, go, wide, showPanel])
+    setOnToday(true)
+    setRest(r => (r === 'low' ? 'middle' : r))
+  }, [since, go, showPanel])
 
   /* The tour: four steps, once, on the first visit; the Guide can start it again (ww-tour). It starts by itself only on World. A
      first visit through a link to any other page keeps that page and offers the tour in a card (proposal 25). When the tour ends or
@@ -657,7 +661,6 @@ function Shell({ brief }: { brief: Brief }) {
   const startTour = useCallback(() => {
     tourFrom.current = routeNow.current
     setOffer(false)
-    setSide('theatres')
     setTour(0)
   }, [])
   useEffect(() => {
@@ -691,8 +694,14 @@ function Shell({ brief }: { brief: Brief }) {
   deep.current = depth()
   useEffect(() => {
     const f = () => {
-      const r = fromLocation(),
-        was = atNow.current
+      const was = atNow.current,
+        place = closing.current
+      let r = fromLocation()
+      closing.current = null
+      if (place && pathFor(r) !== pathFor(place)) {
+        history.replaceState(history.state, '', routeHref(place))
+        r = place
+      }
       way.current = r.v === was.v ? 0 : was.v === 'signal' || depth() < deep.current ? -1 : 1
       topNow.current = keyOf(r) === keyOf(was) ? 0 : Number(history.state?.top) || 0
       restoreScroll(topNow.current)
@@ -740,6 +749,7 @@ function Shell({ brief }: { brief: Brief }) {
       } else if (
         single &&
         wide &&
+        !full &&
         mapOf(route) &&
         route.v !== 'wall' &&
         ['[', ']', '\\'].includes(e.key) &&
@@ -778,7 +788,11 @@ function Shell({ brief }: { brief: Brief }) {
       }
       /* a page that used the Escape first (a drawer, a filter, an explainer) prevents it; an open dialog keeps it */
       if (e.key !== 'Escape' || e.defaultPrevented || cmd || document.querySelector('[aria-modal="true"]')) return
-      if (day && !held && replays(route, brief)) {
+      if (full) {
+        toggleFull()
+        return
+      }
+      if (day && !held && replays(route)) {
         setDay(null)
         return
       } // a replay goes back to now first
@@ -799,7 +813,7 @@ function Shell({ brief }: { brief: Brief }) {
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
-  }, [cmd, route, held, go, day, newOnly, live, brief, places, prefs.keys, wide, onlyMap, pressPanel, replays])
+  }, [cmd, route, held, go, day, newOnly, live, brief, places, prefs.keys, wide, onlyMap, pressPanel, full, toggleFull])
   /* each section with an address has its own browser title, as pages.py writes it: "Iran, Sites · Kestrel" (audit B2) */
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
@@ -882,8 +896,24 @@ function Shell({ brief }: { brief: Brief }) {
     </AnimatePresence>
   )
   /* the tour shows the page as a first visit has it, so that each step has its part on the screen */
-  const lay = P.layout(tour != null ? { saved: P.NEW, one: 'auto', before: null } : panels, { ...asked, bare: alone })
-  const map = (strip = false) =>
+  const lay = P.layout(tour != null ? { saved: P.NEW, one: tour === 2 ? 'detail' : 'list', before: null } : panels, {
+    ...asked,
+    bare: alone,
+  })
+  /* the phone: the height between the top of the screen and the bar at its foot, and how high the sheet over the globe stands. The map's
+     own address is World with the sheet at its lowest, and pulling it up leads there. */
+  const stage = winH - P.NAV,
+    sheet = tour != null ? 'middle' : alone ? 'low' : rest
+  const settled = (r: P.Rest) => {
+    setRest(r)
+    if (alone && r !== 'low') go({ v: 'brief' })
+  }
+  const below = P.underSheet(sheet, winW, stage, full, peek)
+  const fullOf = useMemo(
+    () => (isPlace(route) && !held && !land ? { on: full, toggle: toggleFull } : null),
+    [route, held, land, full, toggleFull],
+  )
+  const map = () =>
     !canMap() ? (
       <NoMap go={go} />
     ) : !mapOn ? (
@@ -905,69 +935,21 @@ function Shell({ brief }: { brief: Brief }) {
             onShade={shade => set({ shade })}
             labels={prefs.labels}
             wide={wide}
-            free={wide ? lay.free : NOTHING}
+            free={wide ? lay.free : land ? NOTHING : below}
             room={wide ? lay : undefined}
+            under={full ? (wide ? lay.free : below).top : undefined}
+            legend={land || sheet === 'low'}
             only={wide ? { on: !lay.open.list && !lay.open.detail && !lay.open.time, toggle: onlyMap } : undefined}
             layers={layers}
             onLayers={changeLayers}
-            strip={strip}
           />
         </Suspense>
       </Boundary>
     )
-  /* the list beside an open place, in its own column or opened from the crumbs' button (components/listpanel.tsx) */
-  const besides = (pick: (r: Route, replace?: boolean) => void = go) =>
-    route.v === 'site' ? (
-      <BaseList id={route.id} brief={brief} live={live} go={pick} />
-    ) : route.v === 'lane' ? (
-      <LaneList id={route.id} go={pick} />
-    ) : beside && 'id' in route ? (
-      <CountryList
-        id={(route.v === 'theatre' && countryOf(route.id)) || route.id || ''}
-        tab={'tab' in route ? route.tab : undefined}
-        go={pick}
-      />
-    ) : (
-      <Switcher
-        brief={brief}
-        sel={sel}
-        tab={route.v === 'theatre' ? route.tab : undefined}
-        go={pick}
-        keys={route.v === 'theatre'}
-      />
-    )
-  const panel =
-    dossier && !held && !wide
-      ? {
-          label: route.v === 'site' ? 'Sites' : route.v === 'lane' ? 'Sea lanes' : beside ? 'Countries' : 'Theatres',
-          on: listOpen,
-          toggle: () => setListOpen(x => !x),
-        }
-      : null
-  if (listOpen && !panel) setListOpen(false)
-  /* a pick closes it, so the place shows */
-  const listDrawer = panel && (
-    <Drawer
-      open={listOpen}
-      onClose={closeList}
-      label={panel.label}
-      side="left"
-      width="min(300px, 100%)"
-      phone
-      maxWidth={420}
-    >
-      <ListClose value={closeList}>
-        {besides((r, replace) => {
-          closeList()
-          go(r, replace)
-        })}
-      </ListClose>
-    </Drawer>
-  )
   /* each part of World has its own boundary: one that fails to draw leaves the others working */
   const dispatch = (
     <Boundary what="the dispatch" at="m-4">
-      <Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} />
+      <Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} handle={!wide && !land} />
     </Boundary>
   )
   /* on a laptop the list stays when a place is open: a theatre picked from it opens on the tab the open one is on, so one tab can be
@@ -1009,33 +991,6 @@ function Shell({ brief }: { brief: Brief }) {
   }
   const steps: Step | null = around && { what: around.what, prev: stepTo(-1), next: stepTo(1) }
   useStepKeys(steps, wide && !cmd)
-  const lists = (
-    <Boundary what="World's lists" at="m-4">
-      <WorldTabs
-        brief={brief}
-        value={side}
-        onChange={setSide}
-        order={order}
-        setOrder={setOrder}
-        counts={!wide || lay.list >= 392}
-      />
-      <Board
-        brief={brief}
-        sel={sel}
-        open={wide ? route : undefined}
-        go={wide ? pick : go}
-        list={side}
-        setList={setSide}
-        order={order}
-        by={by}
-        setBy={setBy}
-        find={find}
-        setFind={setFind}
-        flow={!wide}
-        keys={wide && !dossier && !page && !alone}
-      />
-    </Boundary>
-  )
   const today = (
     <Boundary what="Today" at="m-4">
       <Today
@@ -1051,7 +1006,43 @@ function Shell({ brief }: { brief: Brief }) {
         newOnly={newOnly}
         setNewOnly={setNewOnly}
         flow={!wide}
+        timeline={wide ? undefined : <Timeline brief={brief} day={day} setDay={setDay} inline />}
       />
+    </Boundary>
+  )
+  const lists = (
+    <Boundary what="World's lists" at="m-4">
+      <WorldTabs
+        brief={brief}
+        value={!wide && onToday ? 'today' : side}
+        onChange={(v: Front) => {
+          setOnToday(v === 'today')
+          if (v !== 'today') setSide(v)
+        }}
+        order={order}
+        setOrder={setOrder}
+        counts={wide && lay.list >= 392}
+        phone={!wide}
+      />
+      {!wide && onToday ? (
+        today
+      ) : (
+        <Board
+          brief={brief}
+          sel={sel}
+          open={wide ? route : undefined}
+          go={wide ? pick : go}
+          list={side}
+          setList={setSide}
+          order={order}
+          by={by}
+          setBy={setBy}
+          find={find}
+          setFind={setFind}
+          flow={!wide}
+          keys={wide && !dossier && !page && !alone}
+        />
+      )}
     </Boundary>
   )
   const drawer = (width: string) => (
@@ -1073,7 +1064,6 @@ function Shell({ brief }: { brief: Brief }) {
   const overlays = (
     <>
       {!wide && drawer('100%')}
-      {!wide && listDrawer}
       {cmdSeen && (
         <Boundary what="the search" float>
           <Suspense fallback={null}>
@@ -1100,7 +1090,18 @@ function Shell({ brief }: { brief: Brief }) {
         />
       </Boundary>
       {tour != null && (
-        <Tour step={tour} setStep={setTour} end={endTour} brief={brief} go={go} phone={!wide} setSide={setSide} />
+        <Tour
+          step={tour}
+          setStep={setTour}
+          end={endTour}
+          go={go}
+          phone={!wide}
+          land={land}
+          show={list => {
+            setOnToday(!list)
+            setSide('theatres')
+          }}
+        />
       )}
       {!online && (
         <div
@@ -1134,7 +1135,7 @@ function Shell({ brief }: { brief: Brief }) {
   )
 
   /* replaying a day: what replays and what does not, and the way back (the timeline has the same button) */
-  const replaying = !!day && replays(route, brief)
+  const replaying = !!day && replays(route)
   const back = (
     <button
       onClick={() => setDay(null)}
@@ -1168,19 +1169,9 @@ function Shell({ brief }: { brief: Brief }) {
     )
 
   /* ---------------------------------------------------------------- phone */
-  /* The phone rule (proposal 18): one column that scrolls down, never sideways. The header sticks at the top, the tab bar at the
-     foot; a strip of map sits in the flow on World (128 px) and a theatre (96 px), and the whole strip opens the full map. A base
-     has no strip: its picture is the map. The full map keeps one fixed screen. */
+  /* The globe fills the screen between the bar at the top and the one at the foot, and one sheet lies over it with the list or the open
+     page (components/sheet.tsx). Signals, Places and the other pages are one column that scrolls down, never sideways. */
   if (!wide) {
-    /* the strip of map: World 128 px, a place 96 px (144 on a tablet). It starts under the header, so no part of the globe hides there */
-    /* no strip where the browser cannot draw a map: the Map tab says so once */
-    const STRIP = !canMap() ? 0 : route.v === 'brief' ? 128 : dossier ? (tab ? 144 : 96) : 0
-    const phoneBody =
-      dossier || page ? (
-        <ListPanel value={panel}>{view}</ListPanel>
-      ) : (
-        <PhoneWorld dispatch={dispatch} board={lists} today={today} brief={brief} day={day} setDay={setDay} go={go} />
-      )
     const header = (fixed: boolean) => (
       <header
         className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center gap-3 px-3 transition-colors duration-hover`}
@@ -1210,9 +1201,7 @@ function Shell({ brief }: { brief: Brief }) {
     const navBtn = ([k, label, I]: Nav[number]) => (
       <button
         key={k}
-        onClick={() =>
-          navActive(k) && (route.v === k || (k === 'brief' && route.v === 'brief')) ? toTop() : go({ v: k } as Route)
-        }
+        onClick={() => (navActive(k) && route.v === k ? toTop() : go({ v: k } as Route))}
         aria-current={navActive(k) ? 'page' : undefined}
         className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-2xs ${navActive(k) ? 'text-fg' : 'text-fg2'}`}
       >
@@ -1223,39 +1212,30 @@ function Shell({ brief }: { brief: Brief }) {
         {label}
       </button>
     )
-    const strip = STRIP > 0 && (
-      <div className="relative" style={{ height: STRIP }}>
-        {map(true)}
-        {/* the whole strip is one button: a thumb scrolling the page is never caught by the map */}
-        <button onClick={() => go({ v: 'map' })} aria-label="Open the full map" className="absolute inset-0 z-sticky">
-          <span className="absolute bottom-6 right-3 flex h-8 items-center gap-2 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur">
-            <MapIcon size={13} aria-hidden />
-            Full map
-          </span>
-        </button>
-        <StripCredits />
+    /* what a past day keeps, and the way back from it */
+    const past = replaying && (
+      <div
+        role="status"
+        className="z-sticky flex h-10 shrink-0 items-center gap-3 border-b border-line bg-s2 px-4 text-xs text-fg"
+      >
+        <b className="min-w-0 flex-1 truncate font-medium">{replayHead(day!)}</b>
+        {back}
       </div>
     )
-    const body = (
-      <section
-        className={`relative z-raised min-h-[calc(100%-56px)] border-t border-line bg-s1 ${STRIP && !land ? '-mt-3 rounded-t-r3' : ''}`}
-      >
-        {replaying && (
-          <div
-            role="status"
-            className="sticky top-[var(--ph,56px)] z-sticky flex h-10 items-center gap-3 border-b border-line bg-s2 px-4 text-xs text-fg"
-          >
-            <b className="min-w-0 flex-1 truncate font-medium">{replayHead(day!)}</b>
-            {back}
-          </div>
-        )}
-        {phoneBody}
-      </section>
+    /* World's own page: the sentence, and under it the lists or Today */
+    const front = (
+      <>
+        {dispatch}
+        {lists}
+      </>
     )
+    /* where the things that stay at the top of a scroll stand: under the bar of the open page, or under the row of World's tabs */
+    const pin = `${dossier ? P.PAGE_BAR_PHONE : 44}px`
 
     /* a phone on its side: a 64 px rail, the map in a column with the header over it, the page scrolling beside it (proposal 31) */
     if (land) {
       const mapCol = route.v === 'map' || (mapOf(route) && canMap())
+      const beside = dossier || page ? view : front
       return (
         <MotionConfig reducedMotion={mc}>
           <ReplayProvider brief={brief} day={replaying ? day : null}>
@@ -1281,6 +1261,7 @@ function Shell({ brief }: { brief: Brief }) {
                 <div
                   role={route.v === 'map' ? 'main' : 'region'}
                   aria-label="Map"
+                  data-tour="globe"
                   className="relative min-h-0 border-r border-line"
                 >
                   {map()}
@@ -1288,7 +1269,7 @@ function Shell({ brief }: { brief: Brief }) {
                   {route.v !== 'map' && (
                     <button
                       onClick={() => go({ v: 'map' })}
-                      className="absolute bottom-14 left-3 z-sticky flex h-9 items-center gap-2 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur"
+                      className="absolute bottom-14 left-3 z-sticky flex h-9 items-center gap-2 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] px-3 text-2xs font-medium text-fg2"
                     >
                       <MapIcon size={13} aria-hidden />
                       Full map
@@ -1300,11 +1281,15 @@ function Shell({ brief }: { brief: Brief }) {
                 <div
                   ref={scroller}
                   data-phone-scroll
-                  className="@container min-h-0 overflow-y-auto overflow-x-hidden"
-                  style={{ ['--ph' as string]: mapCol ? '0px' : '56px' }}
+                  data-tour="sheet"
+                  className="@container min-h-0 overflow-y-auto overflow-x-hidden bg-s1"
+                  style={{ ['--ph' as string]: page ? '56px' : pin }}
                 >
-                  {!mapCol && header(false)}
-                  <main className="contents">{body}</main>
+                  {page && header(false)}
+                  <main>
+                    {past}
+                    {beside}
+                  </main>
                 </div>
               )}
               {overlays}
@@ -1316,15 +1301,50 @@ function Shell({ brief }: { brief: Brief }) {
     return (
       <MotionConfig reducedMotion={mc}>
         <ReplayProvider brief={brief} day={replaying ? day : null}>
-          <div className="relative h-full overflow-hidden bg-bg text-fg">
-            {route.v === 'map' ? (
-              <>
-                <main aria-label="Map" className="absolute inset-x-0 top-0" style={{ height: 'calc(100% - 64px)' }}>
-                  {map()}
-                </main>
-                {header(true)}
-              </>
-            ) : (
+          <div className="relative h-full overflow-clip bg-bg text-fg">
+            {/* the globe stays under a page, hidden, so it is built once and keeps its place */}
+            <div
+              inert={page}
+              className={`absolute inset-x-0 top-0 ${page ? 'invisible' : ''}`}
+              style={{ height: stage }}
+            >
+              <section
+                aria-label="Map"
+                inert={full}
+                className={`absolute inset-0 isolate ${full ? '[&_.maplibregl-ctrl]:hidden' : ''}`}
+                style={{ ['--free-bottom' as string]: `${below.bottom}px` }}
+              >
+                {map()}
+              </section>
+              {/* what the tour points at: the part of the globe that is in view */}
+              {tour != null && (
+                <i
+                  aria-hidden
+                  data-tour="globe"
+                  className="pointer-events-none absolute inset-x-0"
+                  style={{ top: below.top, bottom: below.bottom }}
+                />
+              )}
+              {!page && (
+                <>
+                  {header(true)}
+                  <main>
+                    <Sheet at={sheet} onRest={settled} h={stage} peek={peek} onPeek={setPeek} full={full}>
+                      {past}
+                      <div
+                        ref={scroller}
+                        data-phone-scroll
+                        className="@container min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
+                        style={{ ['--ph' as string]: pin, ['--hero' as string]: `${P.heroOf(stage, true)}px` }}
+                      >
+                        <PanelFull.Provider value={fullOf}>{dossier ? view : front}</PanelFull.Provider>
+                      </div>
+                    </Sheet>
+                  </main>
+                </>
+              )}
+            </div>
+            {page && (
               <div
                 ref={scroller}
                 data-phone-scroll
@@ -1332,11 +1352,7 @@ function Shell({ brief }: { brief: Brief }) {
                 style={{ ['--ph' as string]: '56px' }}
               >
                 {header(false)}
-                {/* the page's main landmark; display:contents keeps the strip and the sheet laid out against the scroller */}
-                <main className="contents">
-                  {strip}
-                  {body}
-                </main>
+                <main className="block min-h-[calc(100%-56px)] border-t border-line bg-s1">{view}</main>
               </div>
             )}
             <nav
@@ -1465,22 +1481,42 @@ function Shell({ brief }: { brief: Brief }) {
                   ['--free-left' as string]: `${free.left}px`,
                   ['--free-right' as string]: `${free.right}px`,
                   ['--free-bottom' as string]: `${free.bottom}px`,
+                  ['--hero' as string]: `${P.heroOf(winH - P.TOP, false)}px`,
                 }}
               >
-                <section aria-label="Map" className="absolute inset-0 isolate overflow-hidden">
+                <section
+                  aria-label="Map"
+                  inert={full}
+                  className={`absolute inset-0 isolate overflow-hidden ${full ? '[&_.maplibregl-ctrl]:hidden' : ''}`}
+                >
                   {map()}
                 </section>
+                {/* what the tour points at: the globe's own part of the window */}
+                {tour != null && (
+                  <i
+                    aria-hidden
+                    data-tour="globe"
+                    className="pointer-events-none absolute"
+                    style={{
+                      left: free.left + P.GAP,
+                      right: free.right + P.GAP,
+                      top: P.GAP,
+                      bottom: free.bottom + P.GAP,
+                    }}
+                  />
+                )}
                 <nav aria-label="Theatres">
                   <SidePanel side="list" open={shown.list} width={lay.list} hide={() => pressPanel('list')}>
                     {dispatch}
                     <div className="flex min-h-0 flex-1 flex-col">{lists}</div>
                   </SidePanel>
-                  {!shown.list && <ListBar line={countsLine(ranked)} show={() => pressPanel('list')} />}
+                  {!shown.list && !full && <ListBar line={countsLine(ranked)} show={() => pressPanel('list')} />}
                 </nav>
                 <section
                   aria-label="The last 30 days"
                   data-panel="time"
-                  className={`absolute bottom-3 z-sticky rounded-r3 ${LOOK}`}
+                  inert={full}
+                  className={`absolute bottom-3 z-sticky rounded-r3 ${full ? 'invisible' : ''} ${LOOK}`}
                   style={{ left: free.left + P.GAP, right: free.right + P.GAP, height: lay.time }}
                 >
                   <Boundary what="the 30-day timeline" at="p-3">
@@ -1495,30 +1531,38 @@ function Shell({ brief }: { brief: Brief }) {
                 </section>
                 {/* what is open is the page's main part, also while its panel is closed to a bar */}
                 <main>
-                  <SidePanel side="detail" open={shown.detail} width={lay.detail} hide={() => pressPanel('detail')}>
-                    <PanelStep.Provider value={steps}>
-                      <AnimatePresence mode="popLayout" initial={false} custom={way.current}>
-                        <m.div
-                          key={dossier ? viewKey : 'today'}
-                          className="h-full min-h-0 w-full"
-                          custom={way.current}
-                          variants={PAGE_IN}
-                          initial="from"
-                          animate="here"
-                          exit="to"
-                        >
-                          {!dossier ? (
-                            today
-                          ) : route.v === 'theatre' && !held ? (
-                            content
-                          ) : (
-                            <ReplayProvider brief={brief} day={null}>
-                              {content}
-                            </ReplayProvider>
-                          )}
-                        </m.div>
-                      </AnimatePresence>
-                    </PanelStep.Provider>
+                  <SidePanel
+                    side="detail"
+                    open={shown.detail}
+                    width={lay.detail}
+                    hide={() => pressPanel('detail')}
+                    full={full}
+                  >
+                    <PanelFull.Provider value={fullOf}>
+                      <PanelStep.Provider value={steps}>
+                        <AnimatePresence mode="popLayout" initial={false} custom={way.current}>
+                          <m.div
+                            key={dossier ? viewKey : 'today'}
+                            className="h-full min-h-0 w-full"
+                            custom={way.current}
+                            variants={PAGE_IN}
+                            initial="from"
+                            animate="here"
+                            exit="to"
+                          >
+                            {!dossier ? (
+                              today
+                            ) : route.v === 'theatre' && !held ? (
+                              content
+                            ) : (
+                              <ReplayProvider brief={brief} day={null}>
+                                {content}
+                              </ReplayProvider>
+                            )}
+                          </m.div>
+                        </AnimatePresence>
+                      </PanelStep.Provider>
+                    </PanelFull.Provider>
                   </SidePanel>
                   {!shown.detail && (
                     <DetailBar
@@ -1606,42 +1650,8 @@ function TourOffer({ start, later, phone }: { start: () => void; later: () => vo
     </span>
   )
 }
-/* the strip of map is one button that opens the full map, so its credits stand behind a button of their own */
-function StripCredits() {
-  const [on, setOn] = useState(false)
-  return (
-    <span className="absolute bottom-5 left-3 z-sticky flex h-6 items-center rounded-full bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] text-2xs text-fg2">
-      <button
-        type="button"
-        onClick={() => setOn(!on)}
-        aria-expanded={on}
-        aria-label="Map credits"
-        className="tap grid h-6 w-6 place-items-center rounded-full"
-      >
-        <Info size={14} aria-hidden />
-      </button>
-      {on && (
-        <span className="pr-3">
-          {[
-            ['OpenStreetMap', 'https://openstreetmap.org/copyright'],
-            ['Protomaps', 'https://protomaps.com'],
-            ['Natural Earth', 'https://www.naturalearthdata.com'],
-            ['NASA', 'https://visibleearth.nasa.gov'],
-          ].map(([name, href], i) => (
-            <Fragment key={name}>
-              {i > 0 && ', '}
-              <a href={href} target="_blank" rel="noreferrer" className="tap lnk">
-                {name}
-              </a>
-            </Fragment>
-          ))}
-        </span>
-      )}
-    </span>
-  )
-}
 const ROUND =
-  "relative grid h-9 w-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-[5px] after:content-[''] border border-edge bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] text-fg2 backdrop-blur"
+  "relative grid h-9 w-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-[5px] after:content-[''] border border-edge bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] text-fg2"
 
 /* A rail entry: icon over a short label, so nothing on the rail has to be guessed. The box never changes size; only colour moves. */
 function RailButton({
@@ -1676,129 +1686,89 @@ function RailButton({
   )
 }
 
-/* ---------------------------------------------------------------- phone: World */
-/* One page (proposal 19): the dispatch and its doors, three pinned chips that jump down the page, all 17 theatres, What changed
-   for the day with a button for each earlier day, the 30 days, and a door to Signals. Nothing is behind a switch or a drawer. */
-function PhoneWorld({
-  dispatch,
-  board,
-  today,
-  brief,
-  day,
-  setDay,
-  go,
-}: {
-  dispatch: React.ReactNode
-  board: React.ReactNode
-  today: React.ReactNode
-  brief: Brief
-  day: string | null
-  setDay: (d: string | null) => void
-  go: (r: Route) => void
-}) {
-  return (
-    <div className="pb-4">
-      {dispatch}
-      <JumpChips
-        label="Parts of World"
-        items={[
-          ['pw-theatres', 'Theatres, countries'],
-          ['pw-changes', 'Today'],
-          ['pw-days', '30 days'],
-        ]}
-      />
-      {/* an upright tablet sets the list and What changed side by side (proposal 30), from the width where half the page still holds
-          the longest name on one line */}
-      <div className="@min-[720px]:grid @min-[720px]:grid-cols-2 @min-[720px]:items-start">
-        <div id="pw-theatres" className="@min-[720px]:border-r @min-[720px]:border-line">
-          {board}
-        </div>
-        <div id="pw-changes" className="border-t border-line @min-[720px]:border-t-0">
-          {today}
-        </div>
-      </div>
-      <div id="pw-days" className="px-3 pt-3">
-        <Timeline brief={brief} day={day} setDay={setDay} inline />
-      </div>
-      <div className="px-3">
-        <Door
-          to={{ v: 'signals' }}
-          go={go}
-          label="Signals"
-          sub={`Every public signal ${NAME} reads: where it is unusual and what is building up`}
-        />
-      </div>
-    </div>
-  )
-}
-
 /* ---------------------------------------------------------------- the tour */
-/* Four steps on the first visit: the dispatch, the board, the map with its 30-day strip, a theatre's page. Skip at any step; the
-   Guide can play it again. It replaces the old first-visit tip. */
+/* Four steps on the first visit: the list, the globe, the right panel, and closing the panels. On a phone the last two are its sheet and
+   Today. Skip at any step; the Guide can play it again. */
+type TourStep = { at: string; title: string; says: string; list?: false }
+const TOUR: TourStep[] = [
+  {
+    at: '[data-panel="list"]',
+    title: 'The list',
+    says: 'Every theatre, from the one where attacks have jumped the most to the steadiest. A row gives 18 months of attacks, the last four weeks against the usual, and the chance of a jump in the next four. Countries is the tab beside it.',
+  },
+  {
+    at: '[data-tour="globe"]',
+    title: 'The globe',
+    says: 'Its colour is the early warning. The bar over it changes the colour and adds sites, ships and aircraft. Press a country or a mark to open it, or a day in the last 30 to see how it was.',
+  },
+  {
+    at: '[data-panel="detail"]',
+    title: 'The right panel',
+    says: 'Whatever you open, from a theatre to one ship report, opens here. The arrow at its top leads back to where you were. With nothing open, it shows today and what changed.',
+  },
+  {
+    at: '[data-hide="list"]',
+    title: 'Closing a panel',
+    says: 'Each panel has a button like this one. A closed panel leaves a small bar that opens it again. The keys [ and ] do the same, and \\ leaves only the map.',
+  },
+]
+const HANDLE = '[data-handle]'
+const TOUR_PHONE: TourStep[] = [
+  {
+    at: '[data-tour="sheet"]',
+    title: 'The list',
+    says: 'Every theatre, from the one where attacks have jumped the most to the steadiest. A row gives 18 months of attacks and the chance of a jump in the next four weeks. Countries is the tab beside it.',
+  },
+  {
+    at: '[data-tour="globe"]',
+    title: 'The globe',
+    says: 'Its colour is the early warning. The round button on it changes the colour and adds sites, ships and aircraft. Press a country or a mark to open it.',
+  },
+  {
+    at: HANDLE,
+    title: 'The sheet',
+    says: 'Pull it up to read and down to see the globe. Whatever you open takes the place of the list, and the arrow at its top brings the list back.',
+  },
+  {
+    at: '[data-tour="sheet"]',
+    title: 'Today',
+    says: 'Four counts, the last 30 days and what changed. Press a day to see how it was.',
+    list: false,
+  },
+]
 function Tour({
   step,
   setStep,
   end,
-  brief,
   go,
   phone,
-  setSide,
+  land,
+  show,
 }: {
   step: number
   setStep: (n: number) => void
   end: () => void
-  brief: Brief
   go: (r: Route) => void
   phone: boolean
-  setSide: (s: List) => void
+  land: boolean
+  /* a phone's sheet: the list, or Today */
+  show: (list: boolean) => void
 }) {
-  const top = [...brief.theatres].sort(byLevel)[0]
-  const steps: [string, string, React.ReactNode, () => void][] = [
-    [
-      '[data-tour="dispatch"]',
-      'The dispatch',
-      'Where attacks have jumped, and where they may. Each name opens its page.',
-      () => {
-        setSide('theatres')
-        go({ v: 'brief' })
-      },
-    ],
-    [
-      '[data-tour="board"]',
-      'The theatres',
-      'Each row runs from now to next: what is happening there, its attacks over 18 months, the last four weeks against the usual, and the chance of a jump in the next four. Countries is the tab beside it.',
-      () => {
-        setSide('theatres')
-        go({ v: 'brief' })
-      },
-    ],
-    [
-      phone ? '[data-tour="timeline"]' : '[data-tour="timeline"]',
-      'The map and 30 days',
-      `Pick a day on the strip to see ${brief.newer?.length ? `${brief.theatres.length} of the theatres` : 'the board'} as it was, or press play to watch the month go by. Today is live.`,
-      () => {
-        go({ v: 'brief' })
-      },
-    ],
-    [
-      '[data-tour="tabs"]',
-      "A theatre's page",
-      'Everything about it is one page to scroll: its early warning, its signals, its sites, what changed and who is involved. This row jumps to a part of it, and the arrow at the top takes you back to where you were.',
-      () => go({ v: 'theatre', id: top.id }),
-    ],
-  ]
+  /* a phone on its side has its list beside the globe, and no sheet to pull */
+  const steps = !phone ? TOUR : TOUR_PHONE.filter(s => !land || s.at !== HANDLE),
+    s = steps[step]
   useEffect(() => {
-    steps[step]?.[3]()
+    go({ v: 'brief' })
+    show(s?.list ?? true)
   }, [step])
-  const s = steps[step]
   if (!s) return null
   return (
     <CoachMark
-      target={s[0]}
+      target={s.at}
       step={step + 1}
       of={steps.length}
-      title={s[1]}
-      body={s[2]}
+      title={s.title}
+      body={s.says}
       onBack={step ? () => setStep(step - 1) : undefined}
       onNext={() => (step === steps.length - 1 ? end() : setStep(step + 1))}
       onClose={end}

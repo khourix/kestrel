@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   ChevronDown,
   ChevronUp,
+  Maximize2,
+  Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -13,7 +15,7 @@ import {
 import { BAR, BAR_LIST, type Side } from '../app/panels'
 import type { OneLine } from '../app/oneline'
 
-export const LOOK = 'border border-line2 bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] backdrop-blur-[12px]'
+export const LOOK = 'border border-line2 bg-[color-mix(in_oklab,var(--s1)_95%,transparent)]'
 const WORDS: Record<Side, { hide: string; show: string; key: string }> = {
   list: { hide: 'Hide the list', show: 'Show the list', key: '[' },
   detail: { hide: 'Hide details', show: 'Show details', key: ']' },
@@ -41,6 +43,20 @@ export function HideButton({ className = '' }: { className?: string }) {
       className={`${ICON} ${className}`}
     >
       <I size={16} strokeWidth={1.6} aria-hidden />
+    </button>
+  )
+}
+
+/* A full briefing: a place's page over the whole of World, with the globe as its head. null where the open page has no such form. */
+export const PanelFull = createContext<{ on: boolean; toggle: () => void } | null>(null)
+export function FullButton() {
+  const full = useContext(PanelFull)
+  if (!full) return null
+  const say = full.on ? 'Close the full briefing' : 'Open the full briefing',
+    I = full.on ? Minimize2 : Maximize2
+  return (
+    <button type="button" data-full={full.on} onClick={full.toggle} aria-label={say} title={say} className={ICON}>
+      <I size={15} strokeWidth={1.6} aria-hidden />
     </button>
   )
 }
@@ -106,22 +122,29 @@ export function SidePanel({
   open,
   width,
   hide,
+  full = false,
   children,
 }: {
   side: Side
   open: boolean
   width: number
   hide: () => void
+  /* a full briefing: the panel takes all of World and has no surface of its own, so that the globe shows behind its head */
+  full?: boolean
   children: ReactNode
 }) {
   return (
     <div
       data-panel={side}
       inert={!open}
-      style={{ width }}
-      className={`absolute bottom-3 top-3 z-sticky flex min-h-0 flex-col overflow-hidden rounded-r3 @container transition-[transform,visibility] duration-arrive ease-out ${LOOK} ${side === 'list' ? 'left-3' : 'right-3'} ${open ? '' : `invisible ${side === 'list' ? '-translate-x-[calc(100%+24px)]' : 'translate-x-[calc(100%+24px)]'}`}`}
+      style={full ? undefined : { width }}
+      className={
+        full
+          ? 'absolute inset-0 z-sticky flex min-h-0 flex-col overflow-hidden @container'
+          : `absolute bottom-3 top-3 z-sticky flex min-h-0 flex-col overflow-hidden rounded-r3 @container transition-[transform,visibility] duration-arrive ease-out ${LOOK} ${side === 'list' ? 'left-3' : 'right-3'} ${open ? '' : `invisible ${side === 'list' ? '-translate-x-[calc(100%+24px)]' : 'translate-x-[calc(100%+24px)]'}`}`
+      }
     >
-      <PanelHide.Provider value={{ side, hide }}>{children}</PanelHide.Provider>
+      <PanelHide.Provider value={full ? null : { side, hide }}>{children}</PanelHide.Provider>
     </div>
   )
 }

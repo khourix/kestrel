@@ -46,6 +46,7 @@ export function Today({
   newOnly,
   setNewOnly,
   flow = false,
+  timeline,
 }: {
   brief: Brief
   /* for the sites' pictures; the list does not wait for it */
@@ -61,6 +62,8 @@ export function Today({
   setNewOnly: (b: boolean) => void
   /* in the phone's one column, with no head and no scroll of its own */
   flow?: boolean
+  /* on a phone the last 30 days stand here, and not under the globe */
+  timeline?: ReactNode
 }) {
   const days = useMemo(() => last30(brief), [brief]),
     today = days[29],
@@ -72,6 +75,7 @@ export function Today({
   const parts = (
     <div data-cards className={`grid grid-cols-[minmax(0,1fr)] gap-3 ${flow ? 'px-3 pb-6 pt-3' : 'px-5 pb-8 pt-3'}`}>
       <Tiles brief={brief} days={days} at={at} rp={rp} go={go} />
+      {timeline}
       {!day && <Highest brief={brief} go={go} />}
       {since && since.fresh.size > 0 && (
         <SinceBlock

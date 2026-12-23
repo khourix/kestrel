@@ -172,7 +172,7 @@ export function NotificationBell({
     ['Earlier this week', list.filter(n => !fresh(n))],
   ]
   const btn = phone
-    ? "relative grid h-9 w-9 place-items-center after:absolute after:-inset-[5px] after:content-[''] rounded-full border border-line bg-panel/80 backdrop-blur"
+    ? "relative grid h-9 w-9 place-items-center after:absolute after:-inset-[5px] after:content-[''] rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_92%,transparent)]"
     : 'grid h-8 w-8 place-items-center rounded-full border border-line bg-panel/80 text-fg2 backdrop-blur-md hover:text-fg'
   return (
     <div ref={box} className={phone ? '' : 'pointer-events-auto relative'}>

@@ -10,7 +10,7 @@ export const css = (n: string) =>
     .getPropertyValue(n)
     .trim()
     .replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3')
-export const EMPTY = { type: 'FeatureCollection' as const, features: [] }
+const EMPTY = { type: 'FeatureCollection' as const, features: [] }
 
 /* thin diagonals on a tile that repeats seamlessly, in one colour (a pattern cannot be an SDF icon, so a theme change draws it again):
    'hatch' where Kestrel sees little, 'war' where war is under way */

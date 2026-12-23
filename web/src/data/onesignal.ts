@@ -12,7 +12,7 @@ import {
   type Signal,
 } from './data'
 
-export type OneSignal =
+type OneSignal =
   | { of: 'theatre'; s: Signal; all: Signal[] }
   | { of: 'country'; s: CountrySignal; c: CountryFile }
   | { of: 'lane'; s: LaneSignal; l: LaneFile }
@@ -27,7 +27,7 @@ type Asked = {
 }
 
 /* "fires.irq" -> {family: 'fires', place: 'irq', kind: 'country'}; a place id of three letters is a country's code (section 4.3) */
-export function placeSignalId(id: string) {
+function placeSignalId(id: string) {
   const dot = id.indexOf('.')
   if (dot < 0) return null
   const family = id.slice(0, dot),

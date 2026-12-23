@@ -313,6 +313,32 @@ button:not(:disabled) {
     }
   }
 }
+/* A full briefing (place/page.tsx): the cards of every section run in one grid of twelve columns, two cards beside each other or three.
+   Its rows are 4 px, and each card takes as many as it is tall (--rows), so that a column fills from the top and leaves no hole. */
+@container (min-width: 740px) {
+  [data-briefing] {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: 4px;
+    grid-auto-flow: row dense;
+    align-content: start;
+    align-items: start;
+    row-gap: 0;
+  }
+  [data-briefing] > [data-sec] {
+    display: contents;
+  }
+  [data-briefing] > :not([data-sec]),
+  [data-briefing] > [data-sec] > * {
+    grid-column: span 6;
+    grid-row-end: span var(--rows, 1);
+  }
+}
+@container (min-width: 1180px) {
+  [data-briefing] > :not([data-sec]),
+  [data-briefing] > [data-sec] > * {
+    grid-column: span 4;
+  }
+}
 /* nothing loops: a quiet page stays still. The old breathing dot, ping ring and pulsing mark are gone (the classes stay inert). */
 /* a loading placeholder stays still: it fades in once, a leave's length after the page asks, so a quick load never flashes it, and
    then holds (audit D4; the old pulsing placeholders and the unused shimmer are gone) */
@@ -421,12 +447,10 @@ button:not(:disabled) {
 }
 
 /* World's panels and its timeline float over the map on wide screens; the credits keep to the part they leave free */
-.ww-strip .maplibregl-ctrl-attrib {
-  display: none;
-}
 /* the credits stop short of the zoom buttons in the other corner, and take a second line on a narrow map */
 .maplibregl-map .maplibregl-ctrl-bottom-left {
   right: 72px;
+  bottom: var(--free-bottom, 0px);
 }
 .ww-wide .maplibregl-ctrl-bottom-left {
   bottom: var(--free-bottom, 0px);

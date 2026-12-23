@@ -31,8 +31,7 @@ const sort = (s: CountrySignal) =>
   s.role === 'reading' && s.live !== false ? s.group! : `${s.group ?? 'Sight'}, not scored`
 
 /* the kinds nobody watches there, in one line */
-export const unwatched = (c: CountryFile) =>
-  (c.reading?.missing ?? []).map(d => DOMAIN_GROUP[d].toLowerCase()).join(' or ')
+const unwatched = (c: CountryFile) => (c.reading?.missing ?? []).map(d => DOMAIN_GROUP[d].toLowerCase()).join(' or ')
 
 /* ---------------------------------------------------------------- the card */
 export function CountrySignalsCard({ c, open, phone, go }: { c: CountryFile; open: boolean; phone: boolean; go: Go }) {

@@ -78,7 +78,7 @@ export const LAYERS: [Layer, string, string[], string][] = [
 ]
 /* how many days back the ship reports go */
 export const AGES = [7, 14, 30, 90] as const
-export type Age = (typeof AGES)[number]
+type Age = (typeof AGES)[number]
 export type Layers = Record<Layer, boolean> & { age: Age }
 const KEYS = LAYERS.map(l => l[0])
 /* what is new, and nothing else, starts on: the ships attacked, the sites that changed, and where war is under way. A map that starts

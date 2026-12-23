@@ -19,6 +19,7 @@ test('a pair is known from both sides, among the scored theatres and the newer o
 test("a country's old address opens the shared page, on the same tab", () => {
   assert.deepEqual(onePlace({ v: 'country', id: 'irn' }), { v: 'theatre', id: 'iran' })
   assert.deepEqual(onePlace({ v: 'country', id: 'irn', tab: 'context' }), { v: 'theatre', id: 'iran', tab: 'context' })
+  assert.deepEqual(onePlace({ v: 'country', id: 'irn', full: true }), { v: 'theatre', id: 'iran', full: true })
   /* the Signals tab holds two lists, and the country's address opens the country's */
   assert.deepEqual(onePlace({ v: 'country', id: 'irn', tab: 'signals' }), {
     v: 'theatre',

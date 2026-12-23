@@ -281,6 +281,9 @@ export function Timeline({
       </div>
     )
   }
+  /* days between two dates under the dots, and the room for the rows' names */
+  const gap = inline ? 14 : fold && !fold.days ? 10 : 7,
+    names = inline ? 'w-[92px]' : 'w-[84px]'
   return (
     <div
       data-tour="timeline"
@@ -307,7 +310,7 @@ export function Timeline({
         {when}
       </div>
       <div className="flex">
-        <div className="w-[84px] shrink-0 text-2xs text-fg2" aria-hidden>
+        <div className={`shrink-0 text-2xs text-fg2 ${names}`} aria-hidden>
           {LANES.map(([k, label]) => (
             <span key={k} className="flex h-[15px] items-center whitespace-nowrap leading-none">
               {label}
@@ -340,7 +343,7 @@ export function Timeline({
       </div>
       {/* under the rows' names, the same numbers as a table; the dates beside it */}
       <div className="mt-1 flex items-center">
-        <span className="flex w-[84px] shrink-0">
+        <span className={`flex shrink-0 ${names}`}>
           <ChartTable
             label={title}
             head={['Day', ...LANES.map(l => l[1])]}
@@ -366,7 +369,7 @@ export function Timeline({
               className={`whitespace-nowrap ${i === LAST ? 'text-right font-medium text-fg2' : ''}`}
               style={i === LAST ? { direction: 'rtl' } : undefined}
             >
-              {i === LAST ? 'today' : i % (inline || (fold && !fold.days) ? 10 : 7) === 0 && i < 25 ? shortDate(d) : ''}
+              {i === LAST ? 'today' : i % gap === 0 && i < 25 ? shortDate(d) : ''}
             </span>
           ))}
         </div>

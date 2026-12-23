@@ -272,6 +272,16 @@ function routes() {
     ['list-near', '?list=ships&at=56.4,25.3&km=400'],
     ['day', `?d=${daysAgo(1)}`],
     ['day-theatre', `${th}/?d=${daysAgo(1)}`],
+    /* a full briefing of each kind of place, from a cold start */
+    ['full', `${th}/?view=full`],
+    ...(base ? [['full-site', `site/${base}/?view=full`]] : []),
+    ...(country
+      ? [
+          ['full-country', 'country/sau/?view=full'],
+          ['full-lane', 'lane/bab_el_mandeb/?view=full'],
+          ['full-newer', 'horn/?view=full'],
+        ]
+      : []),
     ['notfound', 'no-such-page/'],
     ['notfound-under', 'record/no-such-part/'],
     ['kit', '?kit'],
@@ -393,6 +403,7 @@ const partFaults = () => {
     ...[...document.querySelectorAll('[data-panel]')].filter(e => !e.inert).map(e => box(e.dataset.panel, e)),
     ...[...document.querySelectorAll('[data-bar]')].map(e => box(`${e.dataset.bar} bar`, e)),
     ...[...document.querySelectorAll('[data-map-part]')].map(e => box(e.dataset.mapPart, e)),
+    ...[...document.querySelectorAll('[data-sheet]:not([data-sheet="full"])')].map(e => box('the sheet', e)),
     /* the names on the globe: theatres, places, seas, cities and sites, none of which may lie over another or under a panel */
     ...[...document.querySelectorAll('[data-name][data-at]:not([data-at="off"])')].map(e =>
       box(`the name ${e.querySelector('.sr-only')?.textContent || e.textContent}`, e),
@@ -588,6 +599,217 @@ async function timelineFaults(page) {
   if (await page.evaluate(() => location.search || document.querySelector('[data-today]')?.dataset.today !== 'now'))
     out.push('End on the timeline does not go back to today')
   return out
+}
+/* The phone's sheet (DESIGN.md, "On a phone"): its three rests, each reached by a pull and by a tap, with the head of its page whole at
+   the lowest; the globe's names and tools clear of it and of each other on every phone and upright tablet; the open page in the place of
+   the list; and the map's own address, which is World with the sheet down */
+const SHEET_SIZES = [
+  [360, 700],
+  [390, 844],
+  [430, 932],
+  [700, 960],
+  [768, 1024],
+  [834, 1112],
+  [899, 1000],
+]
+async function sheetFaults(page) {
+  const out = []
+  const now = () =>
+    page.evaluate(() => {
+      const s = document.querySelector('[data-sheet]'),
+        r = s?.getBoundingClientRect(),
+        head = s?.querySelector('[data-peek]')?.getBoundingClientRect()
+      return {
+        at: s?.dataset.sheet,
+        top: Math.round(r?.top ?? -1),
+        cut: Math.round((head?.bottom ?? 0) - (r?.bottom ?? 0)),
+        path: location.pathname,
+      }
+    })
+  const pull = async (from, by) => {
+    const { top } = await now()
+    await page.mouse.move(180, top + from)
+    await page.mouse.down()
+    for (let i = 1; i <= 6; i++) await page.mouse.move(180, top + from + (by * i) / 6)
+    await page.mouse.up()
+    await page.waitForTimeout(500)
+    return (await now()).at
+  }
+  const tap = async () => {
+    await page.locator('[data-handle]').click()
+    await page.waitForTimeout(500)
+    return (await now()).at
+  }
+  const go = async (what, got, want) => got === want || out.push(`the sheet is at ${got} after ${what}, not ${want}`)
+  await go('opening World', (await now()).at, 'middle')
+  for (const [width, height] of SHEET_SIZES) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(400)
+    for (const at of ['middle', 'low']) {
+      if (at === 'low') await go('a pull down', await pull(12, 0.3 * height), 'low')
+      let bad = await page.evaluate(partFaults)
+      for (let i = 0; bad.length && i < 4; i++) {
+        await page.waitForTimeout(300)
+        bad = await page.evaluate(partFaults)
+      }
+      const s = await now()
+      if (at === 'low' && s.cut > 0) bad.push(`its page's head is cut by ${s.cut} px`)
+      if (bad.length) out.push(`the sheet at ${at}, ${width} px: ${[...new Set(bad)].slice(0, 3).join('; ')}`)
+    }
+    await go('a pull up from its lowest', await pull(60, -0.2 * height), 'middle')
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(300)
+  await go('a tap in the middle', await tap(), 'high')
+  await go('a tap at its highest', await tap(), 'middle')
+  /* what is opened takes the place of the list, and the arrow at its top brings the list back */
+  await page.locator('[data-list="theatres"] [data-row]').nth(1).locator('[data-line]').click()
+  await page.waitForTimeout(900)
+  if (!(await page.$('[data-sheet="middle"] [data-place="theatre"] h1')) || (await page.$('[data-list]')))
+    out.push('a row of the list does not open its page in the sheet')
+  await go('a pull down over a theatre', await pull(12, 300), 'low')
+  if ((await now()).cut > 0) out.push(`a theatre's name is cut by ${(await now()).cut} px with the sheet at its lowest`)
+  await go('a tap at its lowest', await tap(), 'middle')
+  await page.locator('[data-page-head] button').first().click()
+  await page.waitForTimeout(900)
+  if (!(await page.$('[data-list="theatres"]'))) out.push('the arrow of a page does not bring the list back')
+  await page.evaluate(to => {
+    history.pushState({}, '', to)
+    dispatchEvent(new PopStateEvent('popstate'))
+  }, new URL('map/', BASE).pathname)
+  await page.waitForTimeout(700)
+  await go("opening the map's address", (await now()).at, 'low')
+  await go("a tap at the map's address", await tap(), 'middle')
+  if ((await now()).path !== new URL(BASE).pathname)
+    out.push(`the sheet pulled up on the map leads to ${(await now()).path}`)
+  /* Today is its third tab, with the timeline */
+  await page.getByRole('tab', { name: 'Today' }).click()
+  await page.waitForTimeout(400)
+  return [...out, ...(await todayFaults(page)), ...(await timelineFaults(page))]
+}
+/* A full briefing (DESIGN.md, "A full briefing"): its address opens it and a reload keeps it; the cards of a column follow each other
+   with no hole and nothing over anything else; a section moves it in place; Escape makes it the panel again, and so does Back */
+async function fullFaults(page, laptop, rel) {
+  const out = []
+  const now = () =>
+    page.evaluate(() => ({
+      path: location.pathname + location.search,
+      on: document.querySelector('[data-full]')?.dataset.full,
+      name: document.querySelector('[data-place] h1')?.textContent,
+      steps: history.length,
+      down: document.querySelector('[data-keep-scroll], [data-phone-scroll]')?.scrollTop,
+    }))
+  const same = (a, b) => ['path', 'on', 'name'].every(k => a[k] === b[k])
+  const wide = '/kestrel/' + rel,
+    slim = wide.split('?')[0]
+  const first = await now()
+  if (first.path !== wide || first.on !== 'true' || !first.name || first.down)
+    return [`opens as ${JSON.stringify(first)}`]
+  const size = page.viewportSize()
+  for (const [width, columns] of laptop
+    ? [
+        [1920, 3],
+        [1440, 3],
+        [1024, 2],
+        [900, 2],
+      ]
+    : [
+        [834, 2],
+        [390, 1],
+      ]) {
+    await page.setViewportSize({ width, height: size.height })
+    const look = () =>
+      page.evaluate(columns => {
+        const grid = document.querySelector('[data-briefing]'),
+          room = grid.getBoundingClientRect(),
+          cards = [...grid.querySelectorAll(':scope > section, :scope > [data-sec] > section')]
+            .map(e => [e.dataset.card, e.getBoundingClientRect()])
+            .filter(([, r]) => r.height)
+        const by = {}
+        for (const [k, r] of cards) (by[Math.round(r.left)] ??= []).push([k, r])
+        const bad = []
+        if (Object.keys(by).length !== Math.min(columns, cards.length))
+          bad.push(`${Object.keys(by).length} columns, not ${columns}`)
+        for (const col of Object.values(by)) {
+          col.sort((a, b) => a[1].top - b[1].top)
+          col.forEach(([k, r], i) => {
+            if (r.right > room.right + 1 || r.left < room.left) bad.push(`${k} passes the edge`)
+            const gap = i ? r.top - col[i - 1][1].bottom : r.top - Math.min(...cards.map(c => c[1].top))
+            if (gap < (i ? 8 : 0) || gap > (i ? 24 : 8)) bad.push(`${Math.round(gap)} px over ${k}`)
+          })
+        }
+        const all = [...document.querySelectorAll('[data-panel]')].filter(e => !e.inert).map(e => e.dataset.panel)
+        if (innerWidth >= 900 && all.join() !== 'detail') bad.push(`the panels ${all.join(', ')} are open`)
+        return bad
+      }, columns)
+    let bad = await look()
+    /* the cards take their rows as they are drawn: a chart comes a moment after its card */
+    for (let i = 0; bad.length && i < 6; i++) {
+      await page.waitForTimeout(400)
+      bad = await look()
+    }
+    if (bad.length) out.push(`at ${width} px: ${[...new Set(bad)].slice(0, 3).join('; ')}`)
+  }
+  await page.setViewportSize(size)
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForSelector('[data-briefing] section', { timeout: 15000 }).catch(() => null)
+  await page.waitForTimeout(800)
+  if (!same(await now(), first)) out.push(`a reload shows ${JSON.stringify(await now())}`)
+  const parts = page.locator('[data-section]')
+  if ((await parts.count()) > 1) {
+    await parts.nth(1).click()
+    await page.waitForTimeout(500)
+    const to = await now()
+    if (to.on !== 'true' || !to.path.endsWith('?view=full') || to.path === first.path || to.steps !== first.steps)
+      out.push(`its second part shows ${JSON.stringify(to)}`)
+    await parts.first().click()
+    await page.waitForTimeout(500)
+  }
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(800)
+  const panel = { ...first, path: slim, on: 'false' }
+  if (!same(await now(), panel)) out.push(`Escape shows ${JSON.stringify(await now())}`)
+  await page.locator('[data-full]').click()
+  await page.waitForTimeout(800)
+  if (!same(await now(), first)) out.push(`its button shows ${JSON.stringify(await now())}`)
+  await page.goBack()
+  await page.waitForTimeout(800)
+  if (!same(await now(), panel)) out.push(`Back shows ${JSON.stringify(await now())}`)
+  return out
+}
+/* The tour: every step points at a part that is on the screen, its card is whole and beside that part, and the last one ends it */
+async function tourFaults(page) {
+  const out = []
+  await page.evaluate(() => dispatchEvent(new Event('ww-tour')))
+  const look = () =>
+    page.evaluate(() => {
+      const d = document.querySelector('[role="dialog"][aria-label^="Tour"]')
+      if (!d) return null
+      const [spot, card] = [...d.children].map(e => e.getBoundingClientRect())
+      const over =
+        Math.max(0, Math.min(spot.right, card.right) - Math.max(spot.left, card.left)) *
+        Math.max(0, Math.min(spot.bottom, card.bottom) - Math.max(spot.top, card.top))
+      return {
+        title: d.querySelector('h2').textContent,
+        shown: getComputedStyle(d.children[0]).opacity === '1' && spot.width > 24 && spot.height > 24,
+        whole: card.left >= 0 && card.top >= 0 && card.right <= innerWidth && card.bottom <= innerHeight,
+        over: over / (card.width * card.height),
+      }
+    })
+  const wrong = s => s && (!s.shown || !s.whole || s.over > 0.05)
+  for (let i = 1; i < 9; i++) {
+    await page.waitForTimeout(700)
+    let s = await look()
+    /* the light travels from part to part, which takes longer on a busy machine */
+    for (let k = 0; wrong(s) && k < 6; k++) {
+      await page.waitForTimeout(400)
+      s = await look()
+    }
+    if (!s) return i === 5 ? out : [...out, `the tour ends after ${i - 1} steps, not 4`]
+    if (wrong(s)) out.push(`the tour's step "${s.title}" stands as ${JSON.stringify(s)}`)
+    await page.locator('[role="dialog"] [data-next]').click()
+  }
+  return [...out, 'the tour does not end']
 }
 async function checkPanels(page, id) {
   const go = rel =>
@@ -859,6 +1081,10 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
           failures.push(`${id}: a newer theatre says it is ${said}, with the parts ${has.join(', ')}`)
       }
       if (name === 'site') {
+        /* once the globe has come to it, the open site is named there, whatever was seen at it */
+        const named = `[data-name="b${rel.split('/')[1]}"]:not([data-at="off"])`
+        if (!(await page.waitForSelector(named, { timeout: 15000 }).catch(() => null)))
+          failures.push(`${id}: the open site has no name on the globe`)
         const cards = await page.$$eval('[data-place="site"] [data-card]', e => e.map(x => x.dataset.card))
         const pics = await page.$$eval('[data-place="site"] [data-card="passes"] svg', e => e.length)
         if (['why', 'passes', 'where', 'part-of'].some(c => !cards.includes(c)) || !pics)
@@ -904,9 +1130,14 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         await page.keyboard.press('Escape')
         await page.waitForSelector('[cmdk-input]', { state: 'detached', timeout: 5000 }).catch(() => null)
       }
-      /* the phone's bottom bar: four pages and More, whose sheet holds Record, the Guide and Settings */
       if (/^(mark|list|day)(-|$)/.test(name))
         failures.push(...(await lastingFaults(page, name, rel)).map(f => `${id}: ${f}`))
+      if (/^full(-|$)/.test(name)) failures.push(...(await fullFaults(page, set.laptop, rel)).map(f => `${id}: ${f}`))
+      if (name === 'world') {
+        if (set.mobile) failures.push(...(await sheetFaults(page)).map(f => `${id}: ${f}`))
+        failures.push(...(await tourFaults(page)).map(f => `${id}: ${f}`))
+      }
+      /* the phone's bottom bar: four pages and More, whose sheet holds Record, the Guide and Settings */
       if (name === 'world' && set.mobile) {
         const more = page.getByRole('button', { name: 'More', exact: true })
         if (!(await more.count())) failures.push(`${id}: the bottom bar has no More`)
@@ -1091,15 +1322,6 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         await page.locator('[aria-label="Sites by state"] button:enabled').first().click()
         await page.waitForTimeout(300)
         if (!page.url().includes('show=')) failures.push(`${id}: a count under the bar does not filter (${page.url()})`)
-      }
-      /* under 1200 px a place's crumbs open the list beside it, and a pick changes the place and closes the list */
-      if (name === 'theatre' && set.mobile) {
-        await page.getByRole('button', { name: 'List of theatres' }).click()
-        const other = page.locator('nav[aria-label="Switch theatre"] li button:not([aria-current])').first()
-        await other.click()
-        await page.waitForTimeout(700)
-        if (page.url().endsWith(`/${rel}`)) failures.push(`${id}: a theatre picked in the list does not open`)
-        if (await page.$('nav[aria-label="Switch theatre"]')) failures.push(`${id}: the list stays over the page`)
       }
       if (name === 'lane') {
         const l = await page.evaluate(() => ({
