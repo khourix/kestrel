@@ -559,13 +559,14 @@ const Mark = ({ on }: { on: boolean }) => (
   <i className={`absolute inset-y-0.5 left-0 rounded-r-r1 ${on ? 'w-[3px] bg-sel' : 'w-[2px] bg-fg3'}`} aria-hidden />
 )
 /* the line under a row starts at the name; a stronger one across the whole width parts one state from the next */
-const Rule = ({ parts, flow }: { parts?: boolean; flow?: boolean }) => (
-  <i
-    aria-hidden
-    data-rule={parts ? 'state' : 'row'}
-    className={`pointer-events-none absolute bottom-0 h-px ${parts ? 'inset-x-0 bg-line2' : `right-4 bg-line/70 ${flow ? 'left-10 @max-[430px]:left-9' : 'left-9 @max-[397px]:left-8 @max-[397px]:right-3'}`}`}
-  />
-)
+const Rule = ({ parts, flow }: { parts?: boolean; flow?: boolean }) =>
+  !parts && !flow ? null : (
+    <i
+      aria-hidden
+      data-rule={parts ? 'state' : 'row'}
+      className={`pointer-events-none absolute bottom-0 h-px ${parts ? 'inset-x-0 bg-line2' : `right-4 bg-line/70 ${flow ? 'left-10 @max-[430px]:left-9' : 'left-9 @max-[397px]:left-8 @max-[397px]:right-3'}`}`}
+    />
+  )
 
 /* A theatre's row. Replaying (day), the state and the tripwire count are that day's; the trend and the attacks against their usual are
    not kept per day, so they stay empty. When a new run changes what the row says, the row washes once in ivory. Rows slide to a new
