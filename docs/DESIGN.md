@@ -149,21 +149,28 @@ screen itself. Every part and state of it is on `?kit`.
 - A theatre's sections: Now (next four weeks, attacks each month, its question, the bets, tripwires), Signals, Sites (pictures, military
   aircraft, numbers to know), At sea, Events (what changed, what was reported), History (since 2018, the test model) and Who (countries,
   official steps). Each number is said once on the page.
+- A country's sections: Now (what is happening, standing danger, how unusual today is, tripwires, what changed), Signals, Advice, Attacks,
+  Places (its theatres, neighbours, sites and sea lanes), Alerts and History. A site, a sea lane and a signal are short enough to have
+  no sections: a card for each thing there is to say.
+- A site leads with its picture. A chart of radar passes gives each pass its own usual range, as a bar behind its dot, because the
+  satellite looks from two sides in turn; the dots are never joined, and one outside its range is orange.
+- A number is never given for what nobody counts, or for a source that is late: the card says which it is, and until when it was read.
+- A signal opened from a place takes the place's page, and gives it back as it was. It says in a sentence what today's reading is, and
+  shows it on one scale from calmer to toward trouble. The dot keeps the colour of its distance, so a reading on the calm side is grey.
+- The place's name in the head, where it is a step on the way back, returns to it; Escape and Back do the same.
+- ↑ and ↓ go through the list a page was opened from: the panel at the left, a country's signals, a theatre's sites. They do so with the
+  focus in the list, on the page's name or nowhere, and scroll the page everywhere else.
 - A past day replaces the first card with that day's level and its tripwires, and says that the rest is today's.
 
 ## A place's page
 
-- One place has one page: a theatre, a country, a sea lane or a site. A theatre's is described above. A country, a sea lane and a site
-  still have the name, then the three facts (Now, Next four weeks, Standing danger; a site and a sea lane have none), then the tabs:
-  Overview, Signals, Ground, History, Context, always in that order. A tab with nothing on it is left out, and a page with one tab shows
-  no row of tabs.
+- One place has one page, in the frame above: a theatre, a country, a sea lane or a site.
 - Thirteen theatres carry their own country's name (Iran, Iraq, Ukraine). Such a pair is one place: one page at the theatre's
   address, one row in search and in a list of every kind, one word for Now. The country's old address opens it, at the same part.
   What is counted inside the country alone is said as such and never added to the theatre's.
 - The first screen answers the question the page is opened for.
-- On a page with tabs each one ends with a way on to the next one, so a page never runs out.
 - What is not watched is said in one line, not drawn as a row of empty lamps.
-- A picture is shown once. A site's satellite picture is on its page, and the map beside it shows where the site is.
+- A picture is shown once. A site's satellite picture is on its page, and the globe beside it shows where the site is.
 
 ## Getting around
 
@@ -171,13 +178,13 @@ screen itself. Every part and state of it is on `?kit`.
   The arrow names that page ("Places: critical countries"). A page opened by its address goes up instead: a country to World.
 - Escape closes the top thing first: a list, a card, a window, a replayed day; only then does it leave the page.
 - An address carries only its own page's settings. A filter on Places never follows you to World.
-- An address with a tab the place does not have opens the place. A word that is no page's tab is still Not found, and so is
+- An address with a section the place does not have opens the place at its top. A word that is no section's is still Not found, and so is
   anything after the name of a page that has no pages under it (`/record/foo/`).
 - A filter, a sort or a tab within a page is part of its address (`?show=strong`, `?sort=-name`, `?tab=wires`), so a reload, Back
   and a copied link find it. Changing it is not a step back. A page as it usually opens has a bare address.
-- A signal opens in a drawer over the page you are on, at its own address. Escape, the cross and Back close it, and the page under
-  it is as it was, on the row you pressed. ↑ and ↓ step through the list it was opened from. A signal opened by a link stands over
-  the list it belongs to.
+- A signal opened from a place on World takes the right panel. From any other page it opens in a drawer over it. Either has the
+  signal's own address. Escape, the cross and Back close it, and the page under it is as it was, on the row you pressed. ↑ and ↓
+  step through the list it was opened from. A signal opened by a link stands over the list it belongs to.
 - A tripwire in What changed opens its theatre at that tripwire.
 - One Copy link: in the top bar from 900 px, on the page itself below that. It copies the address as it is.
 - Not found is a plain page: what is missing, the search, World and Places.

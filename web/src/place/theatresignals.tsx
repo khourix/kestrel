@@ -1,7 +1,7 @@
 /* A theatre's signals (docs/DESIGN.md, "The right panel"): the five groups over the last 60 days, the six signals furthest from their own
    usual, and behind buttons all of them and how they add up to one number. On a page shared with its country the country's own signals,
    read inside its borders, are a second card. A newer theatre has none of its own and is read through its countries. */
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import {
   countWord,
@@ -29,8 +29,10 @@ import { useReplay } from '../app/replay'
 import { useSetWalk } from '../app/walk'
 import { AmberKey, Explain, Failed, Lnk, Shape, Spark } from '../components/ui'
 import { ChartTable } from '../components/charttable'
-import { kindOf, zMark, zWord } from '../pages/views'
-import { GroupChips, ReadingBar, SignalRow } from './parts'
+import { kindOf, zMark } from '../pages/views'
+import { AddsUp as AddsUpHere, AllRows, FurthestRows } from './countrysignals'
+import { FarLine } from './farrow'
+import { GroupChips, ReadingBar } from './parts'
 import { Card, CardNote, Fold, useNear } from './page'
 
 type Go = (r: Route, replace?: boolean) => void
@@ -38,7 +40,6 @@ type Go = (r: Route, replace?: boolean) => void
    model has not passed for (model.py, "held") keeps its signal-pressure level and carries no chance. */
 export const modelOn = (b: Brief, t: Theatre) => b.model.active && t.chance?.p != null
 export const held = (b: Brief, t: Theatre) => b.model.active && t.chance?.p == null
-const CountrySignals = lazy(() => import('./country').then(m => ({ default: m.CountrySignals })))
 const far = (z?: number | null) => (z == null ? -1 : Math.abs(z))
 const HOLD = <Shape kind="rows" n={6} />
 
@@ -61,11 +62,11 @@ export function SignalCards({
   phone: boolean
   go: Go
 }) {
-  if (t.newer) return <Through ids={core} open={own} go={go} />
+  if (t.newer) return <Through ids={core} open={own} phone={phone} go={go} />
   return (
     <>
       <OwnSignals t={t} brief={brief} phone={phone} go={go} />
-      {!!c?.signals?.length && <Alone c={c} open={own} go={go} />}
+      {!!c?.signals?.length && <Alone c={c} open={own} phone={phone} go={go} />}
     </>
   )
 }
@@ -192,31 +193,20 @@ function Strips({ t, brief, phone }: { t: Theatre; brief: Brief; phone: boolean 
   )
 }
 
-/* one of the six: its name without the place, which the page has said, and its line over the last half year, asked for once it is near */
+/* one of the six, its line over the last half year asked for once it is near */
 function FarRow({ s, go }: { s: Top & { group: Group }; go: Go }) {
   const [ref, near] = useNear<HTMLSpanElement>()
   const line = useSeries(s.id, near).data?.points.slice(-180)
-  const calm = s.z < 0
   return (
-    <Lnk
+    <FarLine
       to={{ v: 'signal', id: s.id }}
+      name={s.short ?? s.label}
+      sub={s.sub ?? s.group}
+      z={s.z}
+      line={line?.map(p => p[1])}
+      near={ref}
       go={go}
-      className="group -mx-2 grid min-h-11 grid-cols-[minmax(0,1fr)_84px_36px] items-center gap-3 rounded-r2 px-2 py-2 transition-colors duration-hover hover:bg-s3"
-    >
-      <span className="min-w-0">
-        <span className="block text-xs leading-snug text-fg [text-wrap:pretty]">{s.short ?? s.label}</span>
-        <span className="block text-2xs leading-snug text-fg3">
-          {s.sub ?? s.group}
-          {calm && ', on the calm side'}
-        </span>
-      </span>
-      <span ref={ref} className="block h-7">
-        {line && <Spark v={line.map(p => p[1])} w={84} h={28} variant="line" stroke="var(--fg3)" dot={zMark(s.z)} />}
-      </span>
-      <span className="num text-right text-xs text-fg" title={zWord(s.z)}>
-        {fmtZ(s.z)}
-      </span>
-    </Lnk>
+    />
   )
 }
 
@@ -336,72 +326,37 @@ const notAChance = (t: Theatre, brief: Brief): string =>
             : 'This sets the level and is not a chance of war. The 30-day chance model runs in shadow, under History.'
 
 /* ---------------------------------------------------------------- a country's */
-/* a country's number and its signals furthest from their own usual */
-function Furthest({ c, show = 3, go }: { c: CountryFile; show?: number; go: Go }) {
-  const top = useMemo(
-    () =>
-      (c.signals ?? [])
-        .filter(s => s.z != null)
-        .sort((a, b) => far(b.z) - far(a.z))
-        .slice(0, show),
-    [c, show],
-  )
-  useSetWalk(useMemo(() => top.map(s => `${s.id}.${c.id}`), [top, c.id]))
-  return (
-    <>
-      <div className="mb-1 text-2xs text-fg3">All of them together, 0 to 100, over 30 days</div>
-      <ReadingBar
-        score={c.reading?.shown ? c.reading.score : null}
-        lines={null}
-        trend={c.reading?.trend.map(p => p[1])}
-        label={c.name}
-      />
-      {top.length > 0 && (
-        <ul className="mt-2">
-          {top.map(s => (
-            <SignalRow
-              key={s.id}
-              s={s}
-              span="days"
-              place={c.name}
-              to={{ v: 'signal', id: `${s.id}.${c.id}` }}
-              go={go}
-            />
-          ))}
-        </ul>
-      )}
-    </>
-  )
-}
 /* the signals of the country alone, on the page it shares with its theatre */
-function Alone({ c, open, go }: { c: CountryFile; open: boolean; go: Go }) {
+function Alone({ c, open, phone, go }: { c: CountryFile; open: boolean; phone: boolean; go: Go }) {
   return (
     <Card id="alone" title={`${c.name} alone`} figure={`${c.signals!.length} read`}>
-      <CardNote className="mb-3">
+      <CardNote className="mb-2">
         Read inside its borders. The signals above are read over the whole theatre: its waters, bases and neighbours
         too.
       </CardNote>
-      <Furthest c={c} go={go} />
-      <Fold
-        name="alone"
-        start={open}
-        closed={`All ${c.signals!.length} signals of ${c.name} alone`}
-        open="Hide the signals"
-      >
-        {() => <Whole c={c} go={go} />}
-      </Fold>
+      <FurthestRows c={c} show={3} go={go} />
+      <Own c={c} open={open} phone={phone} go={go} />
     </Card>
   )
 }
-const Whole = ({ c, go }: { c: CountryFile; go: Go }) => (
-  <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3">
-    <Suspense fallback={HOLD}>
-      <CountrySignals c={c} folded go={go} />
-    </Suspense>
-  </div>
+/* all of a country's signals, and how they add up, each behind a button */
+const Own = ({ c, open, phone, go }: { c: CountryFile; open: boolean; phone: boolean; go: Go }) => (
+  <>
+    <Fold
+      name="alone"
+      start={open}
+      closed={`All ${c.signals?.length ?? 0} signals of ${c.name} alone`}
+      open="Show only the three furthest"
+    >
+      {() => <AllRows c={c} go={go} />}
+    </Fold>
+    <Fold name="alone-adds-up" closed={`How ${c.name}'s signals add up`} open="Hide how they add up">
+      {() => <AddsUpHere c={c} phone={phone} />}
+    </Fold>
+  </>
 )
 /* a newer theatre: each of its core countries, with its number and its three signals furthest from usual */
-function Through({ ids, open, go }: { ids: string[]; open: boolean; go: Go }) {
+function Through({ ids, open, phone, go }: { ids: string[]; open: boolean; phone: boolean; go: Go }) {
   const files = useCountryFiles(ids)
   return (
     <Card
@@ -417,7 +372,7 @@ function Through({ ids, open, go }: { ids: string[]; open: boolean; go: Go }) {
         f.data ? (
           <section key={ids[i]} data-through={ids[i]} className="mt-3 border-t border-line pt-3">
             {ids.length > 1 && <h3 className="mb-2 text-xs font-medium text-fg">{f.data.name}</h3>}
-            <Furthest c={f.data} go={go} />
+            <FurthestRows c={f.data} show={3} go={go} />
             {ids.length > 1 ? (
               <Lnk
                 to={{ v: 'country', id: ids[i], tab: 'signals' }}
@@ -427,14 +382,7 @@ function Through({ ids, open, go }: { ids: string[]; open: boolean; go: Go }) {
                 All {f.data.signals?.length ?? 0} signals in {f.data.name}
               </Lnk>
             ) : (
-              <Fold
-                name="alone"
-                start={open}
-                closed={`All ${f.data.signals?.length ?? 0} signals`}
-                open="Show only the three furthest"
-              >
-                {() => <Whole c={f.data!} go={go} />}
-              </Fold>
+              <Own c={f.data} open={open} phone={phone} go={go} />
             )}
           </section>
         ) : f.isPending ? (

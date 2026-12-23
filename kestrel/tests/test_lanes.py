@@ -106,10 +106,10 @@ class Sources(unittest.TestCase):
     lead; a stalled UKMTO list never reads as a calm lane."""
     TODAY = "2026-12-12"
 
-    def _file(self, lid, series=(), ukmto_day="2026-12-11"):
+    def _file(self, lid, series=(), ukmto_day="2026-12-11", nearest=None):
         tm = TH.load()
         return lanes.lane_file(lid, tm["lanes"][lid], lanes.load_shapes().get(lid), "2026-12-12 04:30 UTC", self.TODAY, tm, [],
-                               list(series), [], ukmto_day=ukmto_day)
+                               list(series), [], ukmto_day=ukmto_day, nearest=nearest)
 
     def test_portwatch_transits_come_first(self):
         f = self._file("suez", [_series("choke_suez", "2026-12-11", 120), _series("portwatch_suez", "2026-12-11", 120)])
@@ -132,6 +132,29 @@ class Sources(unittest.TestCase):
         q = contract.question({"generated": "2026-12-12 04:30 UTC", "ship_attacks": [], "series": [{"id": x["id"], "l": "", "pts": x["points"]} for x in series]}, "iran")
         self.assertEqual((s["week"], s["week_to"], s["by"], s["also"]), (q["value"], q["last"], q["by"], q["also"]))
         self.assertEqual([x["by"] for x in s["also"]], ["hormuz.now"])
+
+    def test_a_sea_ukmto_does_not_hear_from_has_no_count_of_its_reports(self):
+        """The Baltic's page said "0 incidents in 30 days" from a list that covers the Indian Ocean, the Red Sea and the Gulf."""
+        for lid in ("baltic_sea", "black_sea", "caribbean", "malacca"):
+            f = self._file(lid)
+            self.assertEqual([s["id"] for s in f["signals"]], [])
+            self.assertNotIn("incidents in 30 days", f["lead"])
+            self.assertEqual(f["health"]["families"], [])
+        self.assertIn("0 incidents in 30 days", self._file("gulf_of_aden")["lead"])
+        self.assertLessEqual(lanes.UKMTO_LANES, set(TH.load()["lanes"]))
+
+    def test_a_sea_nobody_counts_names_the_nearest_strait_that_is_counted(self):
+        lanes_of, shapes = TH.load()["lanes"], lanes.load_shapes()
+        counted = [_series(f"portwatch_{f}", "2026-12-11", 120) for f in lanes.CHOKE_SERIES.values()]
+        near = lambda lid, series=counted: (lanes.nearest_counted(lid, shapes, lanes_of, series) or {}).get("id")
+        self.assertEqual([near(x) for x in ("persian_gulf", "red_sea", "black_sea", "south_china_sea", "caribbean")],
+                         ["hormuz", "bab_el_mandeb", "bosporus", "taiwan_strait", "panama"])
+        self.assertIsNone(near("baltic_sea"))                  # the Bosporus is 1,650 km off
+        self.assertIsNone(near("hormuz"))                      # counted itself
+        self.assertEqual(near("red_sea", [x for x in counted if x["id"] != "portwatch_bab"]), "suez")
+        self.assertIsNone(near("persian_gulf", []))
+        self.assertEqual(self._file("red_sea", nearest={"kind": "lane", "id": "suez", "name": "Suez Canal"})["nearest"]["id"], "suez")
+        self.assertNotIn("nearest", self._file("red_sea"))
 
     def test_the_best_year_is_the_usual_elsewhere(self):
         pts = [(d, v) for d, v in _series("x", "2026-12-11", 800, lambda i: 100.0 if i < 450 else 40.0)["points"]]

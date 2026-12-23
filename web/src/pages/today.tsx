@@ -23,7 +23,7 @@ import { useReplay, type Replay } from '../app/replay'
 import { Lnk, Tabs } from '../components/ui'
 import { EventDays } from '../components/eventlist'
 import { ICON } from '../components/panelbar'
-import { MonthsChart } from '../components/months'
+import { MonthsChart, usualMonth } from '../components/months'
 import { useArrowKeys } from '../components/pane'
 import { Card, PageHead } from '../place/page'
 import { warnColour } from '../place/warning'
@@ -363,7 +363,7 @@ function Highest({ brief, go }: { brief: Brief; go: Go }) {
       </h3>
       {!!months?.length && to && (
         <div className="mt-2">
-          <MonthsChart months={months} to={to} usual4={w.usual4} name={t.name} color={warnColour(s)} />
+          <MonthsChart months={months} to={to} usual={usualMonth(w.usual4)} name={t.name} color={warnColour(s)} />
         </div>
       )}
       {q.isPending && <div aria-hidden className="mt-2 h-[126px]" />}

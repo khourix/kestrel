@@ -11,12 +11,12 @@ const monthAt = (to: string, back: number, long = false) => {
 const HATCH = (c: string) => `repeating-linear-gradient(135deg, ${c} 0 2px, transparent 2px 5px)`
 
 /* Attacks each month, large: one bar a month, the running month last and hatched, since it is counted only so far. The dashed line is
-   the usual level, which is kept for four weeks and drawn for a month. The highest month has its number; a pointer over another gives
+   the usual level. The highest month has its number; a pointer over another gives
    that one's. The last three months take the colour of a theatre that is not steady. */
 export function MonthsChart({
   months,
   to,
-  usual4,
+  usual: each,
   color,
   name,
   height = 104,
@@ -24,8 +24,8 @@ export function MonthsChart({
   months: (number | null)[]
   /* the day the counts run to */
   to: string
-  /* the attacks of a usual four weeks */
-  usual4?: number | null
+  /* the attacks of a usual month */
+  usual?: number | null
   color?: string
   name: string
   height?: number
@@ -36,7 +36,7 @@ export function MonthsChart({
     most = Math.max(...months.map(v => v ?? 0)),
     top = months.indexOf(most)
   if (!most) return <p className="text-xs text-fg2">None counted since {monthAt(to, n - 1)}.</p>
-  const usual = usual4 ? (usual4 * 30.44) / 28 : 0,
+  const usual = each ?? 0,
     roof = height - 22 /* room for the number over the highest bar */,
     at = over ?? top,
     x = ((at + 0.5) / n) * w
@@ -103,6 +103,8 @@ export function MonthsChart({
     </figure>
   )
 }
+/* a usual month, from the count of a usual four weeks */
+export const usualMonth = (four?: number | null) => (four ? (four * 30.44) / 28 : null)
 /* the same numbers as a table, for a card's note */
 export const MonthsTable = ({
   months,

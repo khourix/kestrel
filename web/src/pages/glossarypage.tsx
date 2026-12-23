@@ -523,7 +523,7 @@ function Term({ k, go }: { k: TermKey; go: Go }) {
 const KEYS: [string[], string][] = [
   [
     ['↑', '↓'],
-    'Move through the rows of the list; with a place open, the one above or below it; on a site, the next site of its theatre; in a signal drawer, the next signal',
+    'Move through the rows of the list; with a place, a site or a signal open, the one before or after it in the list it came from',
   ],
   [['←', '→'], 'Step a day on Today and on the 30-day strip; turn a page of a list'],
   [['↵'], 'Open the highlighted row'],

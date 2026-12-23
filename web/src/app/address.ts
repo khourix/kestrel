@@ -92,22 +92,22 @@ export function placesSearch(q?: PlacesQuery) {
   return s ? '?' + s : ''
 }
 
-/* The tabs of a place, the same five in the same order on a theatre and a country (KESTREL_SPEC.md 8.3): Overview is the place's own
-   address, the others a step below it. A tab with nothing on it is left out of the row, and its address opens the Overview. */
+/* The second word of a theatre's and a country's address, which opens the page at one of its sections (KESTREL_SPEC.md 8.3): `now` is
+   the place's own address, the others a step below it. A section with nothing in it is left out, and its address opens the page at
+   its top. */
 export const PLACE_TABS = ['now', 'signals', 'ground', 'history', 'context']
-export const TAB_WORD: Record<string, string> = {
-  now: 'Overview',
-  signals: 'Signals',
-  ground: 'Ground',
-  history: 'History',
-  context: 'Context',
+/* The words after a place's name in the title of a window, which are the name of the section its address opens at. The addresses keep
+   the words the tabs had, so an old link still opens; pages.py writes the same titles for readers that run no script. */
+export const TAB_WORD: Record<'theatre' | 'country', Record<string, string>> = {
+  theatre: { signals: 'Signals', ground: 'Sites', history: 'History', context: 'Who is involved' },
+  country: { signals: 'Signals', ground: 'Places', history: 'History', context: 'Travel advice' },
 }
 /* ids (section 4.3): a country is its ISO3 code in lower case; a signal of a place is its family, a dot and the place's id, where a
    three-character place id is a country's code */
 const COUNTRY_ID = /^[a-z]{3}$/
 const PLACE_ID = /^[a-z0-9_]+$/
-/* The names a tab has had on some kind of place. A place that has no such tab opens on its Overview (a sea lane has no Ground tab,
-   a new theatre no Signals tab yet) instead of saying there is no such place; any other word is still an address that is wrong. */
+/* Every such word there has been. A place that has no section by it opens at its top (a sea lane has no `ground`) instead of saying
+   there is no such place; any other word is still an address that is wrong. */
 const TAB_NAMES = ['now', 'overview', 'signals', 'ground', 'history', 'context', 'markets', 'alerts']
 export const isTabName = (t?: string) => !!t && TAB_NAMES.includes(t)
 const okSignal = (id: string) => {

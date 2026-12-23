@@ -29,11 +29,10 @@ import {
   type MapAirport,
   type PlaceRef,
 } from '../data/data'
-import { Spark, Lnk, Tag, Skeleton, useWidth, Shape } from '../components/ui'
-import { Tile } from './views'
-import { Keys, useArrowKeys, useGrow, useNoShrink } from '../components/pane'
+import { Spark, Lnk, Tag, Skeleton, useWidth } from '../components/ui'
+import { PassChart } from '../components/passes'
+import { Keys, useArrowKeys, useNoShrink } from '../components/pane'
 import { ListHead } from '../components/listpanel'
-import { Part } from '../place/parts'
 import { Card, CardNote } from '../place/page'
 
 /* What is physically happening in a place, and the site dossier. Everything here reads map/live.json,
@@ -74,58 +73,6 @@ export const rankBase = (b: MapBase) =>
   ((({ out: 5, in: 5, changed: 4, normal: 2, optical: 1, nodata: 0 }) as Record<string, number>)[b.state] || 0) * 10 +
   Math.abs(b.z || 0)
 
-/* ---------------------------------------------------------------- a country's Ground tab */
-/* its watched sites as pictures, the ones that changed first, the sites no satellite pass is read for, and its sea lanes */
-export function GroundTab({
-  sites = [],
-  lanes = [],
-  live,
-  go,
-}: {
-  sites?: PlaceRef[]
-  lanes?: PlaceRef[]
-  live?: LiveMap
-  go: Go
-}) {
-  const bases = useMemo(() => watched(live, sites), [live, sites])
-  const bg = useGrow(bases, 8, 1000, sites)
-  if (!live) return <Shape kind="tiles" n={8} />
-  const other = sites.filter(s => !bases.some(b => b.id === s.id))
-  return (
-    <>
-      {bases.length > 0 && (
-        <Part title="Watched sites" aside={`${bases.length}, changed first · Sentinel-1 radar about every two days`}>
-          <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[520px]:grid-cols-4 @min-[760px]:grid-cols-6">
-            {bg.shown.map(b => (
-              <li key={b.id}>
-                <BaseCell b={b} go={go} />
-              </li>
-            ))}
-          </ul>
-          {bg.more > 0 && (
-            <button
-              type="button"
-              onClick={bg.grow}
-              className="tap mt-3 flex h-9 w-full items-center justify-center rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3 pointer-coarse:h-11"
-            >
-              Show the other {bg.more} sites
-            </button>
-          )}
-        </Part>
-      )}
-      {other.length > 0 && (
-        <Part title="Other sites" aside={`${other.length} not on the satellite watch`}>
-          <PlaceLinks rows={other} v="site" go={go} />
-        </Part>
-      )}
-      {lanes.length > 0 && (
-        <Part title={lanes.length === 1 ? 'Sea lane' : 'Sea lanes'}>
-          <PlaceLinks rows={lanes} v="lane" go={go} />
-        </Part>
-      )}
-    </>
-  )
-}
 /* the sites a satellite watches among a place's own and its theatre's, the ones that changed first */
 export const watched = (live: LiveMap | undefined, sites: PlaceRef[], theatre?: string) => {
   const own = new Set(sites.map(s => s.id))
@@ -133,6 +80,9 @@ export const watched = (live: LiveMap | undefined, sites: PlaceRef[], theatre?: 
     .filter(b => own.has(b.id) || (!!theatre && b.theatres.includes(theatre)))
     .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
 }
+/* the sites watched for a theatre, the ones that changed first: the order they are stepped through in */
+export const sitePeers = (live: LiveMap | undefined, theatre?: string): MapBase[] =>
+  theatre ? watched(live, [], theatre) : []
 export const PlaceLinks = ({ rows, v, go }: { rows: PlaceRef[]; v: 'site' | 'lane'; go: Go }) => (
   <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
     {rows.map(s => (
@@ -298,15 +248,7 @@ export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; li
   const th =
     live?.bases.find(b => b.id === id)?.theatres[0] ??
     places.data?.places.find(p => p.k === 's' && p.id === id)?.in?.[0]
-  const bases = useMemo(
-    () =>
-      live && th
-        ? live.bases
-            .filter(b => b.theatres.includes(th))
-            .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
-        : [],
-    [live, th],
-  )
+  const bases = useMemo(() => sitePeers(live, th), [live, th])
   const at = bases.findIndex(b => b.id === id)
   useArrowKeys(
     bases.length > 1,
@@ -490,164 +432,6 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
 /* ISO dates in the pipeline's sentences read as "10 Nov"; the "not yet checked" clause moves to the closing note */
 export const plainDates = (s: string) => s.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (_, d) => dayYear(d))
 export const whyText = (s: string) => plainDates(s.split(/ Not yet checked/)[0])
-export function PassTile({ p, hot }: { p: BasePart; hot?: string }) {
-  const r = (v: number | null) => (v == null ? '–' : Math.round(v))
-  return (
-    <Tile title={`${PART_TITLE[p.part] || p.what} per pass`} aside={p.tested ? undefined : 'not yet tested'}>
-      <p className="num mb-1 text-xl font-medium leading-none tracking-tighter text-fg">
-        {r(p.now)}
-        <span className="ml-2 text-2xs font-normal tracking-normal text-fg3">on the latest pass</span>
-      </p>
-      <PassChart p={p} hot={hot} marked={p.state === 'out' || p.state === 'in' ? 2 : p.state === 'changed' ? 1 : 0} />
-      <p className="mt-1 flex gap-4 text-2xs text-fg3">
-        <span>
-          <b className="num font-medium text-fg">{r(p.usual)}</b> usual
-        </span>
-        <span>
-          <b className="num font-medium text-fg">
-            {p.low != null && p.high != null ? `${r(p.low)}–${r(p.high)}` : '–'}
-          </b>{' '}
-          usual range
-        </span>
-      </p>
-    </Tile>
-  )
-}
-
-/* Count on each pass as a dot on its own usual range (a bar, with the usual as a tick); the last two passes carry the base's mark.
-   Dots and bars, not a line and a band: passes alternate between orbits that see the apron differently, and joining them drew a
-   sawtooth that hid the level (04-charts 2). A dot inside its bar is a usual pass. */
-/* marked: how many of the last passes made the state (basewatch.state: two for fewer or more than usual, one for changed) */
-export function PassChart({ p, hot, marked }: { p: BasePart; hot?: string; marked: number }) {
-  const [ref, w] = useWidth<HTMLDivElement>()
-  const h = useMemo(() => p.history.filter(x => x[1] != null), [p])
-  const hh = 112,
-    L = 30,
-    R = 6,
-    T = 10,
-    B = 20
-  const geo = useMemo(() => {
-    if (h.length < 2 || w < 60) return null
-    const vals = h.flatMap(x => [x[1], x[2], x[3], x[4]].filter((v): v is number => v != null))
-    const mn = Math.min(...vals) * 0.92,
-      mx = Math.max(...vals) * 1.04 || 1
-    const X = (i: number) => L + (i / (h.length - 1)) * (w - L - R),
-      Y = (v: number) => T + (1 - (v - mn) / (mx - mn || 1)) * (hh - T - B)
-    return { X, Y, mn, mx }
-  }, [h, w])
-  const out = h.filter(x => x[3] != null && x[4] != null && (x[1] < x[3] || x[1] > x[4])).length
-  const lastV = h.length ? h[h.length - 1][1] : null
-  const label =
-    h.length < 2
-      ? 'Too few passes to draw.'
-      : `${PART_TITLE[p.part] || p.what} counted on each of the last ${h.length} passes, ${dayYear(h[0][0])} to ${dayYear(h[h.length - 1][0])}: ${lastV} on the latest pass${p.usual != null ? `, against a usual ${Math.round(p.usual)}` : ''}${p.low != null && p.high != null ? ` (range ${Math.round(p.low)} to ${Math.round(p.high)})` : ''}. Outside the usual range on ${out} of ${h.length} passes.`
-  return (
-    <div ref={ref} style={{ minHeight: h.length > 1 ? hh : undefined }}>
-      {h.length < 2 ? (
-        <p className="text-2xs text-fg3">Too few passes to draw yet.</p>
-      ) : (
-        geo && (
-          <svg width={w} height={hh} role="img" aria-label={label} className="block">
-            {/* each pass's own usual range as a short bar, and its usual as a tick across it: the two orbits see the apron
-                differently, so the usual changes from pass to pass and a joined band would zigzag */}
-            {h.map((x, i) =>
-              x[3] != null && x[4] != null ? (
-                <rect
-                  key={`r${i}`}
-                  x={geo.X(i) - 2}
-                  y={geo.Y(x[4])}
-                  width={4}
-                  height={Math.max(1, geo.Y(x[3]) - geo.Y(x[4]))}
-                  rx={1}
-                  fill="color-mix(in srgb, var(--fg3) 22%, transparent)"
-                />
-              ) : null,
-            )}
-            {h.map((x, i) =>
-              x[2] != null ? (
-                <line
-                  key={`u${i}`}
-                  x1={geo.X(i) - 3}
-                  x2={geo.X(i) + 3}
-                  y1={geo.Y(x[2])}
-                  y2={geo.Y(x[2])}
-                  stroke="var(--fg3)"
-                  strokeWidth={1}
-                />
-              ) : null,
-            )}
-            {h.map((x, i) => {
-              const m = marked > 0 && !!hot && i >= h.length - marked,
-                last = i === h.length - 1
-              return (
-                <circle
-                  key={i}
-                  cx={geo.X(i)}
-                  cy={geo.Y(x[1])}
-                  r={m ? 3.4 : last ? 3 : 2.2}
-                  fill={m ? hot : 'var(--fg)'}
-                />
-              )
-            })}
-            <text
-              x={L - 6}
-              y={geo.Y(geo.mx) + 8}
-              textAnchor="end"
-              style={{ fontSize: 'var(--text-2xs)' }}
-              fill="var(--fg3)"
-              fontFamily="var(--font-mono)"
-            >
-              {Math.round(geo.mx)}
-            </text>
-            <text
-              x={L - 6}
-              y={geo.Y(geo.mn)}
-              textAnchor="end"
-              style={{ fontSize: 'var(--text-2xs)' }}
-              fill="var(--fg3)"
-              fontFamily="var(--font-mono)"
-            >
-              {Math.round(geo.mn)}
-            </text>
-            <text
-              x={L}
-              y={hh - 5}
-              style={{ fontSize: 'var(--text-2xs)' }}
-              fill="var(--fg3)"
-              fontFamily="var(--font-mono)"
-            >
-              {dayYear(h[0][0])}
-            </text>
-            <text
-              x={w - R}
-              y={hh - 5}
-              textAnchor="end"
-              style={{ fontSize: 'var(--text-2xs)' }}
-              fill="var(--fg3)"
-              fontFamily="var(--font-mono)"
-            >
-              {dayYear(h[h.length - 1][0])}
-            </text>
-            <text
-              x={geo.X(h.length - 1) - 9}
-              y={Math.max(16, Math.min(hh - B - 4, geo.Y(h[h.length - 1][1]) + 4))}
-              textAnchor="end"
-              style={{ fontSize: 'var(--text-2xs)' }}
-              fontWeight={500}
-              fill="var(--fg)"
-              stroke="var(--s1)"
-              strokeWidth={3}
-              paintOrder="stroke"
-            >
-              {Math.round(h[h.length - 1][1])} now
-            </text>
-          </svg>
-        )
-      )}
-    </div>
-  )
-}
-
 /* Before on the left of the divider, the latest pass under it on the right. Drag anywhere on the picture (mouse or touch; a
    vertical swipe still scrolls), or focus the handle and use the arrow keys (Shift for larger steps), Home and End. */
 /* className places it (a dossier's 20 px margins by default); lazy defers the pictures until they near the screen (a long list).
@@ -968,11 +752,7 @@ export function BasePeek({
               {PART_TITLE[p.part] || p.what}, usual {p.usual == null ? '–' : Math.round(p.usual)}
             </span>
           </p>
-          <PassChart
-            p={p}
-            hot={baseMark(p.state)}
-            marked={p.state === 'out' || p.state === 'in' ? 2 : p.state === 'changed' ? 1 : 0}
-          />
+          <PassChart p={p} />
         </div>
       )}
       <p className="mt-2 shrink-0 text-xs leading-normal text-fg2">

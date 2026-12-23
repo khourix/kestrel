@@ -108,8 +108,10 @@ COUNTRY = ("travel advice from the US, UK, Canada and Germany in their own words
            f"{NAME} can see it.")
 
 
-# a theatre's tabs past its overview, each with an address of its own (web/src/pages/views.tsx)
-TABS = (("signals", "Signals"), ("ground", "Ground"), ("history", "History"), ("context", "Context"))   # every theatre's and country's
+# the sections of a theatre's and a country's page that have an address of their own, with the words the app puts in the title
+# (TAB_WORD in web/src/app/address.ts); the addresses keep the words the tabs had, so an old link still opens
+TABS = (("signals", "Signals"), ("ground", "Sites"), ("history", "History"), ("context", "Who is involved"))
+COUNTRY_TABS = (("signals", "Signals"), ("ground", "Places"), ("history", "History"), ("context", "Travel advice"))
 
 
 NEXT = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>{NAME}</title>
@@ -260,7 +262,7 @@ def build(site, dist, today=None):
             pages[f"country/{cid}/"] = page(shell, f"country/{cid}/", f"{name} · {NAME}", desc, c_img, c_alt, canonical=one and f"{one}/")
             if one:
                 thin.add(f"country/{cid}/")
-            for tab, word in TABS:   # the dossier's tabs (KESTREL_SPEC.md 8.3), out of the sitemap
+            for tab, word in COUNTRY_TABS:   # the sections of the page (KESTREL_SPEC.md 8.3), out of the sitemap
                 pages[f"country/{cid}/{tab}/"] = page(shell, f"country/{cid}/{tab}/", f"{name}, {word} · {NAME}", desc,
                                                       c_img, c_alt, canonical=one and f"{one}/{tab}/")
             _place_signals(bare, pages, f, cid, name, desc, c_img, c_alt)

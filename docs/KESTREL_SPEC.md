@@ -43,7 +43,7 @@ else in DESIGN.md still holds.
   passes), a Now word, its own tripwires, its signals against its own usual, and how well the app sees it. A theatre becomes a named group of countries
   (core, party, neighbour) with its lanes and sites.
 - Two new kinds of place: sea lanes (16, from `theatres.json`) and sites (from `bases.json` and SITES.md, today's "bases").
-- One page shape for every place: head, lead sentence, tabs.
+- One page shape for every place: the way back, the name and what is happening there, a row of sections, cards.
 - A Places index replaces the country list, and search reads one index of every place.
 - The map tints each country by its own level, hatches where the app sees little, and draws theatre outlines as a layer.
 - The name becomes Kestrel, with a new mark, at the end of the rollout (section 16, step 2).
@@ -134,8 +134,8 @@ then `/`. The builder never writes the root by hand: `brand.SITE` (today `share.
 | `/places/` | Places, every kind | `{ v: 'places' }` | yes |
 | `/places/?kind=country&cont=AF&level=watch` | Places, filtered | `{ v: 'places', q }` | yes |
 | `/country/` | Places filtered to countries; the address bar becomes `/places/?kind=country` | `{ v: 'places', q: { kind: 'country' } }` | changed |
-| `/country/<iso3>/` | Country, Overview | `{ v: 'country', id, tab: 'now' }` | changed |
-| `/country/<iso3>/<tab>/` | tab is `signals`, `ground`, `history` or `context` | `{ v: 'country', id, tab }` | yes |
+| `/country/<iso3>/` | Country, from its top | `{ v: 'country', id, tab: 'now' }` | changed |
+| `/country/<iso3>/<tab>/` | the same page opened at a section: `signals`, `ground` (Places), `history` or `context` (Advice) | `{ v: 'country', id, tab }` | yes |
 | `/<theatre>/` and `/<theatre>/<tab>/` | Theatre, as today (`now`, `ground`, `signals`, `history`) | `{ v: 'theatre', id, tab }` | |
 | `/lane/<id>/` | Sea lane | `{ v: 'lane', id }` | yes |
 | `/site/<id>/` | Site | `{ v: 'site', id }` | yes |
@@ -162,7 +162,7 @@ reject an id that does not match `^[a-z]{3}$` for countries and `^[a-z0-9_]+$` f
   read from and written to the query string with `URLSearchParams`, in that key order, leaving out empty keys.
 - `VIEWS` gains `places`, `lane`, `site`, `watchlist`. A theatre id may never equal one of them; `test_theatres.py` gains a
   check.
-- `pathFor` writes `country/<id>/` for the Overview and `country/<id>/<tab>/` for the others, `lane/<id>/`, `site/<id>/`,
+- `pathFor` writes `country/<id>/` for a country and `country/<id>/<tab>/` for a section of it, `lane/<id>/`, `site/<id>/`,
   `places/?…`.
 - `tests/address.test.ts` gains every row of the table in 4.3 both ways (parse, then write, then parse again gives the same
   route), the three old forms in 4.5, and five bad ids (`/country/iraq/`, `/country/ir/`, `/lane/Red Sea/`, `/site/../x/`,
@@ -391,6 +391,7 @@ All of it optional: a page that finds a field missing shows what it showed befor
 | `theatres/<t>.json` | `why`, the sentence in the page's first card; `months` (25) and `monthsTo`; `view`, a frame that holds every core country, now for all theatres | `lead.warned_why`, `contract._view` |
 | `country/<iso3>.json` | `months` and `monthsTo` | `countryacled.last_months` |
 | `lane/<id>.json` | on `transits`: `week` and `week_to`, `by` (who counted) and `also` (other sources' counts of the same strait), the numbers the theatre's question gives too | `lanes.flow` |
+| `lane/<id>.json` | `nearest`: the nearest lane whose ships are counted, within 1,000 km, on a lane where nobody counts them | `lanes.nearest_counted` |
 | `site/<id>.json`, `map/live.json` | `thumb`, and `small` on `bases`: a picture of 300 by 200 for lists | `basewatch.small_pictures` |
 | `map/live.json` | `theatres` holds all theatres, the ones with no labelled history too | `contract.map_theatres` |
 | `places.json` | `s`, a short form of the eight names too long for a table row | `shortnames.PLACE` |
@@ -524,7 +525,7 @@ The app's health readout (section 8.12) lists late families for the open place.
   lanes, `/site/<id>/` for every site with a file, and keeps `/base/<id>/`. From K8, `/signal/<family>.<place>/` for each
   signal in a country or lane file (about 3,000), written from the shell without the inlined brief (3 KB a page, not 34).
 - Each gets its own `<title>` ("Iraq · WarWatch", then "Iraq · Kestrel" after K10), og title, og description (the lead
-  sentence), og image (the place's card when drawn, else the site's), and canonical URL. Tab pages carry the tab:
+  sentence), og image (the place's card when drawn, else the site's), and canonical URL. The page of a section carries its name:
   "Iraq, Signals · Kestrel".
 - `sitemap.xml` adds `/places/`, each country's Overview, each lane and each watched site (one a run watches on radar). Tab addresses stay out of
   the sitemap, as theatre tabs do today.
@@ -581,7 +582,10 @@ export const ROUTES: { [K in Route['v']]: RouteSpec<Extract<Route, { v: K }>> } 
 Theatres and sites already open as a pane beside World's map; countries open as a full page. In Kestrel every place opens
 the same way: a **dossier** pane beside the map, the map fitted to the place's box (`CountryFile.box`, the theatre's view,
 the lane's shape, the site's point). Places, Signals, Satellite, Record and Guide are pages. On a phone a dossier is a full
-screen with a map strip on its Ground tab (section 10).
+screen.
+
+From step 5 and step 6 of World's redesign (23 December 2026) the pane is World's right panel, and a dossier is one page of cards to
+scroll, with a row that jumps to its sections where it has more than three (DESIGN.md, "The right panel"). Nothing has tabs.
 
 ### 7.3 Files
 
@@ -589,13 +593,17 @@ screen with a map strip on its Ground tab (section 10).
 |---|---|---|
 | `web/src/app/routes.tsx` | the route table (7.1) | K6 |
 | `web/src/app/address.ts` | the routes and parsing of section 4.4 | K6 |
-| `web/src/place/shell.tsx` | `PlaceShell`, `PlaceHead`, `PlaceTabs` | K6 |
+| `web/src/place/page.tsx` | the frame of every page in the right panel: `PlacePage`, `PageSection`, `Card`, `Fold` | step 5 |
 | `web/src/place/parts.tsx` | the place components of 7.5 | K6 |
-| `web/src/place/country.tsx` | the country dossier and its five tabs; takes over `CountryPage` from `pages/countrypage.tsx` | K6 |
+| `web/src/place/country.tsx`, with `countrysignals.tsx` and `context.tsx` | a country's page | K6, step 6 |
 | `web/src/pages/places.tsx` | Places; takes over `Overview` (the list) from `pages/countrypage.tsx`, which is then deleted | K7 |
 | `web/src/place/theatre.tsx` | the theatre dossier (`TheatreView`), moved out of `pages/views.tsx` with the members strip added | K7 |
-| `web/src/place/site.tsx` | the site dossier, moved out of `pages/ground.tsx` (`BaseView`) | K7 |
-| `web/src/place/lane.tsx` | the sea lane dossier | K8 |
+| `web/src/place/site.tsx`, with `farrow.tsx` | a site's page: its picture, what changed, each part's passes | K7, step 6 |
+| `web/src/place/lane.tsx` | a sea lane's page | K8, step 6 |
+| `web/src/place/signal.tsx`, with `data/onesignal.ts` | a signal's page in the right panel (8.7) | step 6 |
+| `web/src/place/wires.tsx`, `web/src/place/placerows.tsx` | the tripwires card, and the rows that lead to another place | step 6 |
+| `web/src/app/steps.ts` | what the arrow keys and the two arrows in the head go through (8.4) | step 6 |
+| `web/src/components/passes.tsx`, `web/src/components/weeks.tsx` | the chart of radar passes, and the chart of a count by week | step 6 |
 | `web/src/data/data.ts` | the types of section 5 and the hooks of 7.4 | K6 onward |
 
 There is no `lead.ts`: the app shows `lead` as the contract wrote it and composes no sentence of its own.
@@ -620,18 +628,15 @@ New components live in `web/src/place/parts.tsx` unless named otherwise. Every o
 
 | Component | Props | States it must draw | Notes |
 |---|---|---|---|
-| `PlaceShell` | `kind, id, head, lead, tabs, tab, onTab, children` | loading (shape of the final layout after 180 ms), failed (`Failed`), not found | The one frame of every place. Head, lead, tabs, body; the body scrolls in its own pane |
-| `PlaceHead` | `kind, name, facts, state` | loading; the three facts | Kind in mono above the name (`COUNTRY · AFRICA`). Name in `text-xl`. Under it `ThreeFacts` |
+| `PlacePage` | `data, name, eyebrow, sub, sections, section, onSection, back, state` | loading (the shape of the cards after 180 ms), failed (`Failed`), ready | The one frame of every place (`place/page.tsx`) |
 | `ThreeFacts` | `now, next, danger` | each fact its own; borrowed (names its place); nobody keeps it | Always three, always in this order. The warning in its colour, the danger in violet with its chance |
 | `ReadingBar` | `score, lines, trend` | normal; no lines; null | Extracted from today's theatre Reading card so country and theatre draw it the same way. Grey at every value |
-| `MembershipChips` | `members: Membership[]` | none; one; several | "Core member of Iran", "Party in Ukraine". Each a link to the theatre. Words, no colour |
-| `TripwirePanel` | `rows: Tripwire[], scope: PlaceKind` | on; off; not watched here; not yet tested; rolled up (shows `place`) | Today's lamps, with the place line under an on lamp on a theatre ("On in Qatar since 12 Dec") |
+| `WiresCard`, `Lamp` | `rows: Tripwire[]` | on (since when, and what followed before); quiet, behind a button; not watched, in one line; not yet tested | `place/wires.tsx`. One card on a country, a site and a sea lane |
 | `SignalRow` | `s: CountrySignal, span` | in the reading; context number; sight only; late; no data | Name, latest against its own usual, SD, spark, and a `RoleTag` |
 | `RoleTag` | `role, test` | reading; context; sight; not yet tested | Text only, `fg2`, `Tag` style. "In the reading", "Context number", "Sight only", "Not yet tested". Hover text names the test result's place ("Passed in Africa", "Failed in Africa, so shown as context") |
 | `GroupStrips` | `domains: DomainPart[], missing` | live group; missing group | Today's build-up strips, one per group, plus a hatched empty strip for each missing group with "Not watched here" |
-| `SightBlock` | `sees: Sight[], health: Health` | good; fair; poor; unknown; late family | "How well Kestrel sees here": one row per family group with its grade word and its newest day |
-| `NeighboursRow` | `neighbours` | none; up to 8; more than 8 (a "+n" link to Places filtered by the region) | Small multiples: name, Now, and the level chip and reading (grey) when shown. Ordered by name, never by reading |
-| `MembersStrip` | `members` | before 5b (no share); after 5b (share bars in `fg3`) | On theatres: core, then parties, then neighbours, each with role word, level, Now, tripwires on |
+| `SightCard` | `c: CountryFile` | good; fair; poor; unknown; late family | "How well Kestrel sees here": a row for each family with one to four dots |
+| `CountryRows`, `TheatreRows` | `rows` | none; some | `place/placerows.tsx`. Name, Now, and the standing danger or the early warning. Ordered by name, never by danger |
 | `ChangeList` | `changes: Change[]` | empty ("Nothing changed here in 7 days."); items | Today's What changed rows, with the place name first |
 | `Absent` | `why: 'not-watched' \| 'not-enough' \| 'not-tested' \| 'provisional' \| 'late' \| 'switched-off'`, `detail?` | each `why` | The one empty state for a missing part. Says what will appear, why it is not here, and the next step (section 12) |
 | `PlaceSearchItem` | `row: PlaceRow` | each kind | One row in search: kind icon, name, the theatre or continent in `fg3`, level chip when shown |
@@ -686,30 +691,23 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
 
 ### 8.3 Country (`/country/<iso3>/`)
 
-A dossier (7.2). Head (`PlaceHead`): kind and continent, name, membership chips, and the three facts every place leads with (`ThreeFacts`, DESIGN.md rule 5): Now, Next four weeks,
-Standing danger. Lead sentence under it. The signals number is at the top of the Signals tab. Tabs: **Overview, Signals, Ground, History, Context**.
+A page in World's right panel (7.2), in seven sections (rebuilt 23 December 2026, step 6 of World's redesign). A section with nothing in
+it is left out. The addresses `signals/`, `ground/`, `history/` and `context/` open it at Signals, Places, History and Advice.
+
+- **Now**: the lead sentence, and three facts: what is happening, standing danger with its chance in violet, and how unusual today is in
+  grey, 0 to 100. A country with too few signals says so in place of the numbers. Then its tripwires, and what changed here in 7 days.
+- **Signals**: the six signals furthest from their own usual, then a button for all of them, grouped as News, Physical, People,
+  Logistics, Markets and Sight only. "How the signals add up" opens the number they make, its last 30 days and each group's distance.
+  A row opens `/signal/<family>.<iso3>/`.
+- **Advice**: what four governments tell their travellers, in their own words, each on the US scale of four.
+- **Attacks**: attacks and deaths a month for 25 months, in ACLED's monthly sums. Left out where ACLED counts none.
+- **Places**: the theatres it is part of with its role, its neighbours, its sites and the sea lanes off its coast. `ground/` opens at the
+  sites where it has some.
+- **Alerts**: the official alerts open there, and what outside forecasts and counts say, in their own figures.
+- **History**: the labelled events since 2018, each scored signal's last year behind a button, and how well Kestrel sees here.
 
 From 22 December 2026 a country that carries its theatre's name (`theatres.pairs`, 13 of them) has no page of its own: its address
-opens the theatre's page (8.4) on the same tab, and its Signals tab opens at the country's own signals
-(`/iran/signals/?of=country`). The rest keep the page below. A tab with nothing on it is left out.
-
-- **Overview**, top to bottom:
-  1. `GroupStrips` for the live groups, and a hatched strip for each missing group.
-  2. `TripwirePanel` with the country's tripwires (`scope: 'country'`), then what is lit in each theatre it is at the core of,
-     named with the place that lit it and not counted as the country's.
-  3. What changed here (`ChangeList`, its own 7 days).
-  4. `NeighboursRow`.
-  5. A `Door` to each theatre it belongs to, with its role, and to each lane off its coast.
-- **Signals**: every country signal as a `SignalRow`, grouped by group in the order News, Physical, People, Logistics,
-  Markets, then "Sight only". Span switch (30 days, a year, the whole record) as today. A row opens `/signal/<family>.<iso3>/`.
-- **Ground**: the map fitted to the country's box with fires, official alerts, sites, incidents at sea off its coast,
-  aircraft where the layer exists; the site list under it.
-- **History**: when the reading is shown, the reading from `forward/country/reading.csv` since its first day, with its
-  lines and level bands; before that, each group's z over the last year as build-up strips. Both carry codebook events
-  whose `where` holds the country as ivory marks, and the country's tripwire firings. A `ChartTable` gives every value.
-- **Context**: Now and its counts (`CountryNow`), travel advice from four governments, official alerts, outside forecasts
-  (VIEWS, conflictforecast.org, CrisisWatch, the Joint War Committee listing, DTM), and `SightBlock`. These exist on
-  today's page and move here unchanged except for the new head.
+opens the theatre's page (8.4) at the same section, and `signals/` opens at the country's own signals (`/iran/signals/?of=country`).
 
 ### 8.4 Theatre (`/<theatre>/`)
 
@@ -721,38 +719,45 @@ From 22 December 2026 all 25 theatres have the same page. The 8 newer ones have 
 for left out. On a page shared with the theatre's own country, the country's own signals are a second card under the theatre's, the
 tripwires say in one line which are on inside the country alone, and Who carries the country's advice, alerts and outside forecasts. Before that date:
 
-- `MembersStrip` under the head on Overview, replacing the plain list of countries.
-- A row of `Door`s to the theatre's lanes and sites.
 - Provisional theatres (`p: 1`) show "Provisional" beside the name with a Guide link, and no level until the phase 5b
   sign-off (and until they have a theatre file to sum their members into), because their level means little without a labelled history (PER_COUNTRY.md).
 - After phase 5b: tripwires rolled up from places (`place` line on each lamp) and member shares on the strip.
 
 ### 8.5 Site (`/site/<id>/`)
 
-Today's base view in the place shell: head (`SITE · QATAR`, name, the country and theatre as chips), lead, the radar
-passes, the bases tripwire with its own record. Tabs: Overview, History.
+One page in the right panel: its picture (radar or photo, and which part, where it has both), what changed there in one sentence, a card
+for each part that is counted, the site's tripwire with its record, the theatres it is watched for and its country, and where it is.
+A part's card says how many bright objects radar saw on the last pass against its usual, and draws every pass: a bar for the usual range
+of that pass and a dot for what was seen. Each pass has a range of its own, because the satellite looks from one side and then the
+other, and the dots are never joined. A site no run watches yet says so.
 
 ### 8.6 Sea lane (`/lane/<id>/`)
 
-Head (`SEA LANE`, name, the theatres as chips), lead, then:
+One page in the right panel, without sections:
 
-1. Shores: each shore country with its Now and its standing danger, each a link.
-2. `TripwirePanel` with sea and dark.
-3. Signals: transits where the lane has a PortWatch chokepoint, UKMTO incidents in the lane, sea warnings, dark share, each
-   as a `SignalRow`.
-4. The map fitted to the lane's shape, the shape drawn in `line2` with incidents as ivory points.
+1. **Ships through**: ships a day over the last week against a normal year's, and the 180 days before. Where the source is late, the card
+   gives no number. Where nobody counts a lane's ships, it names the nearest lane that is counted (`lanes.nearest_counted`, within
+   1,000 km).
+2. **Attacks and threats**: 13 weeks of the reports ships made to the UK Navy (UKMTO), attacks in ivory, the newest eight under it.
+   A sea outside the area UKMTO covers says that no list is read for it, and gives no count (`lanes.UKMTO_LANES`).
+3. Its tripwires, what changed here, the theatres it is watched for, and each shore country with its Now and standing danger.
 
 An incident is one row, and says what happened, to which ship and where (`lanes.incident_words`); the whole row opens the report.
-
-A lane has no reading and no level (section 18). The page says so once, in the head's place for the level: "Sea lanes have
-no reading yet."
+A lane has no early warning and no danger of its own, and its page says so at the end.
 
 ### 8.7 Signal (`/signal/<id>/`)
 
-A drawer over the page it was opened from, on every screen size (from 22 December 2026); a link to it opens it over the list it
-belongs to, and the old `/signals/?s=<id>` becomes this address. For a place signal (`fires.irq`): the head names the place first ("Iraq: fire detections"),
-the chart shows the series against the place's own usual with its SD bands, and a side note gives the join rule's result
-in words ("In Iraq's reading: passed its test in Asia"). The source, licence and link are as today.
+Opened from a place, it takes the right panel in the place's stead, with the place's name on the way back (step 6 of World's redesign).
+Opened from any other page it is a drawer over that page (from 22 December 2026), and a link to a theatre's signal opens it over the
+Signals page; a link to a country's or a sea lane's opens it in the panel. The old `/signals/?s=<id>` becomes this address.
+
+- What it says today in one sentence, and a scale from calmer to toward trouble with its usual range in the middle and today's dot.
+- Its line over time against its usual, with SD bands for a country's signal.
+- Where it comes from: the place, the source, how often it is read, its id. A country's signal says how it was tested there in words
+  ("Scored for Iraq: passed its test in Asia").
+- The four of the same kind and place that are furthest from their usual.
+
+The arrows in the head, and ↑ and ↓, go through the list it was opened from.
 
 ### 8.8 Signals (`/signals/`)
 
@@ -771,7 +776,7 @@ From 22 December 2026:
 
 ### 8.9 Satellite (`/ground/`)
 
-Called Ground until December 2026; its address did not change, so old links work. Ground is now only a place's tab.
+Called Ground until December 2026; its address did not change, so old links work. `ground/` is now only the address of a place's sites.
 
 As today, with the country tint and the theatre outlines available as layers (section 9), and sites renamed from bases in
 every reader word.
@@ -849,9 +854,8 @@ Rules:
 ## 10. Phone and tablet
 
 - Phone (under 600 px): bottom bar with World, Places, Signals, Ground, More. More opens a sheet with Record, Guide, Settings.
-  A dossier is a full screen: head, lead, tabs as a scrolling segmented row, body. The map appears on World and on a
-  dossier's Ground tab only. The globe is drawn below the top bar, and carries only the open theatre's name.
-- Upright tablet (600 to 899): phone bars, two columns; a dossier shows Overview's strips and tripwires side by side.
+  A dossier is a full screen: its name, its row of sections, its cards. The map appears on World only. The globe is drawn below the top bar, and carries only the open theatre's name.
+- Upright tablet (600 to 899): phone bars, two columns; a dossier keeps its cards in one.
 - Wide (900 up): rail, board, map, dossier pane, as today.
 - Every tap target is 44 px; the Places filters become one "Filters" sheet on a phone with the same controls.
 

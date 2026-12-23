@@ -39,19 +39,23 @@ export function SitesCard({
   live,
   go,
 }: {
-  id: string
+  /* the theatre they are watched for; a country has none, and counts none twice */
+  id?: string
   /* the watched ones, those that changed first */
   bases: MapBase[]
   sites: PlaceRef[]
-  brief: Brief
+  brief?: Brief
   live?: LiveMap
   go: Go
 }) {
-  const { shared } = siteCounts(
-      bases,
-      id,
-      brief.theatres.map(t => t.id),
-    ),
+  const shared =
+      id && brief
+        ? siteCounts(
+            bases,
+            id,
+            brief.theatres.map(t => t.id),
+          ).shared
+        : 0,
     other = sites.filter(s => !bases.some(b => b.id === s.id))
   const cells = (list: MapBase[]) => (
     <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[620px]:grid-cols-6">
@@ -213,7 +217,7 @@ export function SeaCard({ lanes, go }: { lanes: PlaceRef[]; go: Go }) {
 const many = (n: number, one: string) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : `${one}s`}`
 /* the ships through a strait against their usual, or where nobody counts them the reports of attacks and threats. A count whose source
    is late is left out: it would read as now. */
-function LaneRow({ l, go }: { l: PlaceRef; go: Go }) {
+export function LaneRow({ l, go }: { l: PlaceRef; go: Go }) {
   const q = useLane(l.id),
     d = q.data
   const late = (id: string) => {
@@ -222,10 +226,15 @@ function LaneRow({ l, go }: { l: PlaceRef; go: Go }) {
   }
   const ships = d?.signals.find(s => s.id === 'transits' && s.latest != null && !late(s.id)),
     seen = d?.signals.find(s => s.id === 'sea_incidents' && s.latest != null && !late(s.id))
+  /* the week's mean where it is kept, the figure the share beside it is made of; else the newest day */
+  const passed = ships && {
+    n: Math.round(ships.week ?? ships.latest!),
+    when: ships.week != null ? `a day to ${shortDate(ships.week_to!)}` : `on ${shortDate(ships.day!)}`,
+  }
   const said = [
-    ...(ships
+    ...(passed
       ? [
-          `${many(Math.round(ships.latest!), 'ship')} on ${shortDate(ships.day!)}${ships.usual != null ? `, usually ${Math.round(ships.usual)}` : ''}`,
+          `${many(passed.n, 'ship')} ${passed.when}${ships!.usual != null ? `, usually ${Math.round(ships!.usual)}` : ''}`,
         ]
       : []),
     ...(seen

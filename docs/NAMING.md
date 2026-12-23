@@ -10,6 +10,8 @@ page titles and addresses. When a new place needs a name, add it here first.
 | World's right panel with nothing open | Today | What changed (that is one part of it), the feed |
 | The parts of a theatre's page | Now, Signals, Sites, At sea, Events, History, Who | Overview, Ground, Context, tab |
 | The cards of a theatre's page | Next four weeks, Attacks each month, What bettors expect, Tripwires, Signals, Sites seen from space, Military aircraft, Numbers to know, Sea lanes, What changed here, Reported on the ground, Since 2018, The test model, Who is involved | |
+| The parts of a country's page | Now, Signals, Advice, Attacks, Places, Alerts, History | Overview, Ground, Context, tab |
+| The cards of a country's, a site's and a sea lane's page | Furthest from its usual, What governments tell their travellers, Attacks each month, Neighbours, Official alerts, Outside forecasts and counts, How well Kestrel sees here, What changed, Radar on each pass, Where it is, Ships through, Attacks and threats, Its shores | |
 | A tripwire that went off this week | on ("3 of 12 on"), fired (on its day) | lit, tripped |
 | The page of every signal | Signals | Series, public series, indicators |
 | One public data series Kestrel reads | signal | series, indicator |
@@ -29,13 +31,14 @@ page titles and addresses. When a new place needs a name, add it here first.
 | A country next door that feels a theatre's fight | neighbour | spillover (the data keeps `spillover`) |
 | A strait, canal or sea that ships cross | sea lane | lane alone in headings, chokepoint |
 | A base, port, plant or dam the satellites watch | site | base (except a military base by name) |
+| One time a satellite crossed a site | pass ("on 3 of 9 passes") | scene, acquisition |
+| A signal's page | What it says, Over time, Where it comes from | Details, Series |
 | How well the app sees a place | sight ("How well Kestrel sees here") | coverage, data quality |
 | A signal whose test has not run | not yet tested | untested, experimental |
 | What the map's land is coloured by | Early warning, Against usual, Standing danger | Levels, Danger |
 | A ship report on the map | ship attack (in the key), Ships attacked (the layer) | incident, sea incident |
 | A site whose newest pictures differ | site that looks different, site change (in the key) | changed base, alert |
 | The buttons on World's panels | Hide the list, Show the list, Hide details, Show details, Only the map | Collapse, expand, full screen |
-| A country's tabs | Overview, Signals, Ground, History, Context | Now, Details |
 
 The place rows above came with the country dossier (K6, `docs/KESTREL_SPEC.md` section 3). Code may keep `base`, `tell`,
 `spillover` and `score`; the rule is about what a reader sees.

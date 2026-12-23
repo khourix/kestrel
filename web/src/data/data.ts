@@ -794,6 +794,8 @@ export type LaneFile = {
   tripwires: Tripwire[]
   incidents: { day: string; ll: LonLat; text: string; src: string; url: string }[]
   lead: string
+  /* where nobody counts its ships: the nearest lane where somebody does */
+  nearest?: PlaceRef
   health?: PlaceHealth
   changes?: Change[]
   changesFrom?: string /* the oldest day read, while fewer than 7 days are kept */
@@ -1001,6 +1003,9 @@ export type CountrySignal = {
   /* from K8 (countryreading.base): the usual of its 7-day means that z was read against, for the Signal page's SD bands */
   base?: { median: number; sd: number; n: number; how: string } | null
 }
+/* The usual a signal is shown against: the one its distance is read from, the median of a year; only one that is not scored has just that
+   of its last 90 days. Two different usuals once stood on one page, 6.6% beside a reading of 6.4% that was "3.7 SD above its usual". */
+export const usualOf = (s: Pick<CountrySignal, 'usual' | 'base'>) => s.base?.median ?? s.usual
 /* KESTREL_SPEC.md section 5: the place fields, written by kestrel/contract.py (country_extras, place_tripwires, place_health)
    and countrynow.py. Every one may be absent in an older file; the page then shows the empty state (Absent). */
 export type PlaceKind = 'country' | 'theatre' | 'lane' | 'site'
@@ -1015,7 +1020,7 @@ export const DOMAIN_GROUP: Record<Domain, DomainGroup> = {
   geospatial: 'Physical',
   information: 'News',
 }
-/* the order the country's Signals tab lists its groups in (section 8.3) */
+/* the order a country's page lists its groups in (section 8.3) */
 export type Membership = { theatre: string; name: string; role: 'core' | 'party' | 'neighbour'; provisional?: boolean }
 export type DomainPart = { id: Domain; z: number; contrib: number; series: string[] }
 export type Reading = {
