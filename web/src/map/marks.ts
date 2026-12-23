@@ -21,8 +21,8 @@ export function addHatch(m: maplibregl.Map, name: 'hatch' | 'war', color: string
   cv.width = cv.height = s
   const c = cv.getContext('2d')!
   c.strokeStyle = color
-  c.globalAlpha = war ? 0.32 : 0.35
-  c.lineWidth = war ? 2 : 1.5
+  c.globalAlpha = war ? 0.24 : 0.35
+  c.lineWidth = 1.5
   c.beginPath()
   for (const o of [-s, 0, s]) {
     /* the two lean opposite ways, so a country with both still shows both */
