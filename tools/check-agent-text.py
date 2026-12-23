@@ -261,6 +261,13 @@ def c_brand_literal():
     return "the app's name lives only in brand.py and brand.ts"
 
 
+def c_old_folder():
+    """Nothing lands in the old top-level warwatch/ folder (the code moved to kestrel/ on 23 December 2026), where no code reads it."""
+    stray = [p for p in repo_files() if p.startswith("warwatch/")]
+    assert not stray, f"{len(stray)} files under the old folder warwatch/, which nothing reads: {', '.join(stray[:5])}"
+    return "no file under the old folder warwatch/"
+
+
 # ---------- GitHub (needs the network, so it may only report SKIP) ----------
 
 def github(path=""):
@@ -297,7 +304,7 @@ def c_llm_reads_our_news():
 CHECKS = [("agents-md", c_agents_md), ("no-secrets", c_no_secrets), ("secret-names", c_secret_names),
           ("private-paths", c_private_paths), ("live-stdlib", c_live_stdlib),
           ("hardcoded-counts", c_hardcoded_counts), ("brand-literal", c_brand_literal),
-          ("llm-reads-our-news", c_llm_reads_our_news)]
+          ("llm-reads-our-news", c_llm_reads_our_news), ("old-folder", c_old_folder)]
 GITHUB_CHECKS = [("repo-public", c_repo_public)]
 
 

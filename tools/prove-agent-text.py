@@ -44,6 +44,9 @@ PLANTED = {
                          lambda wt: put(wt, "kestrel/share.py", 'SIGNAL_LINE = "980 public signals, 893 scored"\n')),
     "llm-reads-our-news": ("a live search tool in the LLM forecaster",
                            lambda wt: put(wt, "kestrel/llmcast.py", 'TOOLS = [{"google_' + 'search": {}}]\n')),
+    "brand-literal": ("the old name written by hand in an engine module",
+                      lambda wt: put(wt, "kestrel/share.py", 'TITLE = "War' + 'Watch"\n')),
+    "old-folder": ("a history file written under the old folder", lambda wt: put(wt, "warwatch/history/stray.csv", "date,v\n")),
 }
 
 GITHUB_ANSWERS = {

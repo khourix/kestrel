@@ -5,7 +5,7 @@ name: tests
 on:
   push:
     branches: [main]
-    paths: ["kestrel/**/*.py", "backfill/**/*.py", "web/**", "tools/**", ".github/workflows/tests.yml"]
+    paths: ["kestrel/**/*.py", "backfill/**/*.py", "web/**", "tools/**", ".github/workflows/tests.yml", "warwatch/**"]   # warwatch/: old-folder
   pull_request:
   schedule:
     - cron: "23 5 * * *"
