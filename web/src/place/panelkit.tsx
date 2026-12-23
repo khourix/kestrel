@@ -1,6 +1,19 @@
-/* The right panel's parts on the ?kit page (docs/DESIGN.md, "The right panel"): the cards of Today and of a theatre's page in every state,
-   fed sample data. Links here go nowhere. */
-import type { Brief, FeedItem, LiveMap, Route, Tell, Theatre, Warning, WarnState } from '../data/data'
+/* The right panel's parts on the ?kit page (docs/DESIGN.md, "The right panel"): the cards of Today and of every kind of place's page, in every
+   state, fed sample data. Links here go nowhere. */
+import type {
+  BasePart,
+  Brief,
+  CountryFile,
+  FeedItem,
+  LaneFile,
+  LiveMap,
+  Route,
+  Tell,
+  Theatre,
+  Tripwire,
+  Warning,
+  WarnState,
+} from '../data/data'
 import { byDay, eventRows } from '../data/events'
 import type { Figure } from '../data/facts'
 import { EventDays } from '../components/eventlist'
@@ -9,8 +22,15 @@ import { MonthsChart } from '../components/months'
 import { Tiles } from '../pages/today'
 import { Card, CardNote, Fold, PageHead } from './page'
 import { AttacksCard, Bettors, NextFourWeeks, warnColour } from './warning'
+import { AdviceCard, AlertsCard, SightCard } from './context'
+import { FarLine } from './farrow'
+import { AttackedCard, ShipsCard } from './lane'
+import { CountryRows, TheatreRows } from './placerows'
+import { DistanceScale } from './signal'
+import { PassCard } from './site'
 import { NumberRow } from './theatreground'
 import { Wire } from './theatre'
+import { WiresCard } from './wires'
 
 const go = (_: Route) => {}
 const MONTHS = [42, 48, 40, 51, 60, 52, 38, 44, 41, 39, 36, 40, 43, 47, 38, 36, 34, 41, 39, 37, 62, 130, 218, 190, 104]
@@ -115,6 +135,118 @@ const DAYS = Array.from({ length: 30 }, (_, i) =>
 )
 const LIVE = { bases: [] } as unknown as LiveMap
 
+/* a country's cards, a site's passes and a sea lane, in each state they can be in */
+const country = (more = {}) =>
+  ({
+    id: 'yem',
+    name: 'Yemen',
+    advice: [
+      {
+        gov: 'us',
+        who: 'US State Department',
+        level: 4,
+        says: 'Level 4: Do Not Travel',
+        date: '2026-06-15',
+        url: 'https://travel.state.gov/',
+        parts: [],
+      },
+      {
+        gov: 'uk',
+        who: 'UK FCDO',
+        level: 3,
+        says: 'Advises against travel to parts',
+        date: null,
+        url: 'https://www.gov.uk/foreign-travel-advice',
+        parts: [],
+      },
+    ],
+    alerts: [
+      {
+        source: 'GDACS',
+        kind: 'flood',
+        level: 'Orange',
+        title: 'Flood in Hajjah',
+        date: '2026-12-02',
+        url: 'https://www.gdacs.org/',
+      },
+    ],
+    sees: [
+      { family: 'News', grade: 'good', says: 'many reports a day' },
+      { family: 'Aircraft', grade: 'fair', says: 'some heard' },
+      { family: 'Internet', grade: 'poor', says: 'few tests' },
+      { family: 'Ships', grade: 'unknown', says: 'not read' },
+    ],
+    health: { checked: `${DAY} 04:30 UTC`, families: [{ id: 'news_events', day: '2026-12-02', late: true }] },
+    sources: { travel_us: { ok: true }, gdacs: { ok: true } },
+    ...more,
+  }) as unknown as CountryFile
+const lamp = (id: string, on: boolean | null, more = {}) =>
+  ({
+    id,
+    short: id,
+    name: id,
+    on,
+    since: on ? '2026-12-19' : null,
+    tested: true,
+    record: { episodes: 40, hits: 6 },
+    ...more,
+  }) as unknown as Tripwire
+const passes = (state: string, last: number, more = {}) =>
+  ({
+    part: 'apron',
+    what: 'bright objects on the aprons',
+    where: 'on the aprons',
+    now: last,
+    usual: 4,
+    low: 2,
+    high: 6,
+    state,
+    note: state === 'out' ? 'fewer than usual' : '',
+    tested: true,
+    history: DAYS.map((d, i) => [d, i === 29 ? last : 3 + (i % 4), 4, i % 2 ? 2 : 1, i % 2 ? 6 : 5]),
+    ...more,
+  }) as unknown as BasePart
+const reports = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    day: new Date(Date.parse(DAY + 'T12:00Z') - i * 5 * 864e5).toISOString().slice(0, 10),
+    ll: [43, 12],
+    text: i % 4 === 2 ? 'Suspicious activity around a ship' : 'Attack on a tanker near the Red Sea',
+    src: 'ukmto',
+    url: 'https://www.ukmto.org/recent-incidents',
+  }))
+const seen = {
+  id: 'sea_incidents',
+  label: 'UKMTO incidents in the lane',
+  latest: 5,
+  day: DAY,
+  src: 'ukmto',
+  window: 30,
+}
+const ships = {
+  id: 'transits',
+  label: 'Ships through the strait',
+  latest: 31,
+  day: '2026-12-20',
+  src: 'none',
+  usual: 74,
+}
+const lane = (more = {}) =>
+  ({
+    id: 'red_sea',
+    name: 'Red Sea',
+    signals: [seen],
+    incidents: reports(12),
+    health: { checked: `${DAY} 04:30 UTC`, families: [{ id: 'sea_incidents', day: DAY, late: false }] },
+    ...more,
+  }) as unknown as LaneFile
+const LATE = {
+  checked: `${DAY} 04:30 UTC`,
+  families: [
+    { id: 'sea_incidents', day: '2026-12-02', late: true },
+    { id: 'transits', day: '2026-12-01', late: true },
+  ],
+}
+
 export function PanelKit({ part, h }: { part: string; h: string }) {
   return (
     <>
@@ -154,7 +286,7 @@ export function PanelKit({ part, h }: { part: string; h: string }) {
           <AttacksCard t={theatre({ warning: warning('flaring') })} phone={false} />
           <AttacksCard t={theatre({ warning: warning('steady'), months: undefined })} phone={false} />
           <AttacksCard t={theatre()} phone={false} />
-          <MonthsChart months={MONTHS} to="2026-12-13" usual4={null} name="Sample, no usual level" />
+          <MonthsChart months={MONTHS} to="2026-12-13" usual={null} name="Sample, no usual level" />
           <Bettors
             w={warning('watch', {
               markets: [
@@ -210,8 +342,89 @@ export function PanelKit({ part, h }: { part: string; h: string }) {
             </div>
           </Card>
         </section>
+        <section className={part} aria-label="Signals and tripwires">
+          <h2 className={h}>R5 · Signal line, distance, tripwires</h2>
+          <Card title="Furthest from its usual" figure="30 days">
+            <ul>
+              {(
+                [
+                  ['Aircraft with bad GPS', 'Physical', 3.7],
+                  ['Networks answering probes', 'Physical, not scored', 2.2],
+                  ['Aircraft heard', 'Physical', -2.2],
+                  ['News events', 'News', 0.4],
+                ] as const
+              ).map(([name, sub, z], i) => (
+                <li key={name} className="border-t border-line first:border-0">
+                  <FarLine
+                    to={{ v: 'brief' }}
+                    name={name}
+                    sub={sub}
+                    z={z}
+                    line={i === 3 ? undefined : MONTHS}
+                    go={go}
+                  />
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title="Distance from usual">
+            <DistanceScale z={7.4} />
+            <DistanceScale z={2.3} />
+            <DistanceScale z={0.2} />
+            <DistanceScale z={-3.1} />
+            <DistanceScale z={5} sd={false} />
+          </Card>
+          <WiresCard
+            rows={[
+              lamp('Ships go dark', true),
+              lamp('Bases emptying', false),
+              lamp('Airspace closed', false, { tested: false }),
+              lamp('Tankers forward', null),
+            ]}
+          />
+          <WiresCard rows={[lamp('Ships go dark', false), lamp('Bases emptying', false, { record: null })]} />
+          <WiresCard rows={[lamp('Bases emptying', true, { record: { episodes: 0, hits: 0 } })]} />
+          <WiresCard rows={[lamp('Bases emptying', null)]} />
+        </section>
+        <section className={part} aria-label="Cards of a country's page">
+          <h2 className={h}>R6 · Advice, alerts, sight, near places</h2>
+          <AdviceCard c={country()} />
+          <AdviceCard c={country({ advice: [] })} />
+          <AlertsCard c={country()} />
+          <AlertsCard c={country({ alerts: [], sources: { gdacs: { ok: false, why: 'HTTP 503' } } })} />
+          <SightCard c={country()} />
+          <Card title="Near it" figure="standing danger">
+            <TheatreRows rows={[{ id: 'yemen', name: 'Yemen', note: 'Core' }]} go={go} />
+            <CountryRows
+              rows={['sau', 'omn', 'irn', 'irq', 'egy', 'sdn', 'eri', 'dji'].map(id => ({
+                id,
+                name: id.toUpperCase(),
+              }))}
+              go={go}
+            />
+          </Card>
+        </section>
+        <section className={part} aria-label="Cards of a site and a sea lane">
+          <h2 className={h}>R7 · Satellite passes, ships, attacks by week</h2>
+          <PassCard p={passes('out', 0)} first phone={false} />
+          <PassCard p={passes('normal', 4, { tested: false })} first={false} phone={false} />
+          <PassCard p={passes('normal', 4, { history: [] })} first={false} phone={false} />
+          <ShipsCard
+            l={lane({
+              signals: [{ ...ships, week: 29.4, week_to: '2026-12-20', by: 'IMF PortWatch', usual_of: '2023' }],
+            })}
+            phone={false}
+            go={go}
+          />
+          <ShipsCard l={lane({ signals: [ships], health: LATE })} phone={false} go={go} />
+          <ShipsCard l={lane({ nearest: { kind: 'lane', id: 'suez', name: 'Suez Canal' } })} phone={false} go={go} />
+          <AttackedCard l={lane()} />
+          <AttackedCard l={lane({ incidents: [] })} />
+          <AttackedCard l={lane({ health: LATE })} />
+          <AttackedCard l={lane({ signals: [] })} />
+        </section>
         <section className={part} aria-label="Today">
-          <h2 className={h}>R5 · Today's counts, What changed</h2>
+          <h2 className={h}>R8 · Today's counts, What changed</h2>
           <Tiles brief={BRIEF} days={DAYS} at={29} rp={null} go={go} />
           <Tiles
             brief={BRIEF}

@@ -36,6 +36,7 @@ function useSections<K extends string>(
   const box = useRef<HTMLDivElement>(null),
     row = useRef<HTMLElement>(null)
   const [at, setAt] = useState<K>(asked)
+  const mine = useRef<K | null>(null)
   /* the section last pressed: the last ones may be too short to reach the top, so the press says which it is until the reader scrolls */
   const held = useRef<K | null>(null)
   const scroller = useCallback(
@@ -98,21 +99,27 @@ function useSections<K extends string>(
       sc.removeEventListener('keydown', scrolls)
     }
   }, [all, scroller, line, spot])
+  /* the section a press asked for, until its address arrives: the page is already on its way there, and to its top */
+  const pressed = useRef<K | null>(null)
   const press = useCallback(
     (key: K) => {
+      mine.current = key
+      if (key !== asked) pressed.current = key
       held.current = key
       setAt(key)
       to(key, true)
     },
-    [to],
+    [asked, to],
   )
   /* Opened at a section, the page starts there, and stays there while the parts above it load, until the reader does something. Back
      finds the page scrolled as it was left (app/from.ts), so it is not moved then. */
-  const mine = useRef<K | null>(null)
   const first = useRef(true)
   useLayoutEffect(() => {
     const opening = first.current || !ready
     first.current = false
+    const own = pressed.current === asked
+    pressed.current = null
+    if (own) return
     if (mine.current === asked && !anchor) return
     mine.current = asked
     if (opening && ((asked === keys[0] && !anchor) || Number(history.state?.top) > 0)) return
@@ -138,7 +145,7 @@ function useSections<K extends string>(
       events.forEach(e => removeEventListener(e, stop))
     }
   }, [asked, anchor])
-  return { box, row, at, press, mine }
+  return { box, row, at, press }
 }
 
 /* ---------------------------------------------------------------- the page */
@@ -152,6 +159,7 @@ export function PlacePage<K extends string>({
   onSection,
   anchor,
   back,
+  trail,
   aside,
   go,
   state = 'ready',
@@ -177,6 +185,8 @@ export function PlacePage<K extends string>({
   anchor?: string
   /* one level up, where Back leads when the page was opened by a link */
   back: Route
+  /* the page between World and this one, by name, where this one opened over it */
+  trail?: [string, Route]
   aside?: ReactNode
   go: Go
   state?: 'loading' | 'failed' | 'ready'
@@ -203,22 +213,25 @@ export function PlacePage<K extends string>({
     return () => seen.disconnect()
   }, [phone, state])
   const pick = (k: K, byKey: boolean) => {
-    if (state === 'ready') {
-      s.mine.current = k
-      s.press(k)
-    }
+    if (state === 'ready') s.press(k)
     onSection(k)
     if (byKey) s.box.current?.querySelector<HTMLElement>(`[data-sec="${k}"]`)?.focus({ preventScroll: true })
   }
   const head = phone ? (
     <Crumbs
       back={back}
-      items={[['World', { v: 'brief' }], [name]]}
+      items={[['World', { v: 'brief' }], ...(trail ? [trail] : []), [name]]}
       go={go}
       aside={state === 'ready' ? aside : undefined}
     />
   ) : (
-    <PageHead back={back} name={gone ? name : null} aside={state === 'ready' ? aside : undefined} go={go} />
+    <PageHead
+      back={back}
+      trail={trail}
+      name={gone ? name : null}
+      aside={state === 'ready' ? aside : undefined}
+      go={go}
+    />
   )
   if (state === 'failed')
     return (
@@ -295,12 +308,14 @@ export function PlacePage<K extends string>({
 /* the bar over a page in the panel: 46 px that never scroll away. Today has no way back, only its date. */
 export function PageHead({
   back,
+  trail,
   name,
   aside,
   go,
   children,
 }: {
   back?: Route
+  trail?: [string, Route]
   name?: string | null
   aside?: ReactNode
   go: Go
@@ -321,6 +336,14 @@ export function PageHead({
           <Lnk to={{ v: 'brief' }} go={go} className="tap text-fg2 hover:text-fg">
             World
           </Lnk>
+          {trail && (
+            <>
+              {' / '}
+              <Lnk to={trail[1]} go={go} className="tap text-fg2 hover:text-fg">
+                {trail[0]}
+              </Lnk>
+            </>
+          )}
           {name && (
             <span className="ww-fade">
               {' / '}
@@ -452,3 +475,18 @@ const Loading = () => (
     ))}
   </div>
 )
+
+/* A page takes the focus on its heading when it opens, so a keyboard or screen reader user lands on the place */
+export function useHeadFocus(key: string) {
+  const ref = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (
+      document.activeElement &&
+      document.activeElement !== document.body &&
+      !document.activeElement.closest('a,button')
+    )
+      return
+    ref.current?.focus({ preventScroll: true })
+  }, [key])
+  return ref
+}

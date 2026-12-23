@@ -26,8 +26,7 @@ import {
 import {
   attacksLine,
   byStatus,
-  COUNTRY_ORDER,
-  findsPlace,
+  byRegion,
   HIGH,
   isTall,
   stateOf,
@@ -36,6 +35,7 @@ import {
   type CountryOrder,
   type Order,
 } from '../data/list'
+import { countriesIn } from '../app/steps'
 import { usePrefs } from '../app/settings'
 import { Tabs, Explain, NowMark, hoverTheatre, useHoveredTheatre, Lnk } from '../components/ui'
 import { DANGER_FULL, Meter } from '../components/meter'
@@ -78,7 +78,8 @@ export function useBoardOrder(brief: Brief) {
     return boardTheatres(brief).sort(byStatus)
   }, [brief, rp])
 }
-/* ↑ ↓ move a highlight through the rows, Enter opens it (the board); on a theatre, ↑ ↓ switch to the next theatre (the switcher) */
+/* ↑ ↓ move a highlight through the rows, Enter opens it (the board); on a theatre, ↑ ↓ switch to the next theatre (the switcher on a
+   phone; on a laptop the open page steps by itself, components/panelbar.tsx) */
 function useRowKeys(
   ids: string[],
   on: boolean,
@@ -100,10 +101,7 @@ function useRowKeys(
         (e.target as HTMLElement)?.closest?.(
           'input,textarea,select,[contenteditable],[role=slider],[role=tablist],[role=grid],[role=listbox],[role=tab],[cmdk-root]',
         ) ||
-        document.querySelector('[aria-modal="true"]') ||
-        /* inside the open page the arrows scroll it. Its title is not inside: the focus lands there by itself as the page opens
-           (place/shell.tsx), and the arrows go on through the list */
-        (live && (e.target as HTMLElement)?.closest?.('[data-panel="detail"]:not(:has(h1:focus))'))
+        document.querySelector('[aria-modal="true"]')
       )
         return
       const { ids, at, cur, open } = r.current,
@@ -203,7 +201,7 @@ export function Board({
 }: {
   brief: Brief
   sel: string | null
-  /* the page beside the list, where there is one: its row is marked, and ↑ ↓ step from it to the place above or below */
+  /* the page beside the list, where there is one: its row is marked */
   open?: Route
   go: Go
   list: List
@@ -231,14 +229,8 @@ export function Board({
   const { keys: followed } = useFollow()
   const places = usePlaces().data?.places
   const sorted = useBoardOrder(brief)
-  /* a region's watched theatres and its newer ones, in the list's order */
-  const regions = brief.regions
-    .map(r => ({ ...r, rows: sorted.filter(t => t.region === r.id || r.theatres.includes(t.id)) }))
-    .filter(r => r.rows.length)
-  const countries = useMemo(
-    () => (places ?? []).filter(p => p.k === 'c' && findsPlace(p, find)).sort(COUNTRY_ORDER[by]),
-    [places, by, find],
-  )
+  const regions = byRegion(brief, sorted)
+  const countries = useMemo(() => countriesIn(places ?? [], by, find), [places, by, find])
   const shown = flow ? countries.slice(0, COUNTRY_PHONE) : countries
   /* a followed theatre or country has a bookmark in its own row; a followed sea lane or site has no row here, so it gets one */
   const kept = rp
@@ -266,13 +258,12 @@ export function Board({
     live = here.size > 0
   const at = useRowKeys(
     ids,
-    keys && (!live || !!cur),
-    (id, step) => {
+    keys && !live,
+    id => {
       const to = keyRoute(id)
-      if (to) go(to, step)
+      if (to) go(to)
     },
-    live ? cur : sel,
-    live,
+    sel,
   )
   /* the open row is on the screen, and the files of the places above and below it are ready for ↑ ↓ */
   const prefetch = usePrefetchTheatre()

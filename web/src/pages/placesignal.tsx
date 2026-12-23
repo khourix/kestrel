@@ -7,6 +7,7 @@ import { ExternalLink } from 'lucide-react'
 import {
   fmtZ,
   shortDate,
+  usualOf,
   type CountryFile,
   type CountrySignal,
   type LaneFile,
@@ -14,6 +15,7 @@ import {
   type PlaceHealth,
   type Route,
 } from '../data/data'
+import { lowerFirst } from '../data/signalwords'
 import { Facts, Lnk, useWidth } from '../components/ui'
 import { gapsIn, linePath } from '../components/line'
 import { RoleTag, joinWords, sigNum } from '../place/parts'
@@ -21,21 +23,12 @@ import { zWord } from './views'
 
 type Go = (r: Route, replace?: boolean) => void
 
-/* "fires.irq" -> {family: 'fires', place: 'irq', kind: 'country'}; a place id of three letters is a country's code (section 4.3) */
-export function placeSignalId(id: string) {
-  const dot = id.indexOf('.')
-  if (dot < 0) return null
-  const family = id.slice(0, dot),
-    place = id.slice(dot + 1)
-  return { family, place, kind: place.length === 3 ? ('country' as const) : ('lane' as const) }
-}
 /* a label inside a sentence: "Fire detections" reads "fire detections"; "UKMTO incidents" keeps its capitals */
-const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
-const isLate = (health: PlaceHealth | undefined, family: string) => {
+export const isLate = (health: PlaceHealth | undefined, family: string) => {
   const f = health?.families.find(x => x.id === family)
   return !!f && (f.late || !f.day)
 }
-const hostOf = (url: string) => {
+export const hostOf = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, '')
   } catch {
@@ -73,7 +66,7 @@ export function PlaceSignalDetail({ s, c, go, close }: { s: CountrySignal; c: Co
                 ? `its newest day is ${s.day ? shortDate(s.day) : 'unknown'}`
                 : `latest${s.day ? `, ${shortDate(s.day)}` : ''}`,
             ],
-            [s.usual == null ? '–' : sigNum(s.unit, s.usual), 'its usual here'],
+            [usualOf(s) == null ? '–' : sigNum(s.unit, usualOf(s)!), 'its usual here'],
           ]}
         />
       </div>
@@ -218,7 +211,7 @@ function mean7(pts: [string, number][]): [string, number][] {
   }
   return out
 }
-export function PlaceChart({ s, place }: { s: CountrySignal; place: string }) {
+export function PlaceChart({ s, place, on = 'var(--s1)' }: { s: CountrySignal; place: string; on?: string }) {
   const [ref, w] = useWidth<HTMLDivElement>()
   const pts = useMemo(
     () => s.points.filter(p => p[1] != null && Number.isFinite(tms(p[0]))).sort((a, b) => tms(a[0]) - tms(b[0])),
@@ -232,7 +225,8 @@ export function PlaceChart({ s, place }: { s: CountrySignal; place: string }) {
   const vals = pts.map(p => p[1])
   const lo0 = Math.min(...vals, ...(b ? [b.median - 2 * b.sd] : s.usual != null ? [s.usual] : [])),
     hi0 = Math.max(...vals, ...(b ? [b.median + 2 * b.sd] : s.usual != null ? [s.usual] : []))
-  const lo = s.unit === 'percent' || lo0 >= 0 ? Math.max(0, lo0) : lo0,
+  /* what is never below zero has no axis below it, however wide its usual range is */
+  const lo = s.unit === 'percent' || Math.min(...vals) >= 0 ? Math.max(0, lo0) : lo0,
     hi = hi0,
     r = hi - lo || 1
   const t0 = tms(pts[0][0]),
@@ -302,7 +296,7 @@ export function PlaceChart({ s, place }: { s: CountrySignal; place: string }) {
               style={{ fontSize: 'var(--text-2xs)' }}
               fill="var(--fg3)"
               fontFamily="var(--font-mono)"
-              stroke="var(--s1)"
+              stroke={on}
               strokeWidth={3}
               paintOrder="stroke"
             >

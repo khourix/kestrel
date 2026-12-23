@@ -1,11 +1,10 @@
 /* What has happened at a place, the same on every place that has a record: each labelled event since 2018 as a dot on one track, the
    newest as a list, and where the list ends. It is kept by hand, so it runs behind; what was counted or paid out after it is said
-   under it, from the early warning's own counts, so the tab never reads as if nothing had happened since. */
-import { useMemo } from 'react'
+   under it, from the early warning's own counts, so it never reads as if nothing had happened since. */
+import { useMemo, type ReactNode } from 'react'
 import { dayYear, shortDate, type Warning } from '../data/data'
 import { ExternalLink } from 'lucide-react'
-import { Explain, Spark, useWidth } from '../components/ui'
-import { ChartTable } from '../components/charttable'
+import { useWidth } from '../components/ui'
 import { Fold } from './page'
 import { Part } from './parts'
 
@@ -18,7 +17,7 @@ const Rows = ({ events }: { events: Event[] }) => (
     {events.map((e, i) => (
       <li
         key={i}
-        className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-3 border-t border-line py-2 @min-[520px]:py-1"
+        className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-3 border-t border-line py-2 max-[899px]:grid-cols-[96px_minmax(0,1fr)] @min-[520px]:py-1"
       >
         <span className="num font-mono text-2xs text-fg3">{dayYear(e.date)}</span>
         <span className="text-xs leading-snug text-fg">
@@ -32,11 +31,14 @@ export function WhatHappened({
   events,
   through,
   warning,
+  children,
 }: {
   events: Event[]
   /* the day the hand-kept list is complete to (brief.eventsThrough) */
   through: string
   warning?: Warning
+  /* more of the place's past, behind a button of its own */
+  children?: ReactNode
 }) {
   const newest = useMemo(() => [...events].sort((a, b) => b.date.localeCompare(a.date)), [events])
   const a = warning?.attacks,
@@ -81,44 +83,11 @@ export function WhatHappened({
           </>
         )}
       </p>
-    </Part>
-  )
-}
-
-/* the last 30 days of a place's signals, 0 to 100, as its own timeline */
-export function MonthTrend({
-  name,
-  trend,
-  phone,
-}: {
-  name: string
-  trend: readonly (readonly [string, number | null])[]
-  phone: boolean
-}) {
-  const known = trend.filter(x => x[1] != null)
-  if (known.length < 2) return null
-  return (
-    <Part
-      title={
-        <>
-          <Explain k="unusual">Signals</Explain>, 0 to 100, over the last 30 days
-        </>
-      }
-      aside={
-        <ChartTable
-          label={`${name}: signals, 0 to 100, over the last 30 days`}
-          head={['Day', 'Signals']}
-          rows={trend.map(([d, v]) => [d, v == null ? null : Math.round(v)])}
-          phone={phone}
-          flat
-        />
-      }
-    >
-      <Spark v={trend.map(p => p[1])} w="fill" h={64} variant="trend" label={`${name}: signals, 30 days`} />
-      <div className="mt-1 flex justify-between font-mono text-2xs text-fg3" aria-hidden>
-        <span>{shortDate(trend[0][0])}</span>
-        <span>{shortDate(trend[trend.length - 1][0])}</span>
-      </div>
+      {children && (
+        <Fold name="year" closed="Its scored signals, the last year" open="Hide the last year">
+          {() => children}
+        </Fold>
+      )}
     </Part>
   )
 }

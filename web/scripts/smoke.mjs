@@ -384,12 +384,16 @@ const partFaults = () => {
   }
   return out
 }
-/* A theatre's page: each part the row names is there and has a card in it, a press brings it to the top of the panel (or, for the last
-   ones, as far up as the page goes) and marks it, and the way back at the page's head leaves the address the reader came by. */
-async function sectionFaults(page) {
+/* A place's page: it has the parts it should, each part the row names is there and has a card in it, and a press brings it to the top of
+   the panel (or, for the last ones, as far up as the page goes) and marks it. */
+const PARTS = {
+  theatre: ['now', 'signals', 'events', 'history', 'who'],
+  'country-sau': ['now', 'signals', 'advice', 'places', 'history'],
+}
+async function sectionFaults(page, want) {
   const out = []
   const keys = await page.$$eval('[data-section]', e => e.map(x => x.dataset.section))
-  if (keys.length < 6) return [`the page has the parts ${keys.join(', ')}`]
+  if (want.some(k => !keys.includes(k))) return [`the page has the parts ${keys.join(', ')}, not ${want.join(', ')}`]
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const k of [...keys, 'now']) {
     await page.click(`[data-section="${k}"]`)
@@ -407,6 +411,45 @@ async function sectionFaults(page) {
     if (bad) out.push(`the part ${k} ${bad}`)
   }
   await page.emulateMedia({ reducedMotion: null })
+  return out
+}
+/* A signal pressed on a place's page takes the panel in its place, with the place's name on the way back. The arrow keys go on through
+   the signals that page listed, and leaving returns to the page where it was scrolled to. */
+async function stepFaults(page, laptop) {
+  const out = []
+  const links = await page.$$eval('[data-card="signals"] a[href*="/signal/"]', e => e.map(x => x.getAttribute('href')))
+  if (links.length < 2) return [`its first signals are ${links.join(', ') || 'missing'}`]
+  const now = () =>
+    page.evaluate(() => ({
+      path: location.pathname,
+      open: document.querySelector('[data-signal-open]')?.dataset.signalOpen,
+      top: Math.round(
+        (
+          document.querySelector('[data-place]')?.closest('[data-phone-scroll]') ||
+          document.querySelector('[data-place] [data-keep-scroll]')
+        )?.scrollTop ?? -1,
+      ),
+      back: document.querySelector('[aria-label^="Back to"]')?.getAttribute('aria-label') || '',
+    }))
+  const idOf = href => href.split('/').filter(Boolean).at(-1)
+  await page.locator('[data-card="signals"] a[href*="/signal/"]').first().scrollIntoViewIfNeeded()
+  const before = await now()
+  await page.locator('[data-card="signals"] a[href*="/signal/"]').first().click()
+  await page.waitForTimeout(900)
+  const first = await now()
+  if (first.open !== idOf(links[0]) || !first.back.includes('Saudi Arabia'))
+    out.push(`its first signal opens ${JSON.stringify(first)}, not ${links[0]} with the way back to Saudi Arabia`)
+  if (laptop) {
+    await page.keyboard.press('ArrowDown')
+    await page.waitForTimeout(700)
+    const next = await now()
+    if (next.open !== idOf(links[1])) out.push(`↓ from its first signal opens ${next.open}, not ${idOf(links[1])}`)
+  }
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(900)
+  const after = await now()
+  if (after.open || after.path !== before.path || Math.abs(after.top - before.top) > 40)
+    out.push(`leaving the signal shows ${JSON.stringify(after)}, not the page as it was (${JSON.stringify(before)})`)
   return out
 }
 /* Today: four counts, each a number that opens its list; and what changed, one row to an event, under its day */
@@ -631,7 +674,13 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
       await page.route('**/data/v1/country/sau.json', async rt => {
         const res = await rt.fetch()
         const irn = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/country/irn.json'), 'utf8'))
-        const json = { ...(await res.json()), signals: irn.signals, reading: { ...irn.reading, shown: false } }
+        const own = await res.json(),
+          has = new Set(own.signals.map(x => x.id))
+        const weeks = Array.from({ length: 52 }, (_, i) => [`2026-W${i + 1}`, i % 5])
+        const signals = irn.signals
+          .filter(x => has.has(x.id))
+          .map((x, i) => (i ? x : { ...x, role: 'reading', live: true, weeks }))
+        const json = { ...own, signals, reading: { ...irn.reading, shown: false } }
         await rt.fulfill({ response: res, json })
       })
     let tintStyle = 'fill'
@@ -682,7 +731,14 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         if (said !== 'provisional' || ['now', 'signals', 'events', 'history', 'who'].some(x => !has.includes(x)))
           failures.push(`${id}: a newer theatre says it is ${said}, with the parts ${has.join(', ')}`)
       }
-      if (name === 'theatre') failures.push(...(await sectionFaults(page)).map(f => `${id}: ${f}`))
+      if (name === 'site') {
+        const cards = await page.$$eval('[data-place="site"] [data-card]', e => e.map(x => x.dataset.card))
+        const pics = await page.$$eval('[data-place="site"] [data-card="passes"] svg', e => e.length)
+        if (['why', 'passes', 'where', 'part-of'].some(c => !cards.includes(c)) || !pics)
+          failures.push(`${id}: the site's page has the cards ${cards.join(', ')} and ${pics} charts of its passes`)
+      }
+      if (PARTS[name]) failures.push(...(await sectionFaults(page, PARTS[name])).map(f => `${id}: ${f}`))
+      if (name === 'country-sau') failures.push(...(await stepFaults(page, set.laptop)).map(f => `${id}: ${f}`))
       if (name === 'theatre-newer-signals' && !(await page.$('[data-through="eth"] [data-fold="alone"]')))
         failures.push(`${id}: a newer theatre does not show its core country's signals`)
       const PAIR = {
@@ -693,7 +749,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
       }[name]
       if (PAIR && (!at.path.endsWith('/kestrel' + PAIR) || at.steps !== 2))
         failures.push(`${id}: /${rel} became ${at.path} in ${at.steps} history steps, not ${PAIR}`)
-      /* a hidden reading shows no number, chip or bar, and its History draws the signals' strips, not the reading's trend */
+      /* an old follow entry, one of a country and one of a country that shares its theatre's page all show on the page they mean */
       if (name === 'follow-old' && !(await page.$('[data-follow="iran"][aria-pressed="true"]')))
         failures.push(`${id}: an old follow entry ("iran") does not pin Iran`)
       if (name === 'follow-country' && !(await page.$('[data-follow="c:sau"][aria-pressed="true"]')))
@@ -821,16 +877,17 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         if (out) await page.screenshot({ path: path.join(out, `${set.name}-record-levels.png`) })
       }
       if (name === 'place-signal') {
+        /* a country's own signal opens in the panel: whose it is, how it was tested there, and its line against its usual */
         const ps = await page.evaluate(() => ({
-          h: document.querySelector('[data-place-signal] h2')?.textContent || '',
-          bands: !!document.querySelector('[data-place-signal="fires.irq"] [data-bands]'),
-          join: document.querySelector('[data-join]')?.textContent || '',
+          head: document.querySelector('[data-place="signal"]')?.textContent.slice(0, 200) || '',
+          bands: !!document.querySelector('[data-signal-open="fires.irq"] [data-bands]'),
+          says: document.querySelector('[data-card="says"]')?.textContent || '',
         }))
-        if (!ps.h.startsWith('Iraq: fire detections'))
-          failures.push(`${id}: the head reads "${ps.h}", not the place first`)
+        if (!ps.head.includes('Signal, Iraq') || !ps.head.includes('Fire detections'))
+          failures.push(`${id}: the head reads "${ps.head}", not Iraq's fire detections`)
         if (!ps.bands) failures.push(`${id}: the chart draws no SD bands`)
-        if (!ps.join.includes('Scored for Iraq: passed its test in Asia'))
-          failures.push(`${id}: the join note reads "${ps.join}"`)
+        if (!ps.says.includes('Scored for Iraq: passed its test in Asia'))
+          failures.push(`${id}: its first card reads "${ps.says}", not how it was tested`)
       }
       if (name === 'signal' || name === 'signal-old') {
         const open = rel.includes('?') ? rel.split('=')[1] : rel.split('/')[1]
@@ -916,18 +973,17 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
       }
       if (name === 'lane') {
         const l = await page.evaluate(() => ({
-          head: document.querySelector('[data-lane-reading]')?.textContent || '',
           incidents: document.querySelectorAll('[data-lane-incidents] li').length,
-          tripwires: document.querySelectorAll('[data-tripwires]').length,
-          transitsLate: !!document.querySelector('[data-signal="transits"][data-late]'),
-          share: document.querySelector('[data-signal="transits"]')?.textContent?.includes('of usual') ?? false,
+          wires: document.querySelector('[data-card="wires"]')?.textContent || '',
+          late: !!document.querySelector('[data-card="ships"] [data-late]'),
+          ships: !!document.querySelector('[data-ships]'),
         }))
-        if (!l.head.includes('Sea lanes are not scored yet'))
-          failures.push(`${id}: the lane's head does not say it is not scored`)
         if (l.incidents !== 1) failures.push(`${id}: the lane lists ${l.incidents} incidents, not the demo's one`)
-        if (!l.tripwires) failures.push(`${id}: the lane shows no tripwires`)
-        /* the demo's transits end on 5 Oct, which the lane's health marks late: the row says so and gives no share of usual */
-        if (!l.transitsLate || l.share) failures.push(`${id}: the late transits row reads as current`)
+        /* the demo watches neither of a lane's tripwires, and the card says that instead of calling them quiet */
+        if (!l.wires.includes('No tripwire is watched here yet'))
+          failures.push(`${id}: its tripwires read "${l.wires}"`)
+        /* the demo's transits end on 5 Oct, which the lane's health marks late: the card says so and gives no count as if of today */
+        if (!l.late || l.ships) failures.push(`${id}: the late count of ships reads as current`)
         if (set.laptop) {
           const drawn = await page
             .waitForFunction(
@@ -1012,22 +1068,19 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
             `${id}: Iran's page does not say what is happening, what is next and how dangerous it is (${JSON.stringify(h)})`,
           )
       }
+      /* a reading that is switched off gives no number in either of its two rows, and says why; its history is the signals' own */
       if (name.startsWith('country-hidden')) {
-        const h = await page.evaluate(() => {
-          const head = document.querySelector('[data-head]')
-          return {
-            state: head?.getAttribute('data-head'),
-            danger: head?.querySelector('[data-fact="danger"] dd')?.textContent || '',
-            main: document.body.innerText,
-          }
-        })
-        if (h.state !== 'switched-off' || h.danger !== 'Not yet switched on')
-          failures.push(`${id}: the standing danger reads ${JSON.stringify(h.danger)}, not "Not yet switched on"`)
-        if (
-          name.endsWith('history') &&
-          (!h.main.includes('Its scored signals, the last year') || h.main.includes('over the last 30 days'))
-        )
-          failures.push(`${id}: History does not draw the signals' strips in place of the trend`)
+        await page.click('[data-fold="year"]')
+        await page.waitForTimeout(200)
+        const h = await page.evaluate(() => ({
+          rows: ['danger', 'unusual'].map(
+            k => document.querySelector(`[data-fact="${k}"] > :last-child`)?.textContent || '',
+          ),
+          level: !!document.querySelector('[data-adds-up] [data-score]'),
+          year: document.querySelectorAll('[data-year] li').length,
+        }))
+        if (h.rows.some(t => t !== 'Not yet switched on') || h.level || !h.year)
+          failures.push(`${id}: a reading that is switched off shows ${JSON.stringify(h)}`)
       }
       if (set.laptop && name !== 'kit') {
         const doc = await page.evaluate(() => [

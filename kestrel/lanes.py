@@ -5,13 +5,14 @@ library only.
 A lane's shape comes from kestrel/data/lanes.geojson (tools/lanes-build.py, committed): a chokepoint keeps its box in
 theatres.json, a sea is Natural Earth's polygon within 200 nautical miles of its listed shores. Its file carries its
 shores with their level and Now word, the theatres that list it, its signals (PortWatch's transits of a chokepoint, else
-GFW's vessel-hours there, from the theatre series the build already reads; UKMTO incidents inside the shape, dated by the
-day the UKMTO list last answered), its tripwires (tells.evaluate_places: sea warnings and
+GFW's vessel-hours there, from the theatre series the build already reads; UKMTO incidents inside the shape, where UKMTO
+hears from ships, dated by the day the UKMTO list last answered), its tripwires (tells.evaluate_places: sea warnings and
 dark share, not watched until their lane series are built in K4b), the UKMTO incidents of the last 90 days, a lead and
 its health. A lane has no reading (COUNTRY_LINES_PLAN.md, "Left out").
 """
 import datetime as dt
 import json
+import math
 import os
 import re
 import statistics
@@ -27,6 +28,8 @@ INCIDENT_DAYS = 90
 LEAD_DAYS = 30
 TRANSIT_DELAY = 8   # PortWatch's usual delay in days (countryfamilies "port_calls"), for transits and vessel-hours alike
 UKMTO_URL = "https://www.ukmto.org/recent-incidents"
+UKMTO_LANES = {"persian_gulf", "hormuz", "gulf_of_oman", "arabian_sea", "gulf_of_aden", "bab_el_mandeb", "red_sea", "suez"}  # UKMTO hears from
+# ships in the Indian Ocean, the Red Sea and the Gulf: anywhere else its empty list is no reading, and never "0 incidents"
 CANALS = {"suez", "panama"}
 CHOKE_SERIES = {"hormuz": "hormuz", "bab_el_mandeb": "bab", "suez": "suez", "bosporus": "bosporus",
                 "taiwan_strait": "taiwan_strait", "malacca": "malacca", "panama": "panama"}
@@ -59,6 +62,34 @@ def contains(geom, lon, lat):
         if poly and _in_ring(lon, lat, poly[0]) and not any(_in_ring(lon, lat, h) for h in poly[1:]):
             return True
     return False
+
+
+NEAR_KM = 1000      # past this another strait's ships say nothing about this sea: the Baltic's nearest counted one is the Bosporus, 1,650 km off
+
+
+def _outline(geom):
+    """The points of a shape's outer rings, at most about 400 of them: [[lon, lat]]."""
+    polys = geom["coordinates"] if geom["type"] == "MultiPolygon" else [geom["coordinates"]]
+    pts = [p for poly in polys for ring in poly[:1] for p in ring]
+    return pts[::max(1, len(pts) // 400)]
+
+
+def _km(a, b):
+    """The distance over the ground between two [lon, lat] points."""
+    la, lb, dlon = math.radians(a[1]), math.radians(b[1]), math.radians(a[0] - b[0])
+    return 12742 * math.asin(math.sqrt(math.sin((la - lb) / 2) ** 2 + math.cos(la) * math.cos(lb) * math.sin(dlon / 2) ** 2))
+
+
+def nearest_counted(lid, shapes, lanes, series):
+    """The nearest lane whose ships somebody counts, for a lane where nobody does: {"kind", "id", "name"}, or None where the lane is
+    counted itself or no counted one lies within NEAR_KM. The sea's page sends its reader there."""
+    if lid not in shapes or transits(series, lid):
+        return None
+    here = _outline(shapes[lid])
+    far = {c: min(_km(a, b) for a in here for b in _outline(shapes[c]))
+           for c in CHOKE_SERIES if c != lid and c in shapes and c in lanes and transits(series, c)}
+    best = min(far, key=far.get, default=None)
+    return {"kind": "lane", "id": best, "name": lanes[best]["name"]} if best and far[best] <= NEAR_KM else None
 
 
 def incidents_in(geom, incidents, today, days=INCIDENT_DAYS):
@@ -216,10 +247,12 @@ def ukmto_day(ok_last=None):
     return max(days) if days else None
 
 
-def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents=(), tripwires=None, sources=None, ukmto_day=None, words=None):
+def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents=(), tripwires=None, sources=None, ukmto_day=None, words=None,
+              nearest=None):
     """One lane's file (section 5.6). words: incident_words(). index: countries.json rows (level and now join a shore only when the row has them).
     ukmto_day: the day of the last fetch of the UKMTO list that answered (ukmto_day()); the incident count is dated by it,
-    and a late or missing day keeps the count out of the lead, so a stalled feed never reads as a calm lane."""
+    and a late or missing day keeps the count out of the lead, so a stalled feed never reads as a calm lane.
+    nearest: nearest_counted()."""
     import contract
     import lead
     rows = {c["id"].upper(): c for c in index or []}
@@ -247,7 +280,7 @@ def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents
         if f:
             signals[-1].update({k: f[k] for k in ("by", "also")}, week=f["value"], week_to=f["last"])
     n30 = None
-    if geom is not None:
+    if geom is not None and lid in UKMTO_LANES:
         n30 = sum(1 for d, _, _ in inc if d >= (dt.date.fromisoformat(today) - dt.timedelta(days=LEAD_DAYS - 1)).isoformat())
         signals.append({"id": "sea_incidents", "label": "UKMTO incidents in the lane", "latest": n30, "day": ukmto_day, "src": "ukmto",
                         "window": LEAD_DAYS})
@@ -262,7 +295,8 @@ def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents
                           shores=shores, theatres=theatres, signals=signals, tripwires=contract.place_tripwires(tripwires),
                           incidents=[{"day": d, "ll": [lo, la], "text": (words or {}).get((d, la, lo), "Incident reported to UKMTO"), "src": "ukmto", "url": UKMTO_URL}
                                      for d, la, lo in inc],
-                          lead=lead.lane(ln["name"], lead_inc, lead_tr, lead_norm), health=health, sources=sources or {})
+                          lead=lead.lane(ln["name"], lead_inc, lead_tr, lead_norm), health=health, sources=sources or {},
+                          **({"nearest": nearest} if nearest else {}))
 
 
 def map_file(generated, shapes, tm):
@@ -292,7 +326,8 @@ def write(out_dir, data, series=None, now=None, demo=False, tripwire_rows=None, 
     files = {"map/lanes.json": map_file(generated, shapes, tm)}
     for lid, ln in tm["lanes"].items():
         files[f"lane/{lid}.json"] = lane_file(lid, ln, shapes.get(lid), generated, today, tm, data.get("country_index") or [],
-                                              series, incidents, (tripwire_rows or {}).get(("lane", lid)), ukmto_day=last_ok, words=words)
+                                              series, incidents, (tripwire_rows or {}).get(("lane", lid)), ukmto_day=last_ok, words=words,
+                                              nearest=nearest_counted(lid, shapes, tm["lanes"], series))
     root = os.path.join(out_dir, "data", "v1")
     for rel, obj in files.items():
         bad = contract.validate(obj)

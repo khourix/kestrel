@@ -17,13 +17,15 @@ import {
   Ellipsis,
 } from 'lucide-react'
 import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
-import { BaseList } from '../pages/ground'
-import { spec, layoutOf, mapOf, navOf, pageOf } from './routes'
+import { BaseList, sitePeers } from '../pages/ground'
+import { holdsSignal, keyOf, layoutOf, mapOf, navOf, pageOf, spec } from './routes'
+import { stepsOf } from './steps'
+import { useWalk } from './walk'
 import { countryOf, onePlace } from './pairs'
 import { Dispatch, Timeline, Status, type Kind } from '../pages/watch'
 import { Today } from '../pages/today'
 import { Board, Switcher, WorldTabs, useBoardOrder, type List } from '../pages/board'
-import type { CountryOrder, Order } from '../data/list'
+import { byRegion, type CountryOrder, type Order } from '../data/list'
 import { CountryList, LaneList } from '../pages/placelist'
 import { NotificationBell } from './bell'
 import { HealthReadout } from './health'
@@ -37,7 +39,7 @@ import { isTabName, PLACE_TABS } from './address'
 import { canMap } from '../map/can'
 import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline, Door } from '../components/ui'
 import { ListClose, ListPanel } from '../components/listpanel'
-import { DetailBar, ListBar, LOOK, PanelStep, SidePanel, type Step } from '../components/panelbar'
+import { DetailBar, ListBar, LOOK, PanelStep, SidePanel, useStepKeys, type Step } from '../components/panelbar'
 import * as P from './panels'
 import { countsLine, oneLine } from './oneline'
 import {
@@ -76,6 +78,7 @@ import type { Gone } from '../pages/notfound'
 const MapView = lazy(() => import('../map/MapView').then(m => ({ default: m.MapView })))
 const CommandMenu = lazy(() => import('./command'))
 const Wall = lazy(() => import('../pages/wall'))
+const SignalPage = lazy(() => import('../place/signal').then(m => ({ default: m.SignalPage })))
 const SignalDrawer = lazy(() => import('../pages/signaldrawer').then(m => ({ default: m.SignalDrawer })))
 
 /* 900 px: the phone's layout gives way to the globe with its panels, whose own sizes are app/panels.ts */
@@ -278,10 +281,10 @@ function Shell({ brief }: { brief: Brief }) {
       : location.pathname
     const known = (id: string) => brief.theatres.some(t => t.id === id)
     const listed = (id: string) => known(id) || !!brief.newer?.some(t => t.id === id)
-    /* a country that shares its theatre's page opens there, on the same tab (pairs.ts) */
+    /* a country that shares its theatre's page opens there, at the same section (pairs.ts) */
     r = onePlace(r)
-    /* a tab no place has any more (Markets) opens the Overview, not "no such theatre"; the page itself does the same for one of the
-       five that is empty on it */
+    /* a section no place has any more (Markets) opens the page at its top, not "no such theatre"; the page does the same for one that is
+       empty on it */
     if (r.v === 'theatre' && isTabName(r.tab) && !PLACE_TABS.includes(r.tab!)) r = { v: 'theatre', id: r.id }
     if (!old && /^next(\/|$)/.test(rel))
       r = { v: 'brief' } // the old preview's address
@@ -310,13 +313,14 @@ function Shell({ brief }: { brief: Brief }) {
       return { v: 'notfound', kind: r.v as Gone['kind'], id: r.id }
     return r
   }, [brief])
-  /* at: where the address points. route: the page that is drawn, the same page while a signal's drawer is open over it, so nothing
-     under the drawer starts again. */
+  /* at: where the address points. route: the page that is drawn, the same page while a signal is open on it, so nothing under the
+     signal's drawer starts again. held: World shows the signal itself, in its right panel (routes.tsx). */
   const [at, setAt] = useState<Route>(fromLocation)
   const drawn = useRef<Route>(at)
   if (JSON.stringify(pageOf(at)) !== JSON.stringify(drawn.current)) drawn.current = pageOf(at)
   const route = drawn.current
-  const signal = at.v === 'signal' ? at.id : null
+  const signal = at.v === 'signal' ? at.id : null,
+    held = holdsSignal(at)
   const countries = useCountries(route.v === 'country').data
   /* a site no run watches, and a sea lane, take their name and theatre from places.json */
   const places = usePlaces(route.v === 'site' || route.v === 'lane').data
@@ -406,11 +410,11 @@ function Shell({ brief }: { brief: Brief }) {
   const go = useCallback((r: Route, replace = false) => {
     const cur = atNow.current,
       under = pageOf(cur)
-    way.current = replace || r.v === under.v ? 0 : r.v === 'brief' ? -1 : 1
+    way.current = replace || r.v === cur.v ? 0 : r.v === 'brief' || cur.v === 'signal' ? -1 : 1
     /* a page opened as a country keeps the list of countries beside it, also where it opens at its theatre's address */
     const list = r.v === 'country' ? { list: 'countries' } : {}
     r = onePlace(r)
-    /* a signal opened from a page stands over it; opened from another signal's drawer, it takes that one's place */
+    /* a signal opened from a page goes with it; opened from another signal, it takes that one's place */
     if (r.v === 'signal') r = { ...r, over: cur.v === 'signal' ? cur.over : under.v === 'notfound' ? undefined : under }
     /* Each page writes its own query (Places' filters, Signals' place and group: routeHref). Only what outlives a page is carried
        over: the picked day and the map layers between the views of World's map. Everything else in the old address
@@ -425,8 +429,13 @@ function Shell({ brief }: { brief: Brief }) {
       const { wwo, over, top, focus, ...kept } = (history.state || {}) as Record<string, unknown>
       void [wwo, over, top, focus]
       if (r.v === 'signal') {
-        /* the step keeps what the page under it has: where that page was opened from, and its section */
-        const next = { ...kept, over: r.over }
+        /* the step keeps what the page under it has, its section and where it was opened from; in World's panel the signal is a page,
+           opened from that one */
+        const next = {
+          ...kept,
+          ...(holdsSignal(r) && cur.v !== 'signal' ? { from: titleWord(document.title) } : {}),
+          over: r.over,
+        }
         if (cur.v === 'signal' || overlayStack().length || replace) history.replaceState(next, '', href)
         else {
           history.replaceState({ ...(history.state || {}), top: scrollTop(), focus: focusKey() }, '')
@@ -460,6 +469,7 @@ function Shell({ brief }: { brief: Brief }) {
     else go(pageOf(atNow.current), true)
   }, [go])
   const [named, setNamed] = useState<[string, string] | null>(null)
+  const walk = useWalk(held ? signal! : '')
   /* followed theatres: a notification when fresh data shows a level rise or a new tripwire there (follow.ts); never from a replay */
   useNotifier(brief, go)
   /* Start on (Settings): the home address, opened bare, opens a followed place instead, in the same history step */
@@ -547,7 +557,7 @@ function Shell({ brief }: { brief: Brief }) {
 
   /* World's panels (app/panels.ts): the list, the details and the timeline over the globe, each closed and opened by the reader */
   const [panels, setPanels] = useState<P.State>(() => ({ saved: keptPanels(), one: 'auto', before: null }))
-  const place = spec(route).key(route)
+  const place = keyOf(at)
   const [placeWas, setPlaceWas] = useState(place)
   if (placeWas !== place) {
     setPlaceWas(place)
@@ -555,7 +565,10 @@ function Shell({ brief }: { brief: Brief }) {
   }
   /* asked: the panels as they are on World, also at the map's own address, where all three are closed and a bar opens World */
   const alone = route.v === 'map'
-  const asked = useMemo<P.View>(() => ({ w: winW, h: winH, home: layoutOf(route) !== 'dossier' }), [winW, winH, route])
+  const asked = useMemo<P.View>(
+    () => ({ w: winW, h: winH, home: !held && layoutOf(route) !== 'dossier' }),
+    [winW, winH, route, held],
+  )
   const keep = useCallback((f: (s: P.State) => P.State) => {
     setPanels(s => {
       const n = f(s)
@@ -667,12 +680,10 @@ function Shell({ brief }: { brief: Brief }) {
   deep.current = depth()
   useEffect(() => {
     const f = () => {
-      const r = fromLocation()
-      way.current = pageOf(r).v === routeNow.current.v ? 0 : depth() < deep.current ? -1 : 1
-      topNow.current =
-        spec(pageOf(r)).key(pageOf(r)) === spec(routeNow.current).key(routeNow.current)
-          ? 0
-          : Number(history.state?.top) || 0
+      const r = fromLocation(),
+        was = atNow.current
+      way.current = r.v === was.v ? 0 : was.v === 'signal' || depth() < deep.current ? -1 : 1
+      topNow.current = keyOf(r) === keyOf(was) ? 0 : Number(history.state?.top) || 0
       restoreScroll(topNow.current)
       restoreFocus(history.state?.focus)
       setAt(r)
@@ -756,7 +767,7 @@ function Shell({ brief }: { brief: Brief }) {
       }
       /* a page that used the Escape first (a drawer, a filter, an explainer) prevents it; an open dialog keeps it */
       if (e.key !== 'Escape' || e.defaultPrevented || cmd || document.querySelector('[aria-modal="true"]')) return
-      if (day && replays(route, brief)) {
+      if (day && !held && replays(route, brief)) {
         setDay(null)
         return
       } // a replay goes back to now first
@@ -772,13 +783,13 @@ function Shell({ brief }: { brief: Brief }) {
       }
       /* back to the page this one was opened from (from.ts); opened by a link, up one level (routes.tsx): a base to its theatre,
          a signal to Signals, a theatre or page to World. World is where Escape stops. */
-      const up = spec(route).back(route, { brief, live, places })
+      const up = held ? route : spec(route).back(route, { brief, live, places })
       if (up) goBack(() => go(up))
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
-  }, [cmd, route, go, day, newOnly, live, brief, places, prefs.keys, wide, onlyMap, pressPanel, replays])
-  /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · Kestrel" (audit B2) */
+  }, [cmd, route, held, go, day, newOnly, live, brief, places, prefs.keys, wide, onlyMap, pressPanel, replays])
+  /* each section with an address has its own browser title, as pages.py writes it: "Iran, Sites · Kestrel" (audit B2) */
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
       ? `Not found · ${NAME}`
@@ -788,21 +799,35 @@ function Shell({ brief }: { brief: Brief }) {
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
   const row = spec(route)
-  const dossier = layoutOf(route) === 'dossier'
+  const dossier = held || layoutOf(route) === 'dossier'
   const page = layoutOf(route) === 'page'
   /* the board marks the open theatre, or the theatre of the open base */
   const sel = row.mark(route, { brief, live, places })
   const navActive = (k: string) => section === k
   /* a theatre's tabs slide inside the dossier; changing theatre or page cross-fades here */
-  const viewKey = row.key(route)
+  const viewKey = held ? keyOf(at) : row.key(route)
   useEffect(() => {
     if (!wide && scroller.current) scroller.current.scrollTop = topNow.current
     topNow.current = 0
   }, [viewKey, wide])
+  const noSignal = (id: string) => setAt({ v: 'notfound', kind: 'signal', id })
   const content = (
     <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}>
       <Suspense fallback={<Shape kind="page" />}>
-        {row.view(route, { brief, live, countries, go, phone: !wide, open: signal ?? undefined })}
+        {held ? (
+          <SignalPage
+            key={signal}
+            id={signal!}
+            brief={brief}
+            under={{ name: oneLine(route, { brief, live, places: allPlaces, day }).name, to: route }}
+            go={go}
+            onName={name => setNamed([signal!, name])}
+            onMissing={noSignal}
+            phone={!wide}
+          />
+        ) : (
+          row.view(route, { brief, live, countries, go, phone: !wide, open: signal ?? undefined })
+        )}
       </Suspense>
     </Boundary>
   )
@@ -871,11 +896,11 @@ function Shell({ brief }: { brief: Brief }) {
         sel={sel}
         tab={route.v === 'theatre' ? route.tab : undefined}
         go={pick}
-        keys={route.v === 'theatre' && !signal}
+        keys={route.v === 'theatre'}
       />
     )
   const panel =
-    dossier && !wide
+    dossier && !held && !wide
       ? {
           label: route.v === 'site' ? 'Sites' : route.v === 'lane' ? 'Sea lanes' : beside ? 'Countries' : 'Theatres',
           on: listOpen,
@@ -912,6 +937,32 @@ function Shell({ brief }: { brief: Brief }) {
      read down the list */
   const pick = (r: Route, replace?: boolean) =>
     go(r.v === 'theatre' && !r.tab && route.v === 'theatre' && route.tab ? { ...r, tab: route.tab } : r, replace)
+  /* the page before and after the open one, in its list's order (steps.ts). A step adds nothing to Back, however many are looked
+     through. */
+  const siteTheatre =
+    route.v === 'site'
+      ? (live?.bases.find(b => b.id === route.id)?.theatres[0] ??
+        allPlaces?.places.find(p => p.k === 's' && p.id === route.id)?.in?.[0])
+      : undefined
+  const peers = useMemo(() => sitePeers(live, siteTheatre).map(b => b.id), [live, siteTheatre])
+  const around =
+    wide && dossier
+      ? stepsOf(held ? at : route, {
+          side,
+          theatres: (order === 'status' ? ranked : byRegion(brief, ranked).flatMap(r => r.rows)).map(t => t.id),
+          by,
+          find,
+          places: allPlaces?.places ?? [],
+          sites: peers,
+          walk,
+        })
+      : null
+  const stepTo = (k: number) => {
+    const to = around?.list[around.at + k]
+    return to ? () => pick(to, true) : null
+  }
+  const steps: Step | null = around && { what: around.what, prev: stepTo(-1), next: stepTo(1) }
+  useStepKeys(steps, wide && !cmd)
   const lists = (
     <Boundary what="World's lists" at="m-4">
       <WorldTabs
@@ -935,7 +986,7 @@ function Shell({ brief }: { brief: Brief }) {
         find={find}
         setFind={setFind}
         flow={!wide}
-        keys={wide && !page && !alone && !signal}
+        keys={wide && !dossier && !page && !alone}
       />
     </Boundary>
   )
@@ -962,12 +1013,12 @@ function Shell({ brief }: { brief: Brief }) {
     <Boundary what="the signal" float>
       <Suspense fallback={null}>
         <SignalDrawer
-          id={signal}
+          id={held ? null : signal}
           brief={brief}
           go={go}
           onClose={closeSignal}
           onName={name => signal && setNamed([signal, name])}
-          onMissing={id => setAt({ v: 'notfound', kind: 'signal', id })}
+          onMissing={noSignal}
           width={width}
           phone={!wide}
         />
@@ -1299,12 +1350,7 @@ function Shell({ brief }: { brief: Brief }) {
   const icon =
     'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
   const thName = sel ? (brief.theatres.find(t => t.id === sel)?.id ?? null) : null
-  /* the theatre before and after the open one, in the list's order. A step adds nothing to Back, however many are looked through. */
-  const near = route.v === 'theatre' ? ranked.findIndex(t => t.id === route.id) : -1
-  const stepTo = (k: number) =>
-    near >= 0 && ranked[near + k] ? () => pick({ v: 'theatre', id: ranked[near + k].id }, true) : null
-  const steps: Step | null = near >= 0 ? { what: 'theatre', prev: stepTo(-1), next: stepTo(1) } : null
-  const up = spec(route).back(route, { brief, live, places: allPlaces })
+  const up = held ? route : spec(route).back(route, { brief, live, places: allPlaces })
   return (
     <MotionConfig reducedMotion={mc}>
       <ReplayProvider brief={brief} day={replaying ? day : null}>
@@ -1419,7 +1465,7 @@ function Shell({ brief }: { brief: Brief }) {
                         >
                           {!dossier ? (
                             today
-                          ) : route.v === 'theatre' ? (
+                          ) : route.v === 'theatre' && !held ? (
                             content
                           ) : (
                             <ReplayProvider brief={brief} day={null}>
@@ -1432,7 +1478,14 @@ function Shell({ brief }: { brief: Brief }) {
                   </SidePanel>
                   {!shown.detail && (
                     <DetailBar
-                      at={oneLine(route, { brief, live, places: allPlaces, day: replaying ? day : null })}
+                      at={
+                        held
+                          ? {
+                              name: (named?.[0] === signal && named?.[1]) || 'Signal',
+                              line: oneLine(route, { brief, live, places: allPlaces, day: null }).name,
+                            }
+                          : oneLine(route, { brief, live, places: allPlaces, day: replaying ? day : null })
+                      }
                       width={P.barOf(winW)}
                       show={() => pressPanel('detail')}
                       back={dossier && up ? () => goBack(() => go(up)) : undefined}
@@ -1444,7 +1497,7 @@ function Shell({ brief }: { brief: Brief }) {
               {page && (
                 <main className="absolute inset-0 z-raised overflow-hidden bg-bg short:overflow-y-auto">{view}</main>
               )}
-              {/* the signal's drawer stands over the right side */}
+              {/* over a page that is not World, a signal's drawer stands over the right side */}
               {drawer('min(540px, 42vw)')}
             </div>
           </div>

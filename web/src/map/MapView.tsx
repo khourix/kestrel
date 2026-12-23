@@ -1000,7 +1000,7 @@ export function MapView({
       ),
     )
     /* changed bases stand alone; the quiet ones cluster into a count where they overlap (audit V6), and are off until asked for,
-       except the open site and the sites the open Ground tab lists */
+       except the open site and the sites of the open theatre */
     const bs = live.bases.filter(b => !day || b.last === day),
       hi = (b: MapBase) => ['out', 'in', 'changed'].includes(b.state),
       own = (b: MapBase) => b.id === selBase || (listed != null && b.theatres.includes(listed))

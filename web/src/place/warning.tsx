@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import {
   levelVar,
@@ -12,7 +13,7 @@ import {
 } from '../data/data'
 import { HIGH, timesUsual, timesWord } from '../data/list'
 import { Explain } from '../components/ui'
-import { MonthsChart, MonthsTable } from '../components/months'
+import { MonthsChart, MonthsTable, usualMonth } from '../components/months'
 import { Card, CardNote } from './page'
 
 /* What may be coming at a theatre (kestrel/warning.py, docs/WARNING.md), as the first cards of its page: the state with the one figure
@@ -132,14 +133,6 @@ export function AttacksCard({ t, phone }: { t: Theatre; phone: boolean }) {
     )
   const months = t.months?.length ? t.months : null,
     to = t.monthsTo ?? a.to
-  const by =
-    a.source === 'ACLED' ? (
-      <a href="https://acleddata.com/" target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-        ACLED
-      </a>
-    ) : (
-      a.source
-    )
   return (
     <Card
       id="attacks"
@@ -150,7 +143,7 @@ export function AttacksCard({ t, phone }: { t: Theatre; phone: boolean }) {
         <MonthsChart
           months={months}
           to={to}
-          usual4={a.usual4}
+          usual={usualMonth(a.usual4)}
           name={t.name}
           color={t.warning!.state === 'steady' ? undefined : warnColour(t.warning!.state)}
         />
@@ -159,10 +152,7 @@ export function AttacksCard({ t, phone }: { t: Theatre; phone: boolean }) {
           {n0(a.last4)} in the four weeks{a.to ? ` to ${shortDate(a.to)}` : ''}.
         </p>
       )}
-      <CardNote>
-        Violence between armed groups and against civilians, counted by {by}, which runs{' '}
-        {a.source === 'UCDP' ? 'three to seven weeks' : 'a week or two'} late.
-        {months && to && ` The hatched bar is this month so far, to ${shortDate(to)}.`}
+      <MonthsNote months={months} to={to} name={t.name} phone={phone} by={a.source}>
         {a.p != null &&
           !a.jump &&
           t.warning!.by !== 'attacks' &&
@@ -171,14 +161,47 @@ export function AttacksCard({ t, phone }: { t: Theatre; phone: boolean }) {
           a.p != null &&
           !a.jump &&
           ' In tests such a pattern foresaw jumps in attacks, not single strikes between states.'}
-        {months && to && (
-          <>
-            {' '}
-            <MonthsTable months={months} to={to} name={t.name} phone={phone} />
-          </>
-        )}
-      </CardNote>
+      </MonthsNote>
     </Card>
+  )
+}
+
+/* who counts, what, and how late; and the same numbers as a table */
+export function MonthsNote({
+  months,
+  to,
+  name,
+  phone,
+  by = 'ACLED',
+  children,
+}: {
+  months: (number | null)[] | null
+  to?: string | null
+  name: string
+  phone: boolean
+  by?: string
+  children?: ReactNode
+}) {
+  return (
+    <CardNote>
+      Violence between armed groups and against civilians, counted by{' '}
+      {by === 'ACLED' ? (
+        <a href="https://acleddata.com/" target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+          ACLED
+        </a>
+      ) : (
+        by
+      )}
+      , which runs {by === 'UCDP' ? 'three to seven weeks' : 'a week or two'} late.
+      {months && to && ` The hatched bar is this month so far, to ${shortDate(to)}.`}
+      {children}
+      {months && to && (
+        <>
+          {' '}
+          <MonthsTable months={months} to={to} name={name} phone={phone} />
+        </>
+      )}
+    </CardNote>
   )
 }
 

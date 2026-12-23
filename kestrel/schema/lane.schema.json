@@ -81,6 +81,9 @@
         "$ref": "#/$defs/ref"
       }
     },
+    "nearest": {
+      "$ref": "#/$defs/ref"
+    },
     "signals": {
       "type": "array",
       "items": {

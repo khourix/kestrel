@@ -1,21 +1,27 @@
+import { Fragment, type ReactNode } from 'react'
+import { lowerFirst } from '../data/signalwords'
 import { trouble } from '../data/trouble'
 import { Glyph } from '../components/glyph'
 import {
   shortDate,
   dayYear,
   type CountryFile,
+  type CountrySignal,
   type Advice,
   type OfficialAlert,
   type LakeSource,
   type Outlook,
   type CrisisWatchEntry,
+  type PlaceHealth,
+  type Sight,
 } from '../data/data'
 import { NAME } from '../data/brand'
+import { Card, CardNote, Fold } from './page'
+import { Absent } from './parts'
 
-/* A country's context (December 2026, from pages/countrypage.tsx, whose list Places took over in K7): four governments' travel
-   advice in their own words, the official alerts open there (GDACS, WHO, IODA, USGS) and the outside outlook, as the country
-   dossier's Context tab shows them (place/country.tsx). None of it is the app's own judgement, so none of it takes a level colour:
-   marks are ink, and a hazard is told by its glyph and its word (DESIGN.md). */
+/* What others say about a country, each in its own words and figures: four governments' travel advice, the official alerts open there
+   (GDACS, WHO, IODA, USGS), the outside forecasts and counts, and how well the app sees there. The country's page shows these cards, and so
+   does the page of the theatre it shares its name with. None of it is the app's own judgement, so none of it takes a level's colour. */
 const GOV: Record<Advice['gov'], string> = { us: 'United States', uk: 'United Kingdom', ca: 'Canada', de: 'Germany' }
 export const SOURCE: Record<string, string> = {
   travel_us: 'US advice',
@@ -39,15 +45,15 @@ const counted = (n: number, one: string) => `${n.toLocaleString('en-GB')} ${n ==
 const WORDS = ['no', 'one', 'two', 'three', 'four']
 const say = (n: number) => WORDS[n] ?? String(n)
 
-/* the advice level as four ink squares, filled up to the level: it reads without colour */
-export function Squares({ level, label }: { level: number | null; label?: string }) {
+/* a step out of four, or out of `of`, as ink dots filled up to it: it reads without colour */
+export function Squares({ level, label, of = 4 }: { level: number | null; label?: string; of?: number }) {
   return (
     <span
       className="inline-flex shrink-0 items-center gap-0.5"
       role="img"
-      aria-label={label ?? (level ? `level ${level} of 4` : 'no level')}
+      aria-label={label ?? (level ? `level ${level} of ${of}` : 'no level')}
     >
-      {[1, 2, 3, 4].map(i => (
+      {Array.from({ length: of }, (_, i) => i + 1).map(i => (
         <i
           key={i}
           className={`h-2 w-2 rounded-r1 border ${level && i <= level ? 'border-fg2 bg-fg2' : 'border-line2 bg-transparent'}`}
@@ -170,10 +176,38 @@ function Bars({ months, first }: { months: number[]; first: string }) {
   )
 }
 
+/* one voice: who speaks, what they say, and where that is from */
+function Voice({
+  who,
+  note,
+  from,
+  children,
+}: {
+  who: ReactNode
+  note?: ReactNode
+  from: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <li className="border-t border-line py-3 first:border-0 first:pt-0 last:pb-0">
+      <p className="text-2xs leading-snug text-fg3">{who}</p>
+      <div className="mt-0.5 text-xs leading-snug text-fg [text-wrap:pretty]">{children}</div>
+      {note && <p className="mt-1 text-2xs leading-snug text-fg2">{note}</p>}
+      <p className="mt-1 text-2xs leading-snug text-fg3">{from}</p>
+    </li>
+  )
+}
+const Source = ({ url, children }: { url: string; children: ReactNode }) => (
+  <a href={url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+    {children}
+  </a>
+)
+
 /* the outside forecast and the counts it can be read against: VIEWS's expected deaths, conflictforecast.org's chances of
    an outbreak, Crisis Group's monthly lists, UCDP's recorded deaths, ACLED's events, IOM's displacement counts, and the
-   marine insurers' war-risk listing, each in its own figures and credited */
-export function OutlookRows({ o, name }: { o: Outlook; name: string }) {
+   marine insurers' war-risk listing, each in its own figures and credited. One with nothing on the country is named in the note. */
+type Said = { id: string; who: string; row: ReactNode }
+function voices(o: Outlook, name: string): Said[] {
   const v = o.views,
     u = o.ucdp,
     f = o.cf,
@@ -181,254 +215,334 @@ export function OutlookRows({ o, name }: { o: Outlook; name: string }) {
     w = o.cw,
     d = o.dtm,
     a = o.acled
-  const row = 'grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-1 bg-s1 px-4 py-3 max-[640px]:grid-cols-1'
-  return (
-    <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
-      <li className={row}>
-        <span className="text-xs font-medium text-fg">VIEWS forecast</span>
-        {v ? (
-          <div className="min-w-0">
-            <p className="text-sm leading-snug text-fg">
-              About {deaths(v.expected)} {deaths(v.expected) === '1' ? 'death' : 'deaths'} in state-based armed conflict
-              expected in {monthName(v.month)}, and {deaths(v.year)} over the {v.months.length} months from then.
+  const of = (id: string, who: string, row: ReactNode): Said => ({ id, who, row })
+  return [
+    of(
+      'views',
+      'VIEWS',
+      v && (
+        <Voice
+          who="Deaths expected"
+          from={
+            <>
+              <Source url={v.url}>VIEWS, Uppsala University and PRIO</Source>
+              {v.data ? `, from data through ${monthName(v.data)}` : ''}
+            </>
+          }
+        >
+          {v.expected < 1
+            ? 'Fewer than one death'
+            : `About ${deaths(v.expected)} ${deaths(v.expected) === '1' ? 'death' : 'deaths'}`}{' '}
+          in state-based armed conflict in {monthName(v.month)}, and {v.year < 1 ? 'fewer than one' : deaths(v.year)}{' '}
+          over the {v.months.length} months from then.
+          {v.year >= 1 && <Bars months={v.months} first={v.month} />}
+        </Voice>
+      ),
+    ),
+    of(
+      'cf',
+      'conflictforecast.org',
+      f && (
+        <Voice
+          who="Chance of an outbreak"
+          note="Built for outbreaks in countries at peace; where fighting goes on, both read near certain."
+          from={
+            <>
+              <Source url={f.url}>conflictforecast.org, Mueller and Rauh</Source>
+              {f.data ? `, from data through ${monthName(f.data)}` : ''}
+            </>
+          }
+        >
+          Armed conflict breaking out: {chance(f.armed3)} within 3 months, {chance(f.armed12)} within 12. Any deadly
+          violence: {chance(f.any3)} within 3 months, {chance(f.any12)} within 12.
+        </Voice>
+      ),
+    ),
+    of(
+      'cw',
+      'CrisisWatch',
+      w && (
+        <Voice
+          who="CrisisWatch"
+          note={
+            w.prev ? `${monthName(w.prev.issue)} issue: ${cwSay(w.prev.entries, w.prev.issue, name, false)}` : undefined
+          }
+          from={
+            <>
+              <Source url={w.url}>Crisis Group CrisisWatch</Source>, issue of {monthName(w.issue)}
+            </>
+          }
+        >
+          {w.entries.length ? cwSay(w.entries, w.issue, name) : `Not on its lists in the ${monthName(w.issue)} issue.`}
+        </Voice>
+      ),
+    ),
+    of(
+      'ucdp',
+      'UCDP',
+      u && (
+        <Voice
+          who="Deaths recorded"
+          note="Candidate data: UCDP checks and revises it for its yearly release."
+          from={
+            <>
+              <Source url={u.url}>Uppsala Conflict Data Program</Source>
+              {u.version ? `, release ${u.version}` : ''}
+            </>
+          }
+        >
+          {u.deaths ? counted(u.deaths, 'death') : 'No deaths'} in state-based armed conflict in {monthName(u.month)}.
+        </Voice>
+      ),
+    ),
+    of(
+      'acled',
+      'ACLED',
+      a && (
+        <Voice
+          who="Events recorded"
+          note={
+            a.usual &&
+            `A usual month in the year before: ${a.usual.violence.toLocaleString('en-GB')} political violence events, ${a.usual.civilians.toLocaleString('en-GB')} targeting civilians, ${a.usual.demonstrations.toLocaleString('en-GB')} demonstrations. The kinds can overlap; the newest months are revised as reports come in.`
+          }
+          from={
+            <>
+              <Source url={a.url}>ACLED</Source>, through HDX HAPI
+            </>
+          }
+        >
+          {counted(a.violence, 'political violence event')}
+          {a.violence ? ` with ${counted(a.deaths, 'reported death')}` : ''}, {counted(a.civilians, 'event')} targeting
+          civilians and {counted(a.demonstrations, 'demonstration')} in {monthName(a.month)}.
+        </Voice>
+      ),
+    ),
+    of(
+      'dtm',
+      'the IOM',
+      d && (
+        <Voice
+          who="People displaced"
+          note={
+            d.rounds.length > 1 && 'Each IOM operation surveys its own areas, so their counts are not added together.'
+          }
+          from={<Source url={d.url}>IOM Displacement Tracking Matrix</Source>}
+        >
+          {d.rounds.map((x, i) => (
+            <p key={i} className={i ? 'mt-1' : ''}>
+              {x.idps.toLocaleString('en-GB')} internally displaced {x.idps === 1 ? 'person' : 'people'} counted on{' '}
+              {dayName(x.date)}
+              {x.operation ? ` (${x.operation}${x.round ? `, round ${x.round}` : ''})` : ''}
+              {x.prev ? `, against ${x.prev.idps.toLocaleString('en-GB')} on ${dayName(x.prev.date)}` : ''}.
             </p>
-            {v.year >= 1 && <Bars months={v.months} first={v.month} />}
-            <p className="mt-1 text-2xs text-fg3">
-              <a href={v.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-                VIEWS, Uppsala University and PRIO
-              </a>
-              {v.data ? ` · from data through ${monthName(v.data)}` : ''}
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm leading-snug text-fg3">No VIEWS forecast for {name}</p>
-        )}
-      </li>
-      <li className={row}>
-        <span className="text-xs font-medium text-fg">conflictforecast.org</span>
-        {f ? (
-          <div className="min-w-0">
-            <p className="text-sm leading-snug text-fg">
-              Armed conflict breaking out: {chance(f.armed3)} within 3 months, {chance(f.armed12)} within 12. Any deadly
-              violence: {chance(f.any3)} within 3 months, {chance(f.any12)} within 12.
-            </p>
-            <p className="mt-0.5 text-2xs leading-snug text-fg2">
-              Built for outbreaks in countries at peace; where fighting goes on, both read near certain.
-            </p>
-            <p className="mt-1 text-2xs text-fg3">
-              <a href={f.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-                conflictforecast.org, Mueller and Rauh
-              </a>
-              {f.data ? ` · from data through ${monthName(f.data)}` : ''}
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm leading-snug text-fg3">No conflictforecast.org forecast for {name}</p>
-        )}
-      </li>
-      <li className={row}>
-        <span className="text-xs font-medium text-fg">CrisisWatch</span>
-        {w ? (
-          <div className="min-w-0">
-            <p className="text-sm leading-snug text-fg">
-              {w.entries.length
-                ? cwSay(w.entries, w.issue, name)
-                : `Not on its lists in the ${monthName(w.issue)} issue.`}
-            </p>
-            {w.prev && (
-              <p className="mt-0.5 text-2xs leading-snug text-fg2">
-                {monthName(w.prev.issue)} issue: {cwSay(w.prev.entries, w.prev.issue, name, false)}
-              </p>
-            )}
-            <p className="mt-1 text-2xs text-fg3">
-              <a href={w.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-                Crisis Group CrisisWatch
-              </a>
-              {` · issue of ${monthName(w.issue)}`}
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm leading-snug text-fg3">Not on CrisisWatch's lists</p>
-        )}
-      </li>
-      <li className={row}>
-        <span className="text-xs font-medium text-fg">UCDP count</span>
-        {u ? (
-          <div className="min-w-0">
-            <p className="text-sm leading-snug text-fg">
-              {u.deaths ? `${u.deaths.toLocaleString('en-GB')} ${u.deaths === 1 ? 'death' : 'deaths'}` : 'No deaths'} in
-              state-based armed conflict recorded in {monthName(u.month)}.
-            </p>
-            <p className="mt-0.5 text-2xs leading-snug text-fg2">
-              Candidate data: UCDP checks and revises it for its yearly release.
-            </p>
-            <p className="mt-1 text-2xs text-fg3">
-              <a href={u.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-                Uppsala Conflict Data Program
-              </a>
-              {u.version ? ` · release ${u.version}` : ''}
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm leading-snug text-fg3">No UCDP count this run</p>
-        )}
-      </li>
-      <li className={row}>
-        <span className="text-xs font-medium text-fg">ACLED count</span>
-        {a ? (
-          <div className="min-w-0">
-            <p className="text-sm leading-snug text-fg">
-              {counted(a.violence, 'political violence event')}
-              {a.violence ? ` with ${counted(a.deaths, 'reported death')}` : ''}, {counted(a.civilians, 'event')}{' '}
-              targeting civilians and {counted(a.demonstrations, 'demonstration')} recorded in {monthName(a.month)}.
-            </p>
-            {a.usual && (
-              <p className="mt-0.5 text-2xs leading-snug text-fg2">
-                A usual month in the year before: {a.usual.violence.toLocaleString('en-GB')} political violence events,{' '}
-                {a.usual.civilians.toLocaleString('en-GB')} targeting civilians,{' '}
-                {a.usual.demonstrations.toLocaleString('en-GB')} demonstrations. The kinds can overlap; the newest
-                months are revised as reports come in.
-              </p>
-            )}
-            <p className="mt-1 text-2xs text-fg3">
-              <a href={a.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-                ACLED
-              </a>
-              {' · through HDX HAPI'}
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm leading-snug text-fg3">No ACLED count for {name}</p>
-        )}
-      </li>
-      <li className={row}>
-        <span className="text-xs font-medium text-fg">Displacement</span>
-        {d ? (
-          <div className="min-w-0">
-            {d.rounds.map((x, i) => (
-              <p key={i} className={`text-sm leading-snug text-fg ${i ? 'mt-1' : ''}`}>
-                {x.idps.toLocaleString('en-GB')} internally displaced {x.idps === 1 ? 'person' : 'people'} counted on{' '}
-                {dayName(x.date)}
-                {x.operation ? ` (${x.operation}${x.round ? `, round ${x.round}` : ''})` : ''}
-                {x.prev ? `, against ${x.prev.idps.toLocaleString('en-GB')} on ${dayName(x.prev.date)}` : ''}.
-              </p>
-            ))}
-            {d.rounds.length > 1 && (
-              <p className="mt-0.5 text-2xs leading-snug text-fg2">
-                Each IOM operation surveys its own areas, so their counts are not added together.
-              </p>
-            )}
-            <p className="mt-1 text-2xs text-fg3">
-              <a href={d.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-                IOM Displacement Tracking Matrix
-              </a>
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm leading-snug text-fg3">No IOM displacement count for {name}</p>
-        )}
-      </li>
-      <li className={row}>
-        <span className="text-xs font-medium text-fg">War-risk listing</span>
-        {j ? (
-          <div className="min-w-0">
-            <p className="text-sm leading-snug text-fg">
-              {j.country
-                ? `${name} is a listed area: marine insurers must be told of a voyage there and may charge for war risk.`
-                : `${name} is not listed itself, but listed waters reach it.`}
-              {j.country && j.waters.length > 0 ? ' Listed waters reach it too.' : ''}
-            </p>
-            {(j.scope || j.waters.length > 0) && (
-              <p className="mt-0.5 text-2xs leading-snug text-fg2">
-                {[j.scope, ...j.waters.map(w => `Waters: ${w}`)].filter(Boolean).join('. ')}.
-              </p>
-            )}
-            <p className="mt-1 text-2xs text-fg3">
-              <a href={j.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-                Joint War Committee
-              </a>
-              {` · circular ${j.ref}`}
+          ))}
+        </Voice>
+      ),
+    ),
+    of(
+      'jwc',
+      "the insurers' Joint War Committee",
+      j && (
+        <Voice
+          who="War-risk listing"
+          note={
+            (j.scope || j.waters.length > 0) &&
+            `${[j.scope, ...j.waters.map(x => `Waters: ${x}`)].filter(Boolean).join('. ')}.`
+          }
+          from={
+            <>
+              <Source url={j.url}>Joint War Committee</Source>, circular {j.ref}
               {j.issued ? ` of ${dayName(j.issued)}` : ''}
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm leading-snug text-fg3">
-            Not on the Joint War Committee's listed areas for marine war risk
-          </p>
-        )}
-      </li>
+            </>
+          }
+        >
+          {j.country
+            ? `${name} is a listed area: marine insurers must be told of a voyage there and may charge for war risk.`
+            : `${name} is not listed itself, but listed waters reach it.`}
+          {j.country && j.waters.length > 0 ? ' Listed waters reach it too.' : ''}
+        </Voice>
+      ),
+    ),
+  ]
+}
+const SAY = 2
+export function OutlookCard({ c }: { c: CountryFile }) {
+  if (!c.outlook) return null
+  const all = voices(c.outlook, c.name),
+    said = all.filter(x => x.row),
+    none = all.filter(x => !x.row).map(x => x.who)
+  const list = (xs: Said[]) => (
+    <ul>
+      {xs.map(x => (
+        <Fragment key={x.id}>{x.row}</Fragment>
+      ))}
     </ul>
+  )
+  return (
+    <Card id="outlook" title="Outside forecasts and counts" figure="in their own figures">
+      {said.length ? list(said.slice(0, SAY)) : <p className="text-xs text-fg2">None of the seven covers {c.name}.</p>}
+      {said.length > SAY && (
+        <Fold name="outlook" closed={`All ${said.length} of them`} open={`Show only the first ${SAY}`}>
+          {() => <div className="mt-2 border-t border-line pt-3">{list(said.slice(SAY))}</div>}
+        </Fold>
+      )}
+      {said.length > 0 && none.length > 0 && (
+        <CardNote>
+          Nothing on {c.name} from {none.length > 1 ? `${none.slice(0, -1).join(', ')} or ${none.at(-1)}` : none[0]}.
+        </CardNote>
+      )}
+      <Missing sources={c.sources} keys={['views', 'conflictforecast', 'ucdp_candidate', 'acled', 'dtm']} />
+    </Card>
   )
 }
 
-export function AdviceRows({ advice }: { advice: Advice[] }) {
+/* four governments, each with its step out of four on the US scale, its sentence, what it last changed, and the day */
+export function AdviceCard({ c }: { c: CountryFile }) {
+  const none = (['us', 'uk', 'ca', 'de'] as const).filter(g => !c.advice.some(a => a.gov === g))
   return (
-    <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
-      {(['us', 'uk', 'ca', 'de'] as const).map(g => {
-        const a = advice.find(x => x.gov === g)
-        return (
-          <li
-            key={g}
-            className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-x-4 gap-y-1 bg-s1 px-4 py-3 max-[640px]:grid-cols-1"
-          >
-            <div className="flex items-center gap-2">
-              <Squares
-                level={a?.level ?? null}
-                label={a?.level ? `${GOV[g]}: level ${a.level} of 4 on the US scale` : `${GOV[g]}: no advice`}
-              />
-              <span className="text-xs font-medium text-fg">{GOV[g]}</span>
-            </div>
-            {a ? (
-              <div className="min-w-0">
-                <p className="text-sm leading-snug text-fg">{a.says}</p>
-                {a.parts.map((p, i) => (
-                  <p key={i} className="mt-0.5 text-2xs leading-snug text-fg2">
+    <Card id="advice" title="What governments tell their travellers">
+      {c.advice.length > 0 ? (
+        <ul>
+          {c.advice.map(a => (
+            <Voice
+              key={a.gov}
+              who={
+                <span className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-medium text-fg">{GOV[a.gov]}</span>
+                  <Squares
+                    level={a.level}
+                    label={
+                      a.level ? `${GOV[a.gov]}: level ${a.level} of 4 on the US scale` : `${GOV[a.gov]}: no level given`
+                    }
+                  />
+                </span>
+              }
+              note={
+                a.parts.length > 0 &&
+                a.parts.map((p, i) => (
+                  <span key={i} className="block">
                     {p}
-                  </p>
-                ))}
-                <p className="mt-1 text-2xs text-fg3">
-                  {a.url ? (
-                    <a href={a.url} target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-                      {a.who}
-                    </a>
-                  ) : (
-                    a.who
-                  )}
-                  {a.date ? ` · ${shortDate(a.date)} ${a.date.slice(0, 4)}` : ''}
-                </p>
-              </div>
-            ) : (
-              <p className="text-sm leading-snug text-fg3">No advice published for this country</p>
-            )}
-          </li>
-        )
-      })}
-    </ul>
+                  </span>
+                ))
+              }
+              from={
+                <>
+                  {a.url ? <Source url={a.url}>{a.who}</Source> : a.who}
+                  {a.date ? `, ${dayYear(a.date)}` : ''}
+                </>
+              }
+            >
+              {a.says.replace(/^Level \d: /, '')}
+            </Voice>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-fg2">
+          None of the four governments {NAME} reads publishes travel advice for {c.name}.
+        </p>
+      )}
+      {c.advice.length > 0 && (
+        <CardNote>
+          The dots put each on the US scale of four, where four is “do not travel”.
+          {none.length > 0 && ` No advice from ${none.map(g => GOV[g]).join(' or ')}.`}
+        </CardNote>
+      )}
+      <Missing sources={c.sources} keys={['travel_us', 'travel_uk', 'travel_ca', 'travel_de']} />
+    </Card>
   )
 }
 
-export function AlertRows({ alerts }: { alerts: OfficialAlert[] }) {
-  return (
-    <ul className="grid gap-px overflow-hidden rounded-r3 border border-line bg-line">
-      {alerts.map((a, i) => (
-        <li key={i} className="flex items-start gap-3 bg-s1 px-4 py-3">
-          <span className="mt-0.5">
+const ALERTS = 4
+export function AlertsCard({ c }: { c: CountryFile }) {
+  const n = c.alerts.length
+  const list = (xs: OfficialAlert[]) => (
+    <ul>
+      {xs.map((a, i) => (
+        <li
+          key={i}
+          className="grid grid-cols-[16px_minmax(0,1fr)] gap-x-3 border-t border-line py-2 first:border-0 first:pt-0"
+        >
+          <span className="grid h-5 place-items-center">
             <Glyph kind={a.kind} />
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm leading-snug text-fg">{a.title}</p>
-            <p className="mt-0.5 text-2xs leading-snug text-fg2">
-              {cap(a.kind)}
-              {a.level ? ` · ${a.source} ${a.level}` : ''}
-              {a.date ? ` · ${dayYear(a.date)}` : ''}
-              {a.until && a.until !== a.date ? ` to ${dayYear(a.until)}` : ''}
-            </p>
-          </div>
-          <a href={a.url} target="_blank" rel="noreferrer" className="tap lnk mt-0.5 shrink-0 text-2xs !text-fg3">
-            {a.source}
-          </a>
+          <span className="min-w-0">
+            <a href={a.url} target="_blank" rel="noreferrer" className="lnk text-xs leading-snug text-fg">
+              {a.title}
+            </a>
+            <span className="mt-0.5 block text-2xs leading-snug text-fg3">
+              {[
+                cap(a.kind),
+                a.level ? `${a.source} ${a.level}` : a.source,
+                a.date && `${dayYear(a.date)}${a.until && a.until !== a.date ? ` to ${dayYear(a.until)}` : ''}`,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </span>
+          </span>
         </li>
       ))}
     </ul>
+  )
+  return (
+    <Card id="alerts" title="Official alerts" figure={n ? `${n} open` : undefined}>
+      {n ? (
+        <>
+          {list(c.alerts.slice(0, ALERTS))}
+          {n > ALERTS && (
+            <Fold name="alerts" closed={`All ${n} alerts`} open={`Show only the first ${ALERTS}`}>
+              {() => <div className="mt-2 border-t border-line pt-2">{list(c.alerts.slice(ALERTS))}</div>}
+            </Fold>
+          )}
+        </>
+      ) : (
+        <p className="text-xs leading-snug text-fg2">
+          None open. GDACS, WHO, IODA and USGS have nothing current for {c.name}.
+        </p>
+      )}
+      <Missing sources={c.sources} keys={['gdacs', 'who_don', 'ioda', 'usgs']} />
+    </Card>
+  )
+}
+
+/* how well the app sees there: each kind of source, good, fair or poor, with what that rests on; and the ones that run late */
+const GRADE: Record<Sight['grade'], [string, number]> = {
+  good: ['good', 3],
+  fair: ['fair', 2],
+  poor: ['poor', 1],
+  unknown: ['unknown', 0],
+}
+export const SightCard = ({ c }: { c: CountryFile }) => (
+  <Card id="sight" title={`How well ${NAME} sees here`}>
+    <SightRows sees={c.sees} health={c.health} signals={c.signals} />
+  </Card>
+)
+function SightRows({ sees, health, signals = [] }: { sees: Sight[]; health?: PlaceHealth; signals?: CountrySignal[] }) {
+  /* the name its signal has on this page; a source that gives no signal here has only its id */
+  const nameOf = (id: string) => lowerFirst(signals.find(s => s.id === id)?.label ?? id.replace(/_/g, ' '))
+  const late = (health?.families ?? []).filter(f => f.late)
+  if (!sees.length) return <Absent why="not-watched" />
+  return (
+    <>
+      <ul className="grid gap-3">
+        {sees.map(s => (
+          <li key={s.family}>
+            <span className="flex items-center justify-between gap-3 text-xs leading-snug text-fg">
+              {s.family}
+              <span className="flex items-center gap-2 text-2xs text-fg3">
+                {GRADE[s.grade][0]}
+                <Squares level={GRADE[s.grade][1]} of={3} label={`${s.family}: ${GRADE[s.grade][0]}`} />
+              </span>
+            </span>
+            <span className="block text-2xs leading-snug text-fg3">{s.says}</span>
+          </li>
+        ))}
+      </ul>
+      {late.length > 0 && (
+        <CardNote>
+          Running late:{' '}
+          {late.map(f => `${nameOf(f.id)}, ${f.day ? `newest on ${shortDate(f.day)}` : 'never read'}`).join('; ')}.
+        </CardNote>
+      )}
+    </>
   )
 }

@@ -1,6 +1,6 @@
 /* World's panels, seen from outside: the surface they are drawn on, the button in a panel's own head that closes it, and the bar a closed
    one leaves in its corner, which still says something and opens it again. Which panels are open, and every size, is app/panels.ts. */
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import {
   ArrowLeft,
   ChevronDown,
@@ -68,6 +68,36 @@ export function StepButtons({ step, slim = false }: { step: Step; slim?: boolean
       {one('Next', step.next)}
     </>
   )
+}
+
+/* ↑ and ↓ do what the two buttons do. Inside the open page the arrows scroll it; its title is not inside, for the focus lands there by
+   itself as the page opens (place/page.tsx) and the arrows go on through the list. */
+const NOT_THERE =
+  'input,textarea,select,[contenteditable],[role=slider],[role=tablist],[role=grid],[role=listbox],[role=tab],[cmdk-root],[data-panel="detail"]:not(:has(h1:focus))'
+export function useStepKeys(step: Step | null, on: boolean) {
+  const now = useRef(step)
+  now.current = step
+  useEffect(() => {
+    if (!on) return
+    const k = (e: KeyboardEvent) => {
+      const s = now.current
+      if (
+        !s ||
+        (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') ||
+        e.defaultPrevented ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        (e.target as HTMLElement)?.closest?.(NOT_THERE) ||
+        document.querySelector('[aria-modal="true"]')
+      )
+        return
+      e.preventDefault()
+      ;(e.key === 'ArrowUp' ? s.prev : s.next)?.()
+    }
+    addEventListener('keydown', k)
+    return () => removeEventListener('keydown', k)
+  }, [on])
 }
 
 /* a side panel over the globe. Closed, it has slid out past the edge it stands at and cannot be reached; its width never eases. */

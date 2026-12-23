@@ -7,7 +7,7 @@
    how far the page was scrolled when it was left. */
 import { NAME } from '../data/brand'
 
-/* the page's own title is its name: "Iran, Ground · Kestrel" is "Iran, Ground", and World is titled with the app's name alone */
+/* the page's own title is its name: "Iran, Sites · Kestrel" is "Iran, Sites", and World is titled with the app's name alone */
 export const titleWord = (title: string) => (title === NAME ? 'World' : title.replace(` · ${NAME}`, ''))
 export function cameFrom(): string | null {
   const s = history.state as { from?: unknown } | null
@@ -26,7 +26,8 @@ const pane = () =>
     x => x.offsetParent && !x.closest('[inert]'),
   ) ?? document.querySelector<HTMLElement>('[data-phone-scroll]')
 export const scrollTop = () => Math.round(pane()?.scrollTop ?? 0)
-/* the page may still be drawing its rows: it is tried again for up to a second, and given up as soon as the reader scrolls */
+/* the page may still be drawing its rows, or be a frame short while the one before it leaves: it is held there for a second, and let go
+   as soon as the reader does anything */
 export function restoreScroll(top: number) {
   if (!top) return
   const end = performance.now() + 1000
@@ -36,8 +37,8 @@ export function restoreScroll(top: number) {
   events.forEach(e => addEventListener(e, off, { once: true, passive: true }))
   const step = () => {
     const p = pane()
-    if (p && p.scrollHeight - p.clientHeight >= top) p.scrollTop = top
-    if (!stop && performance.now() < end && Math.abs((p?.scrollTop ?? 0) - top) > 1) requestAnimationFrame(step)
+    if (!stop && p && p.scrollHeight - p.clientHeight >= top && Math.abs(p.scrollTop - top) > 1) p.scrollTop = top
+    if (!stop && performance.now() < end) requestAnimationFrame(step)
     else events.forEach(e => removeEventListener(e, off))
   }
   requestAnimationFrame(step)

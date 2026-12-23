@@ -39,19 +39,19 @@ import { DANGER_FULL, Meter } from '../components/meter'
 import { useTravel } from '../components/pane'
 import { NoSuch } from '../pages/notfound'
 import { AirPicture, reports, watched } from '../pages/ground'
-import { Card, CardNote, Fold, PageSection, PlacePage, useNear, type SectionRow } from './page'
+import { Card, CardNote, Fold, PageSection, PlacePage, useNear, type SectionRow, useHeadFocus } from './page'
 import { AttacksCard, Bettors, NextFourWeeks } from './warning'
 import { held, modelOn, SignalCards } from './theatresignals'
 import { ChangedCard, NumbersCard, ReportsCard, SeaCard, SitesCard } from './theatreground'
-import { FollowButton, tripLine } from './parts'
-import { useHeadFocus } from './shell'
+import { FollowButton } from './parts'
+import { Lamp, onSince } from './wires'
 import { WhatHappened } from './history'
 import { Squares } from './context'
 
 type Go = (r: Route, replace?: boolean) => void
 /* the country's own parts, on the page the two share; asked for with the country's file, so the page opens whole */
 const country = () => import('./country')
-const CountryContext = lazy(() => country().then(m => ({ default: m.CountryContext })))
+const OfficialCards = lazy(() => country().then(m => ({ default: m.OfficialCards })))
 
 /* The sections, in their order. Five have an address of their own, the ones a theatre's tabs had; the other two are places on the page
    and the address stays the theatre's. */
@@ -257,7 +257,7 @@ export function TheatreView({
             <Official t={t} />
             {c ? (
               <Suspense fallback={<Shape kind="rows" n={8} />}>
-                <CountryContext c={c} />
+                <OfficialCards c={c} />
               </Suspense>
             ) : (
               <Countries ids={core} go={go} />
@@ -486,49 +486,22 @@ function Wires({ t: today, row, wire, c }: { t: Theatre; row: BriefTheatre; wire
     </Card>
   )
 }
-export function Wire({ x, unknown, day, asked }: { x: Tell; unknown: boolean; day?: string; asked: boolean }) {
-  const r = x.placeRecord ?? x.record,
-    past = r?.episodes ?? 0,
-    hits = r?.hits ?? 0
-  const since =
-    x.line || (day ? `On at the run of ${shortDate(day)}` : x.date ? `Fired ${shortDate(x.date)}` : 'Fired this week')
-  return (
-    <li
-      data-wire={x.id}
-      data-on={x.on || undefined}
-      title={x.says || undefined}
-      className={`grid grid-cols-[16px_minmax(0,1fr)] gap-x-3 ${asked ? '-mx-2 rounded-r2 bg-s3 px-2 py-2' : ''}`}
-    >
-      <span className="grid h-5 place-items-center" aria-hidden>
-        <i
-          className={`h-2 w-2 rounded-full ${x.on ? 'bg-z2' : unknown ? 'border border-dashed border-fg3' : 'border border-fg3'}`}
-        />
-      </span>
-      <span className="min-w-0">
-        <b className={`block text-xs font-medium leading-5 ${x.on ? 'text-fg' : 'text-fg2'}`}>{wireName(x)}</b>
-        {x.on && <span className="block text-2xs leading-snug text-fg2">{since}</span>}
-        <span className="mt-1 flex items-center gap-3 text-2xs leading-snug text-fg3">
-          {past > 0 && (
-            <span aria-hidden className="h-1 w-16 shrink-0 overflow-hidden rounded-full bg-z0">
-              <i
-                className={`block h-full rounded-full ${x.on ? 'bg-z2' : 'bg-edge'}`}
-                style={{ width: `${Math.max(hits ? 3 : 0, (100 * hits) / past)}%` }}
-              />
-            </span>
-          )}
-          <span className="min-w-0">{pastFirings(x)}</span>
-        </span>
-      </span>
-    </li>
-  )
-}
-/* what followed a tripwire's past firings, from its places' own record where it has one */
-function pastFirings(x: Tell): string {
-  const r = x.placeRecord ?? x.record
-  if (!r?.episodes) return r ? 'It has never fired since the record began' : 'New, with no record yet'
-  const whose = x.recordOf === 'places' ? ' at its places' : ''
-  return `An event followed ${r.hits ?? 0} of ${r.episodes} past firings${whose}`
-}
+export const Wire = ({ x, unknown, day, asked }: { x: Tell; unknown: boolean; day?: string; asked: boolean }) => (
+  <Lamp
+    id={x.id}
+    name={wireName(x)}
+    says={x.says}
+    on={x.on}
+    unknown={unknown}
+    since={
+      x.line || (day ? `On at the run of ${shortDate(day)}` : x.date ? `Fired ${shortDate(x.date)}` : 'Fired this week')
+    }
+    /* its places' own record where it has one */
+    past={x.placeRecord ?? (x.record && { episodes: x.record.episodes ?? 0, hits: x.record.hits ?? 0 })}
+    whose={x.recordOf === 'places' ? ' at its places' : ''}
+    asked={asked}
+  />
+)
 /* the tripwires counted inside the country alone: on a shared page they are said apart from the theatre's, which watch its whole area */
 function OwnWires({ c, name, alone = false }: { c: CountryFile; name: string; alone?: boolean }) {
   const seen = (c.tripwires ?? []).filter(x => x.on != null),
@@ -537,7 +510,7 @@ function OwnWires({ c, name, alone = false }: { c: CountryFile; name: string; al
   const say = on.length ? (
     <>
       Counted inside {name} alone, {on.length} of {seen.length} {on.length === 1 ? 'is' : 'are'} on:{' '}
-      {on.map(x => `${x.short.toLowerCase()}, ${tripLine(x, 'country').toLowerCase()}`).join('; ')}.
+      {on.map(x => [x.short, onSince(x)].filter(Boolean).join(', ').toLowerCase()).join('; ')}.
     </>
   ) : seen.length === 1 ? (
     `Counted inside ${name} alone, the one tripwire watched there, ${seen[0].short.toLowerCase()}, is not on.`

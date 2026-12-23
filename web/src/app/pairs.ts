@@ -15,8 +15,8 @@ export function setPairs(b: { theatres?: Row[]; newer?: Row[] }) {
 export const countryOf = (t: string): string | undefined => country[t]
 export const theatreOf = (c: string): string | undefined => theatre[c]
 
-/* The page a route opens: a country that shares its page opens at its theatre, on the same tab. On the Signals tab, which holds both
-   the signals read around the country and those of the country alone, it opens at the country's own. */
+/* The page a route opens: a country that shares its page opens at its theatre, at the same section. At Signals, which holds both the
+   signals read around the country and those of the country alone, it opens at the country's own. */
 export const onePlace = (r: Route): Route => {
   const t = r.v === 'country' ? theatre[r.id] : undefined
   if (!t || r.v !== 'country') return r

@@ -1,59 +1,17 @@
-/* One signal, in one drawer, over whichever page it was opened from: the Signals list, a place's Signals tab, World. It has its own
-   address, /signal/<id>/, a theatre's or a place's (fires.irq); the page under it is kept in the history step (address.ts, over). Back,
-   Escape and the cross close it and leave that page as it was. Opened by a link, it stands over the list the signal belongs to. */
-import { useEffect, type ReactNode } from 'react'
-import { useCountry, useLane, usePlaces, useSignals, type Brief, type Route } from '../data/data'
+/* One signal in a drawer over a page that is not World: the Signals list, Satellite, Record, the Guide. On World it opens in the right
+   panel instead (place/signal.tsx). It has its own address, /signal/<id>/, a theatre's or a place's (fires.irq); the page under it is kept
+   in the history step (address.ts, over). Back, Escape and the cross close it and leave that page as it was. Opened by a link, a
+   theatre's signal stands over the Signals page. */
+import { useEffect } from 'react'
+import type { Brief, Route } from '../data/data'
+import { nameOf, useOneSignal } from '../data/onesignal'
 import { Failed, Shape } from '../components/ui'
 import { Drawer, DrawerClose, Keys, useArrowKeys } from '../components/pane'
 import { useWalk } from '../app/walk'
-import { SignalDetail } from './signals'
-import { LaneSignalDetail, PlaceSignalDetail, placeSignalId } from './placesignal'
+import { SignalDetail } from './signaldetail'
+import { LaneSignalDetail, PlaceSignalDetail } from './placesignal'
 
 type Go = (r: Route, replace?: boolean) => void
-type Found = { name?: string; missing?: boolean; body: ReactNode }
-
-/* a theatre's or the world's signal, from the signals index */
-function useTheatreSignal(id: string, on: boolean, brief: Brief, go: Go, close: ReactNode): Found {
-  const q = useSignals(on)
-  if (!on) return { body: null }
-  const s = q.data?.signals.find(x => x.id === id)
-  if (s) return { name: s.label, body: <SignalDetail key={id} s={s} brief={brief} go={go} close={close} /> }
-  if (q.data) return { missing: true, body: null }
-  return {
-    body: q.isError ? (
-      <Failed what="the signals" error={q.error} retry={() => q.refetch()} />
-    ) : (
-      <Shape kind="rows" n={6} />
-    ),
-  }
-}
-/* a country's or a sea lane's signal, from the place's own file */
-function usePlaceSignal(id: string, go: Go, close: ReactNode): Found {
-  const p = placeSignalId(id)
-  /* a country or a lane by places.json's kind; the id's length (a country's code has three letters) only until it loads */
-  const row = usePlaces().data?.places.find(r => r.id === p?.place && (r.k === 'c' || r.k === 'l'))
-  const country = row ? row.k === 'c' : p?.kind === 'country'
-  const cq = useCountry(p?.place ?? '', !!p && country)
-  const lq = useLane(p?.place ?? '', !!p && !country)
-  if (!p) return { body: null }
-  const q = country ? cq : lq
-  const c = country ? cq.data : undefined,
-    l = country ? undefined : lq.data
-  const cs = c?.signals?.find(x => x.id === p.family),
-    ls = l?.signals.find(x => x.id === p.family)
-  if (c && cs)
-    return { name: `${c.name}: ${cs.label}`, body: <PlaceSignalDetail key={id} s={cs} c={c} go={go} close={close} /> }
-  if (l && ls)
-    return { name: `${l.name}: ${ls.label}`, body: <LaneSignalDetail key={id} s={ls} l={l} go={go} close={close} /> }
-  if (q.data) return { missing: true, body: null }
-  return {
-    body: q.isError ? (
-      <Failed what={`the ${country ? 'country' : 'sea lane'}`} error={q.error} retry={() => q.refetch()} />
-    ) : (
-      <Shape kind="rows" n={6} />
-    ),
-  }
-}
 
 export function SignalDrawer({
   id,
@@ -100,10 +58,8 @@ function Open({
   onMissing: (id: string) => void
 }) {
   const close = <DrawerClose onClose={onClose} label="Close the signal" />
-  const own = id.includes('.')
-  const a = useTheatreSignal(id, !own, brief, go, close),
-    b = usePlaceSignal(own ? id : '', go, close)
-  const { name, missing, body } = own ? b : a
+  const { found, missing, failed, error, retry } = useOneSignal(id)
+  const name = found && nameOf(found)
   useEffect(() => {
     if (name) onName(name)
   }, [name])
@@ -127,7 +83,17 @@ function Open({
     <>
       <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto" data-signal-open={id}>
         {!name && <div className="flex justify-end px-5 pt-4">{close}</div>}
-        {body}
+        {found?.of === 'theatre' ? (
+          <SignalDetail key={id} s={found.s} brief={brief} go={go} close={close} />
+        ) : found?.of === 'country' ? (
+          <PlaceSignalDetail key={id} s={found.s} c={found.c} go={go} close={close} />
+        ) : found ? (
+          <LaneSignalDetail key={id} s={found.s} l={found.l} go={go} close={close} />
+        ) : failed ? (
+          <Failed what={failed} error={error} retry={retry} />
+        ) : (
+          !missing && <Shape kind="rows" n={6} />
+        )}
       </div>
       <div className="flex h-10 shrink-0 items-center justify-between border-t border-line px-5">
         <Keys items={[...(at >= 0 ? [[['↑', '↓'], 'next signal'] as [string[], string]] : []), [['Esc'], 'close']]} />

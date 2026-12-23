@@ -1,6 +1,6 @@
 /* The rules of World's list (pages/board.tsx), kept apart from what draws it so that they can be tested alone (tests/list.test.ts):
    the order of the rows, the attacks against their usual and how both are said. */
-import type { BriefTheatre, PlaceRow, WarningRow, WarnState } from './data'
+import type { Brief, BriefTheatre, PlaceRow, WarningRow, WarnState } from './data'
 
 type Counts = Pick<WarningRow, 'last4' | 'usual4'> | null | undefined
 export type Order = 'status' | 'region'
@@ -63,3 +63,8 @@ export const findsPlace = (p: PlaceRow, q: string) => {
   const want = plain(q.trim())
   return !want || [p.n, p.s, ...(p.a ?? [])].some(x => x && plain(x).includes(want))
 }
+/* each region's watched theatres and its newer ones, in the list's own order */
+export const byRegion = (brief: Pick<Brief, 'regions'>, sorted: BriefTheatre[]) =>
+  brief.regions
+    .map(r => ({ ...r, rows: sorted.filter(t => t.region === r.id || r.theatres.includes(t.id)) }))
+    .filter(r => r.rows.length)
