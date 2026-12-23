@@ -42,6 +42,8 @@ page titles and addresses. When a new place needs a name, add it here first.
 | A ship report on the map | ship attack (in the key), Ships attacked (the layer) | incident, sea incident |
 | A site whose newest pictures differ | site that looks different, site change (in the key) | changed base, alert |
 | The buttons on World's panels | Hide the list, Show the list, Hide details, Show details, Only the map | Collapse, expand, full screen |
+| A place's page over the whole window | full briefing (Open the full briefing, Close the full briefing) | full screen, expanded view |
+| What lies over the globe on a phone | the sheet | drawer, panel, card |
 
 The place rows above came with the country dossier (K6, `docs/KESTREL_SPEC.md` section 3). Code may keep `base`, `tell`,
 `spillover` and `score`; the rule is about what a reader sees.

@@ -28,12 +28,13 @@ export function read(kept: string | null): Saved {
    is open. It is never kept, so it leaves the reader's choice for a wider window alone. */
 export type State = { saved: Saved; one: 'auto' | Side | 'none'; before: Before | null }
 type Before = { saved: Saved; one: State['one'] }
-/* home: World's front, with no place, list or mark open. bare: the address of the map alone. */
-export type View = { w: number; h: number; home: boolean; bare?: boolean }
+/* home: World's front, with no place, list or mark open. bare: the address of the map alone. full: a full briefing, the open page over
+   all of it, with the globe as its head. */
+export type View = { w: number; h: number; home: boolean; bare?: boolean; full?: boolean }
 
-export const RAIL = 72,
-  RAIL_SLIM = 60,
-  TOP = 52,
+const RAIL = 72,
+  RAIL_SLIM = 60
+export const TOP = 52,
   GAP = 12,
   BAR = 50,
   BAR_LIST = 220 /* px a closed list's bar is wide; the details' is 300, more where the type is larger, and as the
@@ -44,7 +45,7 @@ const TWO = 1240 /* px of window from which both side panels fit */
 const LOW = 560 /* px of globe height under which the timeline starts as one row */
 const clamp = (lo: number, v: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
-export const railOf = (w: number) => (w <= 1100 ? RAIL_SLIM : RAIL)
+const railOf = (w: number) => (w <= 1100 ? RAIL_SLIM : RAIL)
 export const both = (w: number) => w >= TWO
 /* the table of sizes in the build spec, "Layout and sizes" */
 export function widthOf(p: Side, w: number): number {
@@ -57,6 +58,7 @@ export const barOf = (w: number) => (w < 1024 ? BAR_LIST : w < 1800 ? 300 : 340)
 
 export function isOpen(s: State, p: Panel, v: View): boolean {
   if (v.bare) return false
+  if (v.full) return p === 'detail'
   if (p === 'time') return s.saved.time ?? v.h - TOP >= LOW
   if (both(v.w)) return s.saved[p]
   const one = s.one === 'auto' ? (v.home ? 'list' : 'detail') : s.one
@@ -113,6 +115,19 @@ export type Layout = {
   timeDays: boolean
   key: boolean
 }
+/* A full briefing's head, over the globe: the page's bar, then its title at the foot of a view that the globe fills from the right. The
+   cards run under it and cover the rest of the globe. */
+export const PAGE_BAR = 46,
+  PAGE_BAR_PHONE = 48
+const HERO = 300,
+  TITLE = 108 /* px of a phone's picture that the page's title covers, across its whole width */
+export const heroOf = (h: number, phone: boolean) => Math.round(phone ? h * 0.34 : Math.min(HERO, h * 0.36))
+function briefing(w: number, h: number): Free {
+  const left = Math.round(w * 0.42),
+    bottom = Math.max(0, h - GAP - PAGE_BAR - heroOf(h, false))
+  return { left, right: GAP, top: GAP + PAGE_BAR, bottom, w: w - left - GAP, h: h - bottom }
+}
+
 export function layout(s: State, v: View): Layout {
   const open = { list: isOpen(s, 'list', v), detail: isOpen(s, 'detail', v), time: isOpen(s, 'time', v) }
   const rail = railOf(v.w),
@@ -124,6 +139,19 @@ export function layout(s: State, v: View): Layout {
     bottom = GAP + time
   const w = Math.max(0, v.w - rail - left - right),
     h = Math.max(0, v.h - TOP - bottom)
+  if (v.full)
+    return {
+      open,
+      rail,
+      list,
+      detail: v.w - rail,
+      time,
+      free: briefing(v.w - rail, v.h - TOP),
+      tools: { left: 0, right: 0, top: GAP },
+      shadesInLayers: true,
+      timeDays: false,
+      key: false,
+    }
   return {
     open,
     rail,
@@ -136,4 +164,42 @@ export function layout(s: State, v: View): Layout {
     timeDays: w >= 430,
     key: w >= 300,
   }
+}
+
+/* ---------------------------------------------------------------- the phone */
+/* Under 900 px there are no panels: the globe fills the screen between the bar at the top and the one at the foot, and one sheet lies
+   over it with the list or the open page. It rests at one of three heights. Here h is the height of what lies between the screen's
+   top and the bar at its foot. */
+export type Rest = 'low' | 'middle' | 'high'
+export const HEAD = 56 /* px of the bar at the top, which lies over the globe */,
+  NAV = 64 /* px of the bar at the foot */
+/* px of the sheet that stay in view at its lowest: enough for the head of its page (components/sheet.tsx measures it), within reason */
+export const PEEK = 118
+export const peekOf = (head: number) => Math.min(190, Math.max(96, Math.round(head)))
+const RESTS: Rest[] = ['high', 'middle', 'low']
+/* where the sheet's upper edge stands, in px from the top */
+export const sheetTop = (at: Rest, h: number, peek = PEEK) =>
+  at === 'low'
+    ? Math.max(HEAD, h - peek)
+    : at === 'middle'
+      ? Math.round(h * 0.45)
+      : Math.max(HEAD + 6, Math.round(h * 0.08))
+/* where it settles when the finger lets go at top: the nearest height in the direction of the pull, or, after a pull too short to mean
+   one, the nearest of all */
+export function settle(from: Rest, top: number, h: number, peek = PEEK): Rest {
+  const y = (r: Rest) => sheetTop(r, h, peek),
+    start = y(from),
+    way = top - start
+  const near =
+    Math.abs(way) > h * 0.06 ? RESTS.filter(r => r !== from && Math.sign(y(r) - start) === Math.sign(way)) : RESTS
+  return (near.length ? near : [from]).reduce((a, b) => (Math.abs(y(b) - top) < Math.abs(y(a) - top) ? b : a))
+}
+/* a tap on its handle: between middle and high, and up from low */
+export const tapped = (at: Rest): Rest => (at === 'middle' ? 'high' : 'middle')
+/* what the sheet leaves of the globe. At its highest that is nothing, so the globe keeps the view it has over the middle one. A full
+   briefing has no sheet: its title stands at the foot of the globe's part. */
+export function underSheet(at: Rest, w: number, h: number, full = false, peek = PEEK): Free {
+  const top = full ? HEAD + PAGE_BAR_PHONE : HEAD,
+    foot = full ? HEAD + PAGE_BAR_PHONE + heroOf(h, true) - TITLE : sheetTop(at === 'high' ? 'middle' : at, h, peek)
+  return { left: 0, right: 0, top, bottom: h - foot, w, h: foot - top }
 }

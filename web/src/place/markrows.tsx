@@ -18,7 +18,7 @@ export const apart = (miles: number, units: Prefs['units']) =>
 export const reach = (miles: number, units: Prefs['units']) =>
   units === 'metric' ? `${Math.round((miles * KM_PER_MILE) / 10) * 10} km` : `${miles} nautical miles`
 
-export type MarkRow = { m: Mark; end?: ReactNode; sub?: string }
+type MarkRow = { m: Mark; end?: ReactNode; sub?: string }
 export function MarkRows({
   rows,
   first = 8,

@@ -43,6 +43,8 @@ import { DetailBar, HideButton, ListBar, LOOK, PanelHide } from '../components/p
 import { NAME } from '../data/brand'
 import { PlaceKit } from '../place/kit'
 import { MarkKit } from '../place/markkit'
+import { Sheet } from '../components/sheet'
+import { PEEK, type Rest } from '../app/panels'
 import { PanelKit } from '../place/panelkit'
 
 /* The component kit (audit D2): every shared component, in each of its states, live. Open any page with ?kit. The switch at the
@@ -88,6 +90,29 @@ const ROWS = [
   row('kit-f', 'Taiwan Strait', 'Normal', 'steady', 0.01, [0, 0], null),
 ]
 const DAYS = ['Thu 26', 'Fri 27', 'Sat 28', 'Sun 29', 'Mon 30', 'Tue 1', 'Today']
+/* a sheet over a piece of screen, which rests where it is left */
+function SheetSample({ at }: { at: Rest }) {
+  const [rest, setRest] = useState(at),
+    [peek, setPeek] = useState(PEEK)
+  return (
+    <div className="relative h-[340px] overflow-clip rounded-r3 border border-line bg-bg">
+      <Sheet at={rest} onRest={setRest} h={340} peek={peek} onPeek={setPeek}>
+        <div data-phone-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div data-peek className="px-4 pb-2">
+            <p className="eyebrow">Theatre and country, Middle East</p>
+            <p className="mt-1 text-xl font-medium leading-tight tracking-tight">Yemen</p>
+            <p className="mt-1 text-xs text-fg2">Conflict under way</p>
+          </div>
+          {Array.from({ length: 8 }, (_, i) => (
+            <p key={i} className="border-t border-line px-4 py-3 text-xs text-fg2">
+              Row {i + 1}
+            </p>
+          ))}
+        </div>
+      </Sheet>
+    </div>
+  )
+}
 export default function Kit() {
   const [lit, setLit] = useState<string[]>(['air'])
   const tells: Tell[] = WIRES.map(([id, name]) => ({
@@ -635,6 +660,15 @@ export default function Kit() {
                 />
               </div>
             </div>
+          </section>
+          <section className={part} aria-label="The phone's sheet">
+            <h2 className={h}>20 · The phone's sheet</h2>
+            <span className="text-2xs text-fg3">
+              at its lowest, in the middle and at its highest; pull or tap the handle of each
+            </span>
+            {(['low', 'middle', 'high'] as const).map(at => (
+              <SheetSample key={at} at={at} />
+            ))}
           </section>
         </div>
 

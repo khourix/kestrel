@@ -241,3 +241,27 @@ test('a mark or a list the app does not know is dropped, and the place opens', (
   /* a point means something for ships alone */
   assert.deepEqual(parsePath('?list=sites&at=56,25'), { v: 'list', list: 'sites' })
 })
+
+test('a full briefing is the address of its place with view=full, on every kind of place and no other page', () => {
+  for (const [path, r] of [
+    ['yemen/?view=full', { v: 'theatre', id: 'yemen', tab: undefined, full: true }],
+    ['country/cod/signals/?view=full', { v: 'country', id: 'cod', tab: 'signals', full: true }],
+    ['site/al_udeid/?view=full', { v: 'site', id: 'al_udeid', full: true }],
+    ['lane/hormuz/?view=full', { v: 'lane', id: 'hormuz', full: true }],
+  ] as [string, Route][]) {
+    assert.deepEqual(parsePath(path), r)
+    assert.equal(pathFor(r), path)
+  }
+  for (const path of ['?view=full', 'signals/?view=full', 'places/?view=full', 'map/?view=full'])
+    assert.ok(!('full' in parsePath(path)), path)
+  assert.ok(!('full' in parsePath('yemen/?view=half')))
+})
+
+test('a mark opened over a full briefing leads back to it', () => {
+  const r: Route = {
+    v: 'mark',
+    id: 'ship:ukmto-2026-261',
+    over: { v: 'theatre', id: 'yemen', tab: undefined, full: true },
+  }
+  assert.deepEqual(parsePath(pathFor(r)), r)
+})

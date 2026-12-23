@@ -25,5 +25,6 @@ export const onePlace = (r: Route): Route => {
     id: t,
     ...(r.tab ? { tab: r.tab } : {}),
     ...(r.tab === 'signals' ? { of: 'country' as const } : {}),
+    ...(r.full ? { full: true } : {}),
   }
 }

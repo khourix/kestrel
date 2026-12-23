@@ -146,7 +146,7 @@ export const ROUTES: Table = {
     title: (r, d) => `${d.places?.places.find(p => p.k === 'l' && p.id === r.id)?.n || 'Sea lane'} · ${NAME}`,
     back: () => ({ v: 'places', q: { kind: 'lane' } }),
     mark: (r, d) => d.places?.places.find(p => p.k === 'l' && p.id === r.id)?.in?.[0] ?? null,
-    key: same,
+    key: r => 'lane/' + r.id,
     view: (r, p) => <LanePage key={r.id} id={r.id} go={p.go} phone={p.phone} />,
   },
   /* every place on one list, its filters in the address (KESTREL_SPEC.md 8.2) */
@@ -317,7 +317,7 @@ export const LIST_TITLE: Record<ListName, string> = {
 
 /* what is opened on top of a page: a signal, a mark of the globe or one of World's lists */
 type Over = Extract<Route, { v: 'signal' | 'mark' | 'list' }>
-export const isOver = (r: Route): r is Over => r.v === 'signal' || r.v === 'mark' || r.v === 'list'
+const isOver = (r: Route): r is Over => r.v === 'signal' || r.v === 'mark' || r.v === 'list'
 /* the page that is drawn for a route: its own, or for what is opened on a page that page. A signal opened by a link has none, and
    goes with the page it belongs to: its country's signals, its sea lane, or Signals. The map on its own has no room for one, so there
    it is World's. */

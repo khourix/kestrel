@@ -36,6 +36,26 @@ export function extent([w, s, e, n]: Bounds, [lon, lat]: LonLat, r: number, eye:
   return [x0, y0, x1, y1]
 }
 
+/* how near the globe may come to a point and still show where it is: the closest zoom at which the nearest coast or border is no more
+   than px from it. Deep inside a large country there is nothing to see closer in. */
+export function around([lon, lat]: LonLat, lines: readonly (readonly number[])[][], px: number): number {
+  const east = Math.cos(lat * RAD)
+  /* degrees from the point, a degree of longitude being shorter away from the equator, and the short way round the globe */
+  const from = (c: readonly number[]) => [((((c[0] - lon + 180) % 360) + 360) % 360) * east - 180 * east, c[1] - lat]
+  let near = Infinity
+  for (const line of lines) {
+    let [x0, y0] = from(line[0])
+    for (let i = 1; i < line.length; i++) {
+      const [x, y] = from(line[i]),
+        [dx, dy] = [x - x0, y - y0]
+      const on = Math.max(0, Math.min(1, -(x0 * dx + y0 * dy) / (dx * dx + dy * dy || 1)))
+      near = Math.min(near, Math.hypot(x0 + on * dx, y0 + on * dy))
+      ;[x0, y0] = [x, y]
+    }
+  }
+  return Math.log2((px * east) / (near * RAD * WORLD))
+}
+
 /* the middle of the view and the zoom at which the box fills w by h px, whichever side is reached first */
 export function fit(box: Bounds, w: number, h: number, eye: number, maxZoom: number): { center: LonLat; zoom: number } {
   const lon = (box[0] + box[2]) / 2

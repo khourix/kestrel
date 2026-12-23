@@ -147,6 +147,7 @@ then `/`. The builder never writes the root by hand: `brand.SITE` (today `share.
 | `/<theatre>/?wire=<id>`, `/signals/?show=strong`, `/places/?sort=-name`, `/record/?tab=wires`, `/ground/?show=changed`, `/site/<id>/?tab=history` | that page at that tripwire, list, order or tab | the route's `wire`, `show`, `q.sort`, `tab` | 22 December 2026 |
 | `/?mark=<kind>:<name>`, and after a place's address, `/iran/?mark=ship:ukmto-2026-261` | the page of a mark of the globe, on World or on that place. The kinds are `ship`, `air`, `navy`, `heat`, `alert`, `airport`, `sea`, `flight`, `dark` and `loiter`; `web/src/data/marks.ts` gives the names. One that is no longer there opens the page under it and says so | `{ v: 'mark', id, over }` | 23 December 2026 |
 | `/?list=ships`, `sites`, `tripwires`, `signals` or `health`; `/?list=ships&at=56.4,25.3&km=180` | one of World's lists, or only what lies within that many km of a point | `{ v: 'list', list, at, km, over }` | 23 December 2026 |
+| `/<theatre>/?view=full`, and the same after a country, a site or a sea lane, at any of its sections | that place's full briefing, over all of World | the route's `full` | 23 December 2026 |
 | `/?d=2026-12-19`, `/<theatre>/?d=2026-12-19` | World or a theatre on a day of the last 30 | the app's `day` | |
 | `/watchlist/` | Watchlist (later) | `{ v: 'watchlist' }` | later |
 
@@ -584,8 +585,8 @@ export const ROUTES: { [K in Route['v']]: RouteSpec<Extract<Route, { v: K }>> } 
 
 Theatres and sites already open as a pane beside World's map; countries open as a full page. In Kestrel every place opens
 the same way: a **dossier** pane beside the map, the map fitted to the place's box (`CountryFile.box`, the theatre's view,
-the lane's shape, the site's point). Places, Signals, Satellite, Record and Guide are pages. On a phone a dossier is a full
-screen.
+the lane's shape, the site's point). Places, Signals, Satellite, Record and Guide are pages. On a phone a dossier is in the
+sheet over the globe (section 10).
 
 From step 5 and step 6 of World's redesign (23 December 2026) the pane is World's right panel, and a dossier is one page of cards to
 scroll, with a row that jumps to its sections where it has more than three (DESIGN.md, "The right panel"). Nothing has tabs.
@@ -608,6 +609,8 @@ scroll, with a row that jumps to its sections where it has more than three (DESI
 | `web/src/data/marks.ts`, `web/src/place/mark.tsx`, with `rows.tsx` and `markrows.tsx` | the names of the globe's marks, and a page for each | step 7 |
 | `web/src/place/lists.tsx` | World's five lists | step 7 |
 | `web/src/components/timeline.tsx` | the 30 days along the globe's foot | step 7 |
+| `web/src/app/panels.ts` | where World's panels and the phone's sheet stand, and what they leave of the globe | step 3, step 8 |
+| `web/src/components/panelbar.tsx`, `web/src/components/sheet.tsx` | the panels with the bars they close to, and the phone's sheet | step 3, step 8 |
 | `web/src/app/steps.ts` | what the arrow keys and the two arrows in the head go through (8.4) | step 6 |
 | `web/src/components/passes.tsx`, `web/src/components/weeks.tsx` | the chart of radar passes, and the chart of a count by week | step 6 |
 | `web/src/data/data.ts` | the types of section 5 and the hooks of 7.4 | K6 onward |
@@ -635,7 +638,6 @@ New components live in `web/src/place/parts.tsx` unless named otherwise. Every o
 | Component | Props | States it must draw | Notes |
 |---|---|---|---|
 | `PlacePage` | `data, name, eyebrow, sub, sections, section, onSection, back, state` | loading (the shape of the cards after 180 ms), failed (`Failed`), ready | The one frame of every place (`place/page.tsx`) |
-| `ThreeFacts` | `now, next, danger` | each fact its own; borrowed (names its place); nobody keeps it | Always three, always in this order. The warning in its colour, the danger in violet with its chance |
 | `ReadingBar` | `score, lines, trend` | normal; no lines; null | Extracted from today's theatre Reading card so country and theatre draw it the same way. Grey at every value |
 | `WiresCard`, `Lamp` | `rows: Tripwire[]` | on (since when, and what followed before); quiet, behind a button; not watched, in one line; not yet tested | `place/wires.tsx`. One card on a country, a site and a sea lane |
 | `SignalRow` | `s: CountrySignal, span` | in the reading; context number; sight only; late; no data | Name, latest against its own usual, SD, spark, and a `RoleTag` |
@@ -678,6 +680,9 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
   the old card over the map, and a ring with a number opens the list of what it holds. What each says is in DESIGN.md, "The right panel".
 - **The timeline** (`components/timeline.tsx`): the last 30 days in five rows (ships attacked, sites changed, tripwires, unusual heat,
   official alerts), of the world or of the open theatre. A day chosen there is in the address (`?d=`). DESIGN.md, "The timeline".
+- **A full briefing** (step 8, 23 December 2026): any place's page over the whole of World, with the globe as its head and its cards in
+  two or three columns. DESIGN.md, "A full briefing".
+- **The tour**: four steps on the first visit (the list, the globe, the right panel, closing a panel), and again from the Guide.
 - The health readout (8.12) sits in the header with the live dot.
 
 ### 8.2 Places (`/places/`)
@@ -864,9 +869,11 @@ Rules:
 ## 10. Phone and tablet
 
 - Phone (under 600 px): bottom bar with World, Places, Signals, Ground, More. More opens a sheet with Record, Guide, Settings.
-  A dossier is a full screen: its name, its row of sections, its cards. The map appears on World only. The globe is drawn below the top bar, and carries only the open theatre's name.
-- Upright tablet (600 to 899): phone bars, two columns; a dossier keeps its cards in one.
-- Wide (900 up): rail, board, map, dossier pane, as today.
+- World on a phone, rebuilt 23 December 2026 (step 8): the globe fills the screen between the two bars, and one sheet over it holds the
+  list or the open page, at one of three heights. DESIGN.md, "On a phone", has the rules, and `web/tests/panels.test.ts` and
+  `web/scripts/smoke.mjs` hold them, from 360 to 899 px wide.
+- Upright tablet (600 to 899): the phone's layout; a full briefing has its cards in two columns from 740 px.
+- Wide (900 up): the rail, and the globe with the list, the details and the timeline over it.
 - Every tap target is 44 px; the Places filters become one "Filters" sheet on a phone with the same controls.
 
 ## 11. Brand

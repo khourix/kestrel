@@ -1,14 +1,8 @@
 /* What the place dossiers and the pages share (the theatre dossier moved to place/theatre.tsx in K7, KESTREL_SPEC.md 7.3): a feed
    item's route, the level and z marks, the breadcrumbs, the tile frame and a tripwire's record line. */
 import type { ReactNode } from 'react'
-import { ArrowLeft } from 'lucide-react'
 import type { Brief, FeedItem, Route, Tell } from '../data/data'
-import { Lnk, CopyLink } from '../components/ui'
-import { ListButton } from '../components/listpanel'
-import { HideButton } from '../components/panelbar'
-import { cameFrom, goBack } from '../app/from'
 
-type Go = (r: Route, replace?: boolean) => void
 export const toRoute = (to: FeedItem['to']): Route =>
   to.view === 'theatre' && to.id
     ? { v: 'theatre', id: to.id, tab: to.tab }
@@ -44,66 +38,6 @@ export const zWord = (z: number) =>
 /* "Physical, Satellite": a signal's group and what in it, once when the two are the same word */
 export const kindOf = (s: { group: string; sub?: string | null }) =>
   [s.group, s.sub].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')
-
-/* Back, then where this sits: World / region / theatre, or World / region / theatre / base. Back returns to the page this one was
-   opened from and names it beside the arrow when the crumbs do not already ("Places: critical countries"); a page opened by a link
-   goes up to `back`. The crumbs always go up. aside: buttons at the end (Follow) */
-export function Crumbs({
-  back,
-  items,
-  go,
-  aside,
-}: {
-  back: Route
-  items: [string, Route?][]
-  go: Go
-  aside?: ReactNode
-}) {
-  const from = cameFrom()
-  const named = !!from && !items.some(([t]) => t === from)
-  /* a phone has room for one: the nearest page up, since the name itself stands right under it */
-  const up = items.reduce((at, [, r], i) => (r ? i : at), -1)
-  return (
-    <div className="flex min-w-0 items-center gap-2 px-5 pt-3 text-xs text-fg3 max-[899px]:px-4 max-[899px]:pt-2">
-      <button
-        onClick={() => goBack(() => go(back))}
-        aria-label={from ? `Back to ${from}` : 'Back'}
-        className={`tap -ml-2 flex min-h-7 items-center rounded-r1 hover:bg-s2 hover:text-fg ${named ? 'min-w-0 gap-1 px-2 text-left text-fg2 max-[899px]:flex-1' : 'w-7 shrink-0 justify-center max-[899px]:w-9'}`}
-      >
-        <ArrowLeft size={15} className="shrink-0" aria-hidden />
-        {named && <span className="min-w-0">{from}</span>}
-      </button>
-      {named && <i aria-hidden className="h-3.5 w-px shrink-0 bg-line2 max-[899px]:hidden" />}
-      {/* on a phone the way back takes the crumbs' place: the bar at the foot already goes to World */}
-      <nav aria-label="Breadcrumb" className={`min-w-0 flex-1 ${named ? 'max-[899px]:hidden' : ''}`}>
-        {/* no crumb is cut (a name is never cut): a long theatre name takes the next line instead */}
-        <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          {items.map(([t, r], i) => (
-            <li key={i} className={`flex min-w-0 items-center gap-2 ${i === up ? '' : 'max-[899px]:hidden'}`}>
-              {i > 0 && (
-                <span aria-hidden className="text-fg3 max-[899px]:hidden">
-                  /
-                </span>
-              )}
-              {r ? (
-                <Lnk to={r} go={go} className="tap block hover:text-fg">
-                  {t}
-                </Lnk>
-              ) : (
-                <span className="text-fg2">{t}</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <ListButton />
-      {aside}
-      {/* the wide layout has its one Copy link in the top bar */}
-      <CopyLink className="[.ww-wide_&]:hidden" />
-      <HideButton className="-mr-2" />
-    </div>
-  )
-}
 
 /* the tile frame of the Overview and the tabs */
 /* empty: a module with no data folds to one line, its title and why (audit U8), instead of a tile of blank space */

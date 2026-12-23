@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { extent, fit, type Bounds } from '../src/map/fit'
+import { around, extent, fit, type Bounds } from '../src/map/fit'
 
 const EYE = 900 / 2 / Math.tan((36.87 * Math.PI) / 360)
 const radius = (zoom: number, lat: number) => (512 * 2 ** zoom) / (2 * Math.PI) / Math.cos((lat * Math.PI) / 180)
@@ -35,4 +35,24 @@ test('a place across the date line, a place as wide as the globe, and one too sm
   const wide = seen([-170, -60, 170, 80], 400, 400)
   assert.ok(wide.w <= 401 && wide.h <= 401 && Math.max(wide.w, wide.h) > 398, `${wide.w} by ${wide.h}`)
   assert.equal(seen([7.4, 43.72, 7.44, 43.76], 400, 400, 8).zoom, 8)
+})
+
+test('a point is seen from as near as its nearest coast or border allows', () => {
+  /* a border along 40 degrees north, from 170 east over the date line to 170 west */
+  const line = [
+    [170, 40],
+    [-170, 40],
+  ]
+  /* px from the middle to the line's nearest point, on the globe at that zoom */
+  const px = (zoom: number, lat: number) => radius(zoom, lat) * Math.sin((Math.abs(lat - 40) * Math.PI) / 180)
+  for (const [lon, lat] of [
+    [180, 38],
+    [-175, 41],
+    [175, 35],
+  ] as [number, number][])
+    assert.ok(Math.abs(px(around([lon, lat], [line], 190), lat) - 190) < 2, `${lon}, ${lat}`)
+  /* measured to the line itself, not to its ends */
+  assert.ok(around([180, 39], [line], 190) > around([180, 36], [line], 190) + 1.5)
+  /* a point on the line may be seen from anywhere */
+  assert.equal(around([180, 40], [line], 190), Infinity)
 })

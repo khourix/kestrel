@@ -56,8 +56,8 @@ import { byCore, eventStep, figure, usualStep, SHADES, type Shade, type Tint } f
 import { MapBar, MapKey, LandKey, LayerSheet, STEPS, stepWord, glass } from './layerpanel'
 import { addHatch, addIcons, addLiveLayers, css, paintLive, RING, ringOf, steady } from './marks'
 import { earthLayer, globeRadius, type Earth } from './earth'
-import { fit, type Bounds } from './fit'
-import { facing, place, towards, words, type Box, type Name, type Word } from './names'
+import { around, fit, type Bounds } from './fit'
+import { facing, place, siteName, towards, words, type Box, type Name, type Word } from './names'
 import { hoverTheatre, NowMark, useHoveredTheatre } from '../components/ui'
 import { attacksLine, byStatus, isTall, stateOf, timesUsual } from '../data/list'
 import { dangerFor } from '../data/facts'
@@ -135,6 +135,9 @@ function outlineOf(names: Set<string>, topo: any): GeoJSON.MultiLineString | nul
   ) as GeoJSON.MultiLineString
   return g.coordinates.length ? { type: 'MultiLineString', coordinates: g.coordinates.map(unwrap) } : null
 }
+/* every coast and border, for how near the globe comes to a point */
+let edges: LonLat[][] | null = null
+const coasts = () => (edges ??= mesh(coarse as any, (coarse as any).objects.countries).coordinates as LonLat[][])
 export const HOME: LonLat = [50, 21] // the world view is a globe centred on the Middle East
 
 /* hex colour a mixed into b at weight w (0..1) */
@@ -197,11 +200,7 @@ function paints() {
   }
 }
 
-/* how far the page under the phone's strip reaches up over it */
-const LIP = 12
-function worldZoom(w: number, h: number, strip = false) {
-  /* the phone's strip is a locator (audit V1): the whole globe fits in it, above the page's lip, so every theatre's side shows */
-  if (strip) return Math.max(-2, Math.log2((2 * Math.PI * Math.max(36, (h - LIP) / 2 - 4)) / 512))
+function worldZoom(w: number, h: number) {
   const R = Math.max(80, Math.min(w * 0.56, h * 0.5)) // globe radius in px: the globe spans the map, as in the prototype; never NaN on a zero-size first layout
   return Math.max(0, Math.log2((2 * Math.PI * R) / 512))
 }
@@ -218,6 +217,8 @@ const QUIET = {
 }
 const NAME_BOX =
   'absolute left-0 top-0 flex h-[calc(22px*var(--lbl))] items-center gap-1 whitespace-nowrap text-[calc(var(--text-2xs)*var(--lbl))] pointer-events-auto data-[at=off]:invisible data-[at=off]:pointer-events-none'
+/* px of the phone's bar at the top, which lies over the globe, with a little air under it */
+const PHONE_BAR = 60
 const isLight = () => document.documentElement.dataset.theme === 'light'
 const cosd = (deg: number) => Math.cos((deg * Math.PI) / 180)
 
@@ -232,6 +233,10 @@ type Props = {
      it. room: what the tools give up where that is little. only: the button that closes every panel. */
   free: Pick<Free, 'left' | 'right' | 'bottom'>
   room?: Pick<Layout, 'tools' | 'free' | 'shadesInLayers' | 'key'>
+  /* the globe is the head of a full briefing: nothing on it but the names, below a bar that ends this far down */
+  under?: number
+  /* the phone's key, which has room once its sheet is at its lowest */
+  legend?: boolean
   only?: { on: boolean; toggle: () => void }
   onPick: (r: Route) => void
   flat?: boolean
@@ -245,8 +250,6 @@ type Props = {
   onLayers?: (patch: Partial<Layers>) => void
   /* wall: the wall screen's map, with no controls, moving slowly between theatres (a long camera flight; a cut under reduced motion) */
   wall?: boolean
-  /* strip: the phone's strip of map above World or a theatre (audit V1): no controls, the theatre's name on it, and the whole strip opens the full map (App lays a button over it) */
-  strip?: boolean
 }
 /* how near the globe comes to an open mark: until a coast shows round one at sea or in the air, and the towns round one on land */
 const MARK_ZOOM: Record<MarkKind, number> = {
@@ -326,8 +329,11 @@ export function MapView({
   layers,
   onLayers,
   wall = false,
-  strip = false,
+  under,
+  legend = true,
 }: Props) {
+  /* what the bar takes of the whole globe's room on a phone; a little of it stands under the bar and the sheet */
+  const barTook = wide || wall ? 0 : PHONE_BAR - 36
   const box = useRef<HTMLDivElement>(null),
     ov = useRef<HTMLDivElement>(null),
     dock = useRef<HTMLDivElement>(null)
@@ -390,8 +396,8 @@ export function MapView({
   }, [live, rp])
   /* the marks, each under the name its page has (data/marks.ts), and the one whose page is open */
   const kind = open?.v === 'mark' ? kindOfMark(open.id) : open?.list === 'ships' ? 'ship' : null
-  const alerts = useAlerts((!strip && !wall) || kind === 'alert').data,
-    ships = useShips(!strip || kind === 'ship').data
+  const alerts = useAlerts(!wall || kind === 'alert').data,
+    ships = useShips(true).data
   const files = useMemo<MarkFiles>(
     () => ({ live, ships: ships?.reports, alerts: alerts?.alerts }),
     [live, ships, alerts],
@@ -405,7 +411,7 @@ export function MapView({
   const showing = useMemo<Layers>(() => (kind ? { ...layers, [LAYER_OF[kind]]: true } : layers), [layers, kind])
   /* every country by the name the map's outlines carry: a click outside the theatres opens its page, and Sees little hatches it */
   const countries = useCountries().data,
-    small = strip || wall // the phone's strip and the wall tint countries by level, and neither open nor hatch them
+    small = wall // the wall tints countries by level, and neither opens nor hatches them
   const byMap = useMemo(() => {
     const o: Record<string, CountryRow> = {}
     if (!small) for (const c of countries?.countries || []) if (c.map) o[c.map] = c
@@ -585,7 +591,7 @@ export function MapView({
   /* what the camera keeps clear at the top: the chips on wide screens, the header on a phone. Read through a ref, so a chip
      switched on or off (and the chips rewrapping) never moves the camera. */
   const tools = room?.tools ?? { left: 0, right: 0, top: 14 }
-  const top = wide ? tools.top + dockH + 14 : strip ? 0 : 60 + (dockH ? dockH + 8 : 0)
+  const top = under ?? (wide ? tools.top + dockH + 14 : PHONE_BAR)
   const topRef = useRef(top)
   topRef.current = top
   /* the free part of the map, read through a ref as well: a panel that opens moves the camera in its own way, below */
@@ -593,7 +599,7 @@ export function MapView({
   freeRef.current = free
   const padded = (more = 0): Pad => ({
     top: topRef.current + more,
-    bottom: freeRef.current.bottom + more + (strip ? LIP : 0),
+    bottom: freeRef.current.bottom + more,
     left: freeRef.current.left + more,
     right: freeRef.current.right + more,
   })
@@ -620,7 +626,7 @@ export function MapView({
     m.flyTo({ ...fit(box, w * share, h * share, eye, maxZoom), padding, duration, essential: true })
   }
   const wholeZoom = (m: maplibregl.Map, f = freeRef.current) =>
-    worldZoom(m.getContainer().clientWidth - f.left - f.right, m.getContainer().clientHeight - f.bottom, strip)
+    worldZoom(m.getContainer().clientWidth - f.left - f.right, m.getContainer().clientHeight - f.bottom - barTook)
 
   useEffect(() => {
     const el = dock.current
@@ -628,7 +634,7 @@ export function MapView({
     const o = new ResizeObserver(() => setDockH(el.offsetHeight))
     o.observe(el)
     return () => o.disconnect()
-  }, [wide, live, strip])
+  }, [wide, live, legend, under])
 
   /* create once */
   useEffect(() => {
@@ -643,10 +649,9 @@ export function MapView({
       center: HOME,
       zoom: worldZoom(
         box.current!.clientWidth - free.left - free.right,
-        box.current!.clientHeight - free.bottom,
-        strip,
+        box.current!.clientHeight - free.bottom - barTook,
       ),
-      minZoom: strip ? -2 : 0.6, // the strip's locator globe is smaller than the full map's smallest
+      minZoom: 0.4,
       maxZoom: 16,
       style: {
         version: 8,
@@ -1147,36 +1152,40 @@ export function MapView({
     const m = map.current
     if (!m || !ready) return
     whole.current = false
-    const padding = padded(),
-      around = strip ? padded(8) : padding // the strip is short: a place fills it, above the page's lip
+    const padding = padded()
     const duration = reduced() ? 0 : wall ? 3000 : undefined // the wall: a short move, then still (wall.tsx)
     const focus = route.v === 'theatre' ? route.id : route.v === 'signals' ? route.th : undefined // Signals filtered to a theatre shows that theatre
     const b = route.v === 'site' ? live?.bases.find(x => x.id === route.id) : undefined
-    /* a mark where its coast can be seen, and never further out than the reader already is; the ships in one spot, all of them */
+    /* a point as near as its kind asks for, with the nearest coast or border in view: deep inside a large country there is nothing to
+       see closer in */
+    const { clientWidth, clientHeight } = m.getContainer(),
+      room = Math.min(clientWidth - padding.left - padding.right, clientHeight - padding.top - padding.bottom)
+    const within = (ll: LonLat, zoom: number) => Math.max(4, Math.min(zoom, around(ll, coasts(), room * 0.35)))
+    /* a mark, never further out than the reader already is; the ships in one spot, all of them */
     if (mark) {
-      const near = MARK_ZOOM[mark.kind],
-        zoom = strip ? near - 1 : Math.max(near, Math.min(m.getZoom(), 10))
+      const near = within(mark.x.ll, MARK_ZOOM[mark.kind]),
+        zoom = Math.max(near, Math.min(m.getZoom(), 10))
       return void m.flyTo({ center: mark.x.ll, zoom, padding, duration: duration ?? 1400, essential: true })
     }
     if (spot) {
       const [lon, lat] = spot.at!,
         up = (spot.km ?? 0) / 111,
         side = up / Math.max(0.2, cosd(lat))
-      return show([lon - side, lat - up, lon + side, lat + up], around, strip ? 1 : 0.7, 9, duration ?? 1100)
+      return show([lon - side, lat - up, lon + side, lat + up], padding, 0.7, 9, duration ?? 1100)
     }
     /* a site in its surroundings: the coast, the borders and the other sites near it, not the picture its page already shows */
-    if (b) m.flyTo({ center: b.ll, zoom: strip ? 5.5 : 7, padding, duration: duration ?? 1400, essential: true })
+    if (b) m.flyTo({ center: b.ll, zoom: within(b.ll, 7), padding, duration: duration ?? 1400, essential: true })
     else if (laneId) {
-      if (laneBox) show([...laneBox[0], ...laneBox[1]], around, strip ? 1 : 0.7, basemap ? 9 : 8, duration ?? 1100)
+      if (laneBox) show([...laneBox[0], ...laneBox[1]], padding, 0.7, basemap ? 9 : 8, duration ?? 1100)
     } else if (countryId) {
       /* a small country fills the view too: Malta needs zoom 9, and only the basemap has a coastline worth it past 8 */
-      if (countryBox) show(countryBox, around, strip ? 1 : 0.72, basemap ? 10.5 : 8, duration ?? 1100)
+      if (countryBox) show(countryBox, padding, 0.72, basemap ? 10.5 : 8, duration ?? 1100)
     } else if (focus) {
       /* a newer theatre has no view of its own in live.json yet: it is framed from its member countries' outline */
       const shape = outlines.features.find(f => f.properties!.id === focus)
       const v = live?.theatres[focus]?.view ?? (shape && bboxOf(shape.geometry)),
         c = th[focus]?.center ?? brief.newer?.find(t => t.id === focus)?.center
-      if (v) show([...v[0], ...v[1]], around, strip ? 1 : 0.92, 6, duration ?? 1100)
+      if (v) show([...v[0], ...v[1]], padding, 0.92, 6, duration ?? 1100)
       else if (c) m.flyTo({ center: c, zoom: 4, padding, duration, essential: true })
     } else if (route.v !== 'site') home()
   }
@@ -1218,7 +1227,7 @@ export function MapView({
       duration: reduced() ? 0 : 400,
       essential: true,
     })
-  }, [free.left, free.right, free.bottom, room?.free.w, room?.free.h])
+  }, [free.left, free.right, free.bottom, room?.free.w, room?.free.h, under])
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
@@ -1241,7 +1250,7 @@ export function MapView({
         ? dangerFor(places, live?.outlines?.find(o => o.id === id)?.members.map(i => i.toLowerCase()) ?? [])?.ch
         : null
     const all = rows
-      .filter(t => t.center && (!strip || t.id === sel) && short(t.name) !== countryLabel?.name)
+      .filter(t => t.center && short(t.name) !== countryLabel?.name)
       .map(t => {
         const s = stateOf(t),
           d = shade === 'danger' ? danger(t.id) : null
@@ -1261,19 +1270,20 @@ export function MapView({
         }
       })
     return shade === 'warning' ? all : all.sort((a, b) => +!!b.says - +!!a.says || b.size - a.size)
-  }, [rows, shade, places, live, sel, strip, countryLabel])
+  }, [rows, shade, places, live, sel, countryLabel])
   /* the quiet words: sites that look different, seas, straits and cities, each from the size of the globe where there is room for it */
   const quiet = useMemo(() => {
     const seas = new Set((live?.seas ?? []).map(x => x.name))
     return [
+      /* the open one first, whatever was seen there */
       ...bases
-        .filter(b => changed(b))
+        .filter(b => changed(b) || b.id === selBase)
+        .sort((a, b) => +(b.id === selBase) - +(a.id === selBase))
         .map(b => ({
           kind: 'base' as const,
           id: 'b' + b.id,
           ll: b.ll,
-          /* the place, whole: "Bandar Abbas: 9th air base and naval base" is "Bandar Abbas", never "Bandar Abbas: 9th" */
-          name: b.name.split(/:|,| air base| Air Base| missile base| naval base/)[0],
+          name: siteName(b.name),
         })),
       ...(live?.seas ?? []).map(x => ({ kind: 'sea' as const, id: 's' + x.name, ll: x.ll, name: x.name })),
       ...(live?.chokepoints ?? [])
@@ -1281,7 +1291,7 @@ export function MapView({
         .map(x => ({ kind: 'choke' as const, id: 'c' + x.name, ll: x.ll, name: x.name })),
       ...(live?.cities ?? []).map(x => ({ kind: 'city' as const, id: 't' + x.name, ll: x.ll, name: x.name })),
     ]
-  }, [live, bases])
+  }, [live, bases, selBase])
   /* the marks that no name may cover: the sites that look different, and the ship reports as they are drawn, one by one or as a ring */
   const marks = useRef<{ ll: LonLat; r: number }[]>([])
   useEffect(() => {
@@ -1291,7 +1301,8 @@ export function MapView({
       const found: typeof marks.current = []
       /* the sites as they are drawn: the ones that look different, and an open theatre's others, smaller */
       for (const b of bases)
-        if (showing.bases && (changed(b) || (listed != null && b.theatres.includes(listed))))
+        if (b.id === selBase) found.push({ ll: b.ll, r: 13 })
+        else if (showing.bases && (changed(b) || (listed != null && b.theatres.includes(listed))))
           found.push({ ll: b.ll, r: changed(b) ? 9 : 6 })
       if (showing.incidents) {
         const had = new Set<string>()
@@ -1314,7 +1325,7 @@ export function MapView({
       m.off('sourcedata', loaded)
       m.off('moveend', read)
     }
-  }, [ready, bases, showing, reports, listed])
+  }, [ready, bases, showing, reports, listed, selBase])
   const lay = useRef(() => {})
   const spots = useRef(new Map<string, number>())
   /* names and words are measured only when what they say changes */
@@ -1380,14 +1391,18 @@ export function MapView({
       }
       const area: Box = [
         f.left + 4,
-        wall ? H * 0.1 : wide ? tools.top + dockH + 6 : strip ? 2 : 64, // the wall's caption, the tools with their key, the phone's key
+        wall ? H * 0.1 : (under ?? (wide ? tools.top + dockH : PHONE_BAR)) + 6, // the wall's caption, the briefing's bar, the tools with their key, the phone's bar
         W - f.right - 4,
-        H - f.bottom - (strip ? 14 : 4),
+        H - f.bottom - 4,
       ]
       /* the zoom buttons, and the credit line in the other corner */
       const foot = H - f.bottom,
         taken: Box[] = [[f.left, foot - credit.current.h - 14, f.left + credit.current.w + 18, foot]]
       if (wide && !wall) taken.push([W - f.right - 56, foot - 200, W - f.right, foot])
+      if (!wide && under == null) taken.push([W - 66, foot - 112, W, foot], [W - 66, 0, W, PHONE_BAR + 56])
+      /* the phone's key lies over the globe, which keeps its place when the key comes and goes */
+      const key = !wide && dock.current
+      if (key) taken.push([0, 0, key.offsetLeft + key.offsetWidth + 6, key.offsetTop + key.offsetHeight + 6])
       const covered = marks.current.flatMap(({ ll, r }): Box[] => {
         const p = at(ll)
         return p.up > 0 ? [[p.x - r, p.y - r, p.x + r, p.y + r]] : []
@@ -1419,10 +1434,12 @@ export function MapView({
       const next: Word[] = []
       for (const q of quiet) {
         const s = size.current.get(q.id)
-        if (!s || strip || r < FROM[q.kind] || (q.kind === 'base' ? !showing.bases : !showing.names)) continue
+        if (!s || r < FROM[q.kind] || (q.kind === 'base' ? !showing.bases : !showing.names)) continue
         const p = at(q.ll)
         if (p.up < 0.12) continue
-        const x = q.kind === 'base' ? p.x + 13 : q.kind === 'city' ? p.x - 2 : p.x - s.w / 2,
+        /* the open site's mark is half as large again */
+        const x =
+            q.kind === 'base' ? p.x + (q.id === 'b' + selBase ? 17 : 13) : q.kind === 'city' ? p.x - 2 : p.x - s.w / 2,
           y = q.kind === 'choke' ? p.y + 12 : p.y - s.h / 2,
           word: Word = { id: q.id, x, y, w: s.w, h: s.h }
         next.push(q.kind === 'city' ? { ...word, dot: DOT, flip: p.x + 2 - s.w } : word)
@@ -1470,7 +1487,7 @@ export function MapView({
     tools.top,
     wide,
     labels,
-    strip,
+    under,
     countryLabel,
     point?.join(),
     showing,
@@ -1543,7 +1560,7 @@ export function MapView({
     'grid h-8 w-8 max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
 
   return (
-    <div className={`absolute inset-0 select-none overflow-hidden bg-bg ${strip ? 'ww-strip' : ''}`}>
+    <div className="absolute inset-0 select-none overflow-hidden bg-bg">
       <div
         ref={box}
         style={{ position: 'absolute', inset: 0 }}
@@ -1554,7 +1571,7 @@ export function MapView({
       <div
         ref={ov}
         className="pointer-events-none absolute inset-0"
-        style={{ ['--lbl' as string]: labels, clipPath: wide || strip ? undefined : 'inset(60px 0 0 0)' }}
+        style={{ ['--lbl' as string]: labels, clipPath: wide ? undefined : `inset(${PHONE_BAR}px 0 0 0)` }}
       >
         {/* a ring round the open mark, or round a country too small to see */}
         {point && (
@@ -1681,7 +1698,7 @@ export function MapView({
         className="pointer-events-none absolute top-0 [&>*]:pointer-events-auto"
         style={{ left: free.left, right: free.right, bottom: free.bottom }}
       >
-        {wide && live && !wall && (
+        {wide && live && !wall && under == null && (
           <div
             ref={dock}
             role="group"
@@ -1694,17 +1711,19 @@ export function MapView({
           </div>
         )}
         {/* the phone's full map always says what its colours mean; they are chosen under Layers, with everything else */}
-        {!wide && live && !wall && !strip && (
+        {!wide && live && !wall && legend && under == null && (
           <div
             ref={dock}
+            data-map-part="key"
             className={`absolute left-4 top-[66px] z-raised max-w-[calc(100%-84px)] rounded-r3 px-3 py-2 text-2xs text-fg2 shadow-[var(--shadow)] ${glass}`}
           >
             <p className="mb-1 font-medium text-fg">{SHADES[shade].name}</p>
             {landKey}
           </div>
         )}
-        {!wide && live && !wall && !strip && (
+        {!wide && live && !wall && under == null && (
           <button
+            data-map-part="layers"
             onClick={() => setSheet(true)}
             aria-label={`Map layers, ${marksOn.length} shown`}
             aria-haspopup="dialog"
@@ -1715,7 +1734,7 @@ export function MapView({
         )}
         {!wide && <LayerSheet {...choices} open={sheet} onClose={() => setSheet(false)} />}
         {/* bottom right, above the timeline, so the legend chips can take the map's full width */}
-        {!wall && !strip && (
+        {!wall && under == null && (
           <div
             data-map-part="zoom"
             className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass.replace('border-line', 'border-edge')}`}

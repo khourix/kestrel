@@ -11,14 +11,11 @@ import {
 import { Satellite, Plane, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   useBase,
-  usePlaces,
   asset,
   baseState,
   shortDate,
   dayYear,
-  short,
   emergency,
-  type Brief,
   type LiveMap,
   type Route,
   type BasePart,
@@ -31,8 +28,7 @@ import {
 } from '../data/data'
 import { Spark, Lnk, Tag, Skeleton, useWidth } from '../components/ui'
 import { PassChart } from '../components/passes'
-import { Keys, useArrowKeys, useNoShrink } from '../components/pane'
-import { ListHead } from '../components/listpanel'
+import { Keys, useNoShrink } from '../components/pane'
 import { Card, CardNote } from '../place/page'
 
 /* What is physically happening in a place, and the site dossier. Everything here reads map/live.json,
@@ -229,62 +225,6 @@ export function BaseCell({ b, go, onPick, on = false }: { b: MapBase; go: Go; on
     <Lnk to={{ v: 'site', id: b.id }} go={go} {...box}>
       {body}
     </Lnk>
-  )
-}
-
-/* the bases of the open base's theatre, changed first, beside the map; ↑ ↓ step from base to base */
-export function BaseList({ id, brief, live, go }: { id: string; brief: Brief; live?: LiveMap; go: Go }) {
-  const places = usePlaces()
-  /* a site no run watches lists its theatre's watched sites, from its places.json row */
-  const th =
-    live?.bases.find(b => b.id === id)?.theatres[0] ??
-    places.data?.places.find(p => p.k === 's' && p.id === id)?.in?.[0]
-  const bases = useMemo(() => sitePeers(live, th), [live, th])
-  const at = bases.findIndex(b => b.id === id)
-  useArrowKeys(
-    bases.length > 1,
-    () => at > 0 && go({ v: 'site', id: bases[at - 1].id }, true),
-    () => at < bases.length - 1 && go({ v: 'site', id: bases[at + 1].id }, true),
-    'y',
-  )
-  const thName = th ? short(brief.theatres.find(t => t.id === th)?.name || th) : ''
-  return (
-    <nav aria-label={`Sites in ${thName}`} className="flex h-full min-h-0 flex-col">
-      <ListHead
-        up={thName || 'World'}
-        onUp={() => go(th ? { v: 'theatre', id: th, tab: 'ground' } : { v: 'brief' })}
-        count={`${bases.length} sites`}
-      />
-      <ul className="scroll-thin min-h-0 flex-1 overflow-y-auto">
-        {bases.map(b => {
-          const on = b.id === id,
-            m = baseMark(b.state)
-          return (
-            <li key={b.id} data-row={b.id} className="border-b border-line">
-              <button
-                onClick={() => go({ v: 'site', id: b.id }, true)}
-                aria-current={on ? 'true' : undefined}
-                ref={el => {
-                  if (on && el) el.scrollIntoView({ block: 'nearest' })
-                }}
-                className={`relative flex min-h-[34px] w-full items-center gap-2 px-3 py-1 text-left text-xs leading-tight transition-colors duration-hover ${on ? 'bg-s3 font-medium text-fg' : 'text-fg hover:bg-s2'}`}
-              >
-                {on && <i className="absolute inset-y-0 left-0 w-[2px] bg-sel" aria-hidden />}
-                <i
-                  aria-hidden
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${b.state === 'nodata' ? 'border border-fg3' : ''}`}
-                  style={{ background: b.state === 'nodata' ? 'transparent' : m || 'var(--fg3)' }}
-                />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{b.name.split(',')[0]}</span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-      <div className="flex h-9 shrink-0 items-center border-t border-line px-3 pointer-coarse:hidden">
-        <Keys items={[[['↑', '↓'], 'next site']]} />
-      </div>
-    </nav>
   )
 }
 

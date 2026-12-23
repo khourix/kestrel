@@ -18,7 +18,7 @@ export const SHADES: Record<Tint, { name: string; says: string }> = {
   day: { name: 'What happened', says: 'How much was recorded there on that day' },
 }
 /* the attacks of four weeks over the usual four, from which a theatre is coloured, and from which it is coloured strongly */
-export const ABOVE = 1.2,
+const ABOVE = 1.2,
   TWICE = 2
 const FEW = 5 /* where none is usual, this many attacks are not yet worth a colour */
 const NAMED = 0.12 /* the standing danger from which a name carries it */

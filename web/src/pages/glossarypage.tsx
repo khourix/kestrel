@@ -525,7 +525,7 @@ const KEYS: [string[], string][] = [
     ['↑', '↓'],
     'Move through the rows of the list; with a place, a site or a signal open, the one before or after it in the list it came from',
   ],
-  [['←', '→'], 'Step a day on Today and on the 30-day strip; turn a page of a list'],
+  [['←', '→'], 'Step a day on World, through the last 30; turn a page of a list'],
   [['↵'], 'Open the highlighted row'],
   [['['], 'On World, hide or show the list'],
   [[']'], 'On World, hide or show the details'],
@@ -533,7 +533,10 @@ const KEYS: [string[], string][] = [
   [['?'], 'Open this guide'],
   [['⌘', 'K'], 'Search theatres, countries, sites, signals and words (also /)'],
   [['F'], 'On the wall, switch full screen'],
-  [['Esc'], 'Back one step: close what is open, leave a replayed day, then return to the page you came from'],
+  [
+    ['Esc'],
+    'Back one step: close what is open, make a full briefing a panel again, leave a replayed day, then return to the page you came from',
+  ],
 ]
 function KeysPart() {
   return (

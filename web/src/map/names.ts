@@ -170,3 +170,14 @@ export function towards(at: readonly [number, number], middle: readonly [number,
   const [l, p, p0] = [(at[0] - middle[0]) * RAD, at[1] * RAD, middle[1] * RAD]
   return [Math.cos(p) * Math.sin(l), -(Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l))]
 }
+
+/* a site by its place alone, whole: "Cam Ranh naval and air base, Vietnam" is "Cam Ranh", and "Bandar Abbas: 9th air base and naval
+   base" is "Bandar Abbas" */
+export const siteName = (name: string) =>
+  name
+    .split(/[:,]/)[0]
+    .replace(/ \([^)]*\)/g, '')
+    .replace(
+      /(?: \d+\w\w tactical| underground)?(?: (?:air|force|naval|missile|submarine|airport|port|operating|silo|and))+ (?:base|station|garrison)$/i,
+      '',
+    )

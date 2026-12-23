@@ -27,16 +27,15 @@ after the settled rules above and before everything below.
    (`.ww-hatch`, thin diagonal lines in `line2`). Silence is never shown as calm.
 4. **Colour must be earned.** A level gets its colour only after its gate passed (countries: the calm-day check in
    `COUNTRY_LINES_PLAN.md`). Until then a country shows its signals and kinds of signal, but no reading, no lines and no
-   level, and the Signals tab says "Not yet switched on". A place with too few live kinds of signal says "Not enough signals
+   level, and its Signals section says "Not yet switched on". A place with too few live kinds of signal says "Not enough signals
    to score" instead, gate or no gate: that is a fact about coverage, not about the gate. The signals number, when shown, is
    grey at every value (`ReadingBar`).
-5. **Three facts, one order.** Under every name (`ThreeFacts`, `web/src/place/facts.tsx`): Now, Next four weeks (the early
-   warning), Standing danger (the 30-day chance, always with its percentage). A theatre has a warning and a country has a danger;
-   each borrows the other's and names the place it comes from. A fact nobody keeps says so. Every other number is on the
-   Signals tab.
+5. **Three facts, one order.** What is happening now, which stands under the name; the next four weeks (the early warning); standing
+   danger (the 30-day chance, always with its percentage). A theatre has a warning and a country has a danger; a page that gives the
+   other's names the place it comes from. A fact nobody keeps says so.
 
-Every place opens in the same frame (`web/src/place/shell.tsx`: crumbs, head, lead, tabs, a body that scrolls in its own
-pane), beside World's map, which flies to the place. Each part in `web/src/place/parts.tsx` draws all its states, missing
+Every place opens in the same frame (`web/src/place/page.tsx`: the way back, the name, its sections, their cards), beside World's
+globe, which flies to the place. Each part in `web/src/place/parts.tsx` draws all its states, missing
 ones included, and each state is on the `?kit` page.
 
 ## Colour roles
@@ -81,7 +80,7 @@ screen) and horizontal space rounds up.
 |---|---|---|---|
 | 0 | canvas | `bg` | the page, the map |
 | 1 | surface | `s1` or `s2`, `line` border | panels, tiles, rows |
-| 1 | surface over the map | `s1` at 92%, `line2` border, 12 px corners, no shadow | World's list, details and timeline, and their bars |
+| 1 | surface over the map | `s1` at 95%, `line2` border, 12 px corners, no shadow and no blur, which would be drawn anew for every frame the globe turns | World's list, details and timeline, and their bars |
 | 2 | raised | `line2` border, plus `--shadow-1` in light | a view's primary card (a theatre's Reading) |
 | 3 | overlay | `s1`, `line2` border, `--shadow` | popovers, sheets, drawers, dialogs |
 
@@ -127,8 +126,8 @@ or the app's setting, turns every move into a cut.
 
 ## The right panel
 
-Everything opened from World appears in the panel at its right, in one frame (`web/src/place/page.tsx`). On a phone the same page is the
-screen itself. Every part and state of it is on `?kit`.
+Everything opened from World appears in the panel at its right, in one frame (`web/src/place/page.tsx`). On a phone the same page is in
+the sheet over the globe ("On a phone", below). Every part and state of it is on `?kit`.
 
 - The head is 46 px and never scrolls away: the way back, "World" and, once its heading has scrolled out of sight, the page's name; then
   the place before and after it in the list, Follow, and the button that hides the panel, always last.
@@ -172,6 +171,21 @@ screen itself. Every part and state of it is on `?kit`.
 - A past day, chosen on the timeline, is a page too: the world's, with its own four counts and events, or an open theatre's, whose first
   card gives that day's level, tripwires and events and says that the rest is today's. Any other page gives way to the world's day.
 
+### A full briefing
+
+A theatre, a country, a site or a sea lane opens over the whole of World from the button beside the one that hides the panel. It is the
+same page with more room, and never holds anything the panel does not.
+
+- Its head is the globe itself: the place at the right, its name in the serif at the foot of the left, and the land fading under the name.
+  The bar with the way back floats over it, and the row of sections stays under that bar once the head has scrolled away.
+- The cards of every section run in one grid of columns: three from 1,180 px of page, two from 740, one below. Each column fills from
+  the top, so no card leaves a hole beside a taller one, and the order of the sections still reads from the top left.
+- It has an address (`?view=full`) and is a step of its own, so Back closes it. Its button and Escape close it at the section the reader
+  is in. A move to another section, or to the place before or after it, stays a full briefing.
+- The list, the timeline and the map's tools wait behind it, out of reach of the pointer and of Tab. A mark or a signal opened from it
+  stands in the panel as always, and the way back from there leads to the briefing.
+- The map's own credit line is out of sight, so the head has a button for it.
+
 ## The timeline
 
 The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`; what counts as an event is in `web/src/data/events.ts`).
@@ -182,6 +196,7 @@ The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`;
   anywhere on World. The pointer gets the day in words, and "Table" gives every number.
 - With a theatre open it counts that theatre's events only, and says whose they are.
 - Play goes through the days at 900 ms each and stops at today. Escape stops it, and Escape again goes back to today.
+- On a phone it stands in Today, under the four counts, with two dates and today along its foot.
 - Folded, it is one row: the days as bars of everything together, or "Nothing recorded here".
 - On a past day the globe shows what that day had: the land's colour where that day's levels are kept, its ship reports, sites, heat and
   alerts. What has no history (aircraft, warships, airports, warnings) is off, and Layers says "Not kept for past days".
@@ -213,8 +228,8 @@ The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`;
 - One Copy link: in the top bar from 900 px, on the page itself below that. It copies the address as it is.
 - Not found is a plain page: what is missing, the search, World and Places.
 - Every place has World's list one press away. From 900 px it is the panel at the left, with the open place marked: it stays when a
-  place opens, or waits as a bar in its corner. Below that it is behind the list button at the start of the crumbs, and a pick
-  closes it.
+  place opens, or waits as a bar in its corner. Below that the page takes the list's place in the sheet, and the arrow at the page's
+  top brings the list back as it was.
 - ↑ and ↓ step from the open place to the one above or below it in the list, at the same part. A step adds nothing to Back.
 - Nothing opens by itself. With the details closed, a press on a place moves the globe there, and the bar says what is open and one
   line about it.
@@ -222,6 +237,9 @@ The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`;
 - A list longer than two screens on a phone has a sort menu, and buttons that jump to its parts when its order has parts.
 - Settings has four groups, each one screen: Display, Map, Notifications, Data.
 - The bell opens over the page you are on and never leaves it.
+- The tour has four steps, on the first visit to World and again from the Guide: the list, the globe, the right panel, and closing a
+  panel. On a phone they are the list, the globe, the sheet and Today. Each lights a part of the real screen and says in at most four
+  lines what it is for; its card stands beside that part and never on it.
 
 ## The map
 
@@ -243,8 +261,8 @@ The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`;
 - Marks (`web/src/map/marks.ts`) are told apart by shape: a ring for a ship report (filled for two days, one ring with a number where
   several would touch), a diamond for a site, an arrow for an aircraft, a hull for a warship, a dot, a square and a triangle for a dark
   ship, heat and an alert. Aircraft, ships, alerts and warnings are slate; only a site or a fire that differs is warm.
-- The key takes one row under the bar: the land's own colours, then the marks that are on the map, as many as fit. On a phone the full
-  map keeps the colours in view, and everything is chosen under Layers.
+- The key takes one row under the bar: the land's own colours, then the marks that are on the map, as many as fit. On a phone the
+  key stands over the globe while the sheet is at its lowest, and everything is chosen under Layers.
 - The credits show for five seconds, then fold behind their button.
 - A click on land opens the theatre that country is at the core of; where that theatre is open already, or there is none, it opens
   the country. A click on the sea does nothing. The pointer's tooltip gives the name, then the state, then the attacks counted.
@@ -254,15 +272,16 @@ The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`;
 - Coasts and borders use the detailed shapes once a place is open or the map is closer than the whole world. A small country fills
   the view, and a ring with its name marks it.
 - The open place is outlined in ink and named on the map, whether it is a theatre or a country.
+- A site or a single mark opens as near as its kind asks for, but always with the nearest coast or border in view: deep inside a large
+  country there is nothing to see closer in. The open site carries its name, whatever was seen there.
 - A country opens on its mainland (`web/src/map/frames.ts` holds the few whose box gives the wrong view), a newer theatre on its
   member countries.
 - A browser that cannot draw the map is told so, with the way to the list. It is not told to reload.
 
 ## Layout
 
-Phone under 600 px; upright tablet 600 to 899 (phone bars; World's two columns start at 720, where a name still fits half the
-page); wide from 900 (the rail, and World's globe with its panels); from 1240 both side panels fit at once; from 1800 the type steps
-up one size. Under 960 px tall (the `mid` variant) Signals' grid and build-up wall give up a little row height so the list beside them keeps several
+Phone, and a tablet held upright, under 900 px ("On a phone", below); wide from 900 (the rail, and World's globe with its panels); from
+1240 both side panels fit at once; from 1800 the type steps up one size. Under 960 px tall (the `mid` variant) Signals' grid and build-up wall give up a little row height so the list beside them keeps several
 rows; under 800 px tall (`short`) a page scrolls instead of cutting its last tile.
 
 ### World's panels
@@ -292,6 +311,25 @@ checks that no two parts touch in any mix of open and closed.
 - A closed panel is `inert`. The focus goes to its bar, and back to the button that closes it.
 - Where the globe is narrow, the tools stand under a bar (no room beside it), then the three colour choices move into Layers (under
   456 px), then the folded timeline drops its 30 days (430), then the key goes (300).
+
+### On a phone
+
+Under 900 px World is the globe, between the bar at the top (56 px, over it) and the one at the foot (64 px), with one sheet over it
+(`web/src/components/sheet.tsx`). The rules are in `web/src/app/panels.ts` with those of the panels.
+
+- The sheet holds the list or the open page, never both. World's own page is the sentence, then a row that stays in view with three tabs:
+  Theatres, Countries and Today, which is what the right panel shows with nothing open, and the last 30 days.
+- It rests at three heights. Low shows the head of its page and no more: World's sentence, or the open page's name and what is happening
+  there (measured, 96 to 190 px). Middle leaves the globe 45% of the height. High leaves 8% and always the bar at the top.
+- Its handle follows the finger, and it settles in the direction of the pull; after less than 6% of the height, where it was. A tap goes
+  between middle and high, and up from low. At its lowest the whole sheet is its handle, as there is too little of it to scroll.
+- It never moves by itself. A press on the globe opens a page at the height the sheet has; only the bell's list of what is new lifts it.
+- The globe takes a new size or place only once the sheet has settled, and keeps the middle's view under the high one.
+- The address `/map/` is World with the sheet at its lowest; pulled up, it becomes World's own.
+- A full briefing takes the whole height, with the globe as its head.
+- Signals, Places, Satellite, Record and the Guide have no globe: one column that scrolls under the bar at the top.
+- A phone on its side has a 64 px rail, the globe in 42% of the width and the list or the page beside it, with no sheet. "Full map" gives
+  the globe all of it.
 
 ## Stability
 

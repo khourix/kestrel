@@ -67,7 +67,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
         aria-expanded={open}
         className={
           phone
-            ? "relative flex h-9 items-center gap-2 rounded-full after:absolute after:-inset-[5px] after:content-[''] border border-line bg-[color-mix(in_oklab,var(--s1)_85%,transparent)] px-3 text-2xs text-fg2 backdrop-blur"
+            ? "relative flex h-9 items-center gap-2 rounded-full after:absolute after:-inset-[5px] after:content-[''] border border-line bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] px-3 text-2xs text-fg2"
             : 'flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-r2 px-2 text-2xs text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
         }
       >
