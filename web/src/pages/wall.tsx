@@ -260,7 +260,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
         </h1>
 
         <section aria-label="Theatres closest to Watch" className="mt-[1.3em] min-h-0">
-          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>
+          <h2 className={`mb-[.4em] ${LABEL} font-medium text-fg2`}>
             {byWarning(brief) ? 'Warnings first' : byChance(brief) ? 'Highest first' : 'Closest to Watch'}
           </h2>
           <div role="group" aria-label="Theatres closest to Watch">
@@ -285,9 +285,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
         </section>
 
         <section aria-label="Tripwires this week" className="mt-[1.2em] min-h-0 overflow-hidden">
-          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>
-            Tripwires this week{fired ? `, ${fired}` : ''}
-          </h2>
+          <h2 className={`mb-[.4em] ${LABEL} font-medium text-fg2`}>Tripwires this week{fired ? `, ${fired}` : ''}</h2>
           {week.length ? (
             <ul>
               {week.slice(0, nWires).map((f, i) => (
