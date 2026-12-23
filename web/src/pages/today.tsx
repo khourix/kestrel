@@ -124,7 +124,7 @@ export function Today({
           </button>
         }
       >
-        <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-medium tracking-tight">
+        <h2 className="min-w-0 flex-1 truncate px-3 text-sm font-medium tracking-tight">
           {day ? fullDay(day) : `Today, ${fullDay(today)}`}
         </h2>
       </PageHead>
@@ -420,7 +420,7 @@ function Changes({
     [all, days, kind],
   )
   return (
-    <section data-changed aria-labelledby="changed-head" className="px-1 pt-2">
+    <section data-changed aria-labelledby="changed-head" className="pt-2">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="changed-head" ref={head} tabIndex={-1} className="min-w-0 text-sm font-medium leading-6 outline-none">
           {only ? 'New since your last visit' : 'What changed'}
