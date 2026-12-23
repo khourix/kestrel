@@ -139,7 +139,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
             wiresIn ? (
               <>
                 {hits}
-                <span className="text-md font-normal text-fg3"> of {eps}</span>
+                <span className="ml-0.5 text-md font-normal tracking-normal text-fg3"> of {eps}</span>
               </>
             ) : (
               hold('w-[4ch]')
@@ -178,7 +178,10 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           figure={
             <>
               {(st.ok || 0).toLocaleString('en-US')}
-              <span className="text-md font-normal text-fg3"> of {total.toLocaleString('en-US')} scored</span>
+              <span className="ml-0.5 text-md font-normal tracking-normal text-fg3">
+                {' '}
+                of {total.toLocaleString('en-US')} scored
+              </span>
             </>
           }
           scale={total ? <StatusBar st={st} /> : undefined}
