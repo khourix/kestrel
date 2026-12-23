@@ -460,6 +460,7 @@
 2026-12-11,2026-12-11,7.1955,24.8918,fire,Wildfire in Central African Republic 1034479,NASA EONET
 2026-12-11,2026-12-11,7.3151,24.9371,fire,Wildfire in Central African Republic 1034466,NASA EONET
 2026-12-11,2026-12-11,7.4741,25.3371,fire,"Wildfire in South Sudan, Central African Republic 1034438",NASA EONET
+2026-12-11,2026-12-11,7.5354,33.9068,fire,"Wildfire in Ethiopia, South Sudan 1034715",NASA EONET
 2026-12-11,2026-12-11,7.7366,24.6387,fire,Wildfire in Central African Republic 1034524,NASA EONET
 2026-12-11,2026-12-11,7.7378,24.6397,fire,Wildfire in Central African Republic 1034503,NASA EONET
 2026-12-11,2026-12-11,7.8232,25.0574,fire,"Wildfire in South Sudan, Central African Republic 1034501",NASA EONET
@@ -469,6 +470,7 @@
 2026-12-11,2026-12-11,8.0442,6.4848,fire,Wildfire in Nigeria 1034630,NASA EONET
 2026-12-11,2026-12-11,8.1854,31.2754,fire,Wildfire in South Sudan 1034684,NASA EONET
 2026-12-11,2026-12-11,8.2296,23.9816,fire,"Wildfire in Central African Republic, South Sudan 1034541",NASA EONET
+2026-12-11,2026-12-11,8.2742,19.3820,fire,Wildfire in Central African Republic 1034716,NASA EONET
 2026-12-11,2026-12-11,8.4332,22.7018,fire,Wildfire in Central African Republic 1034673,NASA EONET
 2026-12-11,2026-12-11,8.4406,24.0239,fire,"Wildfire in Central African Republic, South Sudan, Sudan 1034504",NASA EONET
 2026-12-11,2026-12-11,8.5533,23.3643,fire,"Wildfire in Central African Republic, Sudan 1034658",NASA EONET
@@ -490,9 +492,11 @@
 2026-12-12,2026-12-12,-19.4603,142.6508,fire,Wildfire in Australia 1034590,NASA EONET
 2026-12-12,2026-12-12,-21.9591,122.3236,fire,Wildfire in Australia 1034522,NASA EONET
 2026-12-12,2026-12-12,10.7349,4.0101,fire,"Wildfire in Benin, Nigeria 1034536",NASA EONET
+2026-12-12,2026-12-12,5.2411,29.8335,fire,Wildfire in South Sudan 1034720,NASA EONET
 2026-12-12,2026-12-12,5.6397,27.7751,fire,Wildfire in South Sudan 1034652,NASA EONET
 2026-12-12,2026-12-12,5.8501,27.7831,fire,Wildfire in South Sudan 1034651,NASA EONET
 2026-12-12,2026-12-12,6.0072,28.7868,fire,Wildfire in South Sudan 1034538,NASA EONET
+2026-12-12,2026-12-12,6.6930,25.4033,fire,Wildfire in Central African Republic 1034713,NASA EONET
 2026-12-12,2026-12-12,6.7331,27.0910,fire,Wildfire in South Sudan 1034577,NASA EONET
 2026-12-12,2026-12-12,7.0080,24.8645,fire,Wildfire in Central African Republic 1034697,NASA EONET
 2026-12-12,2026-12-12,7.0794,7.9984,fire,Wildfire in Nigeria 1034556,NASA EONET
@@ -507,17 +511,20 @@
 2026-12-12,2026-12-12,8.3866,18.5318,fire,"Wildfire in Central African Republic, Chad 1034650",NASA EONET
 2026-12-12,2026-12-12,8.4532,35.0392,fire,Wildfire in Ethiopia 1034575,NASA EONET
 2026-12-12,2026-12-12,8.4561,19.4319,fire,Wildfire in Central African Republic 1034619,NASA EONET
+2026-12-12,2026-12-12,8.5397,24.6027,fire,Wildfire in South Sudan 1034714,NASA EONET
 2026-12-12,2026-12-12,8.7450,-3.4286,fire,Wildfire in Côte d&#039;Ivoire 1034702,NASA EONET
 2026-12-12,2026-12-12,9.0722,22.0703,fire,Wildfire in Central African Republic 1034534,NASA EONET
 2026-12-12,2026-12-12,9.5025,18.6479,fire,Wildfire in Chad 1034539,NASA EONET
 2026-12-12,2026-12-12,9.6490,33.7681,fire,"Wildfire in South Sudan, Sudan 1034535",NASA EONET
 2026-12-13,2026-12-13,-14.5434,143.7428,fire,Wildfire in Australia 1034602,NASA EONET
+2026-12-13,2026-12-13,13.1287,-12.5349,fire,Wildfire in Senegal 1034712,NASA EONET
 2026-12-13,2026-12-13,13.2439,-14.8763,fire,"Wildfire in Senegal, Gambia 1034560",NASA EONET
 2026-12-13,2026-12-13,13.4516,-14.0361,fire,"Wildfire in Senegal, Gambia 1034588",NASA EONET
 2026-12-13,2026-12-13,5.1635,29.0933,fire,Wildfire in South Sudan 1034683,NASA EONET
 2026-12-13,2026-12-13,5.2355,29.8485,fire,Wildfire in South Sudan 1034649,NASA EONET
 2026-12-13,2026-12-13,5.7972,28.4190,fire,Wildfire in South Sudan 1034671,NASA EONET
 2026-12-13,2026-12-13,7.2876,34.0723,fire,"Wildfire in Ethiopia, South Sudan 1034618",NASA EONET
+2026-12-13,2026-12-13,7.4086,-0.5406,fire,Wildfire in Ghana 1034711,NASA EONET
 2026-12-13,2026-12-13,7.4767,24.8058,fire,Wildfire in Central African Republic 1034574,NASA EONET
 2026-12-13,2026-12-13,7.9555,6.5520,fire,Wildfire in Nigeria 1034656,NASA EONET
 2026-12-13,2026-12-13,8.0613,12.7762,fire,Wildfire in Cameroon 1034587,NASA EONET
@@ -532,11 +539,13 @@
 2026-12-14,2026-12-14,5.8638,28.4223,fire,Wildfire in South Sudan 1034614,NASA EONET
 2026-12-14,2026-12-14,5.9905,31.8848,fire,Wildfire in South Sudan 1034499,NASA EONET
 2026-12-14,2026-12-14,6.3867,24.0150,fire,Wildfire in Central African Republic 1034599,NASA EONET
+2026-12-14,2026-12-14,6.4043,23.6978,fire,Wildfire in Central African Republic 1034710,NASA EONET
 2026-12-14,2026-12-14,6.5817,26.5486,fire,"Wildfire in South Sudan, Central African Republic 1034616",NASA EONET
 2026-12-14,2026-12-14,6.9606,25.0327,fire,Wildfire in Central African Republic 1034636,NASA EONET
 2026-12-14,2026-12-14,7.1875,25.0271,fire,Wildfire in Central African Republic 1034615,NASA EONET
 2026-12-14,2026-12-14,7.2264,25.5224,fire,"Wildfire in South Sudan, Central African Republic 1034532",NASA EONET
 2026-12-14,2026-12-14,7.3710,25.8241,fire,"Wildfire in South Sudan, Central African Republic 1034573",NASA EONET
+2026-12-14,2026-12-14,7.3930,20.2144,fire,Wildfire in Central African Republic 1034719,NASA EONET
 2026-12-14,2026-12-14,7.4357,-0.4828,fire,Wildfire in Ghana 1034678,NASA EONET
 2026-12-14,2026-12-14,7.9249,25.4738,fire,"Wildfire in South Sudan, Central African Republic 1034613",NASA EONET
 2026-12-14,2026-12-14,8.7095,21.6274,fire,Wildfire in Central African Republic 1034629,NASA EONET
@@ -555,28 +564,36 @@
 2026-12-15,2026-12-15,29.6921,-93.9398,fire,"Prescribed Fire TPR Texas Point RX, Jefferson, Texas",NASA EONET
 2026-12-15,2026-12-15,31.3598,-97.7210,fire,"Prescribed Fire LF-81 Ft. Hood RX, Coryell, Texas",NASA EONET
 2026-12-15,2026-12-15,5.5325,28.5688,fire,Wildfire in South Sudan 1034670,NASA EONET
+2026-12-15,2026-12-15,6.2110,27.4108,fire,Wildfire in South Sudan 1034709,NASA EONET
 2026-12-15,2026-12-15,7.2212,34.3871,fire,"Wildfire in Ethiopia, South Sudan 1034598",NASA EONET
 2026-12-15,2026-12-15,7.2488,34.3273,fire,"Wildfire in Ethiopia, South Sudan 1034611",NASA EONET
 2026-12-15,2026-12-15,7.2942,31.0225,fire,Wildfire in South Sudan 1034612,NASA EONET
+2026-12-15,2026-12-15,7.7209,24.5221,fire,Wildfire in Central African Republic 1034723,NASA EONET
 2026-12-15,2026-12-15,7.8210,19.6545,fire,Wildfire in Central African Republic 1034646,NASA EONET
 2026-12-15,2026-12-15,7.9962,23.4780,fire,Wildfire in Central African Republic 1034695,NASA EONET
 2026-12-15,2026-12-15,8.3177,23.6516,fire,Wildfire in Central African Republic 1034693,NASA EONET
 2026-12-15,2026-12-15,8.4243,23.4678,fire,Wildfire in Central African Republic 1034647,NASA EONET
 2026-12-15,2026-12-15,8.9329,-3.7684,fire,Wildfire in Côte d&#039;Ivoire 1034586,NASA EONET
 2026-12-15,2026-12-15,9.0834,22.2726,fire,Wildfire in Central African Republic 1034694,NASA EONET
+2026-12-15,2026-12-15,9.0979,0.8981,fire,Wildfire in Togo 1034708,NASA EONET
 2026-12-15,2026-12-15,9.7357,18.0541,fire,Wildfire in Chad 1034677,NASA EONET
 2026-12-16,2026-12-16,13.2266,-12.8568,fire,Wildfire in Senegal 1034626,NASA EONET
 2026-12-16,2026-12-16,5.0128,31.3721,fire,Wildfire in South Sudan 1034665,NASA EONET
 2026-12-16,2026-12-16,5.1767,28.7154,fire,Wildfire in South Sudan 1034668,NASA EONET
 2026-12-16,2026-12-16,5.5345,28.7565,fire,Wildfire in South Sudan 1034669,NASA EONET
 2026-12-16,2026-12-16,5.7393,28.6048,fire,Wildfire in South Sudan 1034644,NASA EONET
+2026-12-16,2026-12-16,5.8119,31.8684,fire,Wildfire in South Sudan 1034704,NASA EONET
+2026-12-16,2026-12-16,6.0537,26.9323,fire,"Wildfire in South Sudan, Central African Republic 1034706",NASA EONET
 2026-12-16,2026-12-16,6.0923,26.5321,fire,"Wildfire in South Sudan, Central African Republic 1034643",NASA EONET
+2026-12-16,2026-12-16,7.3391,20.4081,fire,Wildfire in Central African Republic 1034707,NASA EONET
 2026-12-16,2026-12-16,7.3813,34.4799,fire,Wildfire in Ethiopia 1034610,NASA EONET
 2026-12-16,2026-12-16,7.6340,24.3506,fire,Wildfire in Central African Republic 1034645,NASA EONET
 2026-12-16,2026-12-16,7.9547,20.1255,fire,Wildfire in Central African Republic 1034692,NASA EONET
 2026-12-16,2026-12-16,8.5791,22.8703,fire,Wildfire in Central African Republic 1034691,NASA EONET
+2026-12-16,2026-12-16,9.1687,31.3145,fire,Wildfire in South Sudan 1034705,NASA EONET
 2026-12-17,2026-12-17,-29.8179,126.2943,fire,Wildfire in Australia 1034641,NASA EONET
 2026-12-17,2026-12-17,5.7580,28.3150,fire,Wildfire in South Sudan 1034676,NASA EONET
+2026-12-17,2026-12-17,6.3129,28.9930,fire,Wildfire in South Sudan 1034722,NASA EONET
 2026-12-17,2026-12-17,6.7398,26.0771,fire,"Wildfire in South Sudan, Central African Republic 1034690",NASA EONET
 2026-12-17,2026-12-17,7.0132,26.3960,fire,Wildfire in South Sudan 1034689,NASA EONET
 2026-12-17,2026-12-17,7.1844,34.3068,fire,"Wildfire in Ethiopia, South Sudan 1034609",NASA EONET
@@ -584,7 +601,11 @@
 2026-12-18,2026-12-18,-29.7342,126.1454,fire,Wildfire in Australia 1034640,NASA EONET
 2026-12-18,2026-12-18,5.6788,28.6543,fire,Wildfire in South Sudan 1034667,NASA EONET
 2026-12-18,2026-12-18,6.0261,28.3364,fire,Wildfire in South Sudan 1034642,NASA EONET
+2026-12-18,2026-12-18,7.8406,13.1028,fire,Wildfire in Cameroon 1034718,NASA EONET
+2026-12-18,2026-12-18,8.1355,18.1845,fire,"Wildfire in Central African Republic, Chad 1034717",NASA EONET
 2026-12-18,2026-12-18,8.2987,22.9737,fire,Wildfire in Central African Republic 1034688,NASA EONET
 2026-12-19,2026-12-19,31.1242,-93.7917,fire,"Prescribed Fire Rx Newton 0510, Newton, Texas",NASA EONET
 2026-12-19,2026-12-19,5.5763,29.2235,fire,Wildfire in South Sudan 1034681,NASA EONET
+2026-12-19,2026-12-19,7.5309,24.4144,fire,Wildfire in Central African Republic 1034703,NASA EONET
 2026-12-19,2026-12-19,9.5883,32.6343,fire,Wildfire in South Sudan 1034687,NASA EONET
+2026-12-21,2026-12-21,-40.4782,-63.4327,fire,Wildfire in Argentina 1034721,NASA EONET
