@@ -998,9 +998,9 @@ const WallGrid = memo(function WallGrid({
         <span className="flex justify-between">
           <span>{longDate(dates[0])}</span>
           <span>{longDate(dates[Math.floor((n - 1) / 2)])}</span>
-          <span />
+          <span>{longDate(dates[n - 1])}</span>
         </span>
-        <span className="whitespace-nowrap text-right">{longDate(dates[n - 1])}</span>
+        <span />
       </div>
     </div>
   )
