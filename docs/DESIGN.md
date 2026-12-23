@@ -243,9 +243,10 @@ The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`;
 
 ## The map
 
-- The land has relief, and in the dark theme the lights of its cities, from one picture (`web/src/map/earth.jpg`, 147 KB, at most
-  180) that `tools/earth-picture.py` makes. `earth.ts` draws it over the land's colour and under the borders, with a darker edge and
-  a glow at the rim. It loads after the first paint, and the map is whole without it. It gives way to the street map from zoom 4 to 7.
+- The land has relief, and in the dark theme the lights of its cities, from one picture (`web/src/map/earth.jpg`, 150 KB, at most
+  180). `tools/earth-picture.py` makes it from two NASA maps: the heights of Blue Marble, which are GEBCO's, and Black Marble 2016.
+  The map credits both. `earth.ts` draws it over the land's colour and under the borders, with a darker edge and a glow at the rim.
+  It loads after the first paint, and the map is whole without it. It gives way to the street map from zoom 4 to 7.
 - The land shows one scale at a time, and the bar over the globe chooses it: Early warning (the default, amber to red), Against usual
   (the last four weeks' attacks over the usual four, ivory from 1.2 times and strong from twice) or Standing danger (violet). A
   country takes the highest value among the theatres it is at the core of; standing danger is its own. `web/src/map/land.ts` holds

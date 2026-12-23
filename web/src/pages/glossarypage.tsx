@@ -633,7 +633,18 @@ const SOURCES: [string, string, string, string][] = [
   ['Tzeva Adom and alerts.in.ua', 'Siren and air-raid alerts', 'Public alerts', 'https://www.oref.org.il'],
   ['GDELT and Google News', 'News counts and links to reports', 'Linked, not copied', 'https://www.gdeltproject.org'],
   ['Natural Earth', 'Borders and coastlines', 'Public domain', 'https://www.naturalearthdata.com'],
-  ['NASA', 'The relief and the night lights on the globe', 'Public domain', 'https://visibleearth.nasa.gov'],
+  [
+    'NASA Blue Marble and GEBCO',
+    'The relief on the globe: NASA Earth Observatory’s map of the heights in GEBCO’s chart of the oceans',
+    'Public domain',
+    'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/topography-bathymetry-maps/',
+  ],
+  [
+    'NASA Black Marble',
+    'The lights of cities on the globe, as they were in 2016',
+    'Public domain',
+    'https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/',
+  ],
   ['OpenStreetMap and Protomaps', 'The detailed basemap', 'ODbL', 'https://www.openstreetmap.org/copyright'],
 ]
 function Sources() {

@@ -626,7 +626,25 @@ async function sheetFaults(page) {
         path: location.pathname,
       }
     })
+  /* until the sheet has followed the size of the screen and come to rest. The app lays itself out again a moment after the change, and
+     on a busy machine a fixed wait can end before that: the pull then starts beside the handle. */
+  const atRest = async () => {
+    let was = NaN,
+      same = 0
+    for (let i = 0; i < 40 && same < 3; i++) {
+      const [top, fits] = await page.evaluate(() => {
+        const s = document.querySelector('[data-sheet]')
+        /* the middle is a fixed share of the height, so a sheet that still stands at the last screen's height is told by it */
+        const share = s.offsetTop / s.offsetParent.clientHeight
+        return [s.getBoundingClientRect().top, s.dataset.sheet !== 'middle' || Math.abs(share - 0.45) < 0.01]
+      })
+      same = fits && top === was ? same + 1 : 0
+      was = top
+      await page.waitForTimeout(100)
+    }
+  }
   const pull = async (from, by) => {
+    await atRest()
     const { top } = await now()
     await page.mouse.move(180, top + from)
     await page.mouse.down()
@@ -644,7 +662,7 @@ async function sheetFaults(page) {
   await go('opening World', (await now()).at, 'middle')
   for (const [width, height] of SHEET_SIZES) {
     await page.setViewportSize({ width, height })
-    await page.waitForTimeout(400)
+    await atRest()
     for (const at of ['middle', 'low']) {
       if (at === 'low') await go('a pull down', await pull(12, 0.3 * height), 'low')
       let bad = await page.evaluate(partFaults)
@@ -659,7 +677,7 @@ async function sheetFaults(page) {
     await go('a pull up from its lowest', await pull(60, -0.2 * height), 'middle')
   }
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.waitForTimeout(300)
+  await atRest()
   await go('a tap in the middle', await tap(), 'high')
   await go('a tap at its highest', await tap(), 'middle')
   /* what is opened takes the place of the list, and the arrow at its top brings the list back */

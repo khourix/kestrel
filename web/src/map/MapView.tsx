@@ -698,7 +698,7 @@ export function MapView({
       },
     })
     m.addControl(
-      new maplibregl.AttributionControl({ compact: true, customAttribution: 'Natural Earth, NASA' }),
+      new maplibregl.AttributionControl({ compact: true, customAttribution: 'Natural Earth, NASA, GEBCO' }),
       'bottom-left',
     )
     /* a browser may take the graphics card away from a page left in the background. The map brings its own layers back, but not the
