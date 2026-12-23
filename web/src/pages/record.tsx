@@ -98,7 +98,8 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   const how = (
     <>
       Record is how {NAME} knows what it shows and how it has done. The four questions at the top are answered from this
-      run's data; each opens the part that explains it. A lit tripwire is a reason to look closer, not a forecast.
+      run's data; each opens the part that explains it. A tripwire that is on is a reason to look closer, not a
+      forecast.
     </>
   )
   const tiles = (

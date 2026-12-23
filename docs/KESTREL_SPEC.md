@@ -659,8 +659,10 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
     too long for a row have a short form (`shortnames.PLACE`).
   - A followed theatre or country has a bookmark beside its name and keeps its place in the order. Followed sea lanes and sites, which
     have no row of their own, stand under the theatres. The foot names the three most unusual countries.
-- **What changed** (the details' first page) reads `brief.changes`: level, Now, tripwire, travel advice and
-  official alert changes for every place, newest first, place name first.
+- **Today** (the details' first page, `pages/today.tsx`): four counts with their last 30 days (ships attacked, sites that look different,
+  tripwires on, and signals far from usual by kind, `counts.strongKinds`), each opening the list it counts; the theatre furthest above its
+  usual with its 25 months; what is new since the last visit; and **What changed**, which reads `brief.feed`, one row to an event, seven
+  days and then the month. A past day has its own four counts and its own list.
 - The health readout (8.12) sits in the header with the live dot.
 
 ### 8.2 Places (`/places/`)
@@ -711,11 +713,13 @@ opens the theatre's page (8.4) on the same tab, and its Signals tab opens at the
 
 ### 8.4 Theatre (`/<theatre>/`)
 
-From 22 December 2026 all 25 theatres have the same page, in the layout of 8.3: the same head and the same five tabs in the same
-order. The 8 newer ones have a theatre file like the rest (`contract.newer_theatre`, `newer: true`), with the parts they have no data
-for left out. On a page shared with the theatre's own country, `Signals` has a switch between the signals read around the country and
-those of the country alone, Overview says in one line which tripwires are on inside the country alone, and Context carries the
-country's advice, alerts and outside forecasts. Before that date:
+From step 5 of World's redesign a theatre is one page to scroll, in seven sections: Now, Signals, Sites, At sea, Events, History, Who
+(DESIGN.md, "The right panel"; `place/theatre.tsx`). The old tabs' addresses open it at their section: `signals/`, `ground/` (Sites),
+`history/` and `context/` (Who). At sea and Events have no address of their own.
+
+From 22 December 2026 all 25 theatres have the same page. The 8 newer ones have a theatre file like the rest (`contract.newer_theatre`, `newer: true`), with the parts they have no data
+for left out. On a page shared with the theatre's own country, the country's own signals are a second card under the theatre's, the
+tripwires say in one line which are on inside the country alone, and Who carries the country's advice, alerts and outside forecasts. Before that date:
 
 - `MembersStrip` under the head on Overview, replacing the plain list of countries.
 - A row of `Door`s to the theatre's lanes and sites.

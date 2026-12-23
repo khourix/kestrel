@@ -4,50 +4,58 @@
 import { useMemo } from 'react'
 import { dayYear, shortDate, type Warning } from '../data/data'
 import { ExternalLink } from 'lucide-react'
-import { More, useGrow } from '../components/pane'
 import { Explain, Spark, useWidth } from '../components/ui'
 import { ChartTable } from '../components/charttable'
+import { Fold } from './page'
 import { Part } from './parts'
 
 type Event = { date: string; kind?: string; text: string }
 const big = (k?: string) => ['war', 'onset', 'invasion'].includes(k ?? '')
 
+const FIRST = 4
+const Rows = ({ events }: { events: Event[] }) => (
+  <ol className="mt-3">
+    {events.map((e, i) => (
+      <li
+        key={i}
+        className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-3 border-t border-line py-2 @min-[520px]:py-1"
+      >
+        <span className="num font-mono text-2xs text-fg3">{dayYear(e.date)}</span>
+        <span className="text-xs leading-snug text-fg">
+          {e.text} {e.kind && <span className="text-2xs text-fg3">{e.kind}</span>}
+        </span>
+      </li>
+    ))}
+  </ol>
+)
 export function WhatHappened({
   events,
   through,
   warning,
-  name,
 }: {
   events: Event[]
   /* the day the hand-kept list is complete to (brief.eventsThrough) */
   through: string
   warning?: Warning
-  name: string
 }) {
   const newest = useMemo(() => [...events].sort((a, b) => b.date.localeCompare(a.date)), [events])
-  const g = useGrow(newest, 8, 20, name)
   const a = warning?.attacks,
     hit = warning?.hit
   const later = a?.to && a.to > through ? a : null
   return (
-    <Part title="What has happened here" aside={events.length ? `${events.length} events since 2018` : undefined}>
+    <Part
+      title="Since 2018"
+      aside={events.length ? `${events.length} ${events.length === 1 ? 'event' : 'events'}` : undefined}
+    >
       {events.length > 0 ? (
         <>
           <Track events={events} through={through} />
-          <ol className="mt-3">
-            {g.shown.map((e, i) => (
-              <li
-                key={i}
-                className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-3 border-t border-line py-2 @min-[520px]:py-1"
-              >
-                <span className="num font-mono text-2xs text-fg3">{dayYear(e.date)}</span>
-                <span className="text-xs leading-snug text-fg">
-                  {e.text} {e.kind && <span className="text-2xs text-fg3">{e.kind}</span>}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <More more={g.more} step={g.step} onClick={g.grow} label="events" />
+          <Rows events={newest.slice(0, FIRST)} />
+          {newest.length > FIRST && (
+            <Fold name="events" closed={`All ${newest.length} events`} open={`Show only the latest ${FIRST}`}>
+              {() => <Rows events={newest.slice(FIRST)} />}
+            </Fold>
+          )}
         </>
       ) : (
         <p className="text-2xs text-fg3">No labelled event here since 2018.</p>

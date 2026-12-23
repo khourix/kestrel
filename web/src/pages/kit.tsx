@@ -42,6 +42,7 @@ import { BoardRow, PlaceLine } from './board'
 import { DetailBar, HideButton, ListBar, LOOK, PanelHide } from '../components/panelbar'
 import { NAME } from '../data/brand'
 import { PlaceKit } from '../place/kit'
+import { PanelKit } from '../place/panelkit'
 
 /* The component kit (audit D2): every shared component, in each of its states, live. Open any page with ?kit. The switch at the
    top shows the kit in the dark theme, the light theme, or both side by side (each in its own frame, as a theme is set on the
@@ -621,7 +622,7 @@ export default function Kit() {
                   width={300}
                   show={() => {}}
                   back={() => {}}
-                  step={{ prev: () => {}, next: null }}
+                  step={{ what: 'theatre', prev: () => {}, next: null }}
                 />
               </div>
               <div className="relative h-[74px]">
@@ -636,6 +637,7 @@ export default function Kit() {
           </section>
         </div>
 
+        <PanelKit part={part} h={h} />
         <PlaceKit part={part} h={h} />
 
         <h2 className="mb-2 mt-6 eyebrow">Small parts</h2>

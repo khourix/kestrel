@@ -256,7 +256,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           id="read-h"
           className={`mt-1 max-w-[60ch] font-serif font-normal leading-snug text-fg [text-wrap:pretty] ${phone ? 'text-md' : 'text-lg'}`}
         >
-          Every place leads with three facts. <b className="font-semibold">Now</b> says what is already happening there.{' '}
+          Every place tells you three things. <b className="font-semibold">Now</b> says what is already happening there.{' '}
           <b className="font-semibold">Next four weeks</b> is the early warning: whether things look likely to get worse
           soon. <b className="font-semibold">Standing danger</b> is how dangerous a country is at any time.
         </h2>
@@ -362,7 +362,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
             <>
               <LightPanel tells={tq.data.tells} cols={4} small />
               <p className="mt-1 text-2xs text-fg3">
-                {tq.data.name} today, {tq.data.tells.filter(x => x.on).length} of {tq.data.tells.length} lit
+                {tq.data.name} today, {tq.data.tells.filter(x => x.on).length} of {tq.data.tells.length} on
               </p>
             </>
           ) : (
@@ -525,7 +525,7 @@ const KEYS: [string[], string][] = [
     ['↑', '↓'],
     'Move through the rows of the list; with a place open, the one above or below it; on a site, the next site of its theatre; in a signal drawer, the next signal',
   ],
-  [['←', '→'], 'Step a day in What changed and on the 30-day strip; turn a page of a list'],
+  [['←', '→'], 'Step a day on Today and on the 30-day strip; turn a page of a list'],
   [['↵'], 'Open the highlighted row'],
   [['['], 'On World, hide or show the list'],
   [[']'], 'On World, hide or show the details'],

@@ -27,7 +27,12 @@ const brief = {
     t('korea', 'Korean Peninsula', 'Normal', { state: 'steady', p: 0.01, last4: 0, usual4: 0 }),
   ],
   newer: [t('horn', 'Horn of Africa', 'Elevated', { state: 'warning', p: 0.4, last4: 12, usual4: 0 })],
-  feed: [{ date: '2026-12-23' }, { date: '2026-12-23' }, { date: '2026-12-14' }],
+  feed: [
+    { date: '2026-12-23', kind: 'attack', title: '2 ships attacked' },
+    { date: '2026-12-23', kind: 'tell', title: 'Ships go dark' },
+    { date: '2026-12-17', kind: 'attack', title: 'Ship attacked' },
+    { date: '2026-12-14', kind: 'attack', title: 'Ship attacked' },
+  ],
 } as unknown as Brief
 const places = {
   places: [
@@ -55,13 +60,13 @@ test('the bar of closed details says what is open, and one line about it', () =>
   assert.equal(say({ v: 'country', id: 'and' }), 'Andorra: Standing danger not rated')
   assert.equal(say({ v: 'site', id: 'udeid' }), 'Al Udeid Air Base: Far fewer bright objects than usual')
   assert.equal(say({ v: 'site', id: 'x' }), 'Zuoying naval base: No satellite passes read yet')
-  assert.equal(say({ v: 'brief' }), 'What changed: 2 changes today')
+  assert.equal(say({ v: 'brief' }), 'Today: 3 ships attacked in 7 days')
 })
 
 test('on a past day it says that day, and never today under its name', () => {
   assert.equal(say({ v: 'theatre', id: 'iran' }, '2026-12-14'), 'Iran: Critical on 14 Dec')
   assert.equal(say({ v: 'theatre', id: 'yemen' }, '2026-12-14'), 'Yemen: Not kept for 14 Dec')
-  assert.equal(say({ v: 'brief' }, '2026-12-14'), 'What changed: 1 change on 14 Dec')
+  assert.equal(say({ v: 'brief' }, '2026-12-14'), '14 Dec: 1 ship attacked in 7 days')
 })
 
 test("the closed list's bar counts what stands out", () => {

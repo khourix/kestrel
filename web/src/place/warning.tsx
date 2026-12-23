@@ -1,151 +1,243 @@
-import { type ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
-import { levelVar, shortDate, warnPct, WARN_WORD, type Level, type Warning, type WarnState } from '../data/data'
-import { Tile } from '../pages/views'
+import {
+  levelVar,
+  shortDate,
+  warnPct,
+  warningSay,
+  WARN_WORD,
+  type Level,
+  type Theatre,
+  type Warning,
+  type WarnState,
+} from '../data/data'
+import { HIGH, timesUsual, timesWord } from '../data/list'
 import { Explain } from '../components/ui'
+import { MonthsChart, MonthsTable } from '../components/months'
+import { Card, CardNote } from './page'
 
-/* The early warning (kestrel/warning.py, docs/WARNING.md): one card that says what may be coming here in the next four weeks, what
-   that rests on, and how often such a warning has been right. The two signs stand side by side and are never added together. */
-export const WARN_AS_LEVEL: Record<WarnState, Level> = {
+/* What may be coming at a theatre (kestrel/warning.py, docs/WARNING.md), as the first cards of its page: the state with the one figure
+   that matters and why it stands there, the attacks it was worked out from, and what bettors expect. The two signs, the count of
+   attacks and the betting markets, stand apart and are never added together. */
+const AS_LEVEL: Record<WarnState, Level> = {
   steady: 'Normal',
   watch: 'Watch',
   warning: 'Elevated',
   flaring: 'Critical',
 }
-const n0 = (v: number) => Math.round(v).toLocaleString('en-GB')
-const per100 = (p: number) => `${Math.round(100 * p)} of 100`
+export const warnColour = (s: WarnState, steady = 'var(--fg)') => levelVar(AS_LEVEL[s], steady)
+const n0 = (v: number) => Math.round(v).toLocaleString('en-US')
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
+const per100 = (p: number) => <b className="num font-medium text-fg">{Math.round(100 * p)}</b>
 
-function Sign({ title, on, children }: { title: ReactNode; on: boolean; children: ReactNode }) {
+/* the one figure: how far above usual where that is the news, else the chance; at Steady there is often none */
+export function warnFigure(w: Warning): [string, string] | null {
+  if (w.state !== 'steady' && w.state !== 'flaring' && (w.by === 'attacks' || w.by === 'markets'))
+    return [warnPct(w.p), 'chance']
+  const r = timesUsual(w.attacks)
+  return r != null && (w.state === 'flaring' || r >= HIGH) ? [timesWord(w.attacks), 'usual'] : null
+}
+
+export function NextFourWeeks({ w, why }: { w: Warning; why?: string }) {
+  const hot = w.state !== 'steady',
+    colour = warnColour(w.state),
+    fig = warnFigure(w),
+    r = w.record
   return (
-    <section className={`min-w-0 border-l-2 pl-3 ${on ? 'border-fg2' : 'border-line2'}`}>
-      <h3 className="text-2xs font-medium text-fg2">{title}</h3>
-      <div className="mt-1 grid gap-1 text-xs leading-normal text-fg">{children}</div>
-    </section>
+    <Card id="now" tint={hot ? colour : undefined}>
+      <h2 className="text-2xs leading-tight text-fg3">
+        <Explain k="warning">Next four weeks</Explain>
+        {w.since && <span>, since {shortDate(w.since)}</span>}
+      </h2>
+      <div className="mt-1 flex items-baseline justify-between gap-3">
+        <b className="text-lg font-medium leading-tight tracking-tight" style={{ color: colour }}>
+          {WARN_WORD[w.state]}
+        </b>
+        {fig && (
+          <span data-figure className="num whitespace-nowrap text-lg font-medium leading-tight tracking-tight">
+            {fig[0]} <span className="text-2xs font-normal tracking-normal text-fg2">{fig[1]}</span>
+          </span>
+        )}
+      </div>
+      <p data-lead className="mt-2 font-serif text-md leading-snug text-fg [text-wrap:pretty]">
+        {why || warningSay(w)}
+      </p>
+      {fig?.[1] === 'chance' && <ChanceScale p={w.p} />}
+      {r && (
+        <CardNote className="mt-3">
+          {w.state === 'flaring' ? (
+            <>
+              Of 100 weeks at Flaring up, {per100(r.came.flaring)} were followed by a further{' '}
+              <Explain k="flareup">flare-up</Explain> within four weeks. The jump itself has already happened.
+            </>
+          ) : (
+            <>
+              Of 100 weeks at {WARN_WORD[w.state]}, {per100(r.came[w.state])} were followed by a{' '}
+              <Explain k="flareup">flare-up</Explain> within four weeks
+              {w.state === 'steady' ? '' : `, against ${Math.round(100 * r.came.steady)} at Steady`}.
+              {w.state === 'steady' &&
+                ` ${r.steady} of ${r.flareups} flare-ups since ${r.from.slice(0, 4)} came with no sign before them.`}
+            </>
+          )}
+        </CardNote>
+      )}
+    </Card>
   )
 }
 
-export function EarlyWarning({ w }: { w: Warning }) {
-  const colour = levelVar(WARN_AS_LEVEL[w.state], 'var(--fg)'),
-    a = w.attacks,
-    r = w.record
-  const say =
-    w.state === 'flaring'
-      ? 'Attacks have jumped to at least three times their usual. This is no longer a warning: it is happening.'
-      : w.state === 'steady'
-        ? a?.jump
-          ? `Attacks already jumped in the week of ${shortDate(a.jump)}. Nothing points to a new attack in the next four weeks.`
-          : 'Neither sign points to worse in the next four weeks.'
-        : w.by === 'few' && a
-          ? `Attacks jumped in the week of ${shortDate(a.jump ?? '')}, but they are few: ${a.last4} in four weeks.`
-          : w.by === 'hit' && w.hit
-            ? `${cap(w.hit.what)} around ${shortDate(w.hit.day)}. Neither sign points to more, but it stays on Watch for four weeks.`
-            : w.by === 'markets' && w.markets[0]
-              ? `${cap(w.markets[0].what)}: ${warnPct(w.p)} chance in the next four weeks.`
-              : `A jump in attacks: ${warnPct(w.p)} chance in the next four weeks.`
+/* the chance on the line it is judged by: Watch starts at 5%, Warning at 15% (warning.LINES); the line ends at 40%, above which few are */
+const END = 0.4,
+  WATCH = 0.05,
+  WARN = 0.15
+const share = (p: number) => `${Math.min(100, (100 * p) / END)}%`
+export function ChanceScale({ p }: { p: number }) {
   return (
-    <Tile
-      title={
-        <>
-          <Explain k="warning">Early warning</Explain>, next four weeks
-        </>
-      }
-      className="border-line2 shadow-[var(--shadow-1)]"
-      foot={
-        r && (
-          <span>
-            {w.state === 'flaring' ? (
-              <>
-                Since {r.from.slice(0, 4)}, {r.warned + r.flaring + r.watch} of {r.flareups} flare-ups came with some
-                sign before them.
-              </>
-            ) : (
-              <>
-                Since {r.from.slice(0, 4)}, <b className="num font-medium text-fg">{per100(r.came[w.state])}</b> weeks
-                at {WARN_WORD[w.state]} were followed by a <Explain k="flareup">flare-up</Explain> within four weeks
-                {w.state === 'steady' ? '' : `, against ${Math.round(100 * r.came.steady)} of 100 at Steady`}.{' '}
-                {r.steady} of {r.flareups} flare-ups came with no sign before them.
-              </>
-            )}
+    <div className="mt-3 pb-4" role="img" aria-label={`${warnPct(p)} chance. Watch starts at 5%, Warning at 15%.`}>
+      <div className="relative h-1.5">
+        <span className="absolute inset-0 flex gap-0.5 overflow-hidden rounded-full">
+          <i style={{ width: share(WATCH) }} className="bg-edge opacity-60" />
+          <i style={{ width: share(WARN - WATCH), background: levelVar('Watch') }} className="opacity-80" />
+          <i style={{ background: levelVar('Elevated') }} className="flex-1 opacity-80" />
+        </span>
+        <i
+          className="absolute -top-1 h-3.5 w-1 -translate-x-1/2 rounded-full bg-fg shadow-[0_0_0_2px_var(--s1)]"
+          style={{ left: share(p) }}
+        />
+        {(
+          [
+            [WATCH, 'Watch, 5%'],
+            [WARN, 'Warning, 15%'],
+          ] as const
+        ).map(([at, word]) => (
+          <span
+            key={word}
+            className="num absolute top-3 whitespace-nowrap text-2xs leading-none text-fg3"
+            style={{ left: share(at) }}
+          >
+            {word}
           </span>
-        )
-      }
-    >
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <b className="text-lg font-semibold leading-tight tracking-tight" style={{ color: colour }}>
-          {WARN_WORD[w.state]}
-        </b>
-        <p className="min-w-0 flex-1 basis-[15rem] text-sm leading-snug text-fg [text-wrap:pretty]">{say}</p>
-        {w.since && <span className="text-2xs text-fg3">since {shortDate(w.since)}</span>}
+        ))}
       </div>
-      <div className="mt-3 grid gap-3 @min-[520px]:grid-cols-2">
-        <Sign title="Betting markets" on={w.by === 'markets'}>
-          {w.markets.length ? (
-            w.markets.slice(0, 3).map(m => (
+    </div>
+  )
+}
+
+/* ---------------------------------------------------------------- the attacks */
+export function AttacksCard({ t, phone }: { t: Theatre; phone: boolean }) {
+  const a = t.warning?.attacks
+  if (!a)
+    return (
+      <Card id="attacks" title="Attacks each month">
+        <p className="text-xs text-fg2">Nobody counts attacks for this theatre.</p>
+      </Card>
+    )
+  const months = t.months?.length ? t.months : null,
+    to = t.monthsTo ?? a.to
+  const by =
+    a.source === 'ACLED' ? (
+      <a href="https://acleddata.com/" target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
+        ACLED
+      </a>
+    ) : (
+      a.source
+    )
+  return (
+    <Card
+      id="attacks"
+      title="Attacks each month"
+      figure={a.usual4 ? `usually ${n0(a.usual4)} in four weeks` : 'usually none'}
+    >
+      {months && to ? (
+        <MonthsChart
+          months={months}
+          to={to}
+          usual4={a.usual4}
+          name={t.name}
+          color={t.warning!.state === 'steady' ? undefined : warnColour(t.warning!.state)}
+        />
+      ) : (
+        <p className="text-xs text-fg2">
+          {n0(a.last4)} in the four weeks{a.to ? ` to ${shortDate(a.to)}` : ''}.
+        </p>
+      )}
+      <CardNote>
+        Violence between armed groups and against civilians, counted by {by}, which runs{' '}
+        {a.source === 'UCDP' ? 'three to seven weeks' : 'a week or two'} late.
+        {months && to && ` The hatched bar is this month so far, to ${shortDate(to)}.`}
+        {a.p != null &&
+          !a.jump &&
+          t.warning!.by !== 'attacks' &&
+          ` Its pattern gives a ${warnPct(a.p)} chance of a jump in four weeks.`}
+        {a.source === 'ACLED' &&
+          a.p != null &&
+          !a.jump &&
+          ' In tests such a pattern foresaw jumps in attacks, not single strikes between states.'}
+        {months && to && (
+          <>
+            {' '}
+            <MonthsTable months={months} to={to} name={t.name} phone={phone} />
+          </>
+        )}
+      </CardNote>
+    </Card>
+  )
+}
+
+/* ---------------------------------------------------------------- the bets */
+/* A bet is about one attack by one country on another, so each has its own line; they are not added up. */
+export function Bettors({ w }: { w: Warning }) {
+  const rows = w.markets.slice(0, 5)
+  return (
+    <Card id="bets" title="What bettors expect" figure={rows.length ? 'within four weeks' : undefined}>
+      {rows.length ? (
+        <ul className="grid gap-2">
+          {rows.map(m => (
+            <li key={m.url + m.what}>
               <a
-                key={m.url + m.what}
                 href={m.url}
                 target="_blank"
                 rel="noreferrer"
                 title={`“${m.q}” trades at ${Math.round(100 * m.price)}%, to ${shortDate(m.by)}`}
-                className="tap group -my-0.5 flex min-h-6 items-center justify-between gap-3 max-[899px]:min-h-10"
+                className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 text-xs leading-snug pointer-coarse:min-h-11"
               >
-                <span className={`min-w-0 ${m.counts === false ? 'text-fg2' : ''}`}>
+                <span
+                  className={`min-w-0 group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-4 ${m.counts === false ? 'text-fg2' : 'text-fg'}`}
+                >
                   {cap(m.what)}
                   {m.counts === false && <span className="text-2xs text-fg3">, not counted here</span>}
                   <ExternalLink size={11} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />
                 </span>
-                <b className="num shrink-0 font-medium">{warnPct(m.p)}</b>
+                <b className="num font-medium">{warnPct(m.p)}</b>
+                <span aria-hidden className="col-span-2 h-1 overflow-hidden rounded-full bg-z0">
+                  <i
+                    className="block h-full rounded-full"
+                    style={{
+                      width: `${Math.max(1.5, 100 * m.p)}%`,
+                      background:
+                        m.counts === false || m.p < WATCH
+                          ? 'var(--edge)'
+                          : levelVar(m.p >= WARN ? 'Elevated' : 'Watch'),
+                    }}
+                  />
+                </span>
               </a>
-            ))
-          ) : (
-            <p className="text-fg2">No open market asks about an attack here.</p>
-          )}
-          {w.hit && (
-            <a href={w.hit.url} target="_blank" rel="noreferrer" className="tap group text-2xs leading-normal text-fg2">
-              Already happened: {w.hit.what}. The bet paid out on {shortDate(w.hit.day)}, so its price is left out here
-              for four weeks.
-              <ExternalLink size={11} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />
-            </a>
-          )}
-          {w.markets.length > 0 && (
-            <p className="text-2xs leading-normal text-fg3">
-              Polymarket prices, put on four weeks and corrected for how such bets have turned out.
-            </p>
-          )}
-        </Sign>
-        <Sign title="Attack counts" on={w.by === 'attacks' || w.by === 'few' || w.state === 'flaring'}>
-          {a ? (
-            <>
-              <p className="flex items-baseline justify-between gap-3">
-                <span>{a.jump ? 'Attacks have jumped' : 'A jump in attacks'}</span>
-                <b className="num shrink-0 font-medium">
-                  {a.jump ? `week of ${shortDate(a.jump)}` : a.p == null ? 'too few to say' : warnPct(a.p)}
-                </b>
-              </p>
-              <p className="text-2xs leading-normal text-fg3">
-                {n0(a.last4)} attacks in the four weeks{a.to ? ` to ${shortDate(a.to)}` : ''}, usually {n0(a.usual4)}.
-                Counted by{' '}
-                {a.source === 'ACLED' ? (
-                  <a href="https://acleddata.com/" target="_blank" rel="noreferrer" className="tap lnk !text-fg3">
-                    ACLED
-                  </a>
-                ) : (
-                  a.source
-                )}
-                , which runs {a.source === 'UCDP' ? 'three to seven weeks' : 'a week or two'} late.
-              </p>
-              {a.source === 'ACLED' && a.p != null && !a.jump && (
-                <p className="text-2xs leading-normal text-fg3">
-                  In tests this foresaw jumps in attacks, not single strikes between states.
-                </p>
-              )}
-            </>
-          ) : (
-            <p className="text-fg2">No attack counts for this theatre.</p>
-          )}
-        </Sign>
-      </div>
-    </Tile>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-fg2">No open bet asks about an attack here.</p>
+      )}
+      {w.hit && (
+        <p className="mt-2 text-xs leading-snug text-fg2">
+          Already happened: {w.hit.what}.{' '}
+          <a href={w.hit.url} target="_blank" rel="noreferrer" className="tap lnk">
+            The bet paid out on {shortDate(w.hit.day)}
+          </a>
+          , so its price is left out here for four weeks.
+        </p>
+      )}
+      {rows.length > 0 && (
+        <CardNote>Polymarket prices, put on four weeks and corrected for how such bets have turned out.</CardNote>
+      )}
+    </Card>
   )
 }

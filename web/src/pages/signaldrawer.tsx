@@ -111,7 +111,7 @@ function Open({
     if (missing) onMissing(id)
   }, [missing, id])
   /* ↑ ↓ step through the list this signal was opened from, as it is filtered */
-  const walk = useWalk(),
+  const walk = useWalk(id),
     at = walk.indexOf(id)
   const step = (d: number) => {
     const to = at < 0 ? undefined : walk[at + d]

@@ -163,6 +163,7 @@ export type Brief = {
     signals: number
     scored?: number
     strong: number
+    strongKinds?: Partial<Record<Group, number>> /* how many of the strong ones are of each kind, the most first */
     basesWatched?: number
   }
   global: { level: Level; score: number | null; lead: string }
@@ -256,7 +257,8 @@ export type GroupDetail = {
   z: number | null
   fast: boolean
   history: (number | null)[]
-  top: { id: string; label: string; z: number }[]
+  /* the furthest from usual, up to six; short and sub as in the full list (Signal) */
+  top: { id: string; label: string; short?: string; sub?: string; z: number }[]
 }
 export type Theatre = {
   /* a theatre with no labelled history: no score, no tripwire and no group of its own; its page shows its countries' (contract.newer_theatre) */
@@ -1333,8 +1335,10 @@ export const briefTells = (lit: string[] = []): Tell[] =>
     cases: '',
     record: null,
   }))
-/* a situation figure's label: its short label, else the label without its trailing source in brackets (never cut) */
-export const figName = (c: { label: string; short?: string }) => c.short || c.label.replace(/\s*\([^)]*\)\s*$/, '')
+/* a situation figure's label: its short label, else the label without its trailing source in brackets and without the name of the box
+   of sea it is counted in ("…, blacksea waters"), which the page's own name says better (never cut) */
+export const figName = (c: { label: string; short?: string }) =>
+  c.short || c.label.replace(/\s*\([^)]*\)\s*$/, '').replace(/, [a-z]+ waters$/, '')
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
 export const countWord = (n: number) => NUM[n] ?? String(n)
 

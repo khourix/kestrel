@@ -25,7 +25,7 @@ export const TERMS = {
   /* theatrelife.roll_theatres: levelFrom "chance" for one core country, "members" for several */
   theatrelevel: {
     term: 'Three facts for every place',
-    says: 'Every place leads with the same three facts, in the same order. Now says what is happening there today. Next four weeks is the early warning: whether things look likely to get worse soon. Standing danger is how dangerous a country is at any time.',
+    says: 'Every place tells you the same three things. Now says what is happening there today. Next four weeks is the early warning: whether things look likely to get worse soon. Standing danger is how dangerous a country is at any time.',
     from: 'The early warning belongs to a theatre, and standing danger to a country. A country shows the early warning of the theatre it is part of, and a theatre shows the danger of its most dangerous country, each with the name of the place it belongs to. Amber, orange and red always mean an early warning, and violet always means standing danger.',
     see: 'warning',
   },

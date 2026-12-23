@@ -409,7 +409,7 @@ export function LightPanel({
               {...(onPick
                 ? { type: 'button' as const, onClick: () => onPick(x.id), 'aria-pressed': picked === x.id }
                 : {})}
-              title={`${x.name}${on ? ', lit' : ''}`}
+              title={`${x.name}${on ? ', on' : ''}`}
               className={`flex h-full w-full min-w-0 items-start rounded-r2 border text-left leading-tight transition-colors duration-hover flex-col ${small ? 'gap-0.5 px-2 py-1 text-2xs' : 'gap-1 px-3 py-2 text-2xs'}
               ${on ? 'border-[color-mix(in_srgb,var(--z2)_55%,transparent)] bg-[color-mix(in_srgb,var(--z2)_10%,transparent)] font-medium text-fg' : 'border-line text-fg3'} ${picked === x.id ? 'outline outline-1 outline-sel' : ''} ${onPick ? 'hover:border-line2' : ''}`}
             >

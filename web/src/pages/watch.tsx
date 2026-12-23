@@ -9,17 +9,12 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react'
-import { m } from 'motion/react'
-import NumberFlow from '@number-flow/react'
 import {
   short,
   byLevel,
   boardTheatres,
-  feedDetail,
-  hazardWord,
   shortDate,
   parseGen,
-  isKey,
   type Brief,
   type BriefTheatre,
   type FeedItem,
@@ -29,33 +24,17 @@ import {
 } from '../data/data'
 import { byStatus, stateOf } from '../data/list'
 import { usePrefs, fmtTime } from '../app/settings'
-import { feedRoute } from './views'
-import { feedKey, type Since } from '../app/since'
-import { Lnk, Tabs } from '../components/ui'
-import { Glyph } from '../components/glyph'
+import { type Since } from '../app/since'
+import { Lnk } from '../components/ui'
 import { ChartTable } from '../components/charttable'
-import {
-  X,
-  ChevronLeft,
-  ChevronRight,
-  MonitorPlay,
-  PanelBottomClose,
-  PanelBottomOpen,
-  Play,
-  Pause,
-  Ship,
-} from 'lucide-react'
-import { HideButton } from '../components/panelbar'
-import { useReplay, minusDays, WINDOW, isWave, type Replay } from '../app/replay'
-import { Keys, useArrowKeys, EASE as E2, T } from '../components/pane'
-import { EASE_CSS, EASE_X_CSS, MS } from '../app/motion'
+import { X, ChevronLeft, ChevronRight, PanelBottomClose, PanelBottomOpen, Play, Pause } from 'lucide-react'
+import { useReplay, isWave, type Replay } from '../app/replay'
 
 /* World: the dispatch, the theatre board, what changed, and the 30-day timeline under the map. Everything here is written
    from brief.json in the browser. The list of theatres and countries is board.tsx.
    One screen: all 25 theatres, What changed one day at a time (proposal 2). */
 
 type Go = (r: Route) => void
-const EASE = E2
 const RANK: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 const word = (n: number, cap = false) => {
@@ -250,8 +229,8 @@ function Headline({ brief, go }: { brief: Brief; go: Go }) {
   )
 }
 
-/* The sentence is the page's heading on World; with a theatre or base open, that dossier's name is. Under it, on one line, the week's
-   three counts. Each is a door into the page that lists what it counts: the tripwires, the changed sites, the strong signals. */
+/* The sentence is the page's heading on World; with a theatre or base open, that dossier's name is. The week's counts are Today's
+   (today.tsx). */
 export function Dispatch({
   brief,
   heading,
@@ -273,51 +252,6 @@ export function Dispatch({
     year: 'numeric',
     timeZone: prefs.tz === 'utc' ? 'UTC' : undefined,
   })
-  const c = brief.counts
-  const num = (v: number) => (
-    <NumberFlow
-      value={v}
-      animated={!still(prefs.motion)}
-      transformTiming={{ duration: MS.travel, easing: EASE_X_CSS }}
-      spinTiming={{ duration: MS.travel, easing: EASE_X_CSS }}
-      opacityTiming={{ duration: MS.hover, easing: EASE_CSS }}
-    />
-  )
-  const usual = rp ? null : litUsual(brief)
-  const scoring = brief.health?.statuses?.ok
-  /* when this week's tripwires run above their usual range, the count gets the amber lamp and its note says so. The number stays ink;
-     the other counts have no usual range. */
-  const above = !!usual && c.tells > usual.high
-  /* [the count, its words, the note a pointer or a screen reader gets, what it opens, the lamp] */
-  const facts: [number | null, string, string, (() => void) | null, boolean?][] = rp
-    ? replayFacts(rp).map(([v, l, note]) => [v, l, note, null])
-    : [
-        [
-          c.tells,
-          c.tells === 1 ? 'tripwire' : 'tripwires',
-          `${c.tells === 1 ? 'Tripwire' : 'Tripwires'} fired this week${usual ? `, ${above ? 'above' : 'against'} a usual ${usual.median} (${usual.low} to ${usual.high})` : ''}. Opens the list.`,
-          () => {
-            go({ v: 'signals', show: 'tripwires' })
-          },
-          above,
-        ],
-        [
-          c.bases,
-          c.bases === 1 ? 'site changed' : 'sites changed',
-          `Changed on radar this week${c.basesWatched ? `, of ${c.basesWatched} watched` : ''}. Opens Satellite.`,
-          () => {
-            go({ v: 'ground', show: 'changed' })
-          },
-        ],
-        [
-          c.strong,
-          c.strong === 1 ? 'strong signal' : 'strong signals',
-          `Far outside their usual range today${scoring ? `, of ${scoring} scored` : ''}. Opens the list.`,
-          () => {
-            go({ v: 'signals', show: 'strong' })
-          },
-        ],
-      ]
   /* while a day replays, the card only grows, never shrinks, so the list under it does not bob up and down as the days step past
      (click-through audit); back on today it takes its own height again */
   /* the sentence holds its lines too, so the counts under it stay where they were */
@@ -372,49 +306,6 @@ export function Dispatch({
       >
         {rp ? daySentence(brief, rp) : <Headline brief={brief} go={go} />}
       </H>
-      <ul className="-mx-1 mt-1 flex flex-wrap items-center gap-x-2" aria-label={rp ? 'That day' : 'This week'}>
-        {facts.map(([v, label, note, open, lamp], i) => {
-          const body = (
-            <>
-              {v == null ? <span aria-label="not kept">–</span> : <b className="num font-medium text-fg">{num(v)}</b>}
-              {lamp && <i aria-hidden className="h-1.5 w-1.5 rounded-full bg-z2" />}
-              <span>{label}</span>
-              <span className="sr-only">. {note}</span>
-            </>
-          )
-          const cls = 'inline-flex min-h-6 items-center gap-1 whitespace-nowrap px-1 text-2xs text-fg2'
-          return (
-            <li key={i}>
-              {open ? (
-                <button
-                  type="button"
-                  onClick={open}
-                  title={note}
-                  className={`${cls} tap lnk rounded-r1 hover:text-fg max-[899px]:min-h-11`}
-                >
-                  {body}
-                </button>
-              ) : (
-                <span className={cls} title={note}>
-                  {body}
-                </span>
-              )}
-            </li>
-          )
-        })}
-        {!compact && (
-          <li className="ml-auto">
-            <button
-              onClick={() => go({ v: 'wall' })}
-              title="Wall view: World on one full screen, for a wall or a second monitor"
-              className="tap inline-flex h-6 items-center gap-1 rounded-r1 px-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg"
-            >
-              <MonitorPlay size={13} aria-hidden />
-              <span className="@max-[370px]:sr-only">Wall view</span>
-            </button>
-          </li>
-        )}
-      </ul>
     </section>
   )
 }
@@ -428,40 +319,6 @@ export function litUsual(brief: Brief): { median: number; low: number; high: num
   const v = [...by.values()].sort((a, b) => a - b)
   if (v.length < 7) return null
   return { median: v[Math.floor(v.length / 2)], low: v[0], high: v[v.length - 1], n: v.length }
-}
-
-/* the replayed day's three counts, each with a note on what it covers: tripwires lit at that day's run, base changes and heat reports
-   in the week to it. A count the data does not keep for that day is a dash with the reason, never a zero. */
-function replayFacts(rp: Replay): [number | null, string, string][] {
-  const d = shortDate(rp.day),
-    lit = Object.values(rp.theatres).reduce((a, x) => a + (x.wires?.length ?? 0), 0)
-  const n = (k: FeedItem['kind'], from = '') => rp.week.filter(f => f.kind === k && f.date.slice(0, 10) >= from).length
-  const wk = minusDays(rp.day, WINDOW - 1),
-    sites = n('base')
-  /* heat: kept from heatFrom only; a day before it has no count, a week that starts before it counts from heatFrom */
-  const old = !!rp.heatFrom && rp.day < rp.heatFrom,
-    part = !old && !!rp.heatFrom && wk < rp.heatFrom,
-    heat = old ? null : n('fire', part ? rp.heatFrom! : '')
-  return [
-    rp.wiresKept
-      ? [lit, lit === 1 ? 'tripwire lit' : 'tripwires lit', `Lit at the run of ${d}`]
-      : [null, 'tripwires', `Which tripwires were lit on ${d} was not kept`],
-    /* a week that starts before the data does counts from its first day, and says so on the count (as heat does) */
-    [
-      sites,
-      sites === 1 ? 'site changed' : 'sites changed',
-      rp.partial ? `On radar, from ${shortDate(rp.feedFrom)} to ${d}` : `On radar, in the week to ${d}`,
-    ],
-    [
-      heat,
-      heat === 1 ? 'heat report' : 'heat reports',
-      old
-        ? 'Not kept that far back'
-        : part
-          ? `From ${shortDate(rp.heatFrom!)} to ${d}, as far back as heat is kept`
-          : `In the week to ${d}`,
-    ],
-  ]
 }
 
 /* a replayed day in words: the levels kept for it (each theatre's level at that day's first run) and the tripwires lit at that run */
@@ -507,10 +364,10 @@ function daySentence(brief: Brief, rp: Replay): ReactNode {
   const w = by.reduce((a, x) => a + x[1], 0),
     top = by[0]
   const wires = !w
-    ? 'No tripwire was lit at that run.'
+    ? 'No tripwire was on at that run.'
     : w === 1
-      ? `One tripwire was lit at that run, on ${short(top[0].name)}.`
-      : `${word(w, true)} tripwires were lit at that run, ${top[1] === w ? (w === 2 ? 'both' : 'all of them') : `${word(top[1])} of them`} on ${short(top[0].name)}.`
+      ? `One tripwire was on at that run, in ${short(top[0].name)}.`
+      : `${word(w, true)} tripwires were on at that run, ${top[1] === w ? (w === 2 ? 'both' : 'all of them') : `${word(top[1])} of them`} in ${short(top[0].name)}.`
   return (
     <>
       {lead}
@@ -540,340 +397,9 @@ function ReplayStatus({ brief, rp }: { brief: Brief; rp: Replay }) {
   )
 }
 
-/* ---------------------------------------------------------------- what changed: one day at a time */
-/* What changed and the bell are one stream with two tiers (contract.tier): Key (a tripwire or strike wave, a build-up level change,
-   a base that differed on two radar passes, a government raising its advice) and All (heat, single passes, advice rewritten,
-   ratings). It shows one day: seven bars and two arrows step the day, and the 30-day strip under the map is the same control (a
-   day before today replays it). What is new since the last visit carries a dot; one line above the list can show only those. */
+/* What changed is one stream with two tiers (contract.tier): Key (a tripwire or strike wave, a build-up level change, a base that
+   differed on two radar passes, a government raising its advice) and All (heat, single passes, advice rewritten, ratings) */
 export type Kind = 'key' | 'all'
-const KIND_WORD: Record<FeedItem['kind'], string> = {
-  tell: 'Tripwire',
-  base: 'Site',
-  fire: 'Heat',
-  official: 'Official',
-  level: 'Level',
-  alert: 'Official alert',
-  attack: 'Ship attack',
-  place: 'Place',
-  method: 'Method',
-}
-/* a small glyph per kind, the same marks the timeline and the map use; an official alert draws its hazard's glyph (glyph.tsx) */
-const GLYPH: Record<FeedItem['kind'], ReactNode> = {
-  tell: <i className="h-2 w-2 rounded-full bg-z2 shadow-[0_0_7px_color-mix(in_srgb,var(--z2)_60%,transparent)]" />,
-  base: <i className="h-2 w-2 rotate-45 bg-z3" />,
-  fire: <i className="h-[7px] w-[7px] rounded-full border-[1.5px] border-z3" />,
-  official: <i className="h-[7px] w-[9px] rounded-r1 border-[1.5px] border-fg2" />,
-  level: <i className="h-[9px] w-[9px] rounded-r1 border-[1.5px] border-z2" />,
-  alert: <Glyph kind="" size={13} />,
-  attack: <Ship size={13} strokeWidth={1.8} className="text-happened" />,
-  place: <i className="h-[7px] w-[7px] rounded-full border-[1.5px] border-fg2" />,
-  method: <i className="h-[7px] w-[9px] rounded-r1 border-[1.5px] border-dashed border-fg2" />,
-}
-function WeekDay({ d }: { d: string }) {
-  const word = new Date(d + 'T12:00Z').toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })
-  return (
-    <>
-      {word[0]}
-      <span className="hidden @min-[340px]:inline">{word.slice(1)}</span> {+d.slice(8)}
-    </>
-  )
-}
-const dayLabel = (d: string, today: string, long = false) => {
-  const n = Math.round((Date.parse(today + 'T12:00Z') - Date.parse(d + 'T12:00Z')) / 864e5),
-    x = new Date(d + 'T12:00Z')
-  const dm = x.toLocaleDateString('en-GB', { day: 'numeric', month: long ? 'long' : 'short', timeZone: 'UTC' })
-  const wd = x.toLocaleDateString('en-GB', { weekday: long ? 'long' : 'short', timeZone: 'UTC' })
-  return long
-    ? `${n === 0 ? 'Today, ' : n === 1 ? 'Yesterday, ' : ''}${wd} ${dm}`
-    : `${n === 0 ? 'Today' : n === 1 ? 'Yesterday' : wd}, ${dm}`
-}
-/* a base that differed on several passes in the window: its newest row stays, the others fold into it as "also on" days */
-type Row = { f: FeedItem; also: string[] }
-export function foldRows(items: FeedItem[]): Row[] {
-  const out: Row[] = [],
-    at = new Map<string, Row>()
-  /* newest day first; within a day the order stays the build's (contract.FEED_ORDER) */
-  for (const f of [...items].sort((a, b) => b.date.slice(0, 10).localeCompare(a.date.slice(0, 10)))) {
-    const k = f.kind === 'base' ? `${f.to?.id}|${f.title}` : ''
-    const r = k ? at.get(k) : undefined
-    if (r) {
-      r.also.push(f.date.slice(0, 10))
-      continue
-    }
-    const row = { f, also: [] }
-    out.push(row)
-    if (k) at.set(k, row)
-  }
-  return out
-}
-/* the 30 days the feed keeps, oldest first; index 29 is today */
-const last30 = (brief: Brief) => {
-  const end = parseGen(brief.generated).getTime()
-  return Array.from({ length: 30 }, (_, i) => utcDay(new Date(end - (29 - i) * 864e5)))
-}
-
-/* newOnly: show only what arrived since the last visit (across the days, newest first); keys: ← → step a day */
-export function Feed({
-  brief,
-  day,
-  setDay,
-  kind,
-  setKind,
-  go,
-  since,
-  dismiss,
-  newOnly = false,
-  setNewOnly,
-  block = true,
-  keys = true,
-  flow = false,
-}: {
-  brief: Brief
-  day: string | null
-  setDay: (d: string | null) => void
-  kind: Kind
-  setKind: (k: Kind) => void
-  go: Go
-  since?: Since | null
-  dismiss?: () => void
-  newOnly?: boolean
-  setNewOnly?: (b: boolean) => void
-  block?: boolean
-  keys?: boolean
-  flow?: boolean
-}) {
-  const days = useMemo(() => last30(brief), [brief])
-  const today = days[29]
-  const shown = day ?? today,
-    at = days.indexOf(shown)
-  const only = newOnly && !!since
-  const rp = useReplay(),
-    noHeat = !!day && !!rp?.heatFrom && day < rp.heatFrom
-  const pick = (i: number) => {
-    const k = Math.max(0, Math.min(29, i))
-    setDay(k === 29 ? null : days[k])
-  }
-  useArrowKeys(
-    keys && !only,
-    () => pick(at - 1),
-    () => pick(at + 1),
-  )
-  const kinded = useMemo(() => brief.feed.filter(f => kind === 'all' || isKey(f)), [brief.feed, kind])
-  const perDay = useMemo(() => {
-    const m = new Map<string, number>()
-    for (const f of kinded) {
-      const d = f.date.slice(0, 10)
-      m.set(d, (m.get(d) || 0) + 1)
-    }
-    return m
-  }, [kinded])
-  const scope = useMemo(
-    () => brief.feed.filter(f => (only ? since!.fresh.has(feedKey(f)) : f.date.slice(0, 10) === shown)),
-    [brief.feed, only, since, shown],
-  )
-  const nKey = scope.filter(isKey).length
-  const groups = useMemo(() => {
-    const m = new Map<string, Row[]>()
-    for (const r of foldRows(scope.filter(f => kind === 'all' || isKey(f)))) {
-      const d = r.f.date.slice(0, 10)
-      m.set(d, [...(m.get(d) || []), r])
-    }
-    return [...m]
-  }, [scope, kind])
-  const name = (id: string) => {
-    const t = brief.theatres.find(x => x.id === id)
-    return t ? short(t.name) : ''
-  }
-  /* Key with fewer than four rows: the rest of All follows under "Also changed", so a quiet day does not look empty (audit U4) */
-  const keyRows = groups.reduce((a, [, r]) => a + r.length, 0)
-  const alsoRows = useMemo(
-    () => (kind === 'key' && !only && keyRows < 4 ? foldRows(scope.filter(f => !isKey(f))) : []),
-    [kind, only, keyRows, scope],
-  )
-  const list = (rows: Row[]) => (
-    <ul>
-      {rows.map(({ f, also }, i) => {
-        const isNew = !!since?.fresh.has(feedKey(f))
-        return (
-          <li key={i} className="border-b border-line last:border-0">
-            <button
-              onClick={() => go(feedRoute(f, brief))}
-              className="group grid w-full scroll-mt-9 grid-cols-[16px_minmax(0,1fr)] gap-x-3 px-4 py-2 text-left transition-colors duration-hover hover:bg-s2 focus-visible:relative focus-visible:z-raised focus-visible:outline-offset-[-2px]"
-            >
-              <span className="grid h-[18px] w-4 place-items-center" aria-hidden>
-                {f.kind === 'alert' ? <Glyph kind={f.hazard || ''} size={13} /> : (GLYPH[f.kind] ?? GLYPH.official)}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-xs leading-normal">
-                  {isNew && (
-                    <i className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full bg-sel align-middle" />
-                  )}
-                  <span className="sr-only">
-                    {isNew ? 'New. ' : ''}
-                    {isWave(f) ? 'Strike wave' : (KIND_WORD[f.kind] ?? 'Change')}:{' '}
-                  </span>
-                  {(f.where ?? name(f.theatre)) && (
-                    <>
-                      <b className="font-medium">{f.where ?? name(f.theatre)}</b> ·{' '}
-                    </>
-                  )}
-                  {f.title}
-                </span>
-                <span className="mt-px block text-2xs leading-normal text-fg3 group-hover:text-fg2">
-                  {hazardWord(f) && `${hazardWord(f)} · `}
-                  {feedDetail(f.detail).replace(/\.$/, '')}
-                  {also.length > 0 && ` · also ${also.map(x => shortDate(x)).join(', ')}`}
-                </span>
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ul>
-  )
-  /* the seven bars: the week that ends today, or the week that ends on the day shown when it is older */
-  const end = Math.max(at, 6),
-    week = days.slice(end - 6, end + 1)
-  const mx = Math.max(1, ...week.map(d => perDay.get(d) || 0))
-  return (
-    <section aria-label="What changed" id="feed" className={`@container flex flex-col ${flow ? '' : 'h-full min-h-0'}`}>
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-3">
-        <h2 className="min-w-0 flex-1 text-sm font-semibold leading-6 tracking-tight">What changed</h2>
-        <Tabs
-          variant="seg"
-          size="sm"
-          label="Show"
-          value={kind}
-          onChange={setKind}
-          tabs={[
-            [
-              'key',
-              <>
-                Key <span className="num font-normal">{nKey}</span>
-              </>,
-            ],
-            [
-              'all',
-              <>
-                All <span className="num font-normal">{scope.length}</span>
-              </>,
-            ],
-          ]}
-        />
-        <HideButton className="-ml-2 -mr-2" />
-      </div>
-      {block && since && dismiss && setNewOnly && (
-        <SinceBlock
-          since={since}
-          dismiss={dismiss}
-          newOnly={only}
-          setNewOnly={v => {
-            setDay(null)
-            setNewOnly(v)
-          }}
-          className="mx-4 mb-1 mt-1"
-        />
-      )}
-      {!only && (
-        <>
-          {/* the week as a picture (audit U3): the timeline is the one control that picks a day */}
-          <div
-            role="img"
-            aria-label={`The last week: ${week.map(d => `${dayLabel(d, today)} ${perDay.get(d) || 0}`).join(', ')} ${kind === 'key' ? 'key ' : ''}changes`}
-            className="grid shrink-0 grid-cols-7 items-end gap-2 px-4 pb-1 pt-2"
-          >
-            {week.map(d => {
-              const i = days.indexOf(d),
-                n = perDay.get(d) || 0,
-                on = d === shown
-              return (
-                <span key={d} className="flex flex-col items-center gap-1">
-                  <span className={`num text-2xs leading-none ${on ? 'text-fg' : 'text-fg3'}`} aria-hidden>
-                    {n}
-                  </span>
-                  <span className="flex h-7 w-full items-end">
-                    <m.i
-                      className={`block h-full w-full origin-bottom rounded-r1 ${on ? 'bg-sel' : 'bg-line2'}`}
-                      initial={false}
-                      animate={{ scaleY: Math.max(3, (n / mx) * 28) / 28 }}
-                      transition={{ duration: T.arrive, ease: EASE }}
-                    />
-                  </span>
-                  <span
-                    className={`whitespace-nowrap text-2xs leading-none ${on ? 'font-medium text-fg' : 'text-fg3'}`}
-                    aria-hidden
-                  >
-                    {/* a narrow column has room for the weekday's first letter only: "Wed 16" ran into "Thu 17" */}
-                    {i === 29 ? 'Today' : <WeekDay d={d} />}
-                  </span>
-                </span>
-              )
-            })}
-          </div>
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 pb-2 pt-2">
-            <span className="text-xs font-medium text-fg">{dayLabel(shown, today, true)}</span>
-          </div>
-        </>
-      )}
-      <div className={flow ? '' : 'scroll-thin min-h-0 flex-1 overflow-y-auto'}>
-        {noHeat && kind === 'all' && (
-          <p className="mx-4 mb-1 mt-2 text-2xs leading-normal text-fg2">
-            Heat is kept from {shortDate(rp!.heatFrom!)} only, so this day shows no heat reports whether or not there
-            were any.
-          </p>
-        )}
-        {groups.length === 0 && !alsoRows.length && (
-          <p className="mx-4 mb-5 mt-3 text-xs text-fg3">
-            {only
-              ? `Nothing ${kind === 'key' ? 'key ' : ''}new since your last visit.`
-              : `Nothing ${kind === 'key' ? 'key ' : ''}on this day.`}
-            {kind === 'key' && scope.length > 0 && (
-              <>
-                {' '}
-                <button onClick={() => setKind('all')} className="lnk">
-                  Show all {scope.length}
-                </button>
-              </>
-            )}
-          </p>
-        )}
-        {groups.map(([d, rows]) => (
-          <div key={d} role="group" aria-label={dayLabel(d, today)}>
-            {only && (
-              <div className="sticky top-0 z-raised bg-s1 px-4 pb-1 pt-2 text-2xs font-medium text-fg3">
-                {dayLabel(d, today)}
-              </div>
-            )}
-            {list(rows)}
-          </div>
-        ))}
-        {alsoRows.length > 0 && (
-          <div role="group" aria-labelledby="feed-also">
-            <h3 id="feed-also" className="border-t border-line px-4 pb-1 pt-2 text-2xs font-medium text-fg3">
-              Also changed
-            </h3>
-            {list(alsoRows)}
-          </div>
-        )}
-      </div>
-      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-line px-4 text-2xs text-fg3">
-        <span>
-          {only ? (
-            'New since your last visit'
-          ) : day ? (
-            <button onClick={() => setDay(null)} className="tap lnk text-fg2">
-              Today
-            </button>
-          ) : (
-            'Last 30 days kept'
-          )}
-        </span>
-        {!only && <Keys items={[[['←', '→'], 'step a day']]} />}
-      </div>
-    </section>
-  )
-}
-
 /* ---------------------------------------------------------------- since you last looked (since.ts keeps the snapshot) */
 /* One line: how many key and other items are new since the last visit, a switch to show only those, and a dismiss. */
 export function SinceBlock({
@@ -1028,7 +554,7 @@ export function Timeline({
     if (waves[i]) parts.splice(1, 0, `${waves[i]} ${waves[i] === 1 ? 'strike wave began' : 'strike waves began'}`)
     const gaps = [
       noHeat(i) ? 'heat not kept that far back' : '',
-      i < 29 && litKept.size && !litKept.has(days[i]) ? 'lit tripwires not kept' : '',
+      i < 29 && litKept.size && !litKept.has(days[i]) ? 'tripwires on not kept' : '',
     ].filter(Boolean)
     return `${i === 29 ? 'Today, live, ' : ''}${shortDate(days[i])}: ${parts.length ? parts.join(', ') : 'nothing logged'}${gaps.length ? `; ${gaps.join(', ')}` : ''}`
   }

@@ -163,7 +163,7 @@ export function CountryDossier({
     >
       {sub === 'now' && <OverviewTab c={c} go={go} setTab={setTab} />}
       {sub === 'signals' && <CountrySignals c={c} go={go} />}
-      {sub === 'ground' && <GroundTab name={c.name} sites={c.sites} lanes={c.lanes} live={live} go={go} />}
+      {sub === 'ground' && <GroundTab sites={c.sites} lanes={c.lanes} live={live} go={go} />}
       {sub === 'history' && <HistoryTab c={c} through={brief?.eventsThrough ?? ''} phone={phone} />}
       {sub === 'context' && <CountryContext c={c} />}
     </PlaceShell>
@@ -283,7 +283,8 @@ function TheatreWires({ id, country, go }: { id: string; country: string; go: Go
 
 /* ---------------------------------------------------------------- Signals */
 type Kind = DomainGroup | 'sight'
-export function CountrySignals({ c, go }: { c: CountryFile; go: Go }) {
+/* folded: behind a button in a card that has the signals' number already (theatresignals.tsx) */
+export function CountrySignals({ c, folded = false, go }: { c: CountryFile; folded?: boolean; go: Go }) {
   const [span, setSpan] = useState<Span>('days')
   const [pick, setPick] = useState<Kind | 'all'>(() => (takeIntent('ctGroup') as Kind) || 'all')
   const late = new Set((c.health?.families || []).filter(f => f.late).map(f => f.id))
@@ -309,24 +310,26 @@ export function CountrySignals({ c, go }: { c: CountryFile; go: Go }) {
   const missing = (c.reading?.missing || []).map(d => DOMAIN_GROUP[d])
   return (
     <>
-      <Part title="Today's signals together">
-        {c.reading?.score != null && c.reading.shown ? (
-          <ReadingBar
-            score={c.reading.score}
-            lines={c.reading.levelFrom === 'chance' ? null : c.reading.lines}
-            trend={c.reading.trend.map(p => p[1])}
-            label={c.name}
-          />
-        ) : (
-          <p className="text-xs text-fg2">
-            {c.reading?.score == null ? 'Not enough signals to score' : 'Not yet switched on'}
-          </p>
-        )}
-        {c.reading?.levelFrom === 'chance' && c.reading.chance != null && (
-          <p className="mt-2 max-w-prose text-2xs text-fg2">{chanceNote(c.reading.chance)}</p>
-        )}
-      </Part>
-      <div className="grid gap-3 px-5 pt-3 max-[899px]:px-4">
+      {!folded && (
+        <Part title="Today's signals together">
+          {c.reading?.score != null && c.reading.shown ? (
+            <ReadingBar
+              score={c.reading.score}
+              lines={c.reading.levelFrom === 'chance' ? null : c.reading.lines}
+              trend={c.reading.trend.map(p => p[1])}
+              label={c.name}
+            />
+          ) : (
+            <p className="text-xs text-fg2">
+              {c.reading?.score == null ? 'Not enough signals to score' : 'Not yet switched on'}
+            </p>
+          )}
+          {c.reading?.levelFrom === 'chance' && c.reading.chance != null && (
+            <p className="mt-2 max-w-prose text-2xs text-fg2">{chanceNote(c.reading.chance)}</p>
+          )}
+        </Part>
+      )}
+      <div className="grid gap-3 px-5 pt-3 max-[899px]:px-4 [[data-card]_&]:px-0">
         <GroupChips
           groups={[
             ['all', 'All', c.signals.length] as const,
@@ -429,7 +432,7 @@ function HistoryTab({ c, through, phone }: { c: CountryFile; through: string; ph
           )}
         </Part>
       )}
-      <WhatHappened events={c.events || []} through={through} name={c.name} />
+      <WhatHappened events={c.events || []} through={through} />
       <Part title="Tripwires on">
         {fired.length ? (
           <ul className="grid gap-1 text-2xs text-fg2">

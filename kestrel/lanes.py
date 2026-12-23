@@ -131,8 +131,9 @@ def share(pts, norm=None):
 
 def attacks(rows, today, days=7):
     """The attacks on ships in the official UKMTO list (history/cache/ukmto_inc.csv rows: "UKMTO 257: Attack, Tanker ... <day>",
-    day, lat, lon) in the last `days` days, newest first: [{"n", "day", "lat", "lon"}]. The list can hold one incident twice, under
-    a corrected day, so each number counts once, on its newest day; a suspicious approach or an advisory is not an attack."""
+    day, lat, lon) in the last `days` days, newest first: [{"n", "day", "lat", "lon", "where"}], where: the list's own name for the
+    sea, or None. The list can hold one incident twice, under a corrected day, so each number counts once, on its newest day; a
+    suspicious approach or an advisory is not an attack."""
     cut, out = (dt.date.fromisoformat(today) - dt.timedelta(days=days - 1)).isoformat(), {}
     for r in rows:
         m = re.match(r"UKMTO (\d+): Attack\b", r[0] if r else "")
@@ -141,7 +142,8 @@ def attacks(rows, today, days=7):
         except (IndexError, ValueError):
             continue
         if m and cut <= day <= today and (m[1] not in out or day > out[m[1]]["day"]):
-            out[m[1]] = {"n": m[1], "day": day, "lat": la, "lon": lo}
+            sea = re.search(r" near (.+?) \d{4}-\d\d-\d\d$", r[0])
+            out[m[1]] = {"n": m[1], "day": day, "lat": la, "lon": lo, "where": sea_words(sea[1]) if sea else None}
     return sorted(out.values(), key=lambda x: (x["day"], x["n"]), reverse=True)
 
 
@@ -151,6 +153,11 @@ VESSEL_WORD = {"Tanker": "a tanker", "Cargo": "a cargo ship", "Merchant": "a mer
 PLACE_WORD = {"Southern Arabian Gulf": "the southern Persian Gulf", "Northern Arabian Gulf": "the northern Persian Gulf", "Central Arabian Gulf": "the central Persian Gulf",
               "Southern Red Sea": "the southern Red Sea", "Northern Red Sea": "the northern Red Sea", "Indian Ocean Basin": "the Indian Ocean",
               "Bab el Mandeb": "the Bab el-Mandeb"}
+
+
+def sea_words(place):
+    """"the northern Persian Gulf" for the list's "Northern Arabian Gulf"; None for the whole reporting area, which names no place."""
+    return None if "VRA" in place else PLACE_WORD.get(place, "the " + place)
 
 
 def incident_words(rows):
@@ -166,10 +173,8 @@ def incident_words(rows):
             continue
         if not m or m[1] not in INCIDENT_WORD:
             continue
-        ship, place = VESSEL_WORD.get((m[2] or "").split(" ")[0], "a ship"), m[3]
-        if place and "VRA" in place:   # the whole reporting area, which names no place
-            place = None
-        out[key] = f"{INCIDENT_WORD[m[1]]} {ship}" + (f" near {PLACE_WORD.get(place, 'the ' + place)}" if place else "")
+        ship, place = VESSEL_WORD.get((m[2] or "").split(" ")[0], "a ship"), sea_words(m[3]) if m[3] else None
+        out[key] = f"{INCIDENT_WORD[m[1]]} {ship}" + (f" near {place}" if place else "")
     return out
 
 
