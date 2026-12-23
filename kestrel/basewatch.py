@@ -17,6 +17,7 @@ Runs in imagery.yml (numpy, scipy, rasterio, Pillow); the dashboard build only r
     chips/bases/<id>_{a,b}.jpg        latest and earlier optical images, watched parts outlined (pushed to the imagery branch)
     chips/bases/<id>_m_<part>.jpg     per part, the latest radar pass with every counted object circled (new and gone marked),
     chips/bases/<id>_rb_<part>.jpg    and the earlier pass of the same track it is compared with (<id>_r.jpg: sites without parts)
+    chips/bases/<id>_t.jpg            the latest optical image, or the radar one, cut to 300 by 200 for lists
 
     python3 kestrel/basewatch.py                       # new scenes since the last run (budget per run)
     python3 kestrel/basewatch.py --backfill-from 2022-01-01 --site al_udeid
@@ -739,6 +740,34 @@ def chips(rec, optical, radar_items, log=print):
     return out, marks
 
 
+SMALL = (300, 200)      # a list's picture of a site
+SMALL_OF = ("a", "r")   # what it is cut from: the latest optical image, else the radar one
+
+
+def small_pictures(rows, folder=None, log=print):
+    """Cuts every site's list picture (kind t) from the middle of its latest image, where it has none yet or that image is newer.
+    rows: {(site, kind): chip row}, changed in place. A site whose image is not on disk keeps what it has. -> pictures written."""
+    import imagery as I
+    from PIL import Image, ImageOps
+    folder, n = folder or os.path.join(I.CHIPS, "bases"), 0
+    for site in sorted({k[0] for k in rows}):
+        kind = next((k for k in SMALL_OF if (site, k) in rows and os.path.exists(os.path.join(folder, f"{site}_{k}.jpg"))), None)
+        if not kind:
+            continue
+        src, out = rows[(site, kind)], os.path.join(folder, f"{site}_t.jpg")
+        if os.path.exists(out) and rows.get((site, "t"), [])[2:] == src[2:]:
+            continue
+        try:
+            with Image.open(os.path.join(folder, f"{site}_{kind}.jpg")) as im:
+                ImageOps.fit(im.convert("RGB"), SMALL, Image.LANCZOS).save(out, quality=78)
+        except Exception as e:      # noqa: BLE001
+            log(site, "list picture failed:", repr(e)[:100])
+            continue
+        rows[(site, "t")] = [site, "t", *src[2:]]
+        n += 1
+    return n
+
+
 # ---------------------------------------------------------------- run
 def rebuild(sites, today=None):
     """Recomputes z per site, states, theatre counts and the state table from the scene files."""
@@ -913,6 +942,7 @@ def main(argv=None):
             print(compare_summary(), flush=True)
         if n_unmeasured:
             print(f"radar: {n_unmeasured} scenes covered no part of their site by half; kept in {os.path.basename(UNMEASURED)}", flush=True)
+        print("list pictures:", small_pictures(chip_rows), "written", flush=True)
         save_rows("base_chips", ["site", "kind", "date", "scene_id"], sorted(chip_rows.values()))
         save_rows("base_marks", MARK_COLS, sorted(mark_rows.values()))
         st = rebuild(load_bases(), today)
@@ -1000,7 +1030,7 @@ def layer(path=BASES, today=None):
         ev = past_states(zs[-60:], today, alerts=ALERTS)
         c = chips_.get(s["id"], {})
         img = {}
-        for k in ("a", "b", "r", "rb"):
+        for k in ("a", "b", "r", "rb", "t"):
             if k in c:
                 img[k] = f"img/bases/{s['id']}_{k}.jpg"
                 img[k + "d"] = c[k]

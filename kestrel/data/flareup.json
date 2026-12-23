@@ -611,15 +611,15 @@
   "to": "2026-09-14",
   "UCDP": {
    "flareups": 139,
-   "warned": 28,
+   "warned": 26,
    "flaring": 13,
-   "watch": 45,
-   "steady": 53,
+   "watch": 46,
+   "steady": 54,
    "notice": 27.5,
    "came": {
-    "steady": 0.059,
+    "steady": 0.06,
     "watch": 0.162,
-    "warning": 0.369,
+    "warning": 0.426,
     "flaring": 0.123
    }
   },

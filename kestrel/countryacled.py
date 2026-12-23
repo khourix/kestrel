@@ -26,6 +26,7 @@ runs.
 """
 import argparse
 import csv
+import datetime as dt
 import os
 import sys
 import time
@@ -98,6 +99,48 @@ def theatre(rec, isos, kinds):
             if iso in isos and kind in kinds:
                 out[mo] = out.get(mo, 0.0) + ev
     return sorted(out.items())
+
+
+VIOLENCE = "political_violence"      # what Kestrel calls attacks: the early warning counts the same events
+
+
+def monthly(rec, today, counted=None):
+    """What the pages' charts of attacks a month are drawn from: {"to", "months", "by": {iso3: [attacks in each month, or None]}}, or None for
+    an empty record. ACLED posts about a week late and HAPI later still, so a month's own end says nothing about how far it has been
+    counted: `counted` is the day the weekly counts run to (warning's reading of the same source), and the newest month is the one that
+    holds it. Without it, only the months before today's are used."""
+    if not rec:
+        return None
+    months = sorted(m for m in rec if m <= counted[:7]) if counted else sorted(m for m in rec if m < today[:7])
+    if not months:
+        return None
+    y, m = int(months[-1][:4]), int(months[-1][5:7])
+    end = (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1)).isoformat()
+    isos = {iso for mo in months for iso, kind in rec[mo] if kind == VIOLENCE}
+    return {"to": min(end, counted) if counted else end, "months": months,
+            "by": {iso: [rec[mo][(iso, VIOLENCE)][0] if (iso, VIOLENCE) in rec[mo] else None for mo in months] for iso in isos}}
+
+
+def demo_months(today):
+    """Made-up attacks a month in monthly()'s shape, for every country of a theatre: four years, with a jump in the last three months of
+    every fifth country, counted to nine days ago."""
+    import theatres as TH
+    to = dt.date.fromisoformat(today) - dt.timedelta(days=9)
+    isos = sorted({c for m in TH.load()["theatres"].values() for c in m["core"]})
+    first = to.year * 12 + to.month - 48
+    months = [f"{(first + i) // 12}-{(first + i) % 12 + 1:02d}" for i in range(48)]
+    part = to.day / 31
+    by = {c: [round((5 + k % 7 * 11 + (i * (k + 3)) % 9) * (3 if k % 5 == 0 and i > 44 else 1) * (part if i == 47 else 1)) for i in range(48)] for k, c in enumerate(isos)}
+    return {"to": to.isoformat(), "months": months, "by": by}
+
+
+def last_months(got, isos, n):
+    """{"months": attacks in each of the last n months over `isos`, oldest first, "monthsTo": the day the last one is counted to}, or {}
+    where the record holds none of them. A month before ACLED covered any of them is None."""
+    rows = [got["by"][i][-n:] for i in isos if i in got["by"]] if got else []
+    if not rows:
+        return {}
+    return {"months": [None if all(v is None for v in vs) else sum(v or 0 for v in vs) for vs in zip(*rows)], "monthsTo": got["to"]}
 
 
 def complete(rec, first=None):

@@ -24,6 +24,7 @@ import {
   type LevelsChance,
   type RuleTest,
 } from '../data/data'
+import { signed } from '../data/num'
 import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door, Opening } from '../components/ui'
 import { recordLine } from './views'
 import { useParam } from '../app/param'
@@ -471,7 +472,6 @@ function GateLine({
   )
 }
 
-const signed = (x: number, n = 3) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(n)}`
 /* one decimal, so 0.047 reads "4.7 in 100" and never rounds up to the limit it is judged against */
 const in100 = (p: number) => (p * 100).toFixed(1)
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
@@ -520,11 +520,11 @@ function ModelTest({
           ok: bss ? g.bss_positive === true : null,
           title: "Beats each theatre's usual rate",
           text: bss
-            ? `Brier skill ${signed(g.bss)}. Above zero means its chances came closer to what happened than always quoting each theatre's long-run rate.`
+            ? `Brier skill ${signed(g.bss, 3)}. Above zero means its chances came closer to what happened than always quoting each theatre's long-run rate.`
             : NOT_RUN,
           line: bss && (
             <GateLine
-              name={`Brier skill ${signed(g.bss)}, against zero`}
+              name={`Brier skill ${signed(g.bss, 3)}, against zero`}
               lo={Math.min(-0.02, g.bss - 0.005)}
               hi={Math.max(0.02, g.bss + 0.005)}
               v={g.bss}

@@ -132,7 +132,7 @@ class Record(unittest.TestCase):
         self.assertIn("tankers", o["places"]["kinds"])
 
 
-class Forward(unittest.TestCase):
+class PlaceForward(unittest.TestCase):
     def test_a_day_closes_with_a_star_row_and_the_chain_verifies(self):
         rows = {("country", "qat"): [{"id": "tankers", "on": True, "src": "air_tanker.qat"}, {"id": "airlines", "on": False, "src": None}],
                 ("site", "al_udeid"): [{"id": "bases", "on": None, "src": None}]}

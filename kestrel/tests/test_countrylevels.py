@@ -99,8 +99,21 @@ class Question(unittest.TestCase):
     def test_a_strait_nearly_shut_all_year_reads_barely(self):
         q = self.ask(10, 2)
         self.assertEqual((q["word"], q["attacks"]), ("Barely.", 2))
-        self.assertEqual(q["say"], "About 10 ships a day this past week, against about 90 in 2023 to 2025 (IMF PortWatch), and 2 attacks on ships "
-                                   "nearby reported to the UK Navy.")
+        self.assertEqual(q["say"], "About 10 ships a day in the week to 21 Dec (hormuz.now), against about 90 in 2023 to 2025, and 2 attacks on ships "
+                                   "nearby reported to the UK Navy this week.")
+        self.assertEqual((q["by"], q["also"]), ("hormuz.now", []))
+
+    def test_two_counts_of_one_strait_are_both_named(self):
+        import datetime as dt
+        back = lambda end, n: [[(dt.date.fromisoformat(end) - dt.timedelta(days=k)).isoformat(), n] for k in range(400, -1, -1)]     # noqa: E731
+        data = {"generated": "2026-12-21 21:00 UTC", "ship_attacks": [], "series": [{"id": "hormuz_cross_iran", "l": "Ships", "url": "", "pts": back("2026-12-21", 9)},
+                                                                                   {"id": "portwatch_hormuz", "l": "Ships", "url": "", "pts": back("2026-12-20", 4)}]}
+        q = contract.question(data, "iran")
+        self.assertEqual(q["say"], "About 4 ships a day in the week to 20 Dec (IMF PortWatch), or 9 by hormuz.now's count, against about 90 in 2023 to 2025.")
+        data["generated"] = "2027-01-15 21:00 UTC"
+        data["series"][0]["pts"] = back("2027-01-15", 9)       # PortWatch has gone quiet: the count that still runs leads, alone
+        q = contract.question(data, "iran")
+        self.assertEqual((q["by"], q["value"], q["also"]), ("hormuz.now", 9, []))
 
     def test_normal_traffic_reads_yes_unless_ships_were_attacked(self):
         self.assertEqual(self.ask(88, 0)["word"], "Yes, much as usual.")

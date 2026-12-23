@@ -65,6 +65,11 @@
     "parts": {
       "type": "array"
     },
+    "thumb": {
+      "type": "string",
+      "pattern": "^img/",
+      "description": "the site's picture for lists (contract.thumb)"
+    },
     "theatres": {
       "type": "array",
       "items": {

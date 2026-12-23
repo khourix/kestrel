@@ -47,6 +47,13 @@ from test_contract import *  # noqa: E402,F401,F403  the place files and their s
 from test_country_dossier import *  # noqa: E402,F401,F403  the country dossier's tripwires, events and tab addresses (KESTREL_SPEC.md 8.3)
 from test_placechanges import *  # noqa: E402,F401,F403  the daily place snapshot and What changed (placechanges.py, KESTREL_SPEC.md 5.9)
 from test_theatrefrommembers import *  # noqa: E402,F401,F403  K9: theatres from their members' summed signals (theatrefrommembers.py)
+from test_theatrelife import *  # noqa: E402,F401,F403  theatres that confirm, open and close by written rules (theatrelife.py, docs/ROLLUP_PLAN.md)
+from test_countrylevels import *  # noqa: E402,F401,F403  levels by country, the chance before and a theatre's question (contract.py)
+from test_warning import *  # noqa: E402,F401,F403  the theatres' early warning (warning.py, docs/WARNING.md)
+from test_shipreports import *  # noqa: E402,F401,F403  UKMTO's reports on ships, each in its own sea (shipreports.py)
+from test_feedgroups import *  # noqa: E402,F401,F403  one name for each item of What changed, one group for each event (feedgroups.py)
+from test_shortnames import *  # noqa: E402,F401,F403  names that fit a row (shortnames.py)
+from test_flights_map import *  # noqa: E402,F401,F403  the map's airports and flight days read in part (flights.py)
 
 # shaped like the responses read from a GitHub runner on 2026-10-06
 COMEXT = {"id": ["freq", "reporter", "partner", "product", "flow", "indicators", "time"],
@@ -3394,6 +3401,26 @@ class Phase4GateTest(unittest.TestCase):
             self.assertIsNone(self.G.at_limit(2, 55))     # a 56-minute run: a 50-minute build and its deploy
         finally:
             self.G.api = old
+
+
+
+class Gathered(unittest.TestCase):
+    """CI runs this file alone, and a second class of one name would silently take the first one's place."""
+
+    def test_every_test_file_is_gathered_here_and_no_two_classes_share_a_name(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        own, seen = open(os.path.join(here, os.path.basename(__file__)), encoding="utf-8"), {}
+        with own:
+            text = own.read()
+        for fn in sorted(os.listdir(here)):
+            if not re.fullmatch(r"test_\w+\.py", fn) or fn == "test_eventstudy.py":     # that one runs with the monthly refit
+                continue
+            with open(os.path.join(here, fn), encoding="utf-8") as f:
+                for name in re.findall(r"^class (\w+)", f.read(), re.M):
+                    self.assertNotIn(name, seen, f"{fn} and {seen.get(name)}")
+                    seen[name] = fn
+            if fn != os.path.basename(__file__):
+                self.assertIn(f"from {fn[:-3]} import *", text)
 
 
 if __name__ == "__main__":

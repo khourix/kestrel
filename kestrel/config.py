@@ -102,12 +102,12 @@ THEATRE_WARNING = True
 THEATRE_WARNING_SINCE = "2026-12-22"
 # theatre -> (the question the theatre page opens with, the series that answer it, in order of preference, and how to word the
 # answer). Set by hand like CONTEXT. contract.question answers from the first series that has data, and only says what the series
-# says: "flow" compares the last 7 days with the strait's normal traffic (SEA_NORMAL) and counts the official attacks on ships in
-# the listed lanes, "count" says how many there were in the last 7 days.
+# says: "flow" compares the last 7 days with the strait's normal traffic (SEA_NORMAL) by the same source's count, names what any other
+# source counts, and adds the official attacks on ships in the listed lanes; "count" says how many there were in the last 7 days.
 QUESTIONS = {
-    "iran": ("Is the Strait of Hormuz open?", ("hormuz_cross_iran", "portwatch_hormuz"), "flow",
+    "iran": ("Is the Strait of Hormuz open?", ("portwatch_hormuz", "hormuz_cross_iran"), "flow",
              "hormuz", ("hormuz", "persian_gulf", "gulf_of_oman")),
-    "gulf": ("Is the Strait of Hormuz open?", ("hormuz_cross_iran", "portwatch_hormuz"), "flow",
+    "gulf": ("Is the Strait of Hormuz open?", ("portwatch_hormuz", "hormuz_cross_iran"), "flow",
              "hormuz", ("hormuz", "persian_gulf", "gulf_of_oman")),
     "yemen": ("Are ships using the Red Sea?", ("portwatch_bab",), "flow", "bab", ("bab_el_mandeb", "red_sea", "gulf_of_aden")),
     "israel": ("Are sirens sounding?", ("tzeva_israel",), "count"),

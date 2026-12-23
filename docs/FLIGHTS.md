@@ -38,6 +38,10 @@ The diversion rule is strict on purpose. Route tables go stale: charters, cargo 
 
 A flight whose callsign is not in the route table is not judged.
 
+**A day read in part.** An archive read soon after midnight can be cut short: 22 December 2026, read at 02:00 UTC, has about 15% fewer legs at
+every airport at once. A day whose `flights_legs` is under 90% of the median of the 14 days before it (`flights.short_days`) is not used as the
+newest day on the map, and the charts mark it. The series keep it as it is.
+
 ## Privacy
 
 Business jets are counted, never listed. Aircraft whose owners asked not to be shown (the LADD and PIA flags) never appear by name in anything WarWatch writes. Military aircraft are left to the military pass.

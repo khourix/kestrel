@@ -1,7 +1,10 @@
 """The data contract's place files (KESTREL_SPEC.md, sections 5 and 15): the demo render's places.json and country files
 validate against kestrel/schema/, places.json holds every place exactly once, every PlaceRow.in names a real theatre, and
 the size budgets hold. Run with test_kestrel.py."""
+import copy
 import csv
+import datetime as dt
+import functools
 import gzip
 import json
 import os
@@ -11,18 +14,32 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("KESTREL_HISTORY", tempfile.mkdtemp())
+import config as C  # noqa: E402
 import contract  # noqa: E402
+import countryacled  # noqa: E402
 import countrydata  # noqa: E402
 import dashboard  # noqa: E402
 import demo  # noqa: E402
 import geo  # noqa: E402
 import run  # noqa: E402
+import shipreports  # noqa: E402
 import theatrelife  # noqa: E402
 import theatres as TH  # noqa: E402
+import warning  # noqa: E402
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLACES_GZ = 30_000      # bytes gzipped (section 14)
 COUNTRY_GZ = 100_000
+
+
+@functools.lru_cache(maxsize=1)
+def _built():
+    return dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-12-12 04:30 UTC", True, demo.extras("buildup"), geo.load())
+
+
+def built():
+    """The demo's build-up as the files are made from it, worked out once for this file (half a minute) and copied for each class."""
+    return copy.deepcopy(_built())
 
 
 def _gz(obj):
@@ -51,7 +68,7 @@ class PlaceFiles(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.data = dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-12-12 04:30 UTC", True, demo.extras("buildup"), geo.load())
+        cls.data = built()
         countrydata.write(cls.tmp.name, demo=True, topo=geo.load(), into=cls.data)
         cls.files = contract.files(cls.data)
         cls.places = cls.files["places.json"]
@@ -195,12 +212,112 @@ class PlaceFiles(unittest.TestCase):
         self.assertIn("missing places", " ".join(contract.schema_problems({"schema": "kestrel/v1"}, s)))
 
 
+class WorldPageFields(unittest.TestCase):
+    """What the World page reads beside the files' older fields (December 2026): each one optional, and each checked where it is made."""
+    BRIEF_MORE_GZ, SHIPS_GZ = 4_000, 15_000      # how much brief.json may grow by, and the whole of ships.json
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        day, cls.tm = "2026-12-12", TH.load()
+        res = run.evaluate(demo.scenario("buildup"))
+        res["warnings"] = demo.warnings({t: m["core"] for t, m in cls.tm["theatres"].items()}, dt.date.fromisoformat(day))
+        res["regions"], res["global"] = warning.apply(res, res["warnings"])
+        cls.data = dashboard.build_data(res, day + " 04:30 UTC", True, demo.extras("buildup"), geo.load())
+        cls.data.update(attack_months=countryacled.demo_months(day), ship_reports=shipreports.demo(day), ships_checked=day)
+        countrydata.write(cls.tmp.name, demo=True, topo=geo.load(), into=cls.data)
+        cls.files = contract.files(cls.data)
+        cls.brief = cls.files["brief.json"]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_every_theatre_has_a_frame_that_holds_its_countries(self):
+        rows, at = TH.countries(), self.files["map/live.json"]["theatres"]
+        self.assertEqual(set(at), set(self.tm["theatres"]) | set(C.THEATRES))
+        for t, m in self.tm["theatres"].items():
+            (west, south), (east, north) = at[t]["view"]
+            for c in m["core"]:
+                r = rows[c]
+                self.assertTrue(west <= float(r["lon_min"]) and float(r["lon_max"]) <= east and south <= float(r["lat_min"]) and float(r["lat_max"]) <= north, (t, c))
+            lon, lat = at[t]["center"]
+            self.assertTrue(west < lon < east and south < lat < north, t)
+            self.assertTrue(at[t]["countries"], t)
+            self.assertEqual(self.files[f"theatres/{t}.json"]["view"], at[t]["view"], t)
+
+    def test_every_theatre_says_why_and_shows_its_months(self):
+        rows = {t["id"]: t for t in [*self.brief["theatres"], *self.brief["newer"]]}
+        self.assertEqual(self.brief["monthsTo"], "2026-12-03")
+        for t in self.tm["theatres"]:
+            own = self.files[f"theatres/{t}.json"]
+            self.assertRegex(own["why"], r"^[A-Z0-9].*\.$", t)
+            self.assertEqual((len(own["months"]), own["monthsTo"], len(rows[t]["months"])), (25, "2026-12-03", 18), t)
+            self.assertEqual(own["months"][-18:], rows[t]["months"], t)      # one record, drawn in two places
+            w = own["warning"]["attacks"] or {}
+            self.assertEqual([rows[t]["warning"].get(k) for k in ("last4", "usual4", "to")], [w.get(k) for k in ("last4", "usual4", "to")], t)
+        with open(os.path.join(self.tmp.name, "data", "v1", "country", "irn.json"), encoding="utf-8") as f:
+            self.assertEqual(len(json.load(f)["months"]), 25)
+
+    def test_each_item_of_what_changed_has_its_own_id_and_a_group_leads_somewhere(self):
+        feed = self.brief["feed"]
+        ids = [f["id"] for f in feed]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue({f["group"] for f in feed if "group" in f} <= set(ids))
+        self.assertEqual(ids, [f["id"] for f in contract.brief(self.data)["feed"]])
+
+    def test_a_signals_short_name_is_its_own_on_its_theatres_page(self):
+        seen = set()
+        for s in self.files["signals/index.json"]["signals"]:
+            self.assertTrue(s["short"] and len(s["short"]) <= len(s["label"]) and s["short"] == s["short"].strip(" ,"), s["label"])
+            self.assertNotIn((s["theatre"], s["short"]), seen)
+            seen.add((s["theatre"], s["short"]))
+
+    def test_the_long_names_have_a_short_form(self):
+        by = {(p["k"], p["id"]): p for p in self.files["places.json"]["places"]}
+        self.assertEqual(by[("c", "vct")]["s"], "Saint Vincent")
+        self.assertNotIn("s", by[("c", "fra")])
+
+    def test_a_site_has_its_list_picture_or_the_best_it_has(self):
+        self.assertEqual([contract.thumb({"img": i, "pr": p}) for i, p in (({"t": "t", "a": "a"}, []), ({"a": "a", "r": "r"}, []), ({"r": "r"}, []),
+                                                                       ({}, [{"img": {}}, {"img": {"m": "m"}}]), (None, None))], ["t", "a", "r", "m", ""])
+
+    def test_the_new_fields_stay_within_their_budget(self):
+        self.assertLessEqual(_gz(self.brief) - _gz(self.older("brief.json")), self.BRIEF_MORE_GZ)
+        text = "UKMTO has received a report of an incident {}NM south of Balhaf, Yemen. The Master of a tanker reported that a small craft with {} people closed to {} cables."
+        many = [[str(n), f"2026-12-{1 + n % 12:02d}", "Attack", "Tanker", "Gulf of Aden", f"{12 + n / 97:.3f}", f"{47 + n / 53:.3f}", "", text.format(n * 7 % 90, n % 9, n % 11)] for n in range(1, 131)]
+        self.assertLessEqual(_gz(contract.ships(dict(self.data, ship_reports=many))), self.SHIPS_GZ)
+
+    def older(self, name):
+        """The file as it was before these fields."""
+        f = json.loads(json.dumps(self.files[name]))
+        drop = {"months", "monthsTo", "why", "short", "part", "thumb", "small", "last4", "usual4", "to"}
+
+        def strip(x, *keys):
+            for k in keys:
+                x.pop(k, None)
+        strip(f, *drop - {"to"})
+        for row in [*f.get("theatres", []), *f.get("newer", [])] if name == "brief.json" else []:
+            strip(row, "months")
+            strip(row.get("warning") or {}, "last4", "usual4", "to")
+        for row in f.get("feed", []):
+            strip(row, "id", "group")
+        for row in f.get("signals", []) if name == "signals/index.json" else []:
+            strip(row, "short", "part")
+        return f
+
+    def test_files_with_and_without_the_new_fields_are_both_whole(self):
+        for name in ("brief.json", "ships.json", "signals/index.json", "theatres/iran.json", "map/live.json"):
+            self.assertEqual(contract.validate(self.files[name]), [], name)
+            self.assertEqual(contract.validate(self.older(name)), [], name)
+
+
 class CountryReadingInTheFile(unittest.TestCase):
     """K2: the reading and the signals' join-rule fields in the country file, from the demo record, still validate."""
 
     def _write(self, shown):
         import countryreading as CR
-        data = dashboard.build_data(run.evaluate(demo.scenario("buildup")), "2026-12-12 04:30 UTC", True, demo.extras("buildup"), geo.load())
+        data = built()
         readings = CR.read_all(CR.demo(), today=CR.DEMO_DAY, with_trend=False, shown=shown)
         with tempfile.TemporaryDirectory() as d:
             countrydata.write(d, demo=True, topo=geo.load(), into=data, readings=readings)

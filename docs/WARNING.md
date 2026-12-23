@@ -155,6 +155,20 @@ fewer than ten attacks in the last four weeks now reads Watch and says so; ten i
 (`countrynow.ACLED_MIN`). It moves 28 of 362 Flaring up Mondays, and one more to a Warning. With it, late counts: Watch 930 Mondays, 16%; Flaring up
 334, 12%; the rest as above.
 
+**A bet counts for the country attacked**, from 23 December 2026 on. Until then a bet also moved the attacker's own theatre, so Afghanistan and
+Pakistan, and South Asia, read Watch on a bet that Pakistan would attack Yemen. The attacker's page still lists the bet and says that it is not
+counted there. A clash between two sides counts for both, NATO against Russia for the eastern flank, and an attack on ships for the attacker's
+theatre, as before. The lines at 5% and 15% and the correction curve did not change. The rule was picked after seeing the live page and checked on
+the same Mondays, so the forward record decides; its rows name the rule from that day (`-bets2` in `model`).
+
+| Attack counts | Warning Mondays, before and after | Of these, came true | Flare-ups warned | With no sign | Timing p, both signs |
+|---|---|---|---|---|---|
+| 1 to 2 weeks old | 280, 246 | 30%, 31% | 43, 41 | 49, 49 | 0.017, 0.012 |
+| 5 to 6 weeks old | 157, 122 | 37%, 43% | 28, 26 | 53, 54 | 0.13, 0.11 |
+
+With fresh counts 34 warnings go, and 7 of them had been followed by a flare-up. The record the site quotes with UCDP's counts is recounted with
+this rule. The one it quotes with ACLED's counts, below, comes from the private runner and stands under the old rule until its next run there.
+
 ## ACLED's own counts
 
 Read for the first time on 22 December 2026, to 13 December, on the private runner; only totals leave it. The rules were in `docs/WARNING_PLAN.md`

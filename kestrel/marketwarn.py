@@ -39,6 +39,7 @@ NOT = re.compile(r"cease-?fire|\bends?\b(?! of)|ending|agree|\bdeal\b|peace|\bha
                  r"\bno\b|\bnot\b|\bnext\b|\boil\b(?! facilit| infra| field)|price|cyber|continues|counter-?attack|\d+ countries|1 countr|declare|\bwho\b|\bwhich\b|"
                  r"name of|terror|assassin|\bkill|accuse|responsible|refuel|on (?:" + _MON + r") \d+(?:, 20\d\d)?(?: ?\(?et\)?)?\s*\??$|on (?:mon|tues|wednes|thurs|fri|satur|sun)day|"
                  r"during week|week of|day of|captur|recaptur|nfl|cricket", re.I)
+CLASH = re.compile(r"\bclash|\bx\b|engagement", re.I)      # a question on a fight between two sides, with neither of them the one attacked
 PART = re.compile(r"nuclear (?:facilit|site|plant)|fordow|natanz|power plant|bushehr|kharg|oil (?:facilit|infra|field)|gas field|embassy|consulate|airport|\bport\b|tanker|"
                   r"pipeline|bridge|facility|base\b|refiner|desalin|\bmajor\b|dam\b|capital|leader|tehran|kyiv|beirut|damascus|west bank|kremlin|moscow|crimea", re.I)
 _BY = re.compile(r"\b(by|before|in|on|until|through)\b\s+(?:the\s+)?(?:end of\s+)?(?:(" + _MON + r")\s*(\d{1,2})?(?:st|nd|rd|th)?,?\s*(20\d\d)?|(20\d\d))", re.I)
@@ -101,7 +102,8 @@ def landed(key, cores):
 
 
 def places(key, cores):
-    """The theatres a group is about: those holding the place attacked, and the attacker's own unless it strikes far from home."""
+    """The theatres a group is about, where its page lists it: those holding the place attacked, and the attacker's own unless it strikes
+    far from home. counts() says for which of them it moves the warning."""
     kind, who, where, _ = key
     names = [where] + [w for w in who if w not in ABROAD]
     isos = set()
@@ -110,3 +112,10 @@ def places(key, cores):
     if where == "RUS" and "NATO" in who or where == "NATO":
         isos |= set(NATO_EAST)
     return sorted(t for t, core in cores.items() if isos & set(core))
+
+
+def counts(key, cores, clash=False):
+    """The theatres an open bet counts for: the place attacked alone, since that is where the attack would come (docs/WARNING.md, "After
+    the test"). A clash counts for both sides, NATO against Russia for the eastern flank, and an attack on ships for the attacker's theatre."""
+    _, who, where, _ = key
+    return places(key, cores) if clash or where == "SHIPS" or where == "RUS" and "NATO" in who else landed(key, cores)

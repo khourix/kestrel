@@ -9,7 +9,8 @@
     --cache DIR keeps the old theatre chance between runs (validate.py's rolling fit takes a minute)
 
 It scores with the code the build runs: flareup.py, marketwarn.py and warning.py. Needs numpy. docs/WARNING.md and data/flareup.json
-are the first run's: marketwarn.py has read one more wording since, so a rerun differs a little (the report's last section).
+are the first run's: since then marketwarn.py reads one more wording and counts a bet for the place attacked alone, so a rerun
+differs a little (the report's section "After the test").
 """
 import argparse
 import collections
@@ -173,7 +174,7 @@ class Markets:
     def __init__(self, cores):
         day = lambda s: dt.date.fromisoformat(s[:10]) if s else None
         rd = lambda f: csv.DictReader(gzip.open(os.path.join(PM, f), "rt"))
-        self.cores, self.q, self.yes = cores, {}, collections.defaultdict(set)
+        self.cores, self.q, self.yes, self.clash = cores, {}, collections.defaultdict(set), collections.defaultdict(set)
         for r in rd("markets.csv.gz"):
             key = M.act(r["question"])
             if not key or not M.places(key, cores):
@@ -186,24 +187,28 @@ class Markets:
             if shut and won and float(won) > 0.99:
                 self.yes[key].add(shut)
             self.q[r["id"]] = (key, by, shut)
+            if M.CLASH.search(r["question"]):
+                self.clash[key].add(r["id"])
         self.price = collections.defaultdict(dict)
         for r in rd("prices_daily.csv.gz"):
             if r["id"] in self.q:
                 self.price[r["id"]][day(r["date"])] = float(r["p_yes"])
-        self.days = {}
+        self.days, self.clashes = {}, {}
 
     def groups(self, d):
         """{group: chance as priced} on day d, from the last price at most 3 days old of every question still open."""
         if d not in self.days:
-            g = collections.defaultdict(list)
+            g, clash = collections.defaultdict(list), set()
             for i, (key, by, shut) in self.q.items():
                 if shut and shut <= d:
                     continue
                 p = next((self.price[i][d - dt.timedelta(days=b)] for b in range(1, 4) if d - dt.timedelta(days=b) in self.price[i]), None)
                 if p is not None:
                     g[key].append((p, (by - d).days))
+                    if i in self.clash[key]:
+                        clash.add(key)
             now = {k: M.group_chance(v) for k, v in g.items() if not any(0 <= (d - y).days <= M.AHEAD for y in self.yes[k])}
-            self.days[d] = {k: v for k, v in now.items() if v is not None}
+            self.days[d], self.clashes[d] = {k: v for k, v in now.items() if v is not None}, clash
         return self.days[d]
 
     def hit(self, t, d):
@@ -233,7 +238,7 @@ class Markets:
             c = curve.setdefault(d.year, self.curve(dt.date(d.year, 1, 1))[0])
             for k, p in self.groups(d).items():
                 p = M.corrected(p, c)
-                for t in M.places(k, self.cores):
+                for t in M.counts(k, self.cores, k in self.clashes[d]):
                     if p > out[t].get(d, (0, None))[0]:
                         out[t][d] = (p, k)
         self.curves = curve
