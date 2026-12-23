@@ -1,5 +1,5 @@
 name: sites
-# Candidate sites for the watch list (docs/SITES.md, warwatch/sitecandidates.py): military bases, nuclear plants and high
+# Candidate sites for the watch list (docs/SITES.md, kestrel/sitecandidates.py): military bases, nuclear plants and high
 # dams from Wikidata, large power plants from WRI, large and medium harbours from NGA's World Port Index, and the named
 # refineries, oil and gas works and ports of the fire site list, each with its country. All start in tier 3: no imagery,
 # watched through the whole-world files. Monthly, the day after fireref (which refreshes fire_sites.csv). A push that
@@ -9,12 +9,12 @@ on:
   schedule:
     - cron: "40 5 3 * *"
   push:
-    paths: [warwatch/sitecandidates.py, .github/workflows/sites.yml]
+    paths: [kestrel/sitecandidates.py, .github/workflows/sites.yml]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: warwatch-sites-${{ github.ref_name }}
+  group: kestrel-sites-${{ github.ref_name }}
   cancel-in-progress: false
 jobs:
   candidates:
@@ -23,8 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Candidate sites from the open lists
-        run: python3 -u warwatch/sitecandidates.py build
+        run: python3 -u kestrel/sitecandidates.py build
       - uses: ./.github/actions/commit-backfill
         if: always()
         with:
-          paths: warwatch/data/site_candidates.csv
+          paths: kestrel/data/site_candidates.csv

@@ -1,6 +1,6 @@
 # How WarWatch performed against past events: results in plain words
 
-Written 2026-10-08 from the generated reports: [BACKTEST_EVENTS.md](BACKTEST_EVENTS.md) (event by event, out of sample), [BACKTEST_FASTFEEDS.md](BACKTEST_FASTFEEDS.md) (the back-filled aircraft, fire, ship and radar feeds) and [MODEL.md](MODEL.md) (the gates). Re-run with `python3 warwatch/eventstudy.py` and `python3 warwatch/fastfeeds.py`; both also run in the monthly refit, so the numbers here are a snapshot, the reports stay current.
+Written 2026-10-08 from the generated reports: [BACKTEST_EVENTS.md](BACKTEST_EVENTS.md) (event by event, out of sample), [BACKTEST_FASTFEEDS.md](BACKTEST_FASTFEEDS.md) (the back-filled aircraft, fire, ship and radar feeds) and [MODEL.md](MODEL.md) (the gates). Re-run with `python3 kestrel/eventstudy.py` and `python3 kestrel/fastfeeds.py`; both also run in the monthly refit, so the numbers here are a snapshot, the reports stay current.
 
 ## What was tested
 

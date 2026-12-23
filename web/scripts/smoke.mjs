@@ -3,7 +3,7 @@
 //
 //   node scripts/smoke.mjs <site> [--out <dir>] [--quick] [--set <name>]
 //
-// <site> is a folder written by run.py --demo and then pages.py (the verify skill builds one). The script serves it at /warwatch/ on a
+// <site> is a folder written by run.py --demo and then pages.py (the verify skill builds one). The script serves it at /kestrel/ on a
 // local port, with 404.html for an address it does not hold, as GitHub Pages does. Chrome comes from $CHROME, the Playwright cache
 // or the PATH. --out keeps a screenshot of each route and smoke.json. --quick opens the laptop dark set only; --set
 // opens one of the four (laptop-dark, laptop-light, phone-dark, phone-light), so the four can run side by side.
@@ -81,11 +81,11 @@ const TYPES = {
 function serve() {
   const srv = http.createServer((req, res) => {
     let u = decodeURIComponent((req.url || '/').split('?')[0])
-    if (!u.startsWith('/warwatch/')) {
-      res.writeHead(302, { location: '/warwatch/' })
+    if (!u.startsWith('/kestrel/')) {
+      res.writeHead(302, { location: '/kestrel/' })
       return res.end()
     }
-    let f = path.join(site, u.slice('/warwatch/'.length))
+    let f = path.join(site, u.slice('/kestrel/'.length))
     if (!f.startsWith(site)) {
       res.writeHead(403)
       return res.end()
@@ -321,7 +321,7 @@ if (!exe) {
   process.exit(1)
 }
 const srv = await serve()
-const BASE = `http://127.0.0.1:${srv.address().port}/warwatch/`
+const BASE = `http://127.0.0.1:${srv.address().port}/kestrel/`
 const browser = await chromium.launch({
   executablePath: exe,
   headless: true,
@@ -332,7 +332,7 @@ const failures = [],
   seen = new Set()
 /* a path the site holds: a file, or a folder with an index.html. A theatre's or a signal's address is written by pages.py. */
 const localOk = p => {
-  const f = path.join(site, decodeURIComponent(p).replace(/^\/warwatch\//, ''))
+  const f = path.join(site, decodeURIComponent(p).replace(/^\/kestrel\//, ''))
   return fs.existsSync(f) && (fs.statSync(f).isFile() || fs.existsSync(path.join(f, 'index.html')))
 }
 const b = budgets()
@@ -453,7 +453,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         'pair-context': '/iraq/context/',
         'pair-facts': '/iran/',
       }[name]
-      if (PAIR && (!at.path.endsWith('/warwatch' + PAIR) || at.steps !== 2))
+      if (PAIR && (!at.path.endsWith('/kestrel' + PAIR) || at.steps !== 2))
         failures.push(`${id}: /${rel} became ${at.path} in ${at.steps} history steps, not ${PAIR}`)
       /* a hidden reading shows no number, chip or bar, and its History draws the signals' strips, not the reading's trend */
       if (name === 'follow-old' && !(await page.$('[data-follow="iran"][aria-pressed="true"]')))
@@ -462,7 +462,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         failures.push(`${id}: Saudi Arabia, followed as c:sau, does not show as followed`)
       if (name === 'follow-pair' && !(await page.$('[data-follow="iraq"][aria-pressed="true"]')))
         failures.push(`${id}: Iraq, followed as a country, does not show as followed on the page it shares`)
-      if (name === 'start-on' && (!at.path.endsWith('/warwatch/iraq/') || at.steps !== 2))
+      if (name === 'start-on' && (!at.path.endsWith('/kestrel/iraq/') || at.steps !== 2))
         failures.push(`${id}: Start on Iraq opened ${at.path} in ${at.steps} history steps`)
       /* the stored follows and Start on belong to their route: the browser context is shared by the routes after it */
       if (store) await page.evaluate(keys => keys.forEach(k => localStorage.removeItem(k)), Object.keys(store))

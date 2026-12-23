@@ -1,6 +1,6 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
-/* The data contract (warwatch/contract.py, schema warwatch/v1). Positions are [lon, lat]. */
+/* The data contract (kestrel/contract.py, schema kestrel/v1). Positions are [lon, lat]. */
 export type Level = 'Normal' | 'Watch' | 'Elevated' | 'Critical'
 export type LonLat = [number, number]
 export type { Route, PlacesQuery } from '../app/address'
@@ -41,7 +41,7 @@ export const isKey = (f: FeedItem) => (f.tier ? f.tier === 'key' : f.kind === 't
 export type Now = 'war' | 'strikes' | 'tension'
 /* Added 21 December 2026 (theatrelife.member_levels): how many of a theatre's core countries (n) stand at each level */
 export type MemberLevels = { n: number } & Partial<Record<Exclude<Level, 'Normal'>, number>>
-/* Added 22 December 2026 (warwatch/warning.py): a theatre's early warning, from two signs kept apart: betting markets on a coming
+/* Added 22 December 2026 (kestrel/warning.py): a theatre's early warning, from two signs kept apart: betting markets on a coming
    attack, and the jump in weekly attack counts. `by` is the stronger sign, `what` the attack a market names, `p` its chance within 28
    days. A theatre flaring up has seen the jump already, so it carries no chance. Neither does one kept on Watch because an
    attack a market asked about landed there in the last 28 days ("hit"), or because attacks jumped to fewer than ten in four weeks
@@ -690,7 +690,7 @@ export const GROUP_HINT: Record<Group, string> = {
   Physical: 'Aircraft, ships, fires, sites, jamming. Hours.',
 }
 
-/* The app is served from the site root (/warwatch/). Every page the build writes (/warwatch/iran/, the 404 page) carries
+/* The app is served from the site root (/kestrel/). Every page the build writes (/kestrel/iran/, the 404 page) carries
    <base href> pointing there, so data, images and routes resolve from the root at any path. Without one (dev), the root is /. */
 export const ROOT = document.querySelector('base') ? document.baseURI : new URL('/', location.href).href
 const DATA = new URL('data/v1/', ROOT).href
@@ -998,7 +998,7 @@ export type CountrySignal = {
   /* from K8 (countryreading.base): the usual of its 7-day means that z was read against, for the Signal page's SD bands */
   base?: { median: number; sd: number; n: number; how: string } | null
 }
-/* KESTREL_SPEC.md section 5: the place fields, written by warwatch/contract.py (country_extras, place_tripwires, place_health)
+/* KESTREL_SPEC.md section 5: the place fields, written by kestrel/contract.py (country_extras, place_tripwires, place_health)
    and countrynow.py. Every one may be absent in an older file; the page then shows the empty state (Absent). */
 export type PlaceKind = 'country' | 'theatre' | 'lane' | 'site'
 export type NowTier = Now
@@ -1449,7 +1449,7 @@ export function currentRoute(): Route {
     path = location.pathname
   /* the query too: Places' filters and the Signals place filter live there */
   const r = parsePath((path.startsWith(root) ? path.slice(root.length) : '') + location.search)
-  /* a glossary term is the page's anchor: /warwatch/guide/#sd */
+  /* a glossary term is the page's anchor: /kestrel/guide/#sd */
   if (r.v === 'glossary' && /^#[A-Za-z]+$/.test(location.hash)) return { v: 'glossary', term: location.hash.slice(1) }
   return r
 }

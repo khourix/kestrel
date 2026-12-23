@@ -1,6 +1,6 @@
 # Lead study: which indicators rose before the events
 
-Written by `warwatch/leadstudy.py`. No model is fitted and nothing is tuned to the events. For each archive series the 7-day mean is compared with its own normal (the 150 days ending 31 days earlier) as a z-score. An event is a **hit** for a series if the z reached the cut at any point in the 30 days before it. A **false alarm** is the same thing in a 30-day window with no event within 30 days either side, in the same theatre. If a family really leads events, its hit rate should clearly beat its false-alarm rate.
+Written by `kestrel/leadstudy.py`. No model is fitted and nothing is tuned to the events. For each archive series the 7-day mean is compared with its own normal (the 150 days ending 31 days earlier) as a z-score. An event is a **hit** for a series if the z reached the cut at any point in the 30 days before it. A **false alarm** is the same thing in a 30-day window with no event within 30 days either side, in the same theatre. If a family really leads events, its hit rate should clearly beat its false-alarm rate.
 
 Events: 78 labelled, counted only when no earlier event in the same theatre fell in the previous 30 days (a continuing war is not a new onset). Only series with history before the event can be scored, so aircraft cover 2024 onward and advisories, fires, NGA and vessel presence reach further back. The p-value is an exact binomial test of the hit count against the false-alarm rate; windows overlap, so it is a little generous.
 

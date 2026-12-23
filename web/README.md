@@ -1,16 +1,16 @@
-# web: the new WarWatch app
+# web: the Kestrel app
 
-React, Vite and MapLibre. It reads only the data contract (`site/data/v1/`, written by `warwatch/contract.py`), never `data.json`.
-It is the page at `/warwatch/`. The workflow builds it after the Python run, and `warwatch/pages.py` writes `dist/` into `site/`:
+React, Vite and MapLibre. It reads only the data contract (`site/data/v1/`, written by `kestrel/contract.py`), never `data.json`.
+It is the page at `/kestrel/`. The workflow builds it after the Python run, and `kestrel/pages.py` writes `dist/` into `site/`:
 
-- one copy of `index.html` per address, each with its own title and link preview: the root, `/warwatch/<theatre>/` (with the theatre's
-  card, `og/<theatre>.jpg`), `/warwatch/base/<id>/`, `/warwatch/signals/`, `/warwatch/ground/`, `/warwatch/record/`, `/warwatch/guide/` (and the old `/warwatch/glossary/`), `/warwatch/map/` and `/warwatch/wall/`;
+- one copy of `index.html` per address, each with its own title and link preview: the root, `/kestrel/<theatre>/` (with the theatre's
+  card, `og/<theatre>.jpg`), `/kestrel/base/<id>/`, `/kestrel/signals/`, `/kestrel/ground/`, `/kestrel/record/`, `/kestrel/guide/` (and the old `/kestrel/glossary/`), `/kestrel/map/` and `/kestrel/wall/`;
 - `404.html`, the same page, which GitHub Pages serves for any other address (a theatre's tab, a signal);
-- `/warwatch/next/` and `/warwatch/classic/`, which send the preview's and the old page's links on (the old page retired on 7 Dec 2026).
+- `/kestrel/next/` and `/kestrel/classic/`, which send the preview's and the old page's links on (the old page retired on 7 Dec 2026).
 
-Every page carries `<base href="/warwatch/">`, so data, images and routes resolve from the root at any depth. Links from before the
+Every page carries `<base href="/kestrel/">`, so data, images and routes resolve from the root at any depth. Links from before the
 switch-over (`#iran/signals`, `#/theatre/iran`) move to their address when the app opens. On Signals, a theatre filter is its
-address (`/warwatch/signals/iran/`) and the open signal is `?s=<id>`, so a reload or a shared link keeps them. On Watch (the home, a
+address (`/kestrel/signals/iran/`) and the open signal is `?s=<id>`, so a reload or a shared link keeps them. On Watch (the home, a
 theatre, a base, the map) the picked day is `?d=2026-11-10` and the map layers, when they differ from the usual set, `?l=bases.fires`.
 These change in place and add no steps to Back. Copy link always names the layers.
 
@@ -25,10 +25,10 @@ picks up new runs and shows the late line when they stop.
   live. Since-you-last-looked and notifications ignore a replay (`src/app/replay.tsx`).
 - **Follow.** A pin on each board row and on a theatre's page puts the theatre at the top of the board. The list stays in this browser
   only (`ww-follow`); settings' Clear removes it. "Notify me" asks the browser's permission only from that switch. It works in desktop
-  browsers while a WarWatch tab is open: each newer run is compared with the data the tab saw before, and a followed theatre that
+  browsers while a Kestrel tab is open: each newer run is compared with the data the tab saw before, and a followed theatre that
   rises to Watch or above, or where a tripwire turns on (by id, `tellsLit`), gets one notification. There is no push and no service
   worker, so a closed page cannot notify and phones cannot at all; there the switch is off and says why (`src/app/follow.ts`).
-- **Wall.** `/warwatch/wall/` is Watch for a spare screen: large type, no controls, the theatres closest to Watch, the week's
+- **Wall.** `/kestrel/wall/` is Watch for a spare screen: large type, no controls, the theatres closest to Watch, the week's
   tripwires and a globe that moves for 3 seconds every 30 between them and draws nothing in between (a cut once a minute under
   reduced motion). Esc leaves, F switches full
   screen, and the screen is kept awake where the browser allows. It is in the command menu and settings, not the rail.
@@ -80,12 +80,12 @@ npm run lint          # ESLint
 npm test              # token lint, Prettier check, ESLint, unit tests
 ```
 
-`index.html` is left out of Prettier: `warwatch/pages.py` finds its tags by their exact text.
+`index.html` is left out of Prettier: `kestrel/pages.py` finds its tags by their exact text.
 
 ## Run it locally
 
 ```sh
-python3 ../warwatch/run.py --demo buildup --out /tmp/ww/index.html   # writes /tmp/ww/data/v1
+python3 ../kestrel/run.py --demo buildup --out /tmp/ww/index.html   # writes /tmp/ww/data/v1
 npm ci
 WW_SITE=/tmp/ww npm run dev                                          # serves the app with /data from /tmp/ww
 npm run build                                                        # type-check, then dist/

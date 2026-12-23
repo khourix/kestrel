@@ -21,7 +21,7 @@ import urllib.request
 
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True).stdout.strip()
 AGENTS = os.path.join(ROOT, "AGENTS.md")
-SKILL = os.path.join(ROOT, ".agents", "skills", "verify-warwatch", "SKILL.md")
+SKILL = os.path.join(ROOT, ".agents", "skills", "verify-kestrel", "SKILL.md")
 SECRET_NAMES = os.path.join(ROOT, ".github", "secret-names.txt")
 MAX_AGENTS_BYTES = 8000
 MAX_SCAN_BYTES = 2 * 1024 * 1024
@@ -102,7 +102,7 @@ def c_agents_md():
     assert not claude, f"CLAUDE.md must not exist: {claude}"
     ignore = read(".gitignore") or ""
     assert ".DS_Store" in ignore, ".gitignore does not list .DS_Store"
-    skill = read(".agents/skills/verify-warwatch/SKILL.md") or ""
+    skill = read(".agents/skills/verify-kestrel/SKILL.md") or ""
     assert EM_DASH not in skill, f"SKILL.md has {skill.count(EM_DASH)} em dash(es)"
     return f"{size} bytes, six sections, no em dash, no CLAUDE.md"
 
@@ -200,8 +200,8 @@ def module_imports(path):
 
 
 def c_live_stdlib():
-    """Imports of the live build (warwatch/run.py and its local modules) need only the standard library."""
-    base = os.path.join(ROOT, "warwatch")
+    """Imports of the live build (kestrel/run.py and its local modules) need only the standard library."""
+    base = os.path.join(ROOT, "kestrel")
     local = {f[:-3] for f in os.listdir(base) if f.endswith(".py")}
     seen, stack, outside, db = set(), ["run"], {}, {}
     while stack:
@@ -230,9 +230,9 @@ def c_hardcoded_counts():
     """Every signal count comes from share.signals_phrase or the app's signalsPhrase, never a literal."""
     hits = []
     for path, body in text_files():
-        if not (path.startswith("web/src/") or (path.startswith("warwatch/") and path.endswith(".py"))):
+        if not (path.startswith("web/src/") or (path.startswith("kestrel/") and path.endswith(".py"))):
             continue
-        if path.startswith("warwatch/tests/") or path.startswith("warwatch/studies/"):
+        if path.startswith("kestrel/tests/") or path.startswith("kestrel/studies/"):
             continue
         for i, line in enumerate(lines_of(body), 1):
             if COUNT_PHRASE.search(line):
@@ -241,7 +241,7 @@ def c_hardcoded_counts():
     return "no hand-written signal count in the app or the engine"
 
 
-BRAND_FILES = {"warwatch/brand.py", "web/src/data/brand.ts"}
+BRAND_FILES = {"kestrel/brand.py", "web/src/data/brand.ts"}
 
 
 def c_brand_literal():
@@ -251,14 +251,21 @@ def c_brand_literal():
         if path in BRAND_FILES:
             continue
         if not ((path.startswith("web/src/") and path.endswith((".ts", ".tsx", ".css"))) or path in ("web/index.html", "web/public/sw.js")
-                or (path.startswith("warwatch/") and path.count("/") == 1 and path.endswith(".py"))
-                or path == "warwatch/static/site.webmanifest"):
+                or (path.startswith("kestrel/") and path.count("/") == 1 and path.endswith(".py"))
+                or path == "kestrel/static/site.webmanifest"):
             continue
         for i, line in enumerate(lines_of(body), 1):
             if "WarWatch" in line:
                 hits.append(f"{path}:{i}")
     assert not hits, f"the old name is written by hand at {', '.join(hits)}; read brand.NAME or brand.ts NAME"
     return "the app's name lives only in brand.py and brand.ts"
+
+
+def c_old_folder():
+    """Nothing lands in the old top-level warwatch/ folder (the code moved to kestrel/ on 23 December 2026), where no code reads it."""
+    stray = [p for p in repo_files() if p.startswith("warwatch/")]
+    assert not stray, f"{len(stray)} files under the old folder warwatch/, which nothing reads: {', '.join(stray[:5])}"
+    return "no file under the old folder warwatch/"
 
 
 # ---------- GitHub (needs the network, so it may only report SKIP) ----------
@@ -287,7 +294,7 @@ def c_repo_public():
 
 def c_llm_reads_our_news():
     """The LLM forecaster reads our own headlines and sends no web-search tool, so the record shows what it read."""
-    src = read("warwatch/llmcast.py") or ""
+    src = read("kestrel/llmcast.py") or ""
     assert "eventdesk.fetch_news" in src, "llmcast.py no longer reads the collected headlines (eventdesk.fetch_news)"
     tools = [t for t in ("google_search", "web_search", "googleSearch") if t in src]
     assert not tools, f"llmcast.py sends a live search tool: {tools}"
@@ -297,7 +304,7 @@ def c_llm_reads_our_news():
 CHECKS = [("agents-md", c_agents_md), ("no-secrets", c_no_secrets), ("secret-names", c_secret_names),
           ("private-paths", c_private_paths), ("live-stdlib", c_live_stdlib),
           ("hardcoded-counts", c_hardcoded_counts), ("brand-literal", c_brand_literal),
-          ("llm-reads-our-news", c_llm_reads_our_news)]
+          ("llm-reads-our-news", c_llm_reads_our_news), ("old-folder", c_old_folder)]
 GITHUB_CHECKS = [("repo-public", c_repo_public)]
 
 

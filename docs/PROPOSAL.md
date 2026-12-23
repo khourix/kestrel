@@ -1,11 +1,11 @@
-# Warwatch: war early-warning dashboard (v0.2)
+# Kestrel: war early-warning dashboard (v0.2)
 
 Internal decision support from public data only. It is not a prediction of
 war and nothing here trades or contacts anyone. This file is the long-term
 reference for the design; the thread it came from is linked in the PR.
 
-Code: `warwatch/` in this repo.
-Tests: `python3 warwatch/tests/test_warwatch.py` (26 pass).
+Code: `kestrel/` in this repo.
+Tests: `python3 kestrel/tests/test_kestrel.py` (26 pass).
 
 ## 1. What changed since the DeepSeek draft
 

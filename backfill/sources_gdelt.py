@@ -19,7 +19,7 @@ import zipfile
 
 import common as K
 
-sys.path.insert(0, os.path.join(os.path.dirname(K.HERE), "warwatch"))
+sys.path.insert(0, os.path.join(os.path.dirname(K.HERE), "kestrel"))
 import config as C  # noqa: E402
 
 URL = "http://data.gdeltproject.org/events/{:%Y%m%d}.export.CSV.zip"

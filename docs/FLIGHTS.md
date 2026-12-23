@@ -2,7 +2,7 @@
 
 Reports before strikes often mention flights diverted away from an airport, airlines cancelling, and private jets leaving. WarWatch counts these from public flight-tracking data, one day behind.
 
-Code: `warwatch/flights.py`, fed by `backfill/sources_adsb.py`. Jobs: `adsb-daily.yml` (the last few days, daily) and `backfill.yml` with `source=adsb` (history from 20 March 2024, when the archive starts, one job per quarter).
+Code: `kestrel/flights.py`, fed by `backfill/sources_adsb.py`. Jobs: `adsb-daily.yml` (the last few days, daily) and `backfill.yml` with `source=adsb` (history from 20 March 2024, when the archive starts, one job per quarter).
 
 ## Source
 

@@ -1,6 +1,6 @@
 # Forward record, 7-day strike-wave shadow model (hidden from the page)
 
-Every day the live build appends its probabilities for every theatre it covers to `forward/log_wave.csv` before any outcome is known. Each row carries the hash of the row before it, so a later edit anywhere breaks the chain from that row on; `python3 warwatch/forward_score.py` checks it. This report scores the forecasts that have matured: made at least 7 days before the newest day of its alert-wave feeds (2026-12-03), outside the 7 days after a strike wave.
+Every day the live build appends its probabilities for every theatre it covers to `forward/log_wave.csv` before any outcome is known. Each row carries the hash of the row before it, so a later edit anywhere breaks the chain from that row on; `python3 kestrel/forward_score.py` checks it. This report scores the forecasts that have matured: made at least 7 days before the newest day of its alert-wave feeds (2026-12-03), outside the 7 days after a strike wave.
 
 Chain: **intact**, 100 rows, 2026-10-11 to 2026-12-03.
 

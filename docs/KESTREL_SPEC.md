@@ -58,8 +58,8 @@ else in DESIGN.md still holds.
 - The forward records, their hash chains and the rule that nobody edits them by hand.
 - Theatre pages keep today's reading and model until Anthony signs off phase 5b (PER_COUNTRY.md, about 16 January 2027).
 - Every address that works today keeps working (section 4.5).
-- The repos, the Python package `warwatch/`, the data contract's schema id `warwatch/v1`, the `warwatch-bot` account, the
-  lake's names, the BigQuery budget named `warwatch`, and the localStorage keys. None of these is reader text.
+- The repos, the Python package `kestrel/`, the data contract's schema id `kestrel/v1`, the `warwatch-bot` account, the
+  lake's names, the BigQuery budget named `kestrel`, and the localStorage keys. None of these is reader text.
 
 ## 2. Design rules
 
@@ -124,7 +124,7 @@ More opens a sheet with Record, Guide and Settings (section 10).
 
 ### 4.3 Addresses
 
-All addresses are paths under the site root, as today. The root is `/warwatch/` until the domain moves (section 11.5),
+All addresses are paths under the site root, as today. The root is `/kestrel/` until the domain moves (section 11.5),
 then `/`. The builder never writes the root by hand: `brand.SITE` (today `share.SITE`, moved in K1) and the `<base>` that
 `pages.py` writes set it.
 
@@ -173,7 +173,7 @@ reject an id that does not match `^[a-z]{3}$` for countries and `^[a-z0-9_]+$` f
 Every address in today's sitemap must open the same thing after every PR. The app swaps the address bar with
 `replaceState` (never a new history step) for: `/base/<id>/` to `/site/<id>/`, `/country/` to `/places/?kind=country`, and
 `/glossary/` to `/guide/` (as today). The hash links `legacyHash` reads stay. After the domain moves, GitHub's redirect from
-`khourix.github.io/warwatch/<path>` to the domain carries the path; K11 checks ten addresses by hand once it is live and
+`khourix.github.io/kestrel/<path>` to the domain carries the path; K11 checks ten addresses by hand once it is live and
 writes the result in the PR.
 
 ## 5. Data contract
@@ -182,12 +182,12 @@ writes the result in the PR.
 
 - Every change is additive inside `data/v1/`. A field the app reads may be absent; the app must show the right empty state
   (section 7.5), never crash.
-- Python writes every new field in `warwatch/contract.py` (or a module it calls). The TypeScript types go in
+- Python writes every new field in `kestrel/contract.py` (or a module it calls). The TypeScript types go in
   `web/src/data/data.ts`, beside the ones they extend, each with a comment naming its writer.
 - Every file gains `"contract": "1.x"` beside `generated`; this spec's changes make it `1.1`, and the World
   page's fields (section 5.11) `1.2`. The app logs, once, a console
   info line (not an error) when it reads a newer minor version than it knows.
-- JSON Schemas for the new files go in `warwatch/schema/` (`places.schema.json`, `country.schema.json`,
+- JSON Schemas for the new files go in `kestrel/schema/` (`places.schema.json`, `country.schema.json`,
   `lane.schema.json`, `site.schema.json`). `test_contract.py` (new) validates the demo render's files against them with a
   small standard-library checker (types, required keys, enums), so the live build needs no new package.
 - Names inside JSON stay short where the file is large (`places.json`), and full words elsewhere.
@@ -329,7 +329,7 @@ export type LaneFile = {
 }
 ```
 
-Lane shapes for the map go in `data/v1/map/lanes.json` (simplified GeoJSON from `warwatch/data/lanes.geojson`, 20 KB
+Lane shapes for the map go in `data/v1/map/lanes.json` (simplified GeoJSON from `kestrel/data/lanes.geojson`, 20 KB
 gzipped or less), written once per build.
 
 ### 5.7 `data/v1/site/<id>.json` (new name)
@@ -403,9 +403,9 @@ counts the files hold monthly sums by country and four-week totals by theatre, a
 ## 6. Engine work
 
 All new modules use only the standard library, like the rest of the live build. Each has a unit test file in
-`warwatch/tests/` and a `demo()` that the demo render (`run.py --demo`) calls, so `verify.sh` exercises it offline.
+`kestrel/tests/` and a `demo()` that the demo render (`run.py --demo`) calls, so `verify.sh` exercises it offline.
 
-### 6.1 One list of country families: `warwatch/countryfamilies.py` (new)
+### 6.1 One list of country families: `kestrel/countryfamilies.py` (new)
 
 Today a family's warning direction and kind live in `validate_country.FAMILIES` (which needs numpy), its label in
 `countrysignals.METRICS`, and its reader group nowhere. Move the facts into one standard-library module that both import:
@@ -429,7 +429,7 @@ From 22 December 2026 a level that is shown but is not in the reading is scored 
 1% of its usual, and at least one address block for `net_bgp` and `net_ping`. The same rule scores a theatre's summed level
 when it is shown beside its box. No reading changes, because a level that joins one keeps `SCALE`, the scale of its test.
 
-### 6.2 Country reading: `warwatch/countryreading.py` (new)
+### 6.2 Country reading: `kestrel/countryreading.py` (new)
 
 Implements `COUNTRY_LINES_PLAN.md`. Public functions:
 
@@ -453,14 +453,14 @@ def append_forward(readings, day, path=FORWARD):
 `"reading_active": 1`, which the gate PR sets (section 16, K2b). `run.py` calls `read` for every country after
 `countrydata`, then the contract writes the result.
 
-### 6.3 Country Now: `warwatch/countrynow.py` (new)
+### 6.3 Country Now: `kestrel/countrynow.py` (new)
 
 Implements `COUNTRY_NOW_PLAN.md`. `now(record, acled, iso3, theatres, context, country_context, today) -> CountryNow`.
 `config.COUNTRY_CONTEXT = {}` is added beside `config.CONTEXT`. Until Anthony signs off the first list, `now()` returns
 the hand word for core members and `tier: None` elsewhere, and the rule's word is written only to
 `docs/COUNTRY_NOW.md` (a flag, `config.COUNTRY_NOW_RULE = False`).
 
-### 6.4 Tripwires by place: `warwatch/tells.py` (changed) and `warwatch/placeseries.py` (new)
+### 6.4 Tripwires by place: `kestrel/tells.py` (changed) and `kestrel/placeseries.py` (new)
 
 Implements `TRIPWIRES_BY_PLACE_PLAN.md`.
 
@@ -476,17 +476,17 @@ Implements `TRIPWIRES_BY_PLACE_PLAN.md`.
   `store.append` under its dotted id, append-only like every series. Where the plan says "history: reread", the backfill
   goes in `backfill/` as its own job, never in the live build.
 
-### 6.5 Sea lanes: `warwatch/lanes.py` (new) and `tools/lanes-build.py` (new)
+### 6.5 Sea lanes: `kestrel/lanes.py` (new) and `tools/lanes-build.py` (new)
 
 - `tools/lanes-build.py` is run once by hand and its output committed: it reads Natural Earth's 10 m marine polygons
   (public domain), takes the polygon for each of the nine seas in `theatres.json`, clips it to 200 nautical miles from the
   listed shores, keeps the seven chokepoint boxes as they are, simplifies to 0.05 degrees, and writes
-  `warwatch/data/lanes.geojson` with each feature's `id`. It prints each lane's area so the PR can show them.
+  `kestrel/data/lanes.geojson` with each feature's `id`. It prints each lane's area so the PR can show them.
 - `lanes.py` builds each lane's file (section 5.6): its signals (the PortWatch chokepoint series where the lane has one;
   UKMTO incidents inside its shape from the list the build keeps; sea warnings and dark share from `placeseries`), its
   tripwires (`evaluate_places`), its shores with their levels and Now words, and its theatres.
 
-### 6.6 Lead sentences: `warwatch/lead.py` (new)
+### 6.6 Lead sentences: `kestrel/lead.py` (new)
 
 One module writes every place's one-sentence summary, so the page, the link preview, the share card, the feed and the
 bell all say the same thing. `country(c)`, `theatre(t)`, `lane(l)`, `site(s)`, each returning one sentence of at most 160
@@ -501,7 +501,7 @@ it closes (yesterday), once a day (the first build after 00:00 UTC), before the 
 keeps the day it was first seen on. `contract.changes(snapshots, today)` writes the changes. The snapshot is history, not a forward
 record: it is not hash-chained, and like other history it is appended by the build and never edited.
 
-As built in K8 (`warwatch/placechanges.py`, exposed as `contract.snapshot` and `contract.changes`): the snapshot takes
+As built in K8 (`kestrel/placechanges.py`, exposed as `contract.snapshot` and `contract.changes`): the snapshot takes
 countries.json's rows too, for the advice column. An empty value is one that was not read. It is skipped, so a move is read
 from the last read value to the next. Now is `none` when read with no word. A country's Now moves on or before
 `config.COUNTRY_NOW_SINCE` and the day after are left out (K3b sets it; the day after covers a merge near midnight), and so are
@@ -530,7 +530,7 @@ The app's health readout (section 8.12) lists late families for the open place.
   the sitemap, as theatre tabs do today.
 - `robots.txt` is unchanged.
 
-### 6.10 Share cards: `warwatch/share.py` (changed)
+### 6.10 Share cards: `kestrel/share.py` (changed)
 
 - `place_card_html(data, topo, place)` replaces nothing: it is a new card for a country or a lane, drawn from the same
   `globe_svg` with `focus` on the place's own outline (a lane: its shape in `cool` at 0.6 opacity).
@@ -549,7 +549,7 @@ and the 77 screenshots took 45 seconds on a 4-core container with one headless C
 
 ### 6.11 Build time
 
-The new steps together (6.2 to 6.10) may add at most 4 minutes to a `warwatch.yml` build. Each PR that adds one records
+The new steps together (6.2 to 6.10) may add at most 4 minutes to a `kestrel.yml` build. Each PR that adds one records
 its time from the Actions log in the PR body. If the total passes 4 minutes, cache the calm-world lines by shape across
 runs in `history/cache/country_null.json` (the shape key is already a tuple the engine builds).
 
@@ -848,12 +848,12 @@ Rules:
 
 ### 11.1 The name in one place
 
-Before anything is renamed, K1 adds the name as one constant on each side: `warwatch/brand.py` (`NAME = "WarWatch"`,
+Before anything is renamed, K1 adds the name as one constant on each side: `kestrel/brand.py` (`NAME = "WarWatch"`,
 `DESCRIPTION`, `SITE` moved here from `share.py`, which imports it) and `web/src/data/brand.ts` (`NAME`, `DESCRIPTION`).
 Every reader string that names the app (titles, og tags, the feed title, share cards, the Guide, `Absent` texts, the
 browser title chain) reads the constant. K10 then changes two lines, not 130 (today "WarWatch" appears 77 times in 23 app
 files and 53 times in 12 engine files). `tools/check-agent-text.py` gains `brand-literal`: after K10 it fails on the
-literal "WarWatch" in `web/src/**` and `warwatch/*.py` string literals, except in `brand.py`, `brand.ts` and the Guide's
+literal "WarWatch" in `web/src/**` and `kestrel/*.py` string literals, except in `brand.py`, `brand.ts` and the Guide's
 one "formerly" line.
 
 ### 11.2 Mark and wordmark
@@ -877,7 +877,7 @@ The mark is a kestrel hovering: two arched wings and a fanned tail, drawn in ink
   letter spacing -0.01 em, the tail's tip on the text's baseline. `Wordmark` keeps its props.
 - Rejected, for the record: stick-figure marks (they read as people) and the W-shaped variant (it reads as the old mark).
 
-### 11.3 Icons and manifest (`warwatch/static/`)
+### 11.3 Icons and manifest (`kestrel/static/`)
 
 - `favicon.svg`: the mark with a `<style>` inside that sets `#161a20` by default and `#e8ecf2` under
   `prefers-color-scheme: dark`.
@@ -906,14 +906,23 @@ Anthony buys the domain (section 18). Then, in K11:
 2. `pages.py` writes `site/CNAME` with the domain.
 3. DNS: the apex `A` and `AAAA` records and the `www` `CNAME` that GitHub Pages' documentation lists on the day (check them
    there; do not copy them from here). Then turn on "Enforce HTTPS" in the repo's Pages settings.
-4. GitHub normally redirects `khourix.github.io/warwatch/<path>` to the domain. Once live, open ten old addresses (World, a
+4. GitHub normally redirects `khourix.github.io/kestrel/<path>` to the domain. Once live, open ten old addresses (World, a
    theatre tab, a base, a signal, the Guide's old address, a country) and write what each did in the PR.
 
 ### 11.6 What keeps the old name
 
-The repos (`khourix/warwatch`, `khourix/warwatch-collect`), the Python package, the schema id `warwatch/v1`, the
-`warwatch-bot` account, workflow names, the lake's names, the BigQuery budget `warwatch`, localStorage keys (`ww-…`),
-history and forward file names. None is reader text, and renaming any would break a record, a job or a reader's settings.
+On 23 December 2026 Anthony asked for everything that can be renamed to be renamed, the repos and the address included. The
+repos are `khourix/kestrel` and `khourix/kestrel-collect`, the site is at khourix.github.io/kestrel (GitHub redirects the old
+repo addresses, not the old site address), the Python package is `kestrel/`, the schema id `kestrel/v1`, the main workflow
+`kestrel.yml`, the verify skill `verify-kestrel`, and the environment settings `KESTREL_*`. What keeps the old name:
+
+- the `warwatch-bot` account, which only its owner can rename on GitHub;
+- the BigQuery budget `warwatch`, renamed only in the Google Cloud console;
+- the repository variable `WARWATCH_S1_SOURCE`, still read after `KESTREL_S1_SOURCE` until it is renamed in the repo settings;
+- localStorage keys (`ww-…`) and the service worker's caches (`ww-*-v2`): readers keep their follows, and the site's
+  origin is the same at the new path;
+- `brand.FORMER` and the Guide's one line, and the dated plans and studies in `docs/`, which say what was true when written;
+- the forward and history records, which are hash-chained or append-only and never named the app.
 
 ## 12. Voice and copy
 
@@ -928,7 +937,7 @@ history and forward file names. None is reader text, and renaming any would brea
   exclamation, no question.
 - Numbers: whole numbers in sentences; dates as "12 Dec"; no percentages in a lead except a lane's transits.
 
-### 12.2 Lead sentence templates (`warwatch/lead.py`)
+### 12.2 Lead sentence templates (`kestrel/lead.py`)
 
 Countries, the first matching row. "Scored" means at least one live series in the reading has a z today; "reading shown"
 means the country gate has passed. A lead never says "near their usual" unless a scored reading or z says so.
@@ -1004,14 +1013,14 @@ addition:
 
 | Where | New tests |
 |---|---|
-| `warwatch/tests/test_countryfamilies.py` | `validate_country.FAMILIES` agrees with `countryfamilies.FAMILIES`; every METRICS key has a row |
-| `warwatch/tests/test_countryreading.py` | the join rule on a fixture `signal_tests.json` (continent pass, continent fail, continent null to world, untested); deaths is always context; fewer than 2 domains gives `why`; a fixture with known z gives a known level |
-| `warwatch/tests/test_countrynow.py` | one case per rule branch and per override; a stale hand entry is ignored |
-| `warwatch/tests/test_tells.py` (new) | each place kind resolves its series; a place without 90 days is not watched; the roll-up names the member; today's theatre rows are unchanged |
-| `warwatch/tests/test_lanes.py` | an incident inside a lane shape counts, one outside does not; a chokepoint box is used as is |
-| `warwatch/tests/test_lead.py` | one case per template row; 160 characters is never passed; the app name comes from `brand.NAME` |
-| `warwatch/tests/test_contract.py` | the demo render's new files validate against `warwatch/schema/`; the size budgets; every `PlaceRow.in` names a real theatre |
-| `warwatch/tests/test_theatres.py` (extended) | no theatre id equals a view name (`places`, `lane`, `site`, `watchlist`, today's) |
+| `kestrel/tests/test_countryfamilies.py` | `validate_country.FAMILIES` agrees with `countryfamilies.FAMILIES`; every METRICS key has a row |
+| `kestrel/tests/test_countryreading.py` | the join rule on a fixture `signal_tests.json` (continent pass, continent fail, continent null to world, untested); deaths is always context; fewer than 2 domains gives `why`; a fixture with known z gives a known level |
+| `kestrel/tests/test_countrynow.py` | one case per rule branch and per override; a stale hand entry is ignored |
+| `kestrel/tests/test_tells.py` (new) | each place kind resolves its series; a place without 90 days is not watched; the roll-up names the member; today's theatre rows are unchanged |
+| `kestrel/tests/test_lanes.py` | an incident inside a lane shape counts, one outside does not; a chokepoint box is used as is |
+| `kestrel/tests/test_lead.py` | one case per template row; 160 characters is never passed; the app name comes from `brand.NAME` |
+| `kestrel/tests/test_contract.py` | the demo render's new files validate against `kestrel/schema/`; the size budgets; every `PlaceRow.in` names a real theatre |
+| `kestrel/tests/test_theatres.py` (extended) | no theatre id equals a view name (`places`, `lane`, `site`, `watchlist`, today's) |
 | `web/tests/address.test.ts` | section 4.4's list |
 | `web/tests/places.test.ts` (new) | filter and sort of a fixture `places.json`; the query string round trip; accent-insensitive search |
 | `web/tests/follow.test.ts` (new) | old bare entries read as theatres; kind-prefixed entries round trip |
@@ -1029,7 +1038,7 @@ existed before the PR match, except the ones the PR names. Every PR runs `verify
 
 **K1. Groundwork in the engine.** `countryfamilies.py` (6.1), `brand.py` and `brand.ts` (11.1), `lead.py` (6.6, with the
 country rows that need no reading yet), `places.json` (5.2), country files gain `contract`, `members`, `health`, `lead`,
-`lanes`, `sites` (5.4), `warwatch/schema/`, `test_contract.py`.
+`lanes`, `sites` (5.4), `kestrel/schema/`, `test_contract.py`.
 Accept when: the demo render's `places.json` validates and holds every country, theatre, lane and site exactly once;
 `test_countryfamilies.py` passes; no reader text changes (smoke unchanged); the largest live country file's size is in the
 PR.
@@ -1068,7 +1077,7 @@ Accept when: today's theatre tables in `docs/TELLS.md` are byte for byte unchang
 the place tables are filled. **K4b, K4c…** add each re-binned series (departures' history, flights diverted, bizjets,
 EASA bulletins by country, lane warnings, lane dark share) one per PR, each with its job's call budget and run time.
 
-**K5. Sea lanes.** `tools/lanes-build.py`, `warwatch/data/lanes.geojson`, `lanes.py`, `lane/<id>.json`, `map/lanes.json`.
+**K5. Sea lanes.** `tools/lanes-build.py`, `kestrel/data/lanes.geojson`, `lanes.py`, `lane/<id>.json`, `map/lanes.json`.
 Accept when: all 16 lane files validate; the PR lists each lane's area; a fixture incident inside and one outside a shape
 count correctly; smoke unchanged.
 

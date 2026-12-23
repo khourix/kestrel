@@ -62,4 +62,4 @@ Phase 2 resolves this for the page: the levels now come from the fitted 30-day p
 
 1. Before: check out `main` at commit `2f3fce5`, run the review's `zhist.py`, `zhist2.py`, then `run_eval.py events_full.csv zhist.pkl`.
 2. After: check out this branch, run `zhist.py` with the point window raised from 250 to 450 points (the year baseline needs about 400 days of daily values) and series with `scored=False` skipped, then `run_eval.py`. Row 3 of its output is the new engine.
-3. `python3 warwatch/backtest.py run` regenerates `docs/BACKTEST.md` and `backtest/results.json` with the new engine, equities included.
+3. `python3 kestrel/backtest.py run` regenerates `docs/BACKTEST.md` and `backtest/results.json` with the new engine, equities included.

@@ -21,7 +21,7 @@ import sys
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 import validate_country as VC  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("rollup_study", os.path.join(ROOT, "tools", "rollup-study.py"))

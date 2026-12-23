@@ -1,11 +1,11 @@
-"""Replays the revised forward gates (warwatch/forward_score.gates: Brier skill, AUC lower end, and the shuffled-timing control at
+"""Replays the revised forward gates (kestrel/forward_score.gates: Brier skill, AUC lower end, and the shuffled-timing control at
 0.05/3) on 365-day windows of the 2021-2026 out-of-sample record, for the published, timing-scrambled and history-only forecasts.
 Compare with fwdgate.py (the old gates). Run from the repo root."""
 import os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import base as BB
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "warwatch"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "kestrel"))
 import forward_score as F
 V = BB.V
 o = BB.load()

@@ -1,6 +1,6 @@
 # Unusual-fire counts: test plan, fixed before any replayed count is read
 
-Committed 2026-10-15 with `warwatch/firecls.py` and `warwatch/fireref.py`, before `fireref.py replay` ran
+Committed 2026-10-15 with `kestrel/firecls.py` and `kestrel/fireref.py`, before `fireref.py replay` ran
 ([FIRECLASS_PLAN.md](FIRECLASS_PLAN.md), stage F4).
 
 **Why this series.** The raw FIRMS count (`firms_<box>`) mixes gas flares, farm burning and fighting. Counting only the
@@ -21,7 +21,7 @@ plan's 2018–2021 calibration step is therefore dropped. Those years are only t
 **Theatres per box.** ukraine → ukraine; europe_east → europe_east; iran → iran, iraq, gulf; yemen → yemen;
 israel → israel, lebanon, syria; korea → korea; libya → libya. Each theatre is scored on its box's series.
 
-**Scoring and test.** As for Wikipedia and Senkaku (`warwatch/studies/sourcestudy.py test`): scored day by day as the live build
+**Scoring and test.** As for Wikipedia and Senkaku (`kestrel/studies/sourcestudy.py test`): scored day by day as the live build
 scores a daily count (`stats.score_series`), a day's count public the next day. For each event, take the highest z in the
 30 days before it, and compare with calm 30-day windows of the same theatre. One family, pooled over the theatres above.
 
@@ -34,7 +34,7 @@ A family that passes goes into the feature study as a candidate. A failure is re
 only, not as a pass criterion, the same test is reported on the raw `firms_<box>` archive series.
 
 **Case checks** (recorded, not part of the pass rule). The class the replay gives at each place and day, from
-`warwatch/data/fire_cases.csv`. Each case needs a published source; cases outside the archive (2026) are checked on the
+`kestrel/data/fire_cases.csv`. Each case needs a published source; cases outside the archive (2026) are checked on the
 live map instead.
 
 **Precision audit** (owner, after the result). 50 random `anom` detections from 2022–2025, each opened with the Copernicus
@@ -83,7 +83,7 @@ changes.
 
 Recorded as failed and not tuned. `firms_anom_<box>` stays at zero weight. The classes stay on the map as a reading aid.
 
-Case checks (`python3 warwatch/fireref.py cases`):
+Case checks (`python3 kestrel/fireref.py cases`):
 - Baba Gurgur and Rumaila are routine industry, as expected.
 - Abqaiq (14 Sep 2019): the S-NPP passes that day saw only the field's normal 1–3 MW flares. The attack fires were not
   seen, which is a data limit.

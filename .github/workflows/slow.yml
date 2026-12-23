@@ -1,7 +1,7 @@
 name: slow-sources
 # Rate-limited and slow sources run here, away from the dashboard build, and cache their last good result in
-# warwatch/history/cache: SAM.gov tenders, and Global Fishing Watch ships (dark ships on radar, loitering, port calls;
-# warwatch/gfw.py), whose first run reads history back to September 2023, and the US sanctions list (warwatch/sanctions.py).
+# kestrel/history/cache: SAM.gov tenders, and Global Fishing Watch ships (dark ships on radar, loitering, port calls;
+# kestrel/gfw.py), whose first run reads history back to September 2023, and the US sanctions list (kestrel/sanctions.py).
 on:
   schedule:
     - cron: "0 4 * * *"      # SAM.gov (about 10 requests a day allowed) and Global Fishing Watch (posts daily, about four days late)
@@ -17,8 +17,8 @@ concurrency:
   group: slow-sources
   cancel-in-progress: false
 env:
-  WW: warwatch
-  WARWATCH_LIVE: "1"
+  WW: kestrel
+  KESTREL_LIVE: "1"
 jobs:
   fetch:
     runs-on: ubuntu-latest

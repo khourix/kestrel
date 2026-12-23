@@ -23,7 +23,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: warwatch-imagery
+  group: kestrel-imagery
   cancel-in-progress: false
 jobs:
   imagery:
@@ -31,11 +31,11 @@ jobs:
     timeout-minutes: 120
     env:
       ONLY: ${{ github.event.inputs.only || 'all' }}
-      WARWATCH_CHIPS: ${{ github.workspace }}/chips
-      # Sentinel-1 source for the base watch (warwatch/cdse.py): "compare" from 18 Dec 2026, which reads a few scenes from CDSE
+      KESTREL_CHIPS: ${{ github.workspace }}/chips
+      # Sentinel-1 source for the base watch (kestrel/cdse.py): "compare" from 18 Dec 2026, which reads a few scenes from CDSE
       # as well and records both readings until the rule in docs/CDSE_S1_PLAN.md decides between "pc" and "cdse". The
-      # repository variable WARWATCH_S1_SOURCE overrides it; without both CDSE secrets it falls back to "pc"
-      WARWATCH_S1_SOURCE: ${{ vars.WARWATCH_S1_SOURCE || 'compare' }}
+      # repository variable KESTREL_S1_SOURCE (or the older WARWATCH_S1_SOURCE) overrides it; without both CDSE secrets it falls back to "pc"
+      KESTREL_S1_SOURCE: ${{ vars.KESTREL_S1_SOURCE || vars.WARWATCH_S1_SOURCE || 'compare' }}
       CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
       CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
     steps:
@@ -49,20 +49,20 @@ jobs:
       - name: The Economist's war-related fires (Ukraine)
         if: env.ONLY == 'all' || env.ONLY == 'econ'
         continue-on-error: true
-        run: python3 warwatch/fireref.py econ
+        run: python3 kestrel/fireref.py econ
       - name: Wildfires and volcanoes listed by GDACS and NASA EONET (natural heat for the fire classifier)
         if: env.ONLY == 'all' || env.ONLY == 'econ'
         continue-on-error: true
-        run: python3 warwatch/fireref.py hazards
+        run: python3 kestrel/fireref.py hazards
       - name: Satellite check of unusual fires
         if: env.ONLY == 'all' || env.ONLY == 'fires'
         continue-on-error: true
-        run: python3 warwatch/firereview.py
+        run: python3 kestrel/firereview.py
       - name: Bases
         if: env.ONLY == 'all' || env.ONLY == 'bases'
         continue-on-error: true
         run: |
-          python3 warwatch/basewatch.py \
+          python3 kestrel/basewatch.py \
             ${{ github.event.inputs.backfill_from && format('--backfill-from {0} --budget 2000 --no-optical', github.event.inputs.backfill_from) || '' }} \
             ${{ github.event.inputs.site && format('--site {0}', github.event.inputs.site) || '' }}
       - name: Commit results (public data only)
@@ -71,9 +71,9 @@ jobs:
           git config user.email "warwatch-bot@users.noreply.github.com"
           # one path at a time: a single unmatched pattern (bases_*.csv is not written while alerts are off) makes git add
           # stage nothing at all
-          for f in warwatch/history/basewatch_*.csv warwatch/history/cache/base_*.csv warwatch/history/cache/bases_*.csv \
-                   warwatch/history/cache/fire_review.csv warwatch/history/cache/econ_war_fires.csv \
-                   warwatch/history/cache/natural_hazards.csv; do
+          for f in kestrel/history/basewatch_*.csv kestrel/history/cache/base_*.csv kestrel/history/cache/bases_*.csv \
+                   kestrel/history/cache/fire_review.csv kestrel/history/cache/econ_war_fires.csv \
+                   kestrel/history/cache/natural_hazards.csv; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           if ! git diff --cached --quiet; then

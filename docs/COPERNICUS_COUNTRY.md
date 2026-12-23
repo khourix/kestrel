@@ -1,6 +1,6 @@
 # Copernicus per country: result
 
-Written by `warwatch/studies/sarcountry.py` on 2026-12-14 to the plan fixed before the data was read ([COPERNICUS_COUNTRY_PLAN.md](COPERNICUS_COUNTRY_PLAN.md)).
+Written by `kestrel/studies/sarcountry.py` on 2026-12-14 to the plan fixed before the data was read ([COPERNICUS_COUNTRY_PLAN.md](COPERNICUS_COUNTRY_PLAN.md)).
 
 ## Radar vessel presence in each country's own waters
 

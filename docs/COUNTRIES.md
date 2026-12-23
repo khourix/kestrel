@@ -14,7 +14,7 @@ table's second reader.
 
 ## What a row holds
 
-`warwatch/data/countries.csv` has 250 rows: every ISO 3166-1 country and territory, plus Kosovo.
+`kestrel/data/countries.csv` has 250 rows: every ISO 3166-1 country and territory, plus Kosovo.
 
 | Column | What it is | From |
 |---|---|---|
@@ -49,7 +49,7 @@ pages, and Canada covers Palestine on its Israel page.
 ## How it is built
 
 ```
-python3 warwatch/countries.py build --geonames countryInfo.txt --cities cities15000.txt \
+python3 kestrel/countries.py build --geonames countryInfo.txt --cities cities15000.txt \
     --us travel_us.json.gz --uk travel_uk.json.gz --ca travel_ca.json.gz --de travel_de.json.gz
 ```
 
@@ -64,7 +64,7 @@ The first table was built on 12 December 2026 from the lake's first travel snaps
 UTC) and GeoNames' country and city files as the geonamescache 3.0.2 package carries them. Every
 advisory entry matched one country.
 
-`python3 warwatch/countries.py show IR` prints one row.
+`python3 kestrel/countries.py show IR` prints one row.
 
 The aliases come from Debian's `iso-codes` package (`--iso /usr/share/iso-codes/json/iso_3166-1.json`):
 each country's name, official name and common name, and "X, Y of" turned round to "Y of X". Names that
@@ -73,7 +73,7 @@ apostrophes, brackets and a leading "the", and reads "&" as "and"; a name two ro
 
 ## The country pages
 
-`warwatch/countrydata.py` writes `data/v1/countries.json` (the list) and `data/v1/country/<iso3>.json`
+`kestrel/countrydata.py` writes `data/v1/countries.json` (the list) and `data/v1/country/<iso3>.json`
 (one page each) on every run, after the theatre files and inside a try, so it cannot stop the build.
 The app shows them at `/country/` and `/country/<iso3 in lower case>/`, and the search finds them by
 name.
@@ -150,7 +150,7 @@ people its newest survey round counted, against the round before, for each DTM o
 and never added together. None of it is WarWatch's judgement, so all of it is drawn in neutral
 ink, and the country list's overview names the twelve countries where VIEWS expects the most.
 
-**Daily signals** (`warwatch/countrysignals.py`, December 2026; PER_COUNTRY.md) are the same counts for
+**Daily signals** (`kestrel/countrysignals.py`, December 2026; PER_COUNTRY.md) are the same counts for
 every country, from the lake's whole-world files: GDELT's news events, material conflict, and threats and
 shows of force; the same from GDELT's feed translated from 65 other languages (news events and material
 conflict are shown); UCDP's deaths in organised violence, all three kinds, on the day each event began
@@ -164,7 +164,7 @@ bad GPS; the different military aircraft that public ADS-B receivers heard over 
 daily archive a day behind (each aircraft once a day, in every country it crossed; only aircraft with their
 transponders on and only where a receiver hears them, so none heard is not none there); OONI's internet tests
 and the share of web tests interfered with. Before the lake began they come
-from each source's own archive (`warwatch/countrybackfill.py`): UCDP from 1989, GDELT from 2013, its
+from each source's own archive (`kestrel/countrybackfill.py`): UCDP from 1989, GDELT from 2013, its
 translated feed from 2015, OONI from 2012, GPSJam from 2022, FIRMS from 2018, PortWatch from 2019. The
 military aircraft are read from adsb.lol's archive by the `adsb-daily` job alone, from 20 March 2024. Each
 shows its newest day and one line, switched for the whole part: the last 30 days, the last year a week at a
@@ -175,7 +175,7 @@ feeds hold, not a level, so they are drawn in neutral ink.
 **Airspace warnings** are the FAA's international NOTAMs for the country's airports and flight regions that close or
 restrict airspace or warn of firing, missiles, drones or GPS jamming, issued in the last 30 days and still in force:
 the same count as each theatre's NOTAM series, from the same daily pull. A NOTAM belongs to the country of its ICAO
-location code, or of its flight region (`warwatch/icao.py`). A flight region can reach past the border or over the
+location code, or of its flight region (`kestrel/icao.py`). A flight region can reach past the border or over the
 sea (New York Oceanic is the United States'), and exercises count as
 much as real closures. A country with no NOTAM in the FAA's feed has no line. The record starts in December 2026.
 
@@ -183,7 +183,7 @@ much as real closures. A country with no NOTAM in the FAA's feed has no line. Th
 address blocks global routing (BGP) could reach, and the ones that answered IODA's active probing. A national blackout
 or a cable cut shows in routing within minutes; probing also sees power cuts and access networks failing. They are
 readings, not counts, so a day with no reading has no value. The `country-rotate` job reads every country twice a day
-(`warwatch/countryrotate.py`), one call per country for up to 60 days, from 1 January 2024. A country IODA does not
+(`kestrel/countryrotate.py`), one call per country for up to 60 days, from 1 January 2024. A country IODA does not
 cover has no line.
 
 **Web traffic** and **Network traffic** come from Cloudflare Radar: the web requests, and all traffic, from the country
@@ -254,7 +254,7 @@ theatres opens its page.
 
 ## What the tests prove
 
-`warwatch/tests/test_countries.py`, run with the rest of the suite:
+`kestrel/tests/test_countries.py`, run with the rest of the suite:
 
 - ISO codes, FIPS codes and map names are unique.
 - Every country `THEATRES` lists is on the map under that name.

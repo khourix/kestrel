@@ -1,6 +1,6 @@
 # Base watch feasibility test: plan, fixed before any scene is read
 
-Committed 2026-10-15 with `warwatch/studies/basespike.py`, before it ran ([BASEWATCH_PLAN.md](BASEWATCH_PLAN.md), stage B0).
+Committed 2026-10-15 with `kestrel/studies/basespike.py`, before it ran ([BASEWATCH_PLAN.md](BASEWATCH_PLAN.md), stage B0).
 
 **Question.** Can free 10 m imagery see the base changes that came before past strikes? If not, the base layer only shows
 images for people to look at, and nothing is automated (no alerts, no tell, no series).
@@ -18,7 +18,7 @@ images for people to look at, and nothing is automated (no alerts, no tell, no s
 The case dates come from WarWatch's own records (`tells.py`) and from reports of the day. They are the dates the change
 was reported, not a measured onset.
 
-**Radar metrics** (Sentinel-1 RTC, VV, native 10 m, inside the OSM apron or harbour shapes in `warwatch/data/bases.json`;
+**Radar metrics** (Sentinel-1 RTC, VV, native 10 m, inside the OSM apron or harbour shapes in `kestrel/data/bases.json`;
 piers are widened by 60 m):
 - `bright_m2`: the area of pixels with VV ≥ T dB;
 - `blobs`: connected groups of 3 to 150 such pixels;
@@ -38,4 +38,4 @@ in the expected direction. The false-alarm rate is the share of all other scored
 
 **GO** if at least 2 of the 3 leading cases are caught **and** the false-alarm rate of the chosen pair is 10% or less.
 Otherwise **NO-GO**. Either way the result is written to `docs/BASESPIKE.md`, and the chosen pair (or none) is frozen
-in `warwatch/basewatch.py`.
+in `kestrel/basewatch.py`.

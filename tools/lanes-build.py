@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The sea lanes' shapes, warwatch/data/lanes.geojson (KESTREL_SPEC.md section 6.5; TRIPWIRES_BY_PLACE_PLAN.md, "Lane shapes").
+"""The sea lanes' shapes, kestrel/data/lanes.geojson (KESTREL_SPEC.md section 6.5; TRIPWIRES_BY_PLACE_PLAN.md, "Lane shapes").
 Run once by hand; its output is committed and the build only reads it.
 
     python3 tools/lanes-build.py --marine ne_10m_geography_marine_polys.geojson
@@ -19,12 +19,12 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 
 import countries as K  # noqa: E402
 import geo  # noqa: E402
 
-OUT = os.path.join(ROOT, "warwatch", "data", "lanes.geojson")
+OUT = os.path.join(ROOT, "kestrel", "data", "lanes.geojson")
 NM200_KM = 200 * 1.852
 SIMPLIFY = 0.05
 NE_NAMES = {"persian_gulf": ["Persian Gulf"], "gulf_of_oman": ["Gulf of Oman"], "arabian_sea": ["Arabian Sea"],
@@ -46,7 +46,7 @@ def main(argv=None):
     ap.add_argument("--marine", required=True)
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args(argv)
-    with open(os.path.join(ROOT, "warwatch", "data", "theatres.json")) as f:
+    with open(os.path.join(ROOT, "kestrel", "data", "theatres.json")) as f:
         lanes = json.load(f)["lanes"]
     with open(a.marine) as f:
         marine = json.load(f)["features"]

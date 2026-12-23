@@ -2,7 +2,7 @@
 
 Some public feeds show only the present. GDACS revises an alert level, USGS updates a PAGER level, a
 government rewrites its travel advice, and the earlier version is gone. A study that later asks "what was
-known on that day" can only answer it if someone kept a copy on the day. `warwatch/lake.py` keeps that copy.
+known on that day" can only answer it if someone kept a copy on the day. `kestrel/lake.py` keeps that copy.
 
 This is phase 0 of the global monitoring plan: collect first, so the history exists by the time the
 detection and triage are built. Nothing on the page reads the lake yet.
@@ -41,7 +41,7 @@ aggregates, so the global screen has the same history everywhere. Their raw rows
 ACLED rows are never copied: its licence forbids republishing them, and this lake is public. The `acled` file
 holds only sums by country, month and kind, the same kind of figure the theatre series have shown from HDX HAPI
 since they began.
-The country record keeps the same sums in the repository (`warwatch/history/country/acled/`, from 19 December
+The country record keeps the same sums in the repository (`kestrel/history/country/acled/`, from 19 December
 2026): the `country-rotate` job copies the months of the newest `acled` file that changed, and reads the months
 before them from HAPI the same way, a month of every country at a time, back to January 1997 (`countryacled.py`).
 
@@ -55,7 +55,7 @@ Added on 14 December 2026, for the move to countries (PER_COUNTRY.md, phase 3):
   conflictforecast.org). Each file holds every month back to 2010, so only the newest month is kept, as first
   published. It sits beside VIEWS as a second outside forecast.
 - `jwc` keeps no copy of the circular, only its reference and hash, so a new list shows up as a new snapshot.
-  `warwatch/data/jwc_listed.csv` holds what the circular lists: 23 countries and 4 stretches of water, each
+  `kestrel/data/jwc_listed.csv` holds what the circular lists: 23 countries and 4 stretches of water, each
   with its shores, from JWLA-035 of 16 September 2026. When the snapshot's reference changes, type the new
   list into that file.
 
@@ -105,7 +105,7 @@ its publications tool redirects there, so a collector cannot read them without g
 Not collected yet, and why:
 
 - Australia's Smartraveller levels: its export timed out at 180 seconds from GitHub's runners on 11 December.
-  It may need the home runner in `warwatch-collect`.
+  It may need the home runner in `kestrel-collect`.
 - IPC food-security phases: the API needs a key. GloFAS flood forecasts: they need a Copernicus account.
   IDMC displacement: the API needs a client id.
 - FAA NOTAMs worldwide: the build already makes the one bulk call a day the FAA allows; the snapshot will
@@ -118,7 +118,7 @@ Not collected yet, and why:
 ## When it runs
 
 GitHub fires this repo's crons hours late or not at all: the daily jobs ran 13 to 17 hours late on 11 December,
-and no lake cron fired in its first five slots. So the lake does not depend on them. The `warwatch.yml` chain,
+and no lake cron fired in its first five slots. So the lake does not depend on them. The `kestrel.yml` chain,
 which runs every 30 minutes, starts `lake.yml` at most every 25 minutes, and `lake.py collect due` fetches only
 the groups whose slot has passed with no try since: fast every 3 hours from 00:37 UTC, slow daily from 06:07,
 daily from 12:17. The crons stay as a fallback if the chain stops, and they collect only what is due too.
@@ -140,8 +140,8 @@ slot that day was lost to the country record and to the build's theatre fire ser
 
 ## Reading it
 
-    gh release list --repo khourix/warwatch | grep lake-
-    gh release download lake-usgs-2026-12 --repo khourix/warwatch --pattern 'usgs-202612*'
-    python3 warwatch/lake.py status
+    gh release list --repo khourix/kestrel | grep lake-
+    gh release download lake-usgs-2026-12 --repo khourix/kestrel --pattern 'usgs-202612*'
+    python3 kestrel/lake.py status
 
 Check a file's sha256 against the manifest before a study reads it.

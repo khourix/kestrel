@@ -117,10 +117,10 @@ const okSignal = (id: string) => {
   return /^[a-z_]+$/.test(fam) && (place.length === 3 ? COUNTRY_ID.test(place) : /^[a-z0-9_]+$/.test(place))
 }
 
-/* Routes are real paths under the root, so each theatre can carry its own share card: /warwatch/iran/, /warwatch/iran/ground/,
-   /warwatch/base/<id>/, /warwatch/signal/<id>/, /warwatch/signals/, /warwatch/ground/, /warwatch/record/, /warwatch/map/, /warwatch/guide/, /warwatch/wall/,
-   /warwatch/places/ (with its filters in the query), /warwatch/site/<id>/, and /warwatch/country/<iso3>/ (a country's ISO3 code
-   in lower case, which no theatre uses) with its tabs /warwatch/country/<iso3>/<tab>/. An id that breaks its kind's rule opens
+/* Routes are real paths under the root, so each theatre can carry its own share card: /kestrel/iran/, /kestrel/iran/ground/,
+   /kestrel/base/<id>/, /kestrel/signal/<id>/, /kestrel/signals/, /kestrel/ground/, /kestrel/record/, /kestrel/map/, /kestrel/guide/, /kestrel/wall/,
+   /kestrel/places/ (with its filters in the query), /kestrel/site/<id>/, and /kestrel/country/<iso3>/ (a country's ISO3 code
+   in lower case, which no theatre uses) with its tabs /kestrel/country/<iso3>/<tab>/. An id that breaks its kind's rule opens
    Not found for that kind. Old addresses still open their page, and the app swaps the address bar (KESTREL_SPEC.md 4.5): the
    Guide's /glossary/ to /guide/ (audit S5), /base/<id>/ to /site/<id>/, and /country/ to /places/?kind=country. */
 export const VIEWS = [
