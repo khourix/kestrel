@@ -450,7 +450,7 @@ export function Board({
 const Heads = ({ cols, children }: { cols: string; children: ReactNode }) => (
   <div
     aria-hidden
-    className={`grid h-5 shrink-0 items-center whitespace-nowrap text-2xs leading-none text-fg3 ${cols}`}
+    className={`grid h-7 shrink-0 items-center whitespace-nowrap border-b border-line text-2xs leading-none text-fg3 ${cols}`}
   >
     {children}
   </div>
@@ -524,7 +524,7 @@ function Foot({
    standing danger, how unusual today is. FLOW: the same in a phone's page, where the row has no × usual (the line under the name says
    it) and, in the narrowest, no trend; a country shows the one figure the list is sorted by, so that its name stays whole. */
 const PAD = 'gap-x-2 px-4 @max-[397px]:px-3'
-export const BOARD_COLS = `${PAD} grid-cols-[12px_minmax(0,1fr)_44px_40px_90px] @max-[397px]:grid-cols-[12px_minmax(0,1fr)_35px_36px_86px] @max-[381px]:grid-cols-[12px_minmax(0,1fr)_28px_34px_84px]`
+export const BOARD_COLS = `${PAD} grid-cols-[12px_minmax(0,1fr)_53px_40px_86px] @max-[397px]:grid-cols-[12px_minmax(0,1fr)_35px_36px_86px] @max-[381px]:grid-cols-[12px_minmax(0,1fr)_28px_34px_84px]`
 const FLOW_COLS =
   'gap-x-3 px-4 grid-cols-[12px_minmax(0,1fr)_48px_96px] @max-[430px]:gap-x-2 @max-[430px]:grid-cols-[12px_minmax(0,1fr)_36px_90px] @max-[390px]:grid-cols-[12px_minmax(0,1fr)_88px]'
 const PLACE_COLS = `${PAD} grid-cols-[12px_minmax(0,1fr)_92px_78px] @max-[397px]:grid-cols-[12px_minmax(0,1fr)_84px_70px]`
