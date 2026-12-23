@@ -1,7 +1,7 @@
 /* A sea lane's page in World's panel (docs/DESIGN.md, "The right panel"): the ships that pass, the attacks and threats of the last 90 days,
    its tripwires, what changed, and the theatres and shores it belongs to. A lane has no early warning and no danger of its own. */
 import { useMemo, type ReactNode } from 'react'
-import { ExternalLink, Ship } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import {
   shortDate,
   useLane,
@@ -14,9 +14,10 @@ import {
 } from '../data/data'
 import { followKey } from '../app/follow'
 import { ChartTable } from '../components/charttable'
-import { Spark } from '../components/ui'
+import { Lnk, Spark } from '../components/ui'
 import { WeekBars } from '../components/weeks'
 import { NoSuch } from '../pages/notfound'
+import { MARK_ROW, ShipSign } from './markrows'
 import { Card, CardNote, Fold, PlacePage, useHeadFocus } from './page'
 import { ChangeList, FollowButton } from './parts'
 import { CountryRows, TheatreRows } from './placerows'
@@ -55,7 +56,7 @@ export function LanePage({ id, go, phone = false }: { id: string; go: Go; phone?
       {l && (
         <>
           <ShipsCard l={l} phone={phone} go={go} />
-          <AttackedCard l={l} />
+          <AttackedCard l={l} go={go} />
           <WiresCard rows={l.tripwires} />
           {l.changes && (
             <Card id="changed" title="What changed here" figure="7 days">
@@ -82,7 +83,7 @@ export function LanePage({ id, go, phone = false }: { id: string; go: Go; phone?
 }
 /* one of its signals on its own, for the signal's page (signal.tsx) */
 export const LaneSignalCard = ({ l, s, phone, go }: { l: LaneFile; s: LaneSignal; phone: boolean; go: Go }) =>
-  s.id === 'sea_incidents' ? <AttackedCard l={l} /> : <ShipsCard l={l} phone={phone} go={go} />
+  s.id === 'sea_incidents' ? <AttackedCard l={l} go={go} /> : <ShipsCard l={l} phone={phone} go={go} />
 
 /* the first three shores by name, and how many more */
 const shoresSay = (xs: PlaceRef[]) => {
@@ -191,7 +192,7 @@ const Hours = ({ l, s }: { l: LaneFile; s: LaneSignal }) => (
 const FIRST = 8
 const attack = (text: string) => /^(Attack|Hijack)/.test(text)
 /* the reports by week, then one line each. A source that is late says so and shows no count, so it never reads as a calm lane. */
-export function AttackedCard({ l }: { l: LaneFile }) {
+export function AttackedCard({ l, go }: { l: LaneFile; go: Go }) {
   const rows = l.incidents.map(x => ({ ...x, attack: attack(x.text) })),
     hits = rows.filter(r => r.attack).length,
     rest = rows.length - hits
@@ -214,27 +215,35 @@ export function AttackedCard({ l }: { l: LaneFile }) {
         </p>
       </Card>
     )
+  /* a report opens its own page; one with no number has none, and opens the UK Navy's list */
+  const row = `${MARK_ROW} grid-cols-[16px_minmax(0,1fr)_auto]`
   const list = (xs: typeof rows) => (
     <ul data-lane-incidents>
-      {xs.map((x, i) => (
-        <li key={i} className="border-t border-line first:border-0">
-          <a
-            href={x.url}
-            target="_blank"
-            rel="noreferrer"
-            className="group -mx-2 grid min-h-8 grid-cols-[16px_minmax(0,1fr)_auto] items-start gap-3 rounded-r2 px-2 py-1 text-xs transition-colors duration-hover hover:bg-s3 pointer-coarse:min-h-11 pointer-coarse:items-center"
-          >
-            <span aria-hidden className={`grid h-5 place-items-center ${x.attack ? 'text-happened' : 'text-fg3'}`}>
-              <Ship size={14} strokeWidth={1.8} />
-            </span>
+      {xs.map((x, i) => {
+        const says = (
+          <>
+            <ShipSign attack={x.attack} />
             <span className="min-w-0 leading-5 text-fg">
               {where(x.text, l.name)}
-              <ExternalLink size={11} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />
+              {!x.id && <ExternalLink size={11} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />}
             </span>
             <span className="num whitespace-nowrap leading-5 text-fg3">{shortDate(x.day)}</span>
-          </a>
-        </li>
-      ))}
+          </>
+        )
+        return (
+          <li key={i} className="border-t border-line first:border-0">
+            {x.id ? (
+              <Lnk to={{ v: 'mark', id: `ship:${x.id}` }} go={go} className={row}>
+                {says}
+              </Lnk>
+            ) : (
+              <a href={x.url} target="_blank" rel="noreferrer" className={row}>
+                {says}
+              </a>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
   return (

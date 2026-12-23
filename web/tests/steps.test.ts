@@ -53,3 +53,25 @@ test('a site, a sea lane and a signal each have a list of their own', () => {
   assert.equal(say({ v: 'signal', id: 'x' }), null)
   assert.equal(say({ v: 'brief' }), null)
 })
+test('a mark goes through the list it was opened from, else through every mark of its kind', () => {
+  const at = (id: string, walk: string[], marks: string[]) => {
+    const s = stepsOf({ v: 'mark', id, over: { v: 'lane', id: 'suez' } }, { ...LISTS, walk, marks })
+    return s && [s.what, s.at, s.list.length]
+  }
+  assert.deepEqual(at('ship:2', ['ship:1', 'ship:2'], ['ship:0', 'ship:1', 'ship:2']), ['report', 1, 2])
+  assert.deepEqual(at('ship:2', ['a'], ['ship:0', 'ship:1', 'ship:2']), ['report', 2, 3])
+  assert.equal(at('ship:2', [], ['ship:2']), null)
+  /* the next one stands on the same place */
+  const s = stepsOf(
+    { v: 'mark', id: 'air:a', over: { v: 'lane', id: 'suez' } },
+    { ...LISTS, marks: ['air:a', 'air:b'] },
+  )
+  assert.deepEqual(s!.list[1], { v: 'mark', id: 'air:b', over: { v: 'lane', id: 'suez' } })
+})
+test('a site opened from the list of sites goes through that list, not its theatre’s', () => {
+  assert.deepEqual(say({ v: 'site', id: 'lipetsk' }, { walk: ['yazd', 'lipetsk', 'engels'] } as never), [
+    'site',
+    1,
+    'yazd lipetsk engels',
+  ])
+})

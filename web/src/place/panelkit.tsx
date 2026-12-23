@@ -418,10 +418,10 @@ export function PanelKit({ part, h }: { part: string; h: string }) {
           />
           <ShipsCard l={lane({ signals: [ships], health: LATE })} phone={false} go={go} />
           <ShipsCard l={lane({ nearest: { kind: 'lane', id: 'suez', name: 'Suez Canal' } })} phone={false} go={go} />
-          <AttackedCard l={lane()} />
-          <AttackedCard l={lane({ incidents: [] })} />
-          <AttackedCard l={lane({ health: LATE })} />
-          <AttackedCard l={lane({ signals: [] })} />
+          <AttackedCard l={lane()} go={go} />
+          <AttackedCard l={lane({ incidents: [] })} go={go} />
+          <AttackedCard l={lane({ health: LATE })} go={go} />
+          <AttackedCard l={lane({ signals: [] })} go={go} />
         </section>
         <section className={part} aria-label="Today">
           <h2 className={h}>R8 · Today's counts, What changed</h2>

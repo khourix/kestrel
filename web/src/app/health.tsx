@@ -1,13 +1,11 @@
-import { Troubles } from '../components/trouble'
 import { useEffect, useState } from 'react'
 import { Popover, usePopover } from '../components/popover'
-import { useRecord, parseGen, type Brief, type Route } from '../data/data'
+import { parseGen, type Brief, type Route } from '../data/data'
 import { usePrefs, fmtTime } from './settings'
-import { fmtAsOf } from '../components/ui'
-import { NAME } from '../data/brand'
+import { fmtAsOf, Lnk } from '../components/ui'
 
-/* Data health in view: the top bar's readout says how old the data is and how many sources reported a problem; opening it lists
-   the signals scoring, collecting and failed, each source's problem and how often each source updates. Read from brief.health
+/* Data health in view: the top bar's readout says how old the data is and how many sources reported a problem; opening it counts the
+   signals scoring, collecting and failed, and leads to the page with each source's problem (place/lists.tsx). Read from brief.health
    (contract.health, added November 2026); older data has none, and then the readout shows the age alone.
    The data is late when it is older than lateAfterMinutes (90, the live freshness check's limit: by then the two half-hourly runs due
    after it have not come through, and a third is due). "Reported a problem" is the honest count: some of those sources fell back to
@@ -57,7 +55,6 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
   const sources = brief.health?.sources || []
   const pop = usePopover(),
     { open, setOpen, box, btn } = pop // Back closes the readout first (proposal 26)
-  const rec = useRecord(open)
   const at = parseGen(brief.generated)
   const say = `Data updated ${fmtTime(at, prefs.tz)}, ${ageWords(age)}${late ? ', later than expected' : ''}.${sources.length ? ` ${sources.length} ${sources.length === 1 ? 'source' : 'sources'} reported a problem.` : ''} Show data health.`
   const trouble = late || sources.length > 0
@@ -100,80 +97,39 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
           </span>
         )}
       </button>
-      <Popover open={open} label="Data health" phone={phone} width={420} dismiss={pop} focusOut focusPanel>
-        <div className="shrink-0 border-b border-line px-4 py-3">
+      <Popover open={open} label="Data health" phone={phone} width={320} dismiss={pop} focusOut focusPanel>
+        <div className="px-4 py-3">
           <h2 className="text-sm font-medium text-fg">Data health</h2>
           <p className="mt-0.5 text-2xs leading-normal text-fg2">
-            This run was built {fmtAsOf(brief.generated, prefs.tz)}, {ageWords(age)}. A new run is due every{' '}
-            {brief.health?.everyMinutes ?? EVERY} minutes{late ? ', so this data is later than it should be' : ''}.
+            Updated {fmtAsOf(brief.generated, prefs.tz)}, {ageWords(age)}. A new run is due every{' '}
+            {brief.health?.everyMinutes ?? EVERY} minutes{late ? ', so the next one is late' : ''}.
           </p>
-        </div>
-        <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 pb-3">
           {st ? (
-            <section className="pt-3">
-              <h3 className="eyebrow mb-2 !text-fg2">Signals</h3>
+            <div className="mt-3">
               <StatusBar st={st} />
-              <dl className="mt-1">
-                {statusRows(st).map(([k, label, n]) => (
-                  <div key={k} className="flex justify-between gap-3 py-1 text-xs">
-                    <dt className="text-fg2">{label}</dt>
-                    <dd className="num text-fg">{n}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
+              <StatusRows st={st} />
+            </div>
           ) : (
-            <p className="pt-3 text-xs text-fg2">This data run does not say how its sources did.</p>
+            <p className="mt-3 text-xs text-fg2">This data run does not say how its sources did.</p>
           )}
           {brief.health && (
-            <section className="mt-2 border-t border-line pt-3">
-              {sources.length > 0 && (
-                <p className="mb-1 text-2xs leading-normal text-fg2">
-                  Not all of these lost data: some fell back to another feed, and some are copies {NAME} keeps itself.
-                </p>
-              )}
-              <h3 className="eyebrow mb-1 !text-fg2">
-                {sources.length ? `Sources that reported a problem, ${sources.length}` : 'Sources'}
-              </h3>
-              {sources.length ? (
-                <Troubles sources={sources} />
-              ) : (
-                <p className="text-xs text-fg2">No source reported a problem this run.</p>
-              )}
-            </section>
+            <p className="mt-1 flex justify-between gap-3 border-t border-line pt-2 text-xs">
+              <span className="text-fg2">Sources with a problem</span>
+              <span className="num text-fg">{sources.length}</span>
+            </p>
           )}
-          <section className="mt-2 border-t border-line pt-3">
-            <h3 className="eyebrow mb-1 !text-fg2">How often sources update</h3>
-            {rec.isPending ? (
-              <p className="text-xs text-fg2">Loading…</p>
-            ) : rec.isError && !rec.data ? (
-              <p className="text-xs text-fg2">The update notes could not be loaded.</p>
-            ) : (
-              <ul>
-                {rec.data.health.updates.map((u, i) => (
-                  <li key={i} className="py-1 text-2xs leading-normal">
-                    <span className="flex flex-wrap justify-between gap-x-3">
-                      <b className="font-medium text-fg">{u.s}</b>
-                      <span className="text-fg2">{u.e}</span>
-                    </span>
-                    <span className="block text-fg2">{u.l}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </div>
         <div className="shrink-0 border-t border-line px-4 py-2 text-xs">
-          <button
-            onClick={() => {
+          <Lnk
+            to={{ v: 'list', list: 'health' }}
+            go={r => {
               setOpen(false)
-              go({ v: 'record' })
-              requestAnimationFrame(() => document.getElementById('rec-health')?.scrollIntoView({ block: 'start' }))
+              go(r)
             }}
-            className="lnk"
+            className="tap lnk"
           >
-            Data health on the Record page
-          </button>
+            {sources.length ? 'What failed, and what each source covers' : 'Every source, and what it covers'}
+          </Lnk>
         </div>
       </Popover>
     </div>
@@ -206,5 +162,13 @@ export function StatusBar({ st }: { st: Record<string, number> }) {
     </span>
   )
 }
-export const statusRows = (st: Record<string, number>) =>
-  STATUS.filter(([k]) => st[k] || k === 'ok' || k === 'error').map(([k, label]) => [k, label, st[k] || 0] as const)
+export const StatusRows = ({ st }: { st: Record<string, number> }) => (
+  <dl className="mt-2">
+    {STATUS.filter(([k]) => st[k] || k === 'ok' || k === 'error').map(([k, label]) => (
+      <div key={k} className="flex justify-between gap-3 py-1 text-xs">
+        <dt className="text-fg2">{label}</dt>
+        <dd className="num text-fg">{(st[k] || 0).toLocaleString('en-GB')}</dd>
+      </div>
+    ))}
+  </dl>
+)

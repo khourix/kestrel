@@ -12,6 +12,9 @@ page titles and addresses. When a new place needs a name, add it here first.
 | The cards of a theatre's page | Next four weeks, Attacks each month, What bettors expect, Tripwires, Signals, Sites seen from space, Military aircraft, Numbers to know, Sea lanes, What changed here, Reported on the ground, Since 2018, The test model, Who is involved | |
 | The parts of a country's page | Now, Signals, Advice, Attacks, Places, Alerts, History | Overview, Ground, Context, tab |
 | The cards of a country's, a site's and a sea lane's page | Furthest from its usual, What governments tell their travellers, Attacks each month, Neighbours, Official alerts, Outside forecasts and counts, How well Kestrel sees here, What changed, Radar on each pass, Where it is, Ships through, Attacks and threats, Its shores | |
+| A mark of the globe, on its page | ship report, military aircraft, navy or coast guard ship, unusual heat, official alert, airport, sea warning, airline flight, ships gone dark, ship waiting at sea | peek, pop-up, incident, vessel |
+| World's five lists | Reports from ships, Sites that look different, Tripwires, Signals far from usual, Data health | |
+| The 30 days along the globe's foot | the timeline; its rows: Ships attacked, Sites changed, Tripwires, Unusual heat, Official alerts | day strip, replay bar |
 | A tripwire that went off this week | on ("3 of 12 on"), fired (on its day) | lit, tripped |
 | The page of every signal | Signals | Series, public series, indicators |
 | One public data series Kestrel reads | signal | series, indicator |

@@ -1,7 +1,7 @@
 // Unit tests for the land's colours and the figure beside a theatre's name, which must always say the same thing.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { figure, usualByCountry, usualStep } from '../src/map/land.ts'
+import { byCore, eventStep, figure, usualStep } from '../src/map/land.ts'
 import type { WarnState } from '../src/data/data.ts'
 
 const t = (state: WarnState, p: number, last4?: number, usual4?: number, by: 'attacks' | 'hit' = 'attacks') => ({
@@ -31,9 +31,14 @@ test('a country takes the highest of the theatres it is at the core of', () => {
     { id: 'gone', members: ['YEM'] },
   ]
   assert.deepEqual(
-    usualByCountry(outlines, id => rows[id]),
+    byCore(outlines, id => usualStep(rows[id])),
     { PAK: 2, IND: 1 },
   )
+})
+
+test('a past day colours the land by how much was recorded, and says no figure', () => {
+  assert.deepEqual([0, 1, 2, 3, 12].map(eventStep), [0, 1, 1, 2, 2])
+  assert.equal(figure(t('flaring', 0.06, 1899, 221), 'day', null), null)
 })
 
 test('the figure beside a name follows what the land is coloured by', () => {

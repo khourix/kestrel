@@ -31,7 +31,7 @@ import { useParam } from '../app/param'
 import { ScoreTile, Slide, useDirection, useGrow, More, JumpChips, pinTop, calm } from '../components/pane'
 import { VList } from '../components/vlist'
 import { usePrefs, fmtTime } from '../app/settings'
-import { StatusBar, statusRows } from '../app/health'
+import { StatusBar, StatusRows } from '../app/health'
 import { Troubles } from '../components/trouble'
 import { EASE, T } from '../app/motion'
 import { NAME } from '../data/brand'
@@ -1348,14 +1348,7 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
               <div className="mt-3">
                 <StatusBar st={st} />
               </div>
-              <dl className="mt-2">
-                {statusRows(st).map(([k, label, n]) => (
-                  <div key={k} className="flex justify-between gap-3 border-t border-line py-1 text-xs first:border-0">
-                    <dt className="text-fg2">{label}</dt>
-                    <dd className="num text-fg">{n}</dd>
-                  </div>
-                ))}
-              </dl>
+              <StatusRows st={st} />
               {stale.length > 0 && (
                 <p className="mt-1 text-2xs leading-normal text-fg2">
                   {stale.length} {stale.length === 1 ? 'signal shows' : 'signals show'} the last good copy.

@@ -2,7 +2,6 @@
    line, where it comes from, and four signals next to it. It opens over the page it was pressed on, at its own address, and Back returns
    there. The Signals page opens the same signal in a drawer beside its list (pages/signaldrawer.tsx). */
 import { useEffect, type ReactNode } from 'react'
-import { ExternalLink } from 'lucide-react'
 import {
   fmtZ,
   shortDate,
@@ -18,7 +17,7 @@ import {
 } from '../data/data'
 import { nameOf, useOneSignal } from '../data/onesignal'
 import { STATUS, basisWords, inSD, longDate, scoring, where } from '../data/signalwords'
-import { Lnk, Shape } from '../components/ui'
+import { Shape } from '../components/ui'
 import { hostOf, isLate, PlaceChart } from '../pages/placesignal'
 import { RecentOnly, SeriesChart } from '../pages/signaldetail'
 import { kindOf, zMark, zWord } from '../pages/views'
@@ -26,6 +25,7 @@ import { FarLine } from './farrow'
 import { LaneSignalCard } from './lane'
 import { Card, CardNote, PlacePage, useHeadFocus } from './page'
 import { joinWords, sigNum } from './parts'
+import { Inside, Outside, RowsCard } from './rows'
 
 type Go = (r: Route, replace?: boolean) => void
 const upper = (s: string) => s[0].toUpperCase() + s.slice(1)
@@ -137,42 +137,16 @@ export function DistanceScale({ z, sd = true }: { z: number; sd?: boolean }) {
     </figure>
   )
 }
-/* name and value in two columns, the way a site's page says where it is */
-function From({ rows }: { rows: [string, ReactNode][] }) {
-  return (
-    <Card id="from" title="Where it comes from">
-      <dl className="grid gap-2 text-xs">
-        {rows.map(([k, v]) => (
-          <div key={k} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3">
-            <dt className="text-fg3">{k}</dt>
-            <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">{v}</dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
-  )
-}
 const Source = ({ name, url }: { name?: string; url: string }) =>
   url ? (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
-      className="tap underline decoration-line2 underline-offset-4 hover:decoration-fg3"
-    >
+    <Outside href={url} say="opens the source">
       {name || hostOf(url) || url}
-      <ExternalLink size={11} className="ml-1 inline text-fg3" aria-hidden />
-      <span className="sr-only"> (opens the source)</span>
-    </a>
+    </Outside>
   ) : (
     <>{name || 'Not named'}</>
   )
 const Id = ({ children }: { children: string }) => <code className="font-mono text-2xs">{children}</code>
-const Place = ({ to, go, children }: { to: Route; go: Go; children: ReactNode }) => (
-  <Lnk to={to} go={go} className="tap underline decoration-line2 underline-offset-4 hover:decoration-fg3">
-    {children}
-  </Lnk>
-)
+const FROM = 'Where it comes from'
 type Near = { id: string; name: string; sub: string; z: number; line: (number | null)[] }
 /* four signals of the same kind in the same place, the furthest from their usual first */
 const NextTo = ({ kind, rows, go }: { kind: string; rows: Near[]; go: Go }) =>
@@ -220,16 +194,17 @@ function OfTheatre({ s, all, brief, go }: { s: Signal; all: Signal[]; brief: Bri
           <p className="text-xs text-fg2">No stored history for this signal yet.</p>
         )}
       </Card>
-      <From
+      <RowsCard
+        title={FROM}
         rows={[
           [
             'Where',
             world ? (
               'Worldwide'
             ) : (
-              <Place to={{ v: 'theatre', id: s.theatre }} go={go}>
+              <Inside to={{ v: 'theatre', id: s.theatre }} go={go}>
                 {where(brief, s.theatre)}
-              </Place>
+              </Inside>
             ),
           ],
           ['What it is', kindOf(s).replace(' · ', ', ')],
@@ -282,13 +257,14 @@ function OfCountry({ s, c, go }: { s: CountrySignal; c: CountryFile; go: Go }) {
         </p>
         <PlaceChart s={s} place={c.name} on="var(--s2)" />
       </Card>
-      <From
+      <RowsCard
+        title={FROM}
         rows={[
           [
             'Where',
-            <Place to={{ v: 'country', id: c.id }} go={go}>
+            <Inside to={{ v: 'country', id: c.id }} go={go}>
               {c.name}
-            </Place>,
+            </Inside>,
           ],
           ['What it is', s.group ?? 'Sight only'],
           ['Source', <Source name={s.source} url={s.url} />],
@@ -316,13 +292,14 @@ function OfLane({ s, l, phone, go }: { s: LaneSignal; l: LaneFile; phone: boolea
   return (
     <>
       <LaneSignalCard s={s} l={l} phone={phone} go={go} />
-      <From
+      <RowsCard
+        title={FROM}
         rows={[
           [
             'Where',
-            <Place to={{ v: 'lane', id: l.id }} go={go}>
+            <Inside to={{ v: 'lane', id: l.id }} go={go}>
               {l.name}
-            </Place>,
+            </Inside>,
           ],
           ['Its id', <Id>{`${s.id}.${l.id}`}</Id>],
         ]}

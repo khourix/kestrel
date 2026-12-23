@@ -17,6 +17,7 @@ import tempfile
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=os.path.dirname(os.path.abspath(__file__)),
                       capture_output=True, text=True, check=True).stdout.strip()
@@ -318,16 +319,28 @@ def c_app_pages(r):
     return p.stdout.strip()
 
 
+SMOKE_SETS = ("laptop-dark", "phone-dark", "laptop-light", "phone-light")
+
+
 def c_app_smoke(r):
     "Every route opens at laptop and phone size in both themes: no console error, no serious axe issue, scripts in budget, hit areas at least 24 px (44 px on a phone), screenshots saved."
     out = os.path.join(r.ev, "smoke")
-    p = sh(["node", os.path.join(WEB, "scripts", "smoke.mjs"), r.app, "--out", out], log=os.path.join(r.ev, "app-smoke.log"), cwd=WEB, timeout=1200)
-    fails = [l[5:] for l in p.stdout.splitlines() if l.startswith("FAIL ")]
-    assert p.returncode == 0, f"{len(fails)} failure(s), first: {fails[0] if fails else p.stderr.strip()[-200:]}; see app-smoke.log"
-    shots = glob.glob(os.path.join(out, "*.png"))
-    assert len(shots) >= 40, f"only {len(shots)} screenshots"
+
+    def one(name):
+        return name, sh(["node", os.path.join(WEB, "scripts", "smoke.mjs"), r.app, "--out", out, "--set", name],
+                        log=os.path.join(r.ev, f"app-smoke-{name}.log"), cwd=WEB, timeout=1200)
+
+    # each size and theme is a run of its own, two at a time: a browser that draws the globe in software takes about two cores
+    with ThreadPoolExecutor(max(1, min(2, (os.cpu_count() or 1) // 2))) as pool:
+        runs = list(pool.map(one, SMOKE_SETS))
+    for name, p in runs:
+        fails = [l[5:] for l in p.stdout.splitlines() if l.startswith("FAIL ")]
+        assert p.returncode == 0, f"{name}: {len(fails)} failure(s), first: {fails[0] if fails else p.stderr.strip()[-200:]}; see app-smoke-{name}.log"
+        shots = glob.glob(os.path.join(out, f"{name}-*.png"))
+        assert len(shots) >= 40, f"only {len(shots)} screenshots of {name}"
     for name in ("laptop-dark-world", "laptop-dark-theatre", "phone-dark-world"):
         shutil.copyfile(os.path.join(out, name + ".png"), os.path.join(r.ev, f"screenshot-app-{name}.png"))
+    shots = glob.glob(os.path.join(out, "*.png"))
     return f"every route at laptop and phone size in both themes: no console error, no page scroll on a laptop, no serious accessibility issue, scripts in budget ({len(shots)} screenshots)"
 
 

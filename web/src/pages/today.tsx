@@ -7,7 +7,6 @@ import { MonitorPlay } from 'lucide-react'
 import {
   boardTheatres,
   isKey,
-  parseGen,
   short,
   shortDate,
   useTheatre,
@@ -16,7 +15,7 @@ import {
   type LiveMap,
   type Route,
 } from '../data/data'
-import { byDay, eventRows, perDay, week } from '../data/events'
+import { byDay, eventRows, last30, perDay, week } from '../data/events'
 import { byStatus, stateOf, timesUsual } from '../data/list'
 import { feedKey, type Since } from '../app/since'
 import { useReplay, type Replay } from '../app/replay'
@@ -24,18 +23,11 @@ import { Lnk, Tabs } from '../components/ui'
 import { EventDays } from '../components/eventlist'
 import { ICON } from '../components/panelbar'
 import { MonthsChart, usualMonth } from '../components/months'
-import { useArrowKeys } from '../components/pane'
 import { Card, PageHead } from '../place/page'
 import { warnColour } from '../place/warning'
 import { litUsual, SinceBlock, type Kind } from './watch'
 
 type Go = (r: Route) => void
-const utcDay = (d: Date) => d.toISOString().slice(0, 10)
-/* the 30 days the feed keeps, oldest first; index 29 is today */
-const last30 = (brief: Brief) => {
-  const end = parseGen(brief.generated).getTime()
-  return Array.from({ length: 30 }, (_, i) => utcDay(new Date(end - (29 - i) * 864e5)))
-}
 const fullDay = (d: string) =>
   new Date(d + 'T12:00Z')
     .toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
@@ -53,7 +45,6 @@ export function Today({
   dismiss,
   newOnly,
   setNewOnly,
-  keys = true,
   flow = false,
 }: {
   brief: Brief
@@ -68,8 +59,6 @@ export function Today({
   dismiss: () => void
   newOnly: boolean
   setNewOnly: (b: boolean) => void
-  /* ← and → step a day */
-  keys?: boolean
   /* in the phone's one column, with no head and no scroll of its own */
   flow?: boolean
 }) {
@@ -78,15 +67,6 @@ export function Today({
     shown = day ?? today,
     at = days.indexOf(shown),
     only = newOnly && !!since
-  const step = (i: number) => {
-    const k = Math.max(0, Math.min(29, i))
-    setDay(k === 29 ? null : days[k])
-  }
-  useArrowKeys(
-    keys && !only,
-    () => step(at - 1),
-    () => step(at + 1),
-  )
   const rp = useReplay(),
     present = useIsPresent()
   const parts = (
@@ -120,12 +100,12 @@ export function Today({
   )
   if (flow)
     return (
-      <section aria-label="Today" id="feed" data-today className="@container">
+      <section aria-label="Today" id="feed" data-today={day ?? 'now'} className="@container">
         {parts}
       </section>
     )
   return (
-    <section aria-label="Today" id="feed" data-today className="flex h-full min-h-0 flex-col">
+    <section aria-label="Today" id="feed" data-today={day ?? 'now'} className="flex h-full min-h-0 flex-col">
       <PageHead
         go={go}
         aside={
@@ -177,10 +157,10 @@ function tilesOf(brief: Brief, days: string[], at: number, rp: Replay | null): T
     id: 'ships',
     n: week(attack, at),
     words: `${week(attack, at) === 1 ? 'ship' : 'ships'} attacked in 7 days`,
-    note: 'Attacks on ships reported to UKMTO, the UK Navy\u2019s shipping office. Opens the sea lanes.',
+    note: 'Attacks on ships reported to UKMTO, the UK Navy\u2019s shipping office. Opens the reports.',
     bars: attack,
     color: INK,
-    to: { v: 'places', q: { kind: 'lane' } },
+    to: { v: 'list', list: 'ships' },
   }
   if (rp) {
     const d = shortDate(rp.day),
@@ -239,7 +219,7 @@ function tilesOf(brief: Brief, days: string[], at: number, rp: Replay | null): T
       note: `Changed on radar this week${c.basesWatched ? `, of ${c.basesWatched} watched` : ''}. Opens the list.`,
       bars: base,
       color: SITE,
-      to: { v: 'ground', show: 'changed' },
+      to: { v: 'list', list: 'sites' },
     },
     {
       id: 'wires',
@@ -248,7 +228,7 @@ function tilesOf(brief: Brief, days: string[], at: number, rp: Replay | null): T
       note: `Fired this week${usual ? `, ${c.tells > usual.high ? 'above' : 'against'} a usual ${usual.median} (${usual.low} to ${usual.high})` : ''}. Opens the list.`,
       bars: tell,
       color: WIRE,
-      to: { v: 'signals', show: 'tripwires' },
+      to: { v: 'list', list: 'tripwires' },
     },
     {
       id: 'signals',
@@ -256,7 +236,7 @@ function tilesOf(brief: Brief, days: string[], at: number, rp: Replay | null): T
       words: `${c.strong === 1 ? 'signal' : 'signals'} far from usual`,
       note: `Far outside their usual range today${brief.health?.statuses?.ok ? `, of ${brief.health.statuses.ok} scored` : ''}. Opens the list.`,
       color: INK,
-      to: { v: 'signals', show: 'strong' },
+      to: { v: 'list', list: 'signals' },
     },
   ]
 }

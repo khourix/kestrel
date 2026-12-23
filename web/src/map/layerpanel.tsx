@@ -10,13 +10,13 @@ import { useDialogFocus } from '../app/settings'
 import { EASE, T } from '../app/motion'
 import { levelWord, warnWord } from '../data/data'
 import { AGES, LAYERS, type Layer, type Layers } from './layers'
-import { SHADES, type Shade } from './land'
+import { MUCH, SHADES, type Shade, type Tint } from './land'
 
 export const glass = 'border border-line bg-[color-mix(in_oklab,var(--bg)_92%,transparent)]'
 
 /* each scale's steps, the strongest first: its word, its token and the token's share over the land. The map draws the same mixes. */
 const LEVELS = ['', 'Watch', 'Elevated', 'Critical']
-export const STEPS: Record<Shade, { step: number; word: string; token: string; share: number }[]> = {
+export const STEPS: Record<Tint, { step: number; word: string; token: string; share: number }[]> = {
   warning: [
     { step: 3, word: warnWord(LEVELS[3]), token: '--crit', share: 0.66 },
     { step: 2, word: warnWord(LEVELS[2]), token: '--z3-text', share: 0.56 },
@@ -31,8 +31,12 @@ export const STEPS: Record<Shade, { step: number; word: string; token: string; s
     { step: 2, word: levelWord(LEVELS[2]), token: '--risk', share: 0.42 },
     { step: 1, word: levelWord(LEVELS[1]), token: '--risk', share: 0.22 },
   ],
+  day: [
+    { step: 2, word: `${MUCH} or more events that day`, token: '--happened', share: 0.66 },
+    { step: 1, word: `Fewer than ${MUCH}`, token: '--happened', share: 0.3 },
+  ],
 }
-export const stepWord = (s: Shade, step: number) => STEPS[s].find(x => x.step === step)?.word ?? '–'
+export const stepWord = (s: Tint, step: number) => STEPS[s].find(x => x.step === step)?.word ?? '–'
 
 /* what the map hands over */
 export type Choices = {
@@ -40,15 +44,15 @@ export type Choices = {
   set: (patch: Partial<Layers>) => void
   /* how many of each there are, said in a line */
   says: Partial<Record<Layer, string>>
-  shade: Shade
-  /* absent where the land has one scale only */
+  shade: Tint
+  /* absent where the land has one scale only, and on a past day, which has its own */
   onShade?: (s: Shade) => void
   /* the same as the map, as a table for a screen reader and for reading */
   table?: React.ReactNode
 }
 
 /* ---------------------------------------------------------------- the bar */
-const SCALES = Object.keys(SHADES) as Shade[]
+const SCALES: Shade[] = ['warning', 'usual', 'danger']
 /* bare: the colours are chosen inside Layers, where the free space is too narrow for them here */
 export function MapBar({ bare, ...c }: Choices & { bare?: boolean }) {
   const pop = usePopover()
@@ -103,7 +107,7 @@ export function MapBar({ bare, ...c }: Choices & { bare?: boolean }) {
 
 /* ---------------------------------------------------------------- the key */
 /* what the land's colours mean: every step always shows, whichever are on the map now */
-export function LandKey({ shade, rim }: { shade: Shade; rim: boolean }) {
+export function LandKey({ shade, rim }: { shade: Tint; rim: boolean }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1" title={SHADES[shade].says}>
       {STEPS[shade].map(({ step, word, token, share }) => (

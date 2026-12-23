@@ -792,7 +792,8 @@ export type LaneFile = {
   theatres: PlaceRef[]
   signals: LaneSignal[]
   tripwires: Tripwire[]
-  incidents: { day: string; ll: LonLat; text: string; src: string; url: string }[]
+  /* id: the report's own, as in ships.json; absent in data from before December 2026, and for a row of the list with no number */
+  incidents: { day: string; ll: LonLat; text: string; src: string; url: string; id?: string }[]
   lead: string
   /* where nobody counts its ships: the nearest lane where somebody does */
   nearest?: PlaceRef
@@ -963,6 +964,8 @@ export type OfficialAlert = {
 /* alerts.json: every open official alert once, with a point for the map. at 'event': the event's own point (GDACS, USGS);
    'country': the capital of the country it names (WHO, IODA). lines: a country's IODA outages, one per way of seeing them */
 export type MapAlert = OfficialAlert & {
+  /* its own number at its source, which no edit to its title changes: "usgs-us7000u7x6" (countrydata.alert_id) */
+  id?: string
   ll: LonLat
   at: 'event' | 'country'
   countries: { id: string; name: string }[]

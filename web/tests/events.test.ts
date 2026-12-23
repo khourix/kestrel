@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { byDay, eventRows, eventWords, perDay, some, week } from '../src/data/events.ts'
-import type { FeedItem } from '../src/data/data.ts'
+import { byDay, eventRows, eventsOn, eventWords, last30, perDay, some, week } from '../src/data/events.ts'
+import type { Brief, FeedItem } from '../src/data/data.ts'
 
 const item = (kind: string, title: string, more: Partial<FeedItem> = {}): FeedItem => ({
   date: '2026-12-22',
@@ -132,4 +132,33 @@ test('the tiles count ships and places with heat, not lines of the feed', () => 
   assert.deepEqual(perDay(feed, 'tell', days), [0, 2, 0])
   assert.equal(week([9, 1, 1, 1, 1, 1, 1, 1]), 7)
   assert.equal(week([9, 1, 1, 1, 1, 1, 1, 1], 6), 15)
+})
+
+test('a strike wave is no tripwire of its own in the count', () => {
+  const feed = [item('tell', 'Strike wave'), item('tell', 'Strike-wave alerts')]
+  assert.deepEqual(perDay(feed, 'tell', ['2026-12-22']), [1])
+})
+
+test('a past day colours a theatre by its events, not by the lines that tell of them', () => {
+  const feed = [
+    item('base', 'Yazd missile base: Far fewer bright objects than usual', { group: 'g' }),
+    item('tell', 'Bases emptying', { group: 'g' }),
+    item('attack', '2 ships attacked'),
+    item('attack', 'Ship attacked', { theatre: 'yemen', to: { view: 'theatre', id: 'yemen' } }),
+    item('attack', 'Ship attacked', { theatre: '', to: { view: 'lane', id: 'hormuz' } }),
+    item('method', 'The way it is counted changed'),
+    item('alert', 'Flood', { date: '2026-12-21' }),
+  ]
+  assert.deepEqual([...eventsOn(feed, '2026-12-22')].sort(), [
+    ['iran', 2],
+    ['yemen', 1],
+  ])
+  assert.deepEqual([...eventsOn(feed, '2026-12-20')], [])
+})
+
+test('the thirty days end on the day of the run', () => {
+  const days = last30({ generated: '2026-12-23 00:05 UTC' } as Brief)
+  assert.equal(days.length, 30)
+  assert.equal(days[0], '2026-11-24')
+  assert.equal(days[29], '2026-12-23')
 })

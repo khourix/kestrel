@@ -92,6 +92,14 @@ class LaneFiles(unittest.TestCase):
         self.assertEqual(said("Hijack"), "Hijack of a ship")
         self.assertIsNone(said("Something new, Tanker near Gulf of Oman"))
 
+    def test_an_incident_has_the_id_of_its_report(self):
+        """A row of a lane's list opens the report's own page, which ships.json holds under the same id."""
+        import shipreports
+        got = self.lanes["bab_el_mandeb"]["incidents"][0]
+        self.assertEqual(got["id"], [shipreports.ident(r[0], r[1]) for r in shipreports.demo(got["day"]) if r[4] == "Bab el Mandeb"][0])
+        self.assertEqual(lanes.incident_ids([["UKMTO 9: Hijack 2026-12-10", "2026-12-10", "12.5", "43.33333"], ["Other 3", "2026-12-10", "1", "2"]]),
+                         {("2026-12-10", 12.5, 43.333): "ukmto-2026-9"})
+
     def test_the_map_file_keeps_its_budget(self):
         self.assertLessEqual(len(gzip.compress(self.map_bytes)), MAP_GZ)
 

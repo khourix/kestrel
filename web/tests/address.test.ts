@@ -210,3 +210,34 @@ test('lane and site ids that break their rule open Not found', () => {
   assert.deepEqual(parsePath('watchlist/'), { v: 'notfound', kind: 'page', id: '/watchlist/' })
   assert.deepEqual(parsePath('places/x/'), { v: 'notfound', kind: 'page', id: '/places/x/' })
 })
+
+test('a mark and a list stand on World, or on the place whose address they are at', () => {
+  const both: [string, Route][] = [
+    ['?mark=ship:ukmto-2026-264', { v: 'mark', id: 'ship:ukmto-2026-264' }],
+    ['iran/?mark=ship:ukmto-2026-264', { v: 'mark', id: 'ship:ukmto-2026-264', over: { v: 'theatre', id: 'iran' } }],
+    ['?mark=heat:28.653,44.193,2026-12-22T23:58Z', { v: 'mark', id: 'heat:28.653,44.193,2026-12-22T23:58Z' }],
+    ['?mark=sea:4-2028/26', { v: 'mark', id: 'sea:4-2028/26' }],
+    ['?list=tripwires', { v: 'list', list: 'tripwires' }],
+    ['site/engels/?list=sites', { v: 'list', list: 'sites', over: { v: 'site', id: 'engels' } }],
+    ['?list=ships&at=56.4,25.3&km=180', { v: 'list', list: 'ships', at: [56.4, 25.3], km: 180 }],
+  ]
+  for (const [path, route] of both) {
+    const read = parsePath(path) as Extract<Route, { v: 'mark' | 'list' }>
+    /* the theatre's own route carries an empty tab */
+    assert.deepEqual(JSON.parse(JSON.stringify(read)), route)
+    assert.equal(pathFor(route), path)
+  }
+})
+
+test('a mark or a list the app does not know is dropped, and the place opens', () => {
+  assert.deepEqual(parsePath('?mark=plane:abc'), { v: 'brief' })
+  assert.deepEqual(parsePath('?mark=ship:'), { v: 'brief' })
+  assert.deepEqual(parsePath('?mark=ship:<b>'), { v: 'brief' })
+  assert.deepEqual(parsePath('?list=everything'), { v: 'brief' })
+  assert.deepEqual(parsePath('signals/?list=ships'), { v: 'signals', th: undefined })
+  /* a point off the Earth is no point; a reach out of range is the usual one */
+  assert.deepEqual(parsePath('?list=ships&at=200,25'), { v: 'list', list: 'ships' })
+  assert.deepEqual(parsePath('?list=ships&at=56,25&km=-4'), { v: 'list', list: 'ships', at: [56, 25], km: 180 })
+  /* a point means something for ships alone */
+  assert.deepEqual(parsePath('?list=sites&at=56,25'), { v: 'list', list: 'sites' })
+})

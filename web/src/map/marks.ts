@@ -162,7 +162,6 @@ export function addLiveLayers(m: maplibregl.Map) {
     'ships',
     'ship-trails',
     'warnings',
-    'drape-edge',
     'airports',
     'diversions',
     'dark',
@@ -170,12 +169,6 @@ export function addLiveLayers(m: maplibregl.Map) {
     'alerts',
   ])
     m.addSource(id, { type: 'geojson', data: EMPTY })
-  m.addLayer({
-    id: 'drape-edge',
-    type: 'line',
-    source: 'drape-edge',
-    paint: { 'line-width': 1, 'line-dasharray': [3, 2] },
-  })
   m.addSource('aircraft', { type: 'geojson', data: EMPTY, cluster: true, clusterMaxZoom: 4, clusterRadius: 6 })
   // radar cells of ships sending no AIS sit under everything: a faint field of dots that thickens where many went dark
   m.addLayer({
@@ -434,6 +427,5 @@ export function paintLive(m: maplibregl.Map) {
     'icon-halo-color': bg,
     'icon-halo-width': 1,
   })
-  paint('drape-edge', { 'line-color': css('--sel') })
   for (const id of m.listImages()) if (NUMBER.test(id)) m.updateImage(id, numberImage(id))
 }

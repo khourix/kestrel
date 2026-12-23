@@ -424,6 +424,11 @@ class TestExtras(unittest.TestCase):
         self.assertEqual(len(got), 1)
         self.assertEqual(got[0]["issued"], "2026-10-01")
 
+    def test_nga_keeps_the_whole_text(self):
+        """A warning's page shows its full text; it was cut at 160 characters, in the middle of a position."""
+        text = "ARABIAN SEA. MISSILE FIRING IN AREA BOUND BY " + ", ".join(f"{20 + i}-00.00N 060-0{i}.00E" for i in range(9)) + "."
+        self.assertEqual(extras.parse_nga([{"text": text}])[0]["text"], text)
+
     def test_nga_new_feed_rows_become_warnings_and_a_30_day_series(self):
         rows = [{"createdOn": "081230Z OCT 2026", "usNavArea": "HYDROPAC", "msgSqncNumber": 2926, "status": "INFORCE",
                  "msgText": "081230Z OCT 26\nHYDROPAC 2926/26.\nARABIAN SEA.\n1. HAZARDOUS OPERATIONS, MISSILE FIRING IN AREA 25-00.00N 060-00.00E."},
