@@ -333,7 +333,7 @@ export function Timeline({
                           style={{
                             width: size,
                             background: n ? tone : 'var(--edge)',
-                            opacity: n ? (i > at - 7 && i <= at ? 1 : 0.6) : 0.5,
+                            opacity: n ? (i > at - 7 && i <= at ? 1 : 0.66) : 0.5,
                           }}
                         />
                       )}
