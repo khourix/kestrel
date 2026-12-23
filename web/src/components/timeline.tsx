@@ -330,7 +330,11 @@ export function Timeline({
                       {(n > 0 || !(k === 'fire' && noHeat(i))) && (
                         <i
                           className="block aspect-square max-w-full rounded-full"
-                          style={{ width: size, background: n ? tone : 'var(--edge)', opacity: n ? 1 : 0.5 }}
+                          style={{
+                            width: size,
+                            background: n ? tone : 'var(--edge)',
+                            opacity: n ? (i > at - 7 && i <= at ? 1 : 0.6) : 0.5,
+                          }}
                         />
                       )}
                     </span>
