@@ -21,7 +21,7 @@ wd:Q65079821,Patrol Base Rahim,32.06083,64.85306,AFG,AFG,military,base,3,wikidat
 wd:Q2885177,Capanda Dam,-9.79475,15.46689,AGO,AGO,other,dam,3,wikidata,2026-12-18
 wd:Q3275924,Gjadër Air Base,41.89517,19.59853,ALB,ALB,military,air,3,wikidata,2026-12-18
 wd:Q12474076,Kuçovë Air Base,40.77189,19.90189,ALB,ALB,military,air,3,wikidata,2026-12-18
-wd:Q7939089,Vlorë Air Base,40.47660,19.47400,ALB,ALB,military,air,3,wikidata,2026-12-18
+wd:Q7939089,Vlorë Air Base,40.47605,19.47418,ALB,ALB,military,air,3,wikidata,2026-12-18
 wd:Q57199986,Triangular Fortress of Butrint,39.74250,20.02000,ALB,ALB,military,base,3,wikidata,2026-12-18
 wd:Q134722278,Zall-Herr Military Base,41.39200,19.83200,ALB,ALB,military,base,3,wikidata,2026-12-18
 wd:Q645657,Pasha Liman Base,40.32500,19.41900,ALB,ALB,military,naval,3,wikidata,2026-12-18
@@ -152,7 +152,7 @@ wd:Q7274959,RAAF Base East Sale,-38.09889,147.14944,AUS,AUS,military,air,3,wikid
 wd:Q959449,RAAF Base Edinburgh,-34.70250,138.62083,AUS,AUS,military,air,3,wikidata,2026-12-18
 wd:Q7274961,RAAF Base Glenbrook,-33.76333,150.63667,AUS,AUS,military,air,3,wikidata,2026-12-18
 wd:Q955792,RAAF Base Pearce,-31.66778,116.01500,AUS,AUS,military,air,3,wikidata,2026-12-18
-wd:Q1403609,RAAF Base Richmond,-33.59833,150.76778,AUS,AUS,military,air,3,wikidata,2026-12-18
+wd:Q1403609,RAAF Base Richmond,-33.60055,150.78083,AUS,AUS,military,air,3,wikidata,2026-12-18
 wd:Q1551495,RAAF Base Tindal,-14.52111,132.37778,AUS,AUS,military,air,3,wikidata,2026-12-18
 wd:Q1751264,RAAF Base Townsville,-19.25333,146.76500,AUS,AUS,military,air,3,wikidata,2026-12-18
 wd:Q2371958,RAAF Base Wagga,-35.16528,147.46639,AUS,AUS,military,air,3,wikidata,2026-12-18
@@ -253,7 +253,7 @@ wd:Q7430912,Schaffen Air Base,51.00190,5.06444,BEL,BEL,military,air,3,wikidata,2
 wd:Q2930455,Ursel Airbase,51.14444,3.47528,BEL,BEL,military,air,3,wikidata,2026-12-18
 wd:Q1944310,Weelde Air Base,51.39646,4.96475,BEL,BEL,military,air,3,wikidata,2026-12-18
 wd:Q85308715,,50.85364,4.70858,BEL,BEL,military,base,3,wikidata,2026-12-18
-wd:Q85313658,Camp Lagland,49.66020,5.70640,BEL,BEL,military,base,3,wikidata,2026-12-18
+wd:Q85313658,Camp Lagland,49.65810,5.72060,BEL,BEL,military,base,3,wikidata,2026-12-18
 wd:Q135012846,Fort 5 Edegem,51.16828,4.43327,BEL,BEL,military,base,3,wikidata,2026-12-18
 wd:Q109561704,Ocket Castle,51.03576,3.79573,BEL,BEL,military,base,3,wikidata,2026-12-18
 wd:Q18286744,Teunenberg,51.14256,4.87870,BEL,BEL,military,base,3,wikidata,2026-12-18
@@ -278,8 +278,8 @@ wd:Q4900372,Bezmer Air Base,42.45472,26.35222,BGR,BGR,military,air,3,wikidata,20
 wd:Q25485767,Chayka Naval Air Base,43.18667,27.84833,BGR,BGR,military,air,3,wikidata,2026-12-18
 wd:Q26261002,Cheshnegirovo Air Base,42.11389,24.99139,BGR,BGR,military,air,3,wikidata,2026-12-18
 wd:Q5286732,Dobrich Air Base,43.60889,27.84028,BGR,BGR,military,air,3,wikidata,2026-12-18
-wd:Q1654111,Dobroslavtsi Air Base,42.81222,23.29944,BGR,BGR,military,air,3,wikidata,2026-12-18
-wd:Q11824677,Dolna Mitropolia Air Base,43.45141,24.50284,BGR,BGR,military,air,3,wikidata,2026-12-18
+wd:Q1654111,Dobroslavtsi Air Base,42.81243,23.29964,BGR,BGR,military,air,3,wikidata,2026-12-18
+wd:Q11824677,Dolna Mitropolia Air Base,43.45160,24.50370,BGR,BGR,military,air,3,wikidata,2026-12-18
 wd:Q3914569,Graf Ignatievo Air Base,42.29028,24.71389,BGR,BGR,military,air,3,wikidata,2026-12-18
 wd:Q1370380,Plovdiv Airport,42.06778,24.85083,BGR,CHN,military,air,3,wikidata,2026-12-18
 wd:Q5240741,Uzundzhovo Air Base,41.97611,25.58972,BGR,BGR,military,air,3,wikidata,2026-12-18
@@ -435,7 +435,7 @@ wd:Q597784,Bobrovichi,52.27830,29.36000,BLR,BLR,military,air,3,wikidata,2026-12-
 wd:Q11824537,Lida,53.87778,25.37306,BLR,BLR,military,air,3,wikidata,2026-12-18
 wd:Q65122068,Lipki Aerodrome,53.90944,27.70611,BLR,BLR,military,air,3,wikidata,2026-12-18
 wd:Q10860403,Luninets,52.27500,26.77500,BLR,BLR,military,air,3,wikidata,2026-12-18
-wd:Q11824659,Osowce,52.55556,24.89167,BLR,BLR,military,air,3,wikidata,2026-12-18
+wd:Q11824659,Osowce,52.55690,24.88390,BLR,BLR,military,air,3,wikidata,2026-12-18
 wd:Q21844786,Pribytki,52.30611,31.16225,BLR,BLR,military,air,3,wikidata,2026-12-18
 wd:Q7543811,Smarhon,54.52333,26.30667,BLR,BLR,military,air,3,wikidata,2026-12-18
 wd:Q2639309,Belarusian nuclear power plant,54.76104,26.09278,BLR,BLR,nuclear,nuclear,3,wikidata,2026-12-18
@@ -504,13 +504,14 @@ wd:Q7419671,Santa Maria Air Force Base,-29.71083,-53.69222,BRA,BRA,military,air,
 wd:Q18499978,Santos Airbase,-23.92750,-46.29917,BRA,BRA,military,air,3,wikidata,2026-12-18
 wd:Q18499979,São Paulo Air Base,-23.43679,-46.47269,BRA,BRA,military,air,3,wikidata,2026-12-18
 wd:Q16497077,São Pedro Da Aldeia Airport,-22.81611,-42.09195,BRA,BRA,military,air,3,wikidata,2026-12-18
+wd:Q105773584,,-22.94337,-43.15646,BRA,BRA,military,base,3,wikidata,2026-12-23
 wd:Q117663285,,-21.62437,-44.97926,BRA,BRA,military,base,3,wikidata,2026-12-18
 wd:Q119858652,,-21.62240,-44.96290,BRA,BRA,military,base,3,wikidata,2026-12-18
 wd:Q109261276,Base de Treinamento Sargento Ibrahim,-21.69707,-45.27763,BRA,BRA,military,base,3,wikidata,2026-12-18
 wd:Q107549378,Centro de Instrução Pára-quedista General Penha Brasil,-22.86493,-43.39192,BRA,BRA,military,base,3,wikidata,2026-12-18
 wd:Q105771125,Diretoria de Educação Técnica Militar,-22.90334,-43.18954,BRA,BRA,military,base,3,wikidata,2026-12-18
 wd:Q10283941,Fort of Saint Antony of Gurupá,-1.40267,-51.64294,BRA,BRA,military,base,3,wikidata,2026-12-18
-wd:Q10274653,Non-Commissioned Officer Academy,-22.94337,-43.15646,BRA,BRA,military,base,3,wikidata,2026-12-18
+wd:Q10274653,Non-Commissioned Officer Academy,-21.70283,-45.25708,BRA,BRA,military,base,3,wikidata,2026-12-18
 wd:Q113625991,Parque Regional de Manutenção da 12ª Região Militar,-3.09407,-60.05310,BRA,BRA,military,base,3,wikidata,2026-12-18
 wd:Q64001530,Parque Regional de Manutenção da 6a Região Militar,-12.92873,-38.51742,BRA,BRA,military,base,3,wikidata,2026-12-18
 wd:Q123861082,Quartel General do Comando da 6.ª Região Militar,-12.97835,-38.51075,BRA,BRA,military,base,3,wikidata,2026-12-18
@@ -529,7 +530,7 @@ wd:Q115036741,Tutong Camp,4.82755,114.66996,BRN,BRN,military,base,3,wikidata,202
 wd:Q112082573,Muara Naval Base,5.03214,115.08168,BRN,BRN,military,naval,3,wikidata,2026-12-18
 wri:GEODB0040474,Tala Hydroelectric Power Plant Bhutan,27.03600,89.59530,BTN,BTN,energy,power,3,wri,2026-12-18
 wd:Q28937039,Daga Dzong,27.07090,89.88300,BTN,BTN,military,base,3,wikidata,2026-12-18
-wd:Q12695286,Thebephatshwa Airport,-24.22110,25.34700,BWA,BWA,military,air,3,wikidata,2026-12-18
+wd:Q12695286,Thebephatshwa Airport,-24.22112,25.34727,BWA,BWA,military,air,3,wikidata,2026-12-18
 wri:CAN0002106,Beauharnois,45.31410,-73.90880,CAN,CAN,energy,power,3,wri,2026-12-18
 wri:CAN0002109,Bersimis-1,49.29470,-69.55140,CAN,CAN,energy,power,3,wri,2026-12-18
 wri:CAN0002128,Churchill Falls,53.52940,-63.96510,CAN,CAN,energy,power,3,wri,2026-12-18
@@ -572,7 +573,7 @@ wd:Q1023455,Canadian Forces Base Suffield,50.27330,-111.17500,CAN,CAN,military,a
 wd:Q1032133,Canadian Forces Base Trenton,44.11889,-77.52806,CAN,CAN,military,air,3,wikidata,2026-12-18
 wd:Q1836901,Canadian Forces Base Wainwright,52.82420,-110.88700,CAN,CAN,military,air,3,wikidata,2026-12-18
 wd:Q1836849,Canadian Forces Base Winnipeg,49.88889,-97.23472,CAN,CAN,military,air,3,wikidata,2026-12-18
-wd:Q2415100,Iqaluit Airport,63.75580,-68.53970,CAN,CAN,military,air,3,wikidata,2026-12-18
+wd:Q2415100,Iqaluit Airport,63.75670,-68.55610,CAN,CAN,military,air,3,wikidata,2026-12-18
 wd:Q15253323,Mid-Canada Line Site 050 Fort Albany,52.21000,-81.66800,CAN,CAN,military,air,3,wikidata,2026-12-18
 wd:Q7166439,Pepperrell Air Force Base,47.58611,-52.69194,CAN,CAN,military,air,3,wikidata,2026-12-18
 wd:Q7275999,RCAF Detachment Gananoque,44.40140,-76.24330,CAN,CAN,military,air,3,wikidata,2026-12-18
@@ -659,7 +660,7 @@ wd:Q137762940,Dübendorf Air Base,47.40366,8.63240,CHE,CHE,military,air,3,wikida
 wd:Q1170117,Emmen Air Base,47.09219,8.30442,CHE,CHE,military,air,3,wikidata,2026-12-18
 wd:Q1433959,Locarno Air Base,46.16083,8.87861,CHE,CHE,military,air,3,wikidata,2026-12-18
 wd:Q17332225,Lodrino Air Base,46.29444,8.99278,CHE,CHE,military,air,3,wikidata,2026-12-18
-wd:Q2497207,Meiringen air base,46.73920,8.11183,CHE,CHE,military,air,3,wikidata,2026-12-18
+wd:Q2497207,Meiringen air base,46.74417,8.11222,CHE,CHE,military,air,3,wikidata,2026-12-18
 wd:Q10853633,Payerne Airport,46.84333,6.91500,CHE,CHE,military,air,3,wikidata,2026-12-18
 wd:Q23783850,San Vittore Heliport,46.23422,9.09613,CHE,CHE,military,air,3,wikidata,2026-12-18
 wd:Q126890184,Dépôt de munitions de Mitholz,46.52499,7.67832,CHE,CHE,military,base,3,wikidata,2026-12-18
@@ -1120,7 +1121,7 @@ wd:Q36698322,Aéroport de Zhumadian-Queshan,33.02600,114.05880,CHN,CHN,military,
 wd:Q2235396,Baitabu Air Force Base,34.57167,118.87361,CHN,CHN,military,air,3,wikidata,2026-12-18
 wd:Q28410973,Beijing Shahezhen Air Base,40.14750,116.32194,CHN,CHN,military,air,3,wikidata,2026-12-18
 wd:Q29613852,Changsha Datuopu Air Force Base,28.06653,112.95799,CHN,CHN,military,air,3,wikidata,2026-12-18
-wd:Q106690067,Chengtu Airfield,30.72966,104.09538,CHN,CHN,military,air,3,wikidata,2026-12-18
+wd:Q106690067,Chengtu Airfield,30.52917,104.06472,CHN,CHN,military,air,3,wikidata,2026-12-18
 wd:Q29613924,Chiu Li Shan Airport,34.28810,117.17100,CHN,CHN,military,air,3,wikidata,2026-12-18
 wd:Q10867808,Chongming Air Base,31.66167,121.51833,CHN,CHN,military,air,3,wikidata,2026-12-18
 wd:Q3275058,Chongqing Baishiyi Air Base,29.49611,106.35889,CHN,CHN,military,air,3,wikidata,2026-12-18
@@ -1190,7 +1191,7 @@ wd:Q33083044,中国人民解放军空军徐州场站,34.23284,117.23851,CHN,CHN,
 wd:Q114414211,樟树空军基地,28.01960,115.54990,CHN,CHN,military,air,3,wikidata,2026-12-18
 wd:Q17066899,西安阎良机场,34.64952,109.24904,CHN,CHN,military,air,3,wikidata,2026-12-18
 wd:Q11600454,1st Amphibious Combined Arms Brigade,23.18136,114.05369,CHN,CHN,military,base,3,wikidata,2026-12-18
-wd:Q1726774,21st Test and Training Base,41.54482,88.71200,CHN,CHN,military,base,3,wikidata,2026-12-18
+wd:Q1726774,21st Test and Training Base,42.18961,87.33410,CHN,CHN,military,base,3,wikidata,2026-12-18
 wd:Q136146581,Beijing Military City,39.81821,116.06753,CHN,CHN,military,base,3,wikidata,2026-12-18
 wd:Q135916025,Bohu laser facility,41.76333,87.41833,CHN,CHN,military,base,3,wikidata,2026-12-18
 wd:Q5027261,Camp Holcomb,39.89986,119.54758,CHN,CHN,military,base,3,wikidata,2026-12-18
@@ -1262,7 +1263,7 @@ wd:Q1337221,Shuangjiangkou Dam,31.79326,101.92296,CHN,CHN,other,dam,3,wikidata,2
 wd:Q12514,Three Gorges Dam,30.82386,111.00367,CHN,CHN,other,dam,3,wikidata,2026-12-18
 wri:WRI1000003,Inga II,-5.52670,13.62060,COD,COD,energy,power,3,wri,2026-12-18
 wd:Q6358138,Kamina Air Base,-8.64194,25.25278,COD,COD,military,air,3,wikidata,2026-12-18
-wd:Q6418282,Kitona Air Base,-5.91805,12.44639,COD,COD,military,air,3,wikidata,2026-12-18
+wd:Q6418282,Kitona Air Base,-5.91806,12.44750,COD,COD,military,air,3,wikidata,2026-12-18
 wd:Q7517735,Simisini Air Base,0.51667,25.15472,COD,COD,military,air,3,wikidata,2026-12-18
 wd:Q7379139,Rumangabo,-1.34521,29.39092,COD,COD,military,base,3,wikidata,2026-12-18
 wd:Q5148184,Colonel Tshatshi Military Camp,-4.33704,15.23296,COG,COG,military,base,3,wikidata,2026-12-18
@@ -1273,17 +1274,17 @@ wd:Q12692044,Buenavista Airport,10.88744,-72.90070,COL,COL,military,air,3,wikida
 wd:Q2919849,Captain Ernesto Esguerra Cubides Air Base,0.74583,-75.23389,COL,COL,military,air,3,wikidata,2026-12-18
 wd:Q3274234,Captain Germán Olano Moreno Air Base,5.48333,-74.65667,COL,COL,military,air,3,wikidata,2026-12-18
 wd:Q130223844,Captain Luis F. Gómez Niño Air Base,4.07797,-73.56280,COL,COL,military,air,3,wikidata,2026-12-18
-wd:Q1655841,Colonel Luis Arturo Rodríguez Meneses Air Base,5.52448,-68.68560,COL,COL,military,air,3,wikidata,2026-12-18
+wd:Q1655841,Colonel Luis Arturo Rodríguez Meneses Air Base,5.52444,-68.68556,COL,COL,military,air,3,wikidata,2026-12-18
 wd:Q12692332,Coveñas Airport,9.40103,-75.69134,COL,COL,military,air,3,wikidata,2026-12-18
 wd:Q5507213,Fuerte Militar Larandia,1.47000,-75.49333,COL,COL,military,air,3,wikidata,2026-12-18
-wd:Q3887249,Heriberto Gíl Martínez Airport,4.09750,-76.22611,COL,COL,military,air,3,wikidata,2026-12-18
-wd:Q28450837,Juanchaco Airport,3.93611,-77.36194,COL,COL,military,air,3,wikidata,2026-12-18
-wd:Q6463566,La Macarena Airport,2.17917,-73.78750,COL,COL,military,air,3,wikidata,2026-12-18
+wd:Q3887249,Heriberto Gíl Martínez Airport,4.09450,-76.22393,COL,COL,military,air,3,wikidata,2026-12-18
+wd:Q28450837,Juanchaco Airport,3.93806,-77.36139,COL,COL,military,air,3,wikidata,2026-12-18
+wd:Q6463566,La Macarena Airport,2.17364,-73.78611,COL,COL,military,air,3,wikidata,2026-12-18
 wd:Q6544396,Lieutenant Colonel Luis F. Pinto Parra Air Base,4.21639,-74.63500,COL,COL,military,air,3,wikidata,2026-12-18
-wd:Q6738110,Major Justino Mariño Cuesto Air Base,4.72778,-74.27528,COL,COL,military,air,3,wikidata,2026-12-18
+wd:Q6738110,Major Justino Mariño Cuesto Air Base,4.73167,-74.27500,COL,COL,military,air,3,wikidata,2026-12-18
 wd:Q1029924,Marco Fidel Suárez Air Base,3.45889,-76.49639,COL,COL,military,air,3,wikidata,2026-12-18
-wd:Q5309000,Tolemaida Air Base,4.24472,-74.63333,COL,COL,military,air,3,wikidata,2026-12-18
-wd:Q20465162,Velasquez Airport,5.93861,-74.45667,COL,COL,military,air,3,wikidata,2026-12-18
+wd:Q5309000,Tolemaida Air Base,4.24480,-74.64989,COL,COL,military,air,3,wikidata,2026-12-18
+wd:Q20465162,Velasquez Airport,5.93904,-74.45697,COL,COL,military,air,3,wikidata,2026-12-18
 wd:Q87031481,base aérienne militaire de Te. Julio Cesar Sanabria Rivera,4.26000,-74.85036,COL,COL,military,air,3,wikidata,2026-12-18
 wd:Q28225518,Managua Airport,22.97000,-82.27500,CUB,CUB,military,air,3,wikidata,2026-12-18
 wd:Q762570,Guantanamo Bay Naval Base,19.91750,-75.16000,CUB,USA,military,naval,3,wikidata,2026-12-18
@@ -1366,7 +1367,7 @@ wd:Q320257,Büchel Air Base,50.17380,7.06333,DEU,DEU,military,air,3,wikidata,202
 wd:Q56356689,Celle Air Force base,52.59111,10.02222,DEU,DEU,military,air,3,wikidata,2026-12-18
 wd:Q872084,Coleman Army Airfield,49.56000,8.46639,DEU,DEU,military,air,3,wikidata,2026-12-18
 wd:Q157741,Cologne Bonn Airport,50.86592,7.14274,DEU,DEU,military,air,3,wikidata,2026-12-18
-wd:Q1433561,Cottbus Air Base,51.76800,14.29200,DEU,DEU,military,air,3,wikidata,2026-12-18
+wd:Q1433561,Cottbus Air Base,51.76861,14.29528,DEU,DEU,military,air,3,wikidata,2026-12-18
 wd:Q834001,Diepholz Air Base,52.58550,8.34067,DEU,DEU,military,air,3,wikidata,2026-12-18
 wd:Q18286906,Fliegerhorst Dortmund-Brackel,51.53945,7.55844,DEU,DEU,military,air,3,wikidata,2026-12-18
 wd:Q15809802,Fliegerhorst Göppingen,48.71232,9.68952,DEU,DEU,military,air,3,wikidata,2026-12-18
@@ -1482,7 +1483,7 @@ wd:Q3199240,Koudiat Acerdoune Dam,36.48833,3.59194,DZA,DZA,other,dam,3,wikidata,
 wd:Q98380389,Tabellout Dam,36.61437,5.83960,DZA,DZA,other,dam,3,wikidata,2026-12-18
 wri:WRI1018599,Coca Coda Sinclair,-0.14430,-77.61700,ECU,ECU,energy,power,3,wri,2026-12-18
 wri:WRI1018618,Paute,-2.59500,-78.22740,ECU,ECU,energy,power,3,wri,2026-12-18
-wd:Q20458161,Taura Air Base,-2.26111,-79.68055,ECU,ECU,military,air,3,wikidata,2026-12-18
+wd:Q20458161,Taura Air Base,-2.26090,-79.68923,ECU,ECU,military,air,3,wikidata,2026-12-18
 gem:gem_lng_terminals.xlsx:810,Ain Sokhna FSRU,29.64863,32.35592,EGY,EGY,energy,oilgas,3,gem,2026-12-18
 gem:gem_oilgas_extraction.xlsx:948,Bakr Oil and Gas Field (Egypt),28.50600,32.89000,EGY,EGY,energy,oilgas,3,gem,2026-12-18
 gem:gem_oilgas_extraction.xlsx:956,Belayim Land Oil and Gas Field (Egypt),28.63400,33.25600,EGY,EGY,energy,oilgas,3,gem,2026-12-18
@@ -1507,7 +1508,7 @@ wri:WRI1000067,Shoubra El-Kheima,30.12390,31.23760,EGY,EGY,energy,power,3,wri,20
 wri:WRI1000100,Sidi Krir,31.04300,29.66520,EGY,EGY,energy,power,3,wri,2026-12-18
 wri:WRI1000090,Talkha,31.06220,31.39210,EGY,EGY,energy,power,3,wri,2026-12-18
 wd:Q4670373,Abu Suwayr Air Base,30.57250,32.09530,EGY,EGY,military,air,3,wikidata,2026-12-18
-wd:Q4704083,Al Ismailiyah Air Base,30.59826,32.23691,EGY,GBR,military,air,3,wikidata,2026-12-18
+wd:Q4704083,Al Ismailiyah Air Base,30.59860,32.23440,EGY,GBR,military,air,3,wikidata,2026-12-18
 wd:Q130601893,Al Khatatbah Air Base,30.31111,30.87639,EGY,EGY,military,air,3,wikidata,2026-12-18
 wd:Q11824198,Al Mansurah,30.96750,31.43420,EGY,EGY,military,air,3,wikidata,2026-12-18
 wd:Q11824207,Almaza Air Base,30.09170,31.36000,EGY,EGY,military,air,3,wikidata,2026-12-18
@@ -1529,7 +1530,7 @@ wd:Q6404068,Kibrit Air Base,30.24583,32.49000,EGY,EGY,military,air,3,wikidata,20
 wd:Q16931978,Landing Ground 174,30.76224,29.12092,EGY,USA,military,air,3,wikidata,2026-12-18
 wd:Q131374936,Quwaysina Air Base,30.57944,31.12889,EGY,EGY,military,air,3,wikidata,2026-12-18
 wd:Q130478594,RAF Kasfareet,30.25000,32.41667,EGY,EGY,military,air,3,wikidata,2026-12-18
-wd:Q11824740,Sidi Barrani airbase,31.60000,25.93000,EGY,EGY,military,air,3,wikidata,2026-12-18
+wd:Q11824740,Sidi Barrani airbase,31.46640,25.87780,EGY,EGY,military,air,3,wikidata,2026-12-18
 wd:Q131374959,Wadi Abu Rish Air Base,28.97500,31.69889,EGY,EGY,military,air,3,wikidata,2026-12-18
 wd:Q122910153,Wadi El Gandali Airport,30.04944,31.83972,EGY,EGY,military,air,3,wikidata,2026-12-18
 wd:Q4841597,Baggush Box,31.33330,27.21670,EGY,EGY,military,base,3,wikidata,2026-12-18
@@ -1568,6 +1569,7 @@ wd:Q1339056,Getafe Air Base,40.29414,-3.72383,ESP,ESP,military,air,3,wikidata,20
 wd:Q5659239,Leon Air Force Base,42.58861,-5.65611,ESP,ESP,military,air,3,wikidata,2026-12-18
 wd:Q660972,Los Llanos Airbase,38.94861,-1.86333,ESP,ESP,military,air,3,wikidata,2026-12-18
 wd:Q924498,Morón Air Base,37.17472,-5.61583,ESP,ESP,military,air,3,wikidata,2026-12-18
+wd:Q729530,Naval Station Rota,36.64517,-6.34950,ESP,ESP USA,military,air,3,wikidata,2026-12-18
 wd:Q15106269,Pollensa Air Force Base,39.90829,3.10179,ESP,ESP,military,air,3,wikidata,2026-12-18
 wd:Q59822151,San Javier military airbase,37.78723,-0.80299,ESP,ESP,military,air,3,wikidata,2026-12-18
 wd:Q8190944,Santiago de Compostela Military Airfield,42.90023,-8.42151,ESP,ESP,military,air,3,wikidata,2026-12-18
@@ -1603,7 +1605,6 @@ wd:Q17066385,Willis' Magazine,36.14505,-5.34687,ESP,ESP,military,base,3,wikidata
 wd:Q17066586,Windmill Hill Batteries,36.11308,-5.34647,ESP,ESP,military,base,3,wikidata,2026-12-18
 wd:Q120305222,Estación Naval de Puntales,36.50701,-6.26289,ESP,ESP,military,naval,3,wikidata,2026-12-18
 wd:Q60627393,La Algameca Naval Station,37.59006,-1.01530,ESP,ESP,military,naval,3,wikidata,2026-12-18
-wd:Q729530,Naval Station Rota,36.64517,-6.34950,ESP,ESP USA,military,naval,3,wikidata,2026-12-18
 wd:Q1640098,Ascó Nuclear Power Plant,41.20000,0.56944,ESP,ESP,nuclear,nuclear,3,wikidata,2026-12-18
 wri:WRI1006358,CN ALMARAZ 1,39.80700,-5.69860,ESP,ESP,nuclear,nuclear,3,wri,2026-12-18
 wd:Q121162350,Central nuclear de Regodola,43.72429,-7.54945,ESP,ESP,nuclear,nuclear,3,wikidata,2026-12-18
@@ -1981,6 +1982,7 @@ wd:Q141106280,Zhinvali Dam,42.13551,44.77330,GEO,GEO,other,dam,3,wikidata,2026-1
 wd:Q140502370,Widerstandsnest Rundturm,49.46927,-2.60633,GGY,GGY,military,base,3,wikidata,2026-12-18
 wri:WRI1000011,Aksombo,6.29980,0.05940,GHA,GHA,energy,power,3,wri,2026-12-18
 wri:WRI1006467,ESCOMBRERAS GRUPO 1,7.57320,-0.93920,GHA,GHA,energy,power,3,wri,2026-12-18
+wd:Q97354293,Michel Camp,5.72972,-0.01528,GHA,GHA,military,base,3,wikidata,2026-12-23
 wd:Q1282314,Akosombo Dam,6.29972,0.05944,GHA,GHA,other,dam,3,wikidata,2026-12-18
 wri:WRI1061091,Agios Dimitrios power station,40.39410,21.92560,GRC,GRC,energy,power,3,wri,2026-12-18
 wri:WRI1061092,Kardia power station,40.41020,21.78560,GRC,GRC,energy,power,3,wri,2026-12-18
@@ -1990,11 +1992,11 @@ wd:Q20456361,Elefsina Air Base,38.06833,23.55361,GRC,GRC,military,air,3,wikidata
 wd:Q3887146,Hellenikon Air Base,37.89833,23.72944,GRC,GRC,military,air,3,wikidata,2026-12-18
 wd:Q20453817,Kavala - Amygdaleonas “Lydia” Aerodrome,40.97278,24.34167,GRC,GRC,military,air,3,wikidata,2026-12-18
 wd:Q113653903,Komotini military airfield,41.11109,25.32337,GRC,GRC,military,air,3,wikidata,2026-12-18
-wd:Q6489500,Larisa Air Base,39.64861,22.44861,GRC,GRC,military,air,3,wikidata,2026-12-18
+wd:Q6489500,Larisa Air Base,39.64910,22.46545,GRC,GRC,military,air,3,wikidata,2026-12-18
 wd:Q7445211,Sedes Airport,40.53384,23.02412,GRC,GRC,military,air,3,wikidata,2026-12-18
 wd:Q7573946,Sparti Airport,36.96667,22.51667,GRC,GRC,military,air,3,wikidata,2026-12-18
 wd:Q20456171,Tanagra AB Airport,38.33985,23.56496,GRC,GRC,military,air,3,wikidata,2026-12-18
-wd:Q7940661,Volos Army Airport,39.38333,22.91667,GRC,GRC,military,air,3,wikidata,2026-12-18
+wd:Q7940661,Volos Army Airport,39.38335,22.91746,GRC,GRC,military,air,3,wikidata,2026-12-18
 wd:Q12874774,Castle of Didymoteicho,41.35006,26.48881,GRC,GRC,military,base,3,wikidata,2026-12-18
 wd:Q38283746,Castle of Santa Maura,38.84452,20.72034,GRC,GRC,military,base,3,wikidata,2026-12-18
 wd:Q23302630,Crete Naval Base,35.49908,24.13434,GRC,GRC,military,naval,3,wikidata,2026-12-18
@@ -2697,7 +2699,7 @@ wd:Q5627823,H-2 Air Base,33.35611,40.59639,IRQ,IRQ,military,air,3,wikidata,2026-
 wd:Q111937084,Harir Air Base,36.52972,44.34453,IRQ,IRQ,military,air,3,wikidata,2026-12-18
 wd:Q4062227,Imam Ali Air Base,30.93576,46.09011,IRQ,IRQ,military,air,3,wikidata,2026-12-18
 wd:Q113549157,Jalibah Southeast Air Base,30.54139,46.60111,IRQ,IRQ,military,air,3,wikidata,2026-12-18
-wd:Q6322526,K-1 Air Base,35.51250,44.28417,IRQ,IRQ,military,air,3,wikidata,2026-12-18
+wd:Q6322526,K-1 Air Base,35.51222,44.28897,IRQ,IRQ,military,air,3,wikidata,2026-12-18
 wd:Q6400047,Khan Bani Sad Air Base,33.59139,44.59472,IRQ,IRQ,military,air,3,wikidata,2026-12-18
 wd:Q16954317,Muthenna Air Base,33.32667,44.36806,IRQ,IRQ,military,air,3,wikidata,2026-12-18
 wd:Q7265966,Qalat Sikar Air Base,31.83537,46.30434,IRQ,IRQ,military,air,3,wikidata,2026-12-18
@@ -2735,7 +2737,7 @@ wd:Q9167545,Airbase Lod,32.01140,34.88670,ISR,ISR,military,air,3,wikidata,2026-1
 wd:Q2629807,Hatzor,31.76250,34.72722,ISR,ISR,military,air,3,wikidata,2026-12-18
 wd:Q11687593,Ovda air base,29.94030,34.93580,ISR,ISR,military,air,3,wikidata,2026-12-18
 wd:Q107156685,Aviv Base,32.10408,34.79931,ISR,ISR,military,base,3,wikidata,2026-12-18
-wd:Q25494647,Baza wojskowa Amos,32.60664,35.25764,ISR,ISR,military,base,3,wikidata,2026-12-18
+wd:Q25494647,Baza wojskowa Amos,32.60690,35.25530,ISR,ISR,military,base,3,wikidata,2026-12-18
 wd:Q16340619,Bilu Base,31.87822,34.82994,ISR,ISR,military,base,3,wikidata,2026-12-18
 wd:Q6619103,Camp Glilot,32.14278,34.80436,ISR,ISR,military,base,3,wikidata,2026-12-18
 wd:Q116196954,Camp Gur,32.33370,34.92352,ISR,ISR,military,base,3,wikidata,2026-12-18
@@ -2804,12 +2806,12 @@ wd:Q320196,Decimomannu Air Base,39.35422,8.97248,ITA,ITA,military,air,3,wikidata
 wd:Q5431785,Falconara Airbase,43.61630,13.36230,ITA,ITA,military,air,3,wikidata,2026-12-18
 wd:Q1934979,Frosinone Airport,41.64806,13.29389,ITA,ITA,military,air,3,wikidata,2026-12-18
 wd:Q1934972,Ghedi Air Base,45.43217,10.26767,ITA,ITA,military,air,3,wikidata,2026-12-18
-wd:Q1445322,Gioia del Colle Air Base,40.76555,16.93417,ITA,ITA,military,air,3,wikidata,2026-12-18
+wd:Q1445322,Gioia del Colle Air Base,40.76783,16.93333,ITA,ITA,military,air,3,wikidata,2026-12-18
 wd:Q383124,Grazzanise Airbase,41.06083,14.08194,ITA,ITA,military,air,3,wikidata,2026-12-18
 wd:Q1054219,Grosseto Airport,42.75972,11.07167,ITA,ITA,military,air,3,wikidata,2026-12-18
 wd:Q1494074,Guidonia Airport,41.99028,12.74083,ITA,ITA,military,air,3,wikidata,2026-12-18
 wd:Q66104188,Idroscalo,45.46389,10.55556,ITA,ITA,military,air,3,wikidata,2026-12-18
-wd:Q1584082,Latina Air Base,41.54556,12.90917,ITA,ITA,military,air,3,wikidata,2026-12-18
+wd:Q1584082,Latina Air Base,41.54244,12.90902,ITA,ITA,military,air,3,wikidata,2026-12-18
 wd:Q1934995,Lecce Galatina Airport,40.23923,18.13332,ITA,ITA,military,air,3,wikidata,2026-12-18
 wd:Q17510443,Lucera Airfield,41.49500,15.42806,ITA,USA,military,air,3,wikidata,2026-12-18
 wd:Q28670273,Militärflugplatz Vibo Valentia,38.64139,16.04528,ITA,ITA,military,air,3,wikidata,2026-12-18
@@ -3527,7 +3529,7 @@ wd:Q4458055,Tiraspol Airfield,46.87250,29.58444,MDA,MDA,military,air,3,wikidata,
 osm:w1324940107,Portul Fluvial „Ungheni”,47.25412,27.75557,MDA,MDA,transport,port,3,osm,2026-12-18
 osm:w867142570,Terminalul de produse cerealiere nr. 2,45.46932,28.20984,MDA,MDA,transport,port,3,osm,2026-12-18
 wd:Q12691546,Andrakaka Navy Airport,-12.25333,49.25333,MDG,MDG,military,air,3,wikidata,2026-12-18
-wd:Q4791166,Arivonimamo Air Base,-19.02900,47.17181,MDG,MDG,military,air,3,wikidata,2026-12-18
+wd:Q4791166,Arivonimamo Air Base,-19.02917,47.17194,MDG,MDG,military,air,3,wikidata,2026-12-18
 wd:Q126811482,Military Academy of Antsirabe,-19.84943,47.03797,MDG,MDG,military,base,3,wikidata,2026-12-18
 wd:Q131382271,Toby jeneraly Randrianasoavina,-12.29102,49.29812,MDG,MDG,military,base,3,wikidata,2026-12-18
 wri:MEX0001766,Adolfo López Mateos (Tuxpan),21.01510,-97.33340,MEX,MEX,energy,power,3,wri,2026-12-18
@@ -3589,7 +3591,7 @@ wri:WRI1000243,Segari,4.39080,100.58940,MYS,MYS,energy,power,3,wri,2026-12-18
 wri:GEODB0005331,Senoko I-VII CCGT Power Plants Singapore,1.46550,103.79960,MYS,MYS,energy,power,3,wri,2026-12-18
 wri:WRI1000284,TNB Prai,5.37440,100.37460,MYS,MYS,energy,power,3,wri,2026-12-18
 wri:WRI1000254,Tanjung Bin power station,1.33400,103.54220,MYS,MYS,energy,power,3,wri,2026-12-18
-wd:Q19798652,Layang-Layang Airport,7.37222,113.84200,MYS,MYS,military,air,3,wikidata,2026-12-18
+wd:Q19798652,Layang-Layang Airport,7.37157,113.84400,MYS,MYS,military,air,3,wikidata,2026-12-18
 wd:Q7275425,RAF Kota Bharu,6.16611,102.29250,MYS,MYS,military,air,3,wikidata,2026-12-18
 wd:Q1551466,RMAF Butterworth,5.46611,100.39111,MYS,AUS MYS,military,air,3,wikidata,2026-12-18
 wd:Q7276970,RMAF Gong Kedak,5.79889,102.49028,MYS,MYS,military,air,3,wikidata,2026-12-18
@@ -3623,8 +3625,9 @@ wd:Q3027840,Deelen Air Base,52.06028,5.87250,NLD,NLD,military,air,3,wikidata,202
 wd:Q56289584,Eindhoven Air Base,51.45168,5.38313,NLD,NLD,military,air,3,wikidata,2026-12-18
 wd:Q1446578,Gilze-Rijen Air Base,51.56639,4.93806,NLD,NLD,military,air,3,wikidata,2026-12-18
 wd:Q2872473,Leeuwarden Air Base,53.22778,5.75583,NLD,NLD,military,air,3,wikidata,2026-12-18
+wd:Q100657131,Navel Airbase Valkenburg,52.16611,4.41778,NLD,NLD,military,air,3,wikidata,2026-12-18
 wd:Q2271372,Volkel Air Base,51.65720,5.70783,NLD,NLD,military,air,3,wikidata,2026-12-18
-wd:Q2334993,Woensdrecht Air Base,51.44900,4.34214,NLD,NLD,military,air,3,wikidata,2026-12-18
+wd:Q2334993,Woensdrecht Air Base,51.44944,4.34222,NLD,NLD,military,air,3,wikidata,2026-12-18
 wd:Q14519562,,53.36276,6.26487,NLD,NLD,military,base,3,wikidata,2026-12-18
 wd:Q1899547,,51.52900,4.47777,NLD,NLD,military,base,3,wikidata,2026-12-18
 wd:Q28806131,American military base Havelterberg,52.77694,6.19222,NLD,NLD,military,base,3,wikidata,2026-12-18
@@ -3635,7 +3638,6 @@ wd:Q2487097,Generaal Majoor de Ruyter van Steveninck Kazerne,51.47667,5.37222,NL
 wd:Q18767716,Johan Willem Frisokazerne,52.99234,6.53757,NLD,NLD,military,base,3,wikidata,2026-12-18
 wd:Q19973952,Johannes Postkazerne,52.79316,6.19719,NLD,NLD,military,base,3,wikidata,2026-12-18
 wd:Q2695284,United States Army Garrison Schinnen,50.94199,5.86317,NLD,NLD,military,base,3,wikidata,2026-12-18
-wd:Q100657131,Navel Airbase Valkenburg,52.16611,4.41778,NLD,NLD,military,naval,3,wikidata,2026-12-18
 wd:Q15879830,Nieuwe Haven,52.95575,4.78959,NLD,NLD,military,naval,3,wikidata,2026-12-18
 wd:Q1381790,Borssele Nuclear Power Station,51.43194,3.71667,NLD,NLD,nuclear,nuclear,3,wikidata,2026-12-18
 wri:WRI1003017,Aurland5,60.86290,7.30170,NOR,NOR,energy,power,3,wri,2026-12-18
@@ -3772,7 +3774,6 @@ wd:Q33732730,P.N.S Halder,24.81950,67.04530,PAK,PAK,military,naval,3,wikidata,20
 wd:Q7119863,PNS Ahsan,25.19055,64.60333,PAK,PAK,military,naval,3,wikidata,2026-12-18
 wd:Q28169560,PNS Akram,25.10090,62.37290,PAK,PAK,military,naval,3,wikidata,2026-12-18
 wd:Q28173347,PNS Iqbal,24.79000,66.97972,PAK,PAK,military,naval,3,wikidata,2026-12-18
-wd:Q7119878,PNS Qasim,24.79000,68.97972,PAK,PAK,military,naval,3,wikidata,2026-12-18
 wd:Q82404,Chashma Nuclear Power Complex,32.39157,71.46378,PAK,PAK,nuclear,nuclear,3,wikidata,2026-12-18
 wd:Q1274134,Karachi Nuclear Power Plant,24.84500,66.78778,PAK,PAK,nuclear,nuclear,3,wikidata,2026-12-18
 wd:Q6403171,Khushab 5,30.10727,71.16690,PAK,PAK,nuclear,nuclear,3,wikidata,2026-12-18
@@ -3781,8 +3782,8 @@ osm:w535748639,Gwadar Port,25.10882,62.33861,PAK,PAK,transport,port,3,osm,2026-1
 wd:Q1298028,Howard Air Force Base,8.91495,-79.59965,PAN,USA,military,air,3,wikidata,2026-12-18
 wd:Q5471263,Fort Gulick,9.31667,-79.86667,PAN,PAN,military,base,3,wikidata,2026-12-18
 wd:Q8243405,El Pato Air Base,-4.54231,-81.22647,PER,PER,military,air,3,wikidata,2026-12-18
-wd:Q5721609,Las Palmas Air Base,-12.15854,-76.99748,PER,PER,military,air,3,wikidata,2026-12-18
-wd:Q15242330,Lieutenant Bergerie airport,-3.74111,-73.26167,PER,PER,military,air,3,wikidata,2026-12-18
+wd:Q5721609,Las Palmas Air Base,-12.16167,-76.99833,PER,PER,military,air,3,wikidata,2026-12-18
+wd:Q15242330,Lieutenant Bergerie airport,-3.74278,-73.26000,PER,PER,military,air,3,wikidata,2026-12-18
 wd:Q130538192,Pisco Air Base,-13.74222,-76.22412,PER,PER,military,air,3,wikidata,2026-12-18
 wd:Q12694595,Quincemil Airport,-13.23194,-70.75278,PER,PER,military,air,3,wikidata,2026-12-18
 wd:Q42848396,Cuartel Barbones,-12.05271,-77.01129,PER,PER,military,base,3,wikidata,2026-12-18
@@ -4103,7 +4104,7 @@ osm:w1112240111,przystań rybacka Rewa II,54.63340,18.50964,POL,POL,transport,po
 osm:w260002373,Śląskie Centrum Logistyki,50.32727,18.63588,POL,POL,transport,port,3,osm,2026-12-18
 osm:w623124428,Świnoujście-Karsibór Harbour,53.85438,14.30326,POL,POL,transport,port,3,osm,2026-12-18
 wri:WRI1026809,Aguirre,17.95190,-66.23080,PRI,PRI,energy,power,3,wri,2026-12-18
-wd:Q5138104,Coast Guard Air Station Borinquen,18.48611,-67.15972,PRI,USA,military,air,3,wikidata,2026-12-18
+wd:Q5138104,Coast Guard Air Station Borinquen,18.49694,-67.11639,PRI,USA,military,air,3,wikidata,2026-12-18
 wd:Q6944515,Muñiz Air National Guard Base,18.43920,-66.00190,PRI,PRI,military,air,3,wikidata,2026-12-18
 wd:Q5027561,Camp Santiago,17.99030,-66.28580,PRI,USA,military,base,3,wikidata,2026-12-18
 wd:Q1438422,Fort Allen,18.00694,-66.50000,PRI,PRI,military,base,3,wikidata,2026-12-18
@@ -4122,7 +4123,7 @@ wd:Q3084817,Hyesan Airfield,41.37806,128.20514,PRK,PRK,military,air,3,wikidata,2
 wd:Q3085044,Hyon Ni Airport,38.61350,127.45175,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q2812451,Ichon Airport,38.48222,126.85831,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q3084800,Ichon Northeast Airport,38.67411,126.92397,PRK,PRK,military,air,3,wikidata,2026-12-18
-wd:Q3085022,Ihyon Airport,38.13008,125.84883,PRK,PRK,military,air,3,wikidata,2026-12-18
+wd:Q3085022,Ihyon Airport,38.11667,125.78333,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q2902560,Iwon Airport,40.35997,128.71903,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q6345928,Kaechon Airport,39.75347,125.90253,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q4252932,Kang Da Ri Airport,39.09872,127.41564,PRK,PRK,military,air,3,wikidata,2026-12-18
@@ -4142,7 +4143,7 @@ wd:Q7092029,Onchon Air Base,38.90950,125.23222,PRK,PRK,military,air,3,wikidata,2
 wd:Q7093842,Ongjin Airport,37.93103,125.41508,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q10853602,Paegam Airport,41.94386,128.85075,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q10853608,Panghyon Airport,39.92747,125.20789,PRK,PRK,military,air,3,wikidata,2026-12-18
-wd:Q4251550,Pukchang Airport,39.50442,125.96433,PRK,PRK,military,air,3,wikidata,2026-12-18
+wd:Q4251550,Pukchang Airport,39.49444,125.97889,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q4252969,Pyongsul Li Airport,38.71922,126.72119,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q130271180,Sinmak Airfield,38.43333,126.23333,PRK,PRK,military,air,3,wikidata,2026-12-18
 wd:Q708244,Sinuiju Airport,40.08642,124.40700,PRK,PRK,military,air,3,wikidata,2026-12-18
@@ -4428,7 +4429,7 @@ wd:Q4069527,Armavir,44.96917,41.10806,RUS,RUS SUN,military,air,3,wikidata,2026-1
 wd:Q4073571,Ashuluk Airfield,47.42222,47.92556,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q925658,Aspidnoye,69.36333,161.56167,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q4377888,Astrakhan (air base),46.39639,47.89333,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
-wd:Q2901170,Bada (air base),51.40000,109.90000,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
+wd:Q2901170,Bada (air base),51.40667,109.90000,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q1980626,Bakharevka Airport,57.95167,56.19500,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q1934960,Balashov airfield,51.53306,43.29972,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q619963,Berezovka,67.38000,34.21667,RUS,RUS,military,air,3,wikidata,2026-12-18
@@ -4485,7 +4486,7 @@ wd:Q116482776,Krasnodar (air base),45.08224,38.95141,RUS,RUS SUN,military,air,3,
 wd:Q4242907,Krymsk,44.95980,38.00000,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q1984989,Kubinka,55.61167,36.65000,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q65117260,Kupino,54.35111,77.35583,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
-wd:Q48947068,Kushchyovskaya Aerodrome,46.53918,39.54772,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
+wd:Q48947068,Kushchyovskaya Aerodrome,46.53639,39.54833,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q4256107,Lebyazhye,50.20167,45.20833,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q6533439,Letneozersky,63.39000,40.39833,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q4256288,Levashovo,60.08667,30.19333,RUS,RUS,military,air,3,wikidata,2026-12-18
@@ -4503,7 +4504,7 @@ wd:Q3565614,Michurinsk,52.91833,40.36500,RUS,RUS,military,air,3,wikidata,2026-12
 wd:Q1983675,Migalovo,56.82500,35.76000,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q1529324,Nagurskoye,80.80233,47.66945,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q2393084,Naryan-Mar Airport,67.64000,53.12500,RUS,RUS,military,air,3,wikidata,2026-12-18
-wd:Q4334691,Omsk-Severny,54.97333,73.55417,RUS,RUS,military,air,3,wikidata,2026-12-18
+wd:Q4334691,Omsk-Severny,54.97528,73.55250,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q4336162,Orenburg,51.70000,55.01667,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q115945739,Orsk,51.28306,58.60333,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q4107750,Ostrov,57.30000,28.43333,RUS,RUS,military,air,3,wikidata,2026-12-18
@@ -4517,7 +4518,7 @@ wd:Q2478048,Plestsy Airport,62.71667,40.48833,RUS,RUS,military,air,3,wikidata,20
 wd:Q7207185,Poduzhemye,64.91833,34.26500,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q116312058,Polessk,54.83750,21.12028,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q18408344,Postovaya aerodrome,49.03289,140.23422,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
-wd:Q4377735,Pribylovo airbase,60.45350,28.74160,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
+wd:Q4377735,Pribylovo airbase,60.45917,28.74500,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q4378739,Primorsko-Akhtarsk (air base),46.05833,38.23333,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q7251192,Protasovo air base,54.49361,39.93167,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q2719297,Pskov Airport,57.78500,28.39833,RUS,RUS,military,air,3,wikidata,2026-12-18
@@ -4556,7 +4557,7 @@ wd:Q4155805,Vyazma Airport,55.14833,34.38333,RUS,RUS,military,air,3,wikidata,202
 wd:Q8049482,Yaroslavl Levtsovo,57.73111,40.05500,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q65117257,Yefremov,53.11333,38.24500,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q7037623,Yugorsk Sovetsky,61.26833,63.13833,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
-wd:Q65172024,Zernograd airbase,46.83361,40.38000,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
+wd:Q65172024,Zernograd airbase,46.82880,40.38060,RUS,RUS SUN,military,air,3,wikidata,2026-12-18
 wd:Q55657488,Гаровка (аэродром),48.38890,135.22350,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q136342705,Озерная Падь,44.01778,132.21583,RUS,RUS,military,air,3,wikidata,2026-12-18
 wd:Q55659488,Среднебелое (аэродром),50.68320,128.00620,RUS,RUS,military,air,3,wikidata,2026-12-18
@@ -4681,8 +4682,7 @@ wri:WRI1030720,Wasit Gas Plant,27.11000,49.31200,SAU,SAU,energy,power,3,wri,2026
 wd:Q12691456,,24.94210,46.39120,SAU,SAU,military,air,3,wikidata,2026-12-18
 wd:Q115925744,Dirab Air Base,24.47556,46.57111,SAU,SAU,military,air,3,wikidata,2026-12-18
 wd:Q115925723,Khasm Alan Air Base,24.62194,46.92222,SAU,SAU,military,air,3,wikidata,2026-12-18
-wd:Q1658031,King Abdulaziz Air Base,26.27675,50.16452,SAU,SAU,military,air,3,wikidata,2026-12-18
-wd:Q10860399,King Abdulaziz Naval Base,26.98000,49.69000,SAU,SAU,military,air,3,wikidata,2026-12-18
+wd:Q1658031,King Abdulaziz Air Base,26.26528,50.15194,SAU,SAU,military,air,3,wikidata,2026-12-18
 wd:Q6411568,King Faisal Naval Base,21.34528,39.17306,SAU,SAU,military,air,3,wikidata,2026-12-18
 wd:Q110269304,King Saud Air Base,27.90028,45.51861,SAU,SAU,military,air,3,wikidata,2026-12-18
 wd:Q4118296,Riyadh Air Base,24.71750,46.72083,SAU,SAU,military,air,3,wikidata,2026-12-18
@@ -4692,6 +4692,7 @@ wd:Q5398005,Eskan Village,24.56667,46.85000,SAU,SAU,military,base,3,wikidata,202
 wd:Q993737,King Khalid Military City,27.98194,45.54472,SAU,SAU,military,base,3,wikidata,2026-12-18
 wd:Q16535113,Al Sulayyil ballistic missile base,20.71861,45.58361,SAU,SAU,military,missile,3,wikidata,2026-12-18
 wd:Q14828583,Al-Watah ballistic missile base,24.21563,44.70226,SAU,SAU,military,missile,3,wikidata,2026-12-18
+wd:Q10860399,King Abdulaziz Naval Base,26.98000,49.69000,SAU,SAU,military,naval,3,wikidata,2026-12-18
 osm:w548517088,Gulf Container Terminal,21.47735,39.16310,SAU,SAU,transport,port,3,osm,2026-12-18
 osm:w545704310,HutchinsonPorts Dammam,26.49514,50.19495,SAU,SAU,transport,port,3,osm,2026-12-18
 osm:w1453048884,Jazan Port,16.88982,42.53430,SAU,SAU,transport,port,3,osm,2026-12-18
@@ -4741,7 +4742,7 @@ wd:Q3888165,Bojnik Airport,43.09409,21.77576,SRB,SRB,military,air,3,wikidata,202
 wd:Q6434895,Kovin Airport,44.77444,20.96139,SRB,SRB,military,air,3,wikidata,2026-12-18
 wd:Q3497747,Morava Airport,43.81861,20.58528,SRB,SRB,military,air,3,wikidata,2026-12-18
 wd:Q1262128,Niš Constantine the Great Airport,43.33722,21.85361,SRB,SRB,military,air,3,wikidata,2026-12-18
-wd:Q3543822,Sjenica Airport,43.27450,20.05036,SRB,SRB,military,air,3,wikidata,2026-12-18
+wd:Q3543822,Sjenica Airport,43.27450,20.05027,SRB,SRB,military,air,3,wikidata,2026-12-18
 wd:Q5306927,Sombor Airport,45.72222,19.05816,SRB,SRB,military,air,3,wikidata,2026-12-18
 osm:w88568725,"Slovnaft, a.s., Terminál Kapušany",49.04569,21.32275,SVK,SVK,energy,oilgas,3,osm,2026-12-18
 wd:Q4177405,Malacky Air Base,48.40194,17.11833,SVK,SVK,military,air,3,wikidata,2026-12-18
@@ -4760,7 +4761,7 @@ wd:Q10425604,Balsjö Airbase,63.93306,18.97056,SWE,SWE,military,air,3,wikidata,2
 wd:Q10437750,Bunge Airbase,57.85000,19.03417,SWE,SWE,military,air,3,wikidata,2026-12-18
 wd:Q3274268,Gimo Air Base,60.12972,18.09722,SWE,SWE,military,air,3,wikidata,2026-12-18
 wd:Q10516024,Hagshult Airbase,57.29222,14.13695,SWE,SWE,military,air,3,wikidata,2026-12-18
-wd:Q10516453,Hallviken Airport,63.73806,15.45806,SWE,SWE,military,air,3,wikidata,2026-12-18
+wd:Q10516453,Hallviken Airport,63.73833,15.45889,SWE,SWE,military,air,3,wikidata,2026-12-18
 wd:Q10543817,Karlsborg Airbase,58.51361,14.50722,SWE,SWE,military,air,3,wikidata,2026-12-18
 wd:Q12700166,Kosta Airbase,56.84444,15.45278,SWE,SWE,military,air,3,wikidata,2026-12-18
 wd:Q6744357,Malmen Airbase,58.39778,15.52278,SWE,SWE,military,air,3,wikidata,2026-12-18
@@ -4830,7 +4831,7 @@ wd:Q11824220,Al -Thaalah Military Airport,32.70530,36.41280,SYR,SYR,military,air
 wd:Q24908350,Al-Dumayr Military Airport,33.60972,36.74889,SYR,SYR,military,air,3,wikidata,2026-12-18
 wd:Q11824206,Al-Qusayr Military Airbase,34.56920,36.57280,SYR,SYR,military,air,3,wikidata,2026-12-18
 wd:Q12691538,An Nasiriyah Airbase,33.91900,36.86660,SYR,SYR,military,air,3,wikidata,2026-12-18
-wd:Q17602286,Battle of al-Tabqa Airbase,35.83667,38.54806,SYR,SYR,military,air,3,wikidata,2026-12-18
+wd:Q17602286,Battle of al-Tabqa Airbase,34.40390,40.17470,SYR,SYR,military,air,3,wikidata,2026-12-18
 wd:Q24258655,Hama Military Airport,35.11816,36.71119,SYR,SYR,military,air,3,wikidata,2026-12-18
 wd:Q29051268,Jirah Military Airbase,36.09750,37.94028,SYR,SYR,military,air,3,wikidata,2026-12-18
 wd:Q12694665,Kuweires Military Airbase,36.18711,37.58319,SYR,SYR,military,air,3,wikidata,2026-12-18
@@ -4868,7 +4869,7 @@ wd:Q13021969,Khok Kathiam Air Force Base,14.87222,100.65833,THA,THA,military,air
 wd:Q4356898,Korat Royal Thai Air Force Base,14.93445,102.07861,THA,THA,military,air,3,wikidata,2026-12-18
 wd:Q3565384,Nakhon Phanom Air Force Base,17.38389,104.64306,THA,THA,military,air,3,wikidata,2026-12-18
 wd:Q12694513,Prachuap Khiri Khan Air Force Base,11.78667,99.80500,THA,THA,military,air,3,wikidata,2026-12-18
-wd:Q7374906,Royal Thai Air Base Nam Phong,16.65167,102.96556,THA,THA,military,air,3,wikidata,2026-12-18
+wd:Q7374906,Royal Thai Air Base Nam Phong,16.65111,102.96750,THA,THA,military,air,3,wikidata,2026-12-18
 wd:Q126959108,Saphannak Army Airfield,14.94994,100.64347,THA,THA,military,air,3,wikidata,2026-12-18
 wd:Q126171769,Surat Thani Air Force Base,9.13616,99.13900,THA,THA,military,air,3,wikidata,2026-12-18
 wd:Q4402324,Takhli Royal Thai Air Force Base,15.26810,100.29200,THA,THA,military,air,3,wikidata,2026-12-18
@@ -4971,7 +4972,7 @@ wd:Q1961428,Cengiz Topel Airport,40.73503,30.08334,TUR,TUR,military,air,3,wikida
 wd:Q3274927,Gaziemir Air Base,38.31911,27.15935,TUR,TUR,military,air,3,wikidata,2026-12-18
 wd:Q3156482,Izmir Air Station,38.45750,27.17050,TUR,USA,military,air,3,wikidata,2026-12-18
 wd:Q20457677,Kaklıç Air Base,38.51761,26.97741,TUR,TUR,military,air,3,wikidata,2026-12-18
-wd:Q5469363,Kütahya Air Base,39.42667,30.01667,TUR,TUR,military,air,3,wikidata,2026-12-18
+wd:Q5469363,Kütahya Air Base,39.42389,30.02056,TUR,TUR,military,air,3,wikidata,2026-12-18
 wd:Q49467294,Menderes Airfield Continental Command,38.27508,27.16586,TUR,TUR,military,air,3,wikidata,2026-12-18
 wd:Q4702112,Mürted Airfield,40.07889,32.56556,TUR,TUR,military,air,3,wikidata,2026-12-18
 wd:Q20463995,Sivrihisar Airbase,39.45000,31.36500,TUR,TUR,military,air,3,wikidata,2026-12-18
@@ -4982,7 +4983,7 @@ wd:Q6050068,Bozcaada Castle,39.83333,26.06667,TUR,TUR,military,base,3,wikidata,2
 wd:Q64066667,Gülek Castle,37.27000,34.79139,TUR,TUR,military,base,3,wikidata,2026-12-18
 wd:Q19904195,Hebilli Castle,36.92417,34.66861,TUR,TUR,military,base,3,wikidata,2026-12-18
 wd:Q18623935,Hisarın Castle,36.50722,34.15722,TUR,TUR,military,base,3,wikidata,2026-12-18
-wd:Q14623443,Karaman Castle,37.18194,33.20611,TUR,TUR,military,base,3,wikidata,2026-12-18
+wd:Q14623443,Karaman Castle,37.18200,33.20603,TUR,TUR,military,base,3,wikidata,2026-12-18
 wd:Q28136435,Kozan Castle,37.44167,35.80972,TUR,TUR,military,base,3,wikidata,2026-12-18
 wd:Q4701753,Aksaz Naval Base,36.83450,28.39000,TUR,TUR,military,naval,3,wikidata,2026-12-18
 wd:Q5385263,Erdek Naval Base,40.39088,27.80382,TUR,TUR,military,naval,3,wikidata,2026-12-18
@@ -5372,7 +5373,7 @@ wri:WRI1005106,Zuevskaya power station,48.03320,38.28870,UKR,UKR,energy,power,3,
 wd:Q2902074,Baherove Air Base,45.40694,36.24472,UKR,RUS,military,air,3,wikidata,2026-12-18
 wd:Q111511673,Chuhuiv air base,49.50806,36.41111,UKR,UKR,military,air,3,wikidata,2026-12-18
 wd:Q5311045,Dubno,50.45000,25.83333,UKR,UKR,military,air,3,wikidata,2026-12-18
-wd:Q86678865,Dzhankoy Airport,45.69900,34.41970,UKR,RUS,military,air,3,wikidata,2026-12-18
+wd:Q86678865,Dzhankoy Airport,45.69140,34.41950,UKR,RUS,military,air,3,wikidata,2026-12-18
 wd:Q4055737,Gvardeyskoye Air Base,45.10833,33.99167,UKR,RUS,military,air,3,wikidata,2026-12-18
 wd:Q3207662,Horodok,49.73833,23.66833,UKR,UKR,military,air,3,wikidata,2026-12-18
 wd:Q86678952,Kacha airbase,44.77260,33.57420,UKR,RUS,military,air,3,wikidata,2026-12-18
@@ -5725,7 +5726,7 @@ wd:Q5138111,Coast Guard Air Station Miami,25.90780,-80.27520,USA,USA,military,ai
 wd:Q1657653,Columbus Air Force Base,33.64390,-88.44390,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q1658047,Creech Air Force Base,36.59220,-115.66700,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q1177897,Davis–Monthan Air Force Base,32.16639,-110.88306,USA,USA,military,air,3,wikidata,2026-12-18
-wd:Q1654952,Delta Airbase,35.21330,-80.72320,USA,USA,military,air,3,wikidata,2026-12-18
+wd:Q1654952,Delta Airbase,35.21126,-80.71917,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q1654635,Des Moines Air National Guard Base,41.53390,-93.66310,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q1655754,Dobbins Air Reserve Base,33.91530,-84.51640,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q755023,Dover Air Force Base,39.12830,-75.46470,USA,USA,military,air,3,wikidata,2026-12-18
@@ -5917,13 +5918,13 @@ wd:Q7707340,Texarkana Air Force Station,33.45560,-93.99810,USA,USA,military,air,
 wd:Q1999664,Tinker Air Force Base,35.41474,-97.38663,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q7814148,Toledo Air National Guard Base,41.58680,-83.80780,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q7821159,Tongue Point Naval Air Station,46.20090,-123.76500,USA,USA,military,air,3,wikidata,2026-12-18
-wd:Q5467244,Topeka Regional Airport,38.95111,-95.66583,USA,USA,military,air,3,wikidata,2026-12-18
+wd:Q5467244,Topeka Regional Airport,38.95083,-95.66361,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q7825155,Topsham Air Force Station,43.94500,-69.96280,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q3497425,Travis Air Force Base,38.26278,-121.92750,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q1433111,Tucson International Airport,32.11530,-110.93100,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q7851991,Tule Lake Air Force Station,41.70000,-121.17800,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q7852322,Tulsa Air National Guard Base,36.19830,-95.88810,USA,USA,military,air,3,wikidata,2026-12-18
-wd:Q7855880,Turner Air Force Base,31.59400,-84.10000,USA,USA,military,air,3,wikidata,2026-12-18
+wd:Q7855880,Turner Air Force Base,31.59860,-84.09420,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q1498314,Tyndall Air Force Base,30.06957,-85.57542,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q49751599,United States Air Force Academy Airfield,38.97339,-104.82003,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q3497392,Vance Air Force Base,36.33944,-97.91722,USA,USA,military,air,3,wikidata,2026-12-18
@@ -5941,7 +5942,7 @@ wd:Q21016345,Will Rogers Air National Guard Base,35.40700,-97.61100,USA,USA,mili
 wd:Q8025575,Winnemucca Air Force Station,41.01111,-117.76750,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q730187,Wright-Patterson Air Force Base,39.82306,-84.04944,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q8039313,Wurtsmith Air Force Base,44.45250,-83.38030,USA,USA,military,air,3,wikidata,2026-12-18
-wd:Q16892446,Yoakum–DeFrenn Army Heliport,31.13873,-97.71447,USA,USA,military,air,3,wikidata,2026-12-18
+wd:Q16892446,Yoakum–DeFrenn Army Heliport,31.14000,-97.71500,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q8058641,Youngstown-Warren Air Reserve Station,41.26070,-80.67910,USA,USA,military,air,3,wikidata,2026-12-18
 wd:Q319506,Aberdeen Proving Ground,39.47500,-76.12500,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q4769529,Anniston Army Depot,33.65220,-85.96220,USA,USA,military,base,3,wikidata,2026-12-18
@@ -6065,7 +6066,7 @@ wd:Q123221429,Fort Stonewall,31.35889,-87.76806,USA,USA,military,base,3,wikidata
 wd:Q6269192,Fort Story,36.92730,-76.01640,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q5472181,Fort Tompkins,40.60490,-74.05670,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q1438765,Fort Townsend State Park,48.07300,-122.78900,USA,USA,military,base,3,wikidata,2026-12-18
-wd:Q1190346,Fort Tryon Park,40.86204,-73.93180,USA,USA,military,base,3,wikidata,2026-12-18
+wd:Q1190346,Fort Tryon Park,40.86083,-73.93250,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q109037935,Fort Verde,34.56528,-111.85250,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q49490839,Fort Yates Recreation Area,46.10333,-100.63000,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q128765102,Gordon Stockade,43.76981,-103.53072,USA,USA,military,base,3,wikidata,2026-12-18
@@ -6093,7 +6094,7 @@ wd:Q6764103,Marine Corps Logistics Base Albany,31.55000,-84.05420,USA,USA,milita
 wd:Q6764105,Marine Corps Logistics Base Barstow,34.89130,-116.87200,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q1424369,Marine Corps Recruit Depot Parris Island,32.35000,-80.67167,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q14708590,McAlester Army Ammunition Plant,34.82670,-95.92390,USA,USA,military,base,3,wikidata,2026-12-18
-wd:Q14708034,Military Ocean Terminal Sunny Point,33.99390,-77.96268,USA,USA,military,base,3,wikidata,2026-12-18
+wd:Q14708034,Military Ocean Terminal Sunny Point,34.00710,-77.97600,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q6925416,Mountain Warfare Training Center,38.35917,-119.51250,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q1246750,NAOTS,37.91667,-75.36667,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q28873510,NAS Pensacola Corry Station,30.40500,-87.29083,USA,USA,military,base,3,wikidata,2026-12-18
@@ -6107,7 +6108,7 @@ wd:Q7233735,Post at Grand River Indian Agency,44.45110,-100.40200,USA,USA,milita
 wd:Q7241538,Presidio San Augustin del Tucson,32.22450,-110.97337,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q7241543,Presidio de Calabasas,31.44360,-110.96380,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q734577,Presidio of Monterey,36.60400,-121.91200,USA,USA,military,base,3,wikidata,2026-12-18
-wd:Q1755360,Presidio of San Francisco,37.79806,-122.46583,USA,USA,military,base,3,wikidata,2026-12-18
+wd:Q1755360,Presidio of San Francisco,37.79887,-122.46619,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q7280148,Radford Army Ammunition Plant,37.18390,-80.54470,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q821195,Raven Rock Mountain Complex,39.73400,-77.41900,USA,USA,military,base,3,wikidata,2026-12-18
 wd:Q7304829,Red River Army Depot,33.43110,-94.31890,USA,USA,military,base,3,wikidata,2026-12-18
@@ -6237,7 +6238,7 @@ wri:WRI1000139,Novo-Angren power station,40.92330,69.81740,UZB,UZB,energy,power,
 wri:WRI1000138,Syrdarya,40.22870,69.10050,UZB,UZB,energy,power,3,wri,2026-12-18
 wri:WRI1000140,Tashkent,41.38220,69.36770,UZB,UZB,energy,power,3,wri,2026-12-18
 wd:Q12692228,Chirchik air base,41.51680,69.57540,UZB,UZB,military,air,3,wikidata,2026-12-18
-wd:Q1444594,Karshi-Khanabad Air Base,38.83360,65.92150,UZB,UZB,military,air,3,wikidata,2026-12-18
+wd:Q1444594,Karshi-Khanabad Air Base,38.78330,65.75000,UZB,UZB,military,air,3,wikidata,2026-12-18
 wd:Q60851209,Nuclear power plant in the Jizzakh region of Uzbekistan,40.58333,67.33333,UZB,UZB,nuclear,nuclear,3,wikidata,2026-12-18
 wri:WRI1018635,Antonio Jose de Sucre (Macagua),8.30390,-62.66770,VEN,VEN,energy,power,3,wri,2026-12-18
 wri:WRI1018645,Fransisco de Miranda (Caruachi),8.16000,-62.80000,VEN,VEN,energy,power,3,wri,2026-12-18
@@ -6410,13 +6411,13 @@ wd:Q12692400,,-30.63669,23.92002,ZAF,ZAF,military,air,3,wikidata,2026-12-18
 wd:Q4651415,AFB Bloemspruit,-29.09389,26.30389,ZAF,ZAF,military,air,3,wikidata,2026-12-18
 wd:Q4651413,AFB Durban,-29.96861,30.94778,ZAF,ZAF,military,air,3,wikidata,2026-12-18
 wd:Q10860391,AFB Langebaanweg,-32.96889,18.16528,ZAF,ZAF,military,air,3,wikidata,2026-12-18
-wd:Q4651418,AFB Makhado,-23.16000,29.69667,ZAF,ZAF,military,air,3,wikidata,2026-12-18
-wd:Q4651419,AFB Overberg,-34.55812,20.24912,ZAF,ZAF,military,air,3,wikidata,2026-12-18
+wd:Q4651418,AFB Makhado,-23.15945,29.70150,ZAF,ZAF,military,air,3,wikidata,2026-12-18
+wd:Q4651419,AFB Overberg,-34.55472,20.25056,ZAF,ZAF,military,air,3,wikidata,2026-12-18
 wd:Q4651421,AFB Swartkop,-25.81167,28.16333,ZAF,ZAF,military,air,3,wikidata,2026-12-18
 wd:Q10860394,AFB Waterkloof,-25.83000,28.22250,ZAF,ZAF,military,air,3,wikidata,2026-12-18
 wd:Q4651424,AFB Ysterplaat,-33.90111,18.49750,ZAF,ZAF,military,air,3,wikidata,2026-12-18
 wd:Q4651612,AFS Port Elizabeth,-33.99000,25.61028,ZAF,ZAF,military,air,3,wikidata,2026-12-18
-wd:Q4651416,Air Force Base Hoedspruit,-24.35472,31.05028,ZAF,ZAF,military,air,3,wikidata,2026-12-18
+wd:Q4651416,Air Force Base Hoedspruit,-24.35462,31.05040,ZAF,ZAF,military,air,3,wikidata,2026-12-18
 wd:Q7917003,Vastrap,-27.83470,21.63060,ZAF,ZAF,military,air,3,wikidata,2026-12-18
 wd:Q124008627,Madimbo Corridor,-22.34744,30.86468,ZAF,ZAF,military,base,3,wikidata,2026-12-18
 wd:Q18379322,Natal Command,-29.83900,31.03450,ZAF,ZAF,military,base,3,wikidata,2026-12-18
