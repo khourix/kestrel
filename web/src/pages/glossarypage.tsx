@@ -180,7 +180,7 @@ export function GlossaryView({
     /* the word list narrows on a tablet so the page beside it keeps room for its cards (click-through audit) */
     <div className="grid h-full min-h-0 grid-cols-[clamp(240px,22vw,320px)_minmax(0,1fr)]">
       <div className="min-h-0 border-r border-line px-4 pb-3 pt-5">{nav}</div>
-      <div className="@container scroll-thin min-h-0 overflow-y-auto px-8 pb-4 pt-5">{page}</div>
+      <div className="@container scroll-thin min-h-0 overflow-y-auto px-5 pb-4 pt-4">{page}</div>
     </div>
   )
 }

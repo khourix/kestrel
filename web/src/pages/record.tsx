@@ -311,7 +311,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
     <Unseen brief={brief} rec={rq.data} go={go} />
   )
   return (
-    <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1280px] px-5 pt-4'}`}>
+    <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1368px] px-5 pt-4'}`}>
       <div className="shrink-0">
         <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Record</h1>
         {!phone && <Opening sentence={opening} how={how} className="mt-2" />}

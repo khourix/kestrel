@@ -534,7 +534,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
       </div>
     )
   return (
-    <div className="flex h-full min-h-0 flex-col px-8 pb-3 pt-5" data-places>
+    <div className="flex h-full min-h-0 flex-col px-5 pb-3 pt-4" data-places>
       {head}
       <div className="mt-4 flex shrink-0 flex-wrap items-center gap-2">
         {filters}
