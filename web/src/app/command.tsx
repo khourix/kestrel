@@ -512,7 +512,13 @@ export default function CommandMenu({
     (terms[0] && `term ${terms[0]}`) ||
     ''
   const [sel, setSel] = useState('')
-  useEffect(() => setSel(first), [first, dq])
+  const pane = useRef<HTMLDivElement>(null)
+  /* new words start the list at its top: it kept its old scroll, so the best answer could be marked out of sight */
+  useEffect(() => {
+    setSel(first)
+    const id = requestAnimationFrame(() => pane.current?.scrollTo(0, 0))
+    return () => cancelAnimationFrame(id)
+  }, [first, dq])
   const pickRoute = (p: Pick): Route =>
     p.k === 'theatre'
       ? { v: 'theatre', id: p.id }
@@ -578,7 +584,10 @@ export default function CommandMenu({
                   Cancel
                 </button>
               </div>
-              <Command.List className="scroll-thin max-h-[min(56vh,520px)] overflow-y-auto p-2 max-[899px]:max-h-[calc(100dvh-49px)]">
+              <Command.List
+                ref={pane}
+                className="scroll-thin max-h-[min(56vh,520px)] overflow-y-auto p-2 max-[899px]:max-h-[calc(100dvh-49px)]"
+              >
                 {dq &&
                   !actHits.length &&
                   !theatres.length &&
