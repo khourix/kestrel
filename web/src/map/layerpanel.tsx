@@ -256,7 +256,7 @@ function Everything(c: Choices) {
         </ul>
         {table && <div className="mt-2 px-2">{table}</div>}
         <p className="mt-2 px-2 text-2xs leading-snug text-fg3">
-          Relief and night lights: NASA. Borders: Natural Earth.
+          Relief: NASA, from GEBCO’s heights. Night lights: NASA. Borders: Natural Earth.
         </p>
       </section>
     </div>

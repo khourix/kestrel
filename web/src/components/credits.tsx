@@ -6,7 +6,8 @@ const MADE_BY = [
   ['OpenStreetMap', 'https://openstreetmap.org/copyright'],
   ['Protomaps', 'https://protomaps.com'],
   ['Natural Earth', 'https://www.naturalearthdata.com'],
-  ['NASA', 'https://visibleearth.nasa.gov'],
+  ['NASA', 'https://science.nasa.gov/earth/earth-observatory/'],
+  ['GEBCO', 'https://www.gebco.net'],
 ]
 export function MapCredits({ className = '' }: { className?: string }) {
   const [on, setOn] = useState(false)
