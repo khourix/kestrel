@@ -447,7 +447,7 @@ function GateLine({
         <span className="absolute inset-x-0 top-[22px] h-px bg-line2" />
         <span className="absolute top-[12px] h-[21px] w-px bg-fg2" style={{ left: `${X(at)}%` }} />
         <span
-          className="absolute top-0 whitespace-nowrap font-mono text-2xs leading-none text-fg2"
+          className="absolute top-0 whitespace-nowrap num text-2xs leading-none text-fg2"
           style={{
             left: `${X(at)}%`,
             transform: X(at) > 70 ? 'translateX(-100%)' : X(at) < 15 ? 'none' : 'translateX(-50%)',
@@ -466,7 +466,7 @@ function GateLine({
           style={{ left: `${X(v)}%` }}
         />
       </div>
-      <div className="flex justify-between font-mono text-2xs text-fg2" aria-hidden>
+      <div className="flex justify-between num text-2xs text-fg2" aria-hidden>
         <span>{fmt(lo)}</span>
         <span>{fmt(hi)}</span>
       </div>
@@ -716,7 +716,7 @@ function ForwardRow({ f }: { f: Forward }) {
         )}
       </div>
       {f.read && f.read > f.need && (
-        <div className="relative mt-1 h-3 font-mono text-2xs text-fg2" aria-hidden>
+        <div className="relative mt-1 h-3 num text-2xs text-fg2" aria-hidden>
           <span className="absolute -translate-x-1/2" style={{ left: `${pct(f.need)}%` }}>
             {f.need}
           </span>
@@ -851,7 +851,7 @@ function PastRow({ e, name, site, go }: { e: PastEvent; name: string; site: stri
   const top = held.length ? held.reduce((a, b) => (e.groups[b]! > e.groups[a]! ? b : a)) : null
   return (
     <div className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 py-2 max-[420px]:grid-cols-1 max-[420px]:gap-1">
-      <span className="num font-mono text-2xs leading-normal text-fg2">
+      <span className="num text-2xs leading-normal text-fg2">
         {shortDate(e.date)}
         {e.date.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ` ${e.date.slice(0, 4)}` : ''}
       </span>
@@ -1461,7 +1461,7 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
         <ol className={`${card} px-4 py-1`}>
           {steps.map(([a, b], i) => (
             <li key={i} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2 border-t border-line py-2 first:border-0">
-              <span className="num font-mono text-2xs leading-normal text-fg2">{i + 1}</span>
+              <span className="num text-2xs leading-normal text-fg2">{i + 1}</span>
               <span>
                 <b className="block text-xs font-medium text-fg">{a}</b>
                 <span className="mt-0.5 block text-xs leading-normal text-fg2">{b}</span>

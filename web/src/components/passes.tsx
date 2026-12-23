@@ -70,7 +70,7 @@ export function PassChart({ p }: { p: Pick<BasePart, 'part' | 'what' | 'history'
               fill={outside(x) ? 'var(--z3)' : i === at ? 'var(--fg)' : 'var(--fg3)'}
             />
           ))}
-          <g style={text} fill="var(--fg3)" fontFamily="var(--font-mono)">
+          <g style={text} fill="var(--fg3)">
             <text x={LEFT - 6} y={Y(top) + 4} textAnchor="end">
               {Math.round(top)}
             </text>

@@ -223,7 +223,7 @@ export function SeriesChart({ s, f, on = 'var(--s1)' }: { s: Signal; f: SeriesFi
             y={11}
             style={{ fontSize: 'var(--text-2xs)' }}
             fill="var(--fg3)"
-            fontFamily="var(--font-mono)"
+
             stroke={on}
             strokeWidth={3}
             paintOrder="stroke"
@@ -235,14 +235,14 @@ export function SeriesChart({ s, f, on = 'var(--s1)' }: { s: Signal; f: SeriesFi
             y={H - B - 3}
             style={{ fontSize: 'var(--text-2xs)' }}
             fill="var(--fg3)"
-            fontFamily="var(--font-mono)"
+
             stroke={on}
             strokeWidth={3}
             paintOrder="stroke"
           >
             {fmt(lo)}
           </text>
-          <text x={2} y={H - 3} style={{ fontSize: 'var(--text-2xs)' }} fill="var(--fg3)" fontFamily="var(--font-mono)">
+          <text x={2} y={H - 3} style={{ fontSize: 'var(--text-2xs)' }} fill="var(--fg3)">
             {ld(p[0][0])}
           </text>
           <text
@@ -250,7 +250,7 @@ export function SeriesChart({ s, f, on = 'var(--s1)' }: { s: Signal; f: SeriesFi
             y={H - 3}
             style={{ fontSize: 'var(--text-2xs)' }}
             fill="var(--fg3)"
-            fontFamily="var(--font-mono)"
+
             textAnchor="end"
           >
             {ld(last[0])}

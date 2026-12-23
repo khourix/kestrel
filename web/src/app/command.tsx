@@ -787,9 +787,7 @@ export default function CommandMenu({
                       >
                         <Activity size={15} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{s.label}</span>
-                        <span className="num shrink-0 font-mono text-2xs text-fg2">
-                          {s.z == null ? 'not scored' : fmtZ(s.z)}
-                        </span>
+                        <span className="num shrink-0 text-2xs text-fg2">{s.z == null ? 'not scored' : fmtZ(s.z)}</span>
                       </Command.Item>
                     ))}
                   </Command.Group>

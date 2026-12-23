@@ -391,7 +391,7 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
           </span>
         )}
         {t.tellsOn > 0 && (
-          <span className={`inline-flex shrink-0 items-center gap-[.25em] font-mono ${SMALL} text-fg2`}>
+          <span className={`inline-flex shrink-0 items-center gap-[.25em] num ${SMALL} text-fg2`}>
             <i className="h-[.45em] w-[.45em] rounded-full bg-z2" />
             {t.tellsOn}
           </span>

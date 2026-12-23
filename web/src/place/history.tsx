@@ -19,7 +19,7 @@ const Rows = ({ events }: { events: Event[] }) => (
         key={i}
         className="grid grid-cols-[84px_minmax(0,1fr)] items-baseline gap-3 border-t border-line py-2 max-[899px]:grid-cols-[96px_minmax(0,1fr)] @min-[520px]:py-1"
       >
-        <span className="num font-mono text-2xs text-fg3">{dayYear(e.date)}</span>
+        <span className="num text-2xs text-fg3">{dayYear(e.date)}</span>
         <span className="text-xs leading-snug text-fg">
           {e.text} {e.kind && <span className="text-2xs text-fg3">{e.kind}</span>}
         </span>
@@ -108,7 +108,7 @@ function Track({ events, through }: { events: Event[]; through: string }) {
             {years.map(y => (
               <span
                 key={y}
-                className="absolute top-[38px] -translate-x-1/2 font-mono text-2xs text-fg3 first-of-type:translate-x-0"
+                className="absolute top-[38px] -translate-x-1/2 num text-2xs text-fg3 first-of-type:translate-x-0"
                 style={{ left: X(`${y}-01-01`) }}
               >
                 {w < 360 ? `’${String(y).slice(2)}` : y}

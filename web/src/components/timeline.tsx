@@ -363,7 +363,7 @@ export function Timeline({
           />
         </span>
         <div
-          className="grid min-w-0 flex-1 font-mono text-2xs leading-none text-fg3"
+          className="grid min-w-0 flex-1 num text-2xs leading-none text-fg3"
           style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
           aria-hidden
         >

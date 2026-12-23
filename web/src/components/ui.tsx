@@ -318,9 +318,7 @@ export function Tabs<K extends string>({
     tid = id ?? auto
   const count = (n?: number, on?: boolean) =>
     n != null && (
-      <span className={`num ml-2 font-mono text-2xs ${on && variant !== 'line' ? 'text-selink/75' : 'text-fg3'}`}>
-        {n}
-      </span>
+      <span className={`num ml-2 text-2xs ${on && variant !== 'line' ? 'text-selink/75' : 'text-fg3'}`}>{n}</span>
     )
   if (variant !== 'line') {
     const chip = variant === 'chip'

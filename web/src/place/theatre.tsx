@@ -415,7 +415,7 @@ function QuestionCard({ q, phone }: { q: Question; phone: boolean }) {
             rule={usual ?? false}
             label={`${what}, from ${shortDate(pts[0][0])} to ${shortDate(pts[pts.length - 1][0])}: ${pts[pts.length - 1][1]} on the newest day${usual != null ? `, usually ${usual}` : ''}.`}
           />
-          <figcaption aria-hidden className="mt-1 flex justify-between font-mono text-2xs text-fg3">
+          <figcaption aria-hidden className="mt-1 flex justify-between num text-2xs text-fg3">
             <span>{shortDate(pts[0][0].slice(0, 10))}</span>
             {usual != null && <span className="font-sans">dotted: usually {Math.round(usual)}</span>}
             <span>{shortDate(pts[pts.length - 1][0].slice(0, 10))}</span>

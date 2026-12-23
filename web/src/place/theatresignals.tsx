@@ -161,7 +161,7 @@ function Strips({ t, brief, phone }: { t: Theatre; brief: Brief; phone: boolean 
       </ul>
       <div className={`${cols} mt-2 text-2xs text-fg3`}>
         <span />
-        <span className="flex justify-between font-mono" aria-hidden>
+        <span className="flex justify-between num" aria-hidden>
           <span>{dayAt(0)}</span>
           <span>{dayAt(n - 1)}</span>
         </span>

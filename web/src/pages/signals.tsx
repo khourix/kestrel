@@ -588,7 +588,7 @@ function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go:
                 go={go}
                 className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 py-2 hover:bg-s2"
               >
-                <span className="num font-mono text-2xs text-fg3">{f.date ? shortDate(f.date) : '–'}</span>
+                <span className="num text-2xs text-fg3">{f.date ? shortDate(f.date) : '–'}</span>
                 <span className="min-w-0">
                   <span className="flex items-baseline gap-2 text-xs">
                     <i aria-hidden className="h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full bg-z2" />
@@ -993,7 +993,7 @@ const WallGrid = memo(function WallGrid({
           </span>
         </div>
       ))}
-      <div className={`mt-1 grid gap-3 font-mono text-2xs leading-none text-fg3 ${cols}`} aria-hidden>
+      <div className={`mt-1 grid gap-3 num text-2xs leading-none text-fg3 ${cols}`} aria-hidden>
         <span />
         <span className="flex justify-between">
           <span>{longDate(dates[0])}</span>
@@ -1148,7 +1148,7 @@ const Matrix = memo(function Matrix({
           style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${groups.length}, var(--sq))` }}
         >
           <div
-            className="col-span-full grid h-[18px] grid-cols-subgrid items-center text-center font-mono text-2xs text-fg3"
+            className="col-span-full grid h-[18px] grid-cols-subgrid items-center text-center num text-2xs text-fg3"
             aria-hidden
           >
             <span />

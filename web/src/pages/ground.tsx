@@ -342,7 +342,7 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
         })}
       {W > 0 && (
         <div
-          className="mt-0.5 grid gap-2 font-mono text-2xs leading-none text-fg3"
+          className="mt-0.5 grid gap-2 num text-2xs leading-none text-fg3"
           style={{ gridTemplateColumns: `${labelW}px ${w}px ${valW}px` }}
           aria-hidden
         >
