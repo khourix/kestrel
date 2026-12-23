@@ -29,6 +29,9 @@ page titles and addresses. When a new place needs a name, add it here first.
 | A base, port, plant or dam the satellites watch | site | base (except a military base by name) |
 | How well the app sees a place | sight ("How well Kestrel sees here") | coverage, data quality |
 | A signal whose test has not run | not yet tested | untested, experimental |
+| What the map's land is coloured by | Early warning, Against usual, Standing danger | Levels, Danger |
+| A ship report on the map | ship attack (in the key), Ships attacked (the layer) | incident, sea incident |
+| A site whose newest pictures differ | site that looks different, site change (in the key) | changed base, alert |
 | The buttons on World's panels | Hide the list, Show the list, Hide details, Show details, Only the map | Collapse, expand, full screen |
 | A country's tabs | Overview, Signals, Ground, History, Context | Now, Details |
 

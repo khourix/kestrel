@@ -88,11 +88,13 @@ export const kept = (s: State): Saved => s.before?.saved ?? s.saved
 
 /* what the panels leave of the globe, in px from the edges of the map (right of the rail, under the top bar) */
 export type Free = { left: number; right: number; top: number; bottom: number; w: number; h: number }
-const TOOLS = 352 /* px: Layers and the two colour choices side by side, with 14 px on each side */
+const TOOLS = 456 /* px: Layers and the three colour choices side by side, with 14 px on each side */
+const TOOLS_SHORT = 300 /* px: Layers alone, over the map's key */
 function toolsIn(w: number, left: number, right: number): Layout['tools'] {
-  const side = Math.max(left, right)
-  if (w - 2 * side >= TOOLS) return { left: side, right: side, top: GAP + 2 }
-  if (w - left - right >= TOOLS) return { left, right, top: GAP + 2 }
+  const side = Math.max(left, right),
+    need = w < TOOLS ? TOOLS_SHORT : TOOLS
+  if (w - 2 * side >= need) return { left: side, right: side, top: GAP + 2 }
+  if (w - left - right >= need) return { left, right, top: GAP + 2 }
   return { left: 0, right: 0, top: side ? GAP + BAR + 10 : GAP + 2 }
 }
 export type Layout = {
@@ -107,7 +109,6 @@ export type Layout = {
      of closed panels leave of it, or under a bar where that is too little */
   tools: { left: number; right: number; top: number }
   /* what a narrow free space gives up, in this order, so that nothing overlaps */
-  keyShort: boolean
   shadesInLayers: boolean
   timeDays: boolean
   key: boolean
@@ -131,8 +132,7 @@ export function layout(s: State, v: View): Layout {
     time,
     free: { left, right, top: 0, bottom, w, h },
     tools: toolsIn(w, open.list ? 0 : GAP + BAR_LIST, open.detail ? 0 : GAP + barOf(v.w)),
-    keyShort: w < 560,
-    shadesInLayers: w < 440,
+    shadesInLayers: w < TOOLS,
     timeDays: w >= 430,
     key: w >= 300,
   }

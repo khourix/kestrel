@@ -1045,15 +1045,15 @@ export function NowMark({
   if (!now) return word ? <span className={`text-fg3 ${className}`}>–</span> : null
   const fill =
     now === 'war'
-      ? 'var(--happened)'
+      ? 'currentColor'
       : now === 'strikes'
-        ? 'linear-gradient(90deg, var(--happened) 50%, transparent 50%)'
+        ? 'linear-gradient(90deg, currentColor 50%, transparent 50%)'
         : 'transparent'
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap text-happened ${className}`}>
       <i
         aria-hidden
-        className="block h-[8px] w-[8px] shrink-0 border-[1.5px] border-happened"
+        className="block h-[8px] w-[8px] shrink-0 border-[1.5px] border-current"
         style={{ background: fill }}
       />
       {word && NOW_WORD[now]}

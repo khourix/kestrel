@@ -50,7 +50,7 @@ import {
   JumpChips,
   jumpTo,
 } from '../components/pane'
-import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layer, type Layers } from '../map/layers'
+import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   useBrief,
@@ -331,10 +331,10 @@ function Shell({ brief }: { brief: Brief }) {
   }, [cmd])
   const [day, setDay] = useState<string | null>(() => dayFromAddress(brief))
   const [layers, setLayers] = useState<Layers>(() => parseLayers(query().get('l')) ?? loadLayers())
-  const toggleLayer = useCallback(
-    (k: Layer) =>
+  const changeLayers = useCallback(
+    (patch: Partial<Layers>) =>
       setLayers(l => {
-        const n = { ...l, [k]: !l[k] }
+        const n = { ...l, ...patch }
         saveLayers(n)
         return n
       }),
@@ -827,7 +827,7 @@ function Shell({ brief }: { brief: Brief }) {
             room={wide ? lay : undefined}
             only={wide ? { on: !lay.open.list && !lay.open.detail && !lay.open.time, toggle: onlyMap } : undefined}
             layers={layers}
-            onToggle={toggleLayer}
+            onLayers={changeLayers}
             strip={strip}
           />
         </Suspense>
@@ -1492,6 +1492,7 @@ function StripCredits() {
             ['OpenStreetMap', 'https://openstreetmap.org/copyright'],
             ['Protomaps', 'https://protomaps.com'],
             ['Natural Earth', 'https://www.naturalearthdata.com'],
+            ['NASA', 'https://visibleearth.nasa.gov'],
           ].map(([name, href], i) => (
             <Fragment key={name}>
               {i > 0 && ', '}

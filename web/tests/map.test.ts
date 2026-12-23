@@ -61,12 +61,21 @@ test('a line stops where the readings stop, and not at a weekend', () => {
 })
 
 test('the map starts with what is new, and a choice kept from before keeps only what the reader changed', () => {
-  assert.equal(layersParam(DEFAULT_LAYERS), 'bases.incidents.alerts')
+  assert.equal(layersParam(DEFAULT_LAYERS), 'incidents.bases.war.names')
   assert.deepEqual(readLayers({}), DEFAULT_LAYERS)
-  /* kept before December 2026, when eight layers started on: airports switched on and reports off by hand */
-  const kept = { bases: true, fires: true, aircraft: true, ships: true, incidents: false, dark: true, airports: true }
-  assert.equal(layersParam(readLayers(kept)), 'bases.airports.alerts')
-  /* kept since: exactly as it is */
-  assert.equal(layersParam(readLayers({ ...DEFAULT_LAYERS, fires: true })), 'bases.fires.incidents.alerts')
+  /* kept before 22 December 2026, when eight layers started on: airports switched on and reports off by hand */
+  const first = { bases: true, fires: true, aircraft: true, ships: true, incidents: false, dark: true, airports: true }
+  assert.equal(layersParam(readLayers(first)), 'bases.war.airports.names')
+  /* kept from the set of 22 December, which had the alerts on: heat switched on by hand, and the alerts never touched */
+  const second = { bases: true, quiet: false, fires: true, incidents: true, alerts: true, blind: false }
+  assert.equal(layersParam(readLayers(second)), 'incidents.bases.war.fires.names')
+  /* kept since: exactly as it is, but for a number of days the map does not offer */
+  assert.equal(layersParam(readLayers({ ...DEFAULT_LAYERS, fires: true })), 'incidents.bases.war.fires.names')
+  assert.equal(readLayers({ ...DEFAULT_LAYERS, age: 5 as never }).age, 30)
+  /* the address: the layers that are on, and the days of ship reports where they are not 30 */
   assert.equal(layersParam(parseLayers('fires.quiet')!), 'quiet.fires')
+  assert.equal(layersParam({ ...DEFAULT_LAYERS, age: 7 }), 'incidents.bases.war.names.d7')
+  assert.equal(parseLayers('incidents.d90')!.age, 90)
+  assert.equal(layersParam(parseLayers('none')!), 'none')
+  assert.equal(parseLayers('nothing.known'), null)
 })
