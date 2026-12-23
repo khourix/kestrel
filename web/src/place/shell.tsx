@@ -108,7 +108,7 @@ export function PlaceTabs<K extends string>({
       className={
         phone
           ? 'sticky top-[var(--ph,56px)] z-sticky border-b border-line bg-s1 [&_[role=tab]]:px-2 [&_[role=tablist]]:justify-between [&_[role=tablist]]:px-2'
-          : 'shrink-0'
+          : 'shrink-0 @max-[460px]:[&_[role=tab]]:px-2 @max-[460px]:[&_[role=tablist]]:justify-between @max-[460px]:[&_[role=tablist]]:px-3'
       }
       data-tour="tabs"
     >

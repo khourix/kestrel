@@ -19,6 +19,7 @@ import {
   type Route,
 } from '../data/data'
 import { Lnk, Spark, Tabs, Tag } from '../components/ui'
+import { useArrowKeys } from '../components/pane'
 import { Tile } from '../pages/views'
 import { NoSuch } from '../pages/notfound'
 import { Compare, PassTile, PART_TITLE, KIND, baseMark, baseWord, plainDates, rankBase, whyText } from '../pages/ground'
@@ -74,6 +75,23 @@ export function SiteDossier({
   const missing = q.isError && /HTTP 404/.test(String(q.error))
   /* a site no run watches: listed in places.json, but with no file and no point on the map */
   const unwatched = missing && !mb && !!row
+  /* the page ends with the next site of the same theatre, changed first (proposal 21) */
+  const peers =
+    live && th
+      ? live.bases
+          .filter(x => x.theatres.includes(th))
+          .sort((x, y) => rankBase(y) - rankBase(x) || x.name.localeCompare(y.name))
+      : []
+  const nth = peers.findIndex(x => x.id === id)
+  const next = peers.length > 1 ? peers[(nth + 1) % peers.length] : undefined
+  /* ↑ ↓ step through them; on a phone the list behind the crumbs' button does */
+  const step = (k: number) => nth >= 0 && peers[nth + k] && go({ v: 'site', id: peers[nth + k].id }, true)
+  useArrowKeys(
+    !phone && peers.length > 1,
+    () => step(-1),
+    () => step(1),
+    'y',
+  )
   if (missing && !mb && !row && !places.isPending) return <NoSuch kind="site" id={id} />
   const country = b?.country
   const ths = (b?.theatres || mb?.theatres || row?.in || []).map(t => ({
@@ -111,14 +129,6 @@ export function SiteDossier({
     ? `${name}: no run watches it on radar yet.`
     : b?.lead || (b?.why ? whyText(b.why) : mb?.why ? whyText(mb.why) : undefined)
   const shellState = unwatched ? 'ready' : q.isPending && !mb ? 'loading' : q.isError && !mb ? 'failed' : 'ready'
-  /* the page ends with the next site of the same theatre, changed first (proposal 21) */
-  const peers =
-    live && th
-      ? live.bases
-          .filter(x => x.theatres.includes(th))
-          .sort((x, y) => rankBase(y) - rankBase(x) || x.name.localeCompare(y.name))
-      : []
-  const next = peers.length > 1 ? peers[(peers.findIndex(x => x.id === id) + 1) % peers.length] : undefined
   return (
     <PlaceShell
       kind="site"

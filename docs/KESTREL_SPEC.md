@@ -645,8 +645,10 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
 
 ### 8.1 World (`/`)
 
-- The map fills the centre as today, tinted by country (section 9).
-- The list (left on wide screens) opens with one sentence that names every theatre flaring up and every one with a warning, each
+- The globe fills the page, tinted by country (section 9). From 900 px the list, the details and the timeline float over it, and each
+  closes to a bar (rebuilt 23 December 2026, step 3 of the World build; the rules are in `web/src/app/panels.ts`, the sizes in
+  DESIGN.md). The list stays when a place is open, with that place marked, and the place opens in the details at the right.
+- The list opens with one sentence that names every theatre flaring up and every one with a warning, each
   name a link. Under it, two lists (rebuilt 23 December 2026, step 2 of the World build; the rules are in `web/src/data/list.ts`):
   - **Theatres**, all 25: the Now sign, the name, 18 months of attacks, the last four weeks over the usual four, and the early
     warning with its chance. Flaring up and Warning rows are taller and give both counts under the name. The order is by status
@@ -657,7 +659,7 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
     too long for a row have a short form (`shortnames.PLACE`).
   - A followed theatre or country has a bookmark beside its name and keeps its place in the order. Followed sea lanes and sites, which
     have no row of their own, stand under the theatres. The foot names the three most unusual countries.
-- **What changed** (its own column from 1180 px, as today) reads `brief.changes`: level, Now, tripwire, travel advice and
+- **What changed** (the details' first page) reads `brief.changes`: level, Now, tripwire, travel advice and
   official alert changes for every place, newest first, place name first.
 - The health readout (8.12) sits in the header with the live dot.
 

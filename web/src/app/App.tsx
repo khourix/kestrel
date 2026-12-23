@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, useCallback, lazy, Suspense } from 'react'
 import { m, AnimatePresence, MotionConfig } from 'motion/react'
 import {
   Info,
@@ -20,8 +20,8 @@ import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
 import { BaseList } from '../pages/ground'
 import { spec, layoutOf, mapOf, navOf, pageOf } from './routes'
 import { countryOf, onePlace } from './pairs'
-import { Dispatch, Feed, Timeline, Status, TIME_H, type Kind } from '../pages/watch'
-import { Board, Switcher, WorldTabs, type List } from '../pages/board'
+import { Dispatch, Feed, Timeline, Status, type Kind } from '../pages/watch'
+import { Board, Switcher, WorldTabs, useBoardOrder, type List } from '../pages/board'
 import type { CountryOrder, Order } from '../data/list'
 import { CountryList, LaneList } from '../pages/placelist'
 import { NotificationBell } from './bell'
@@ -36,6 +36,9 @@ import { isTabName, PLACE_TABS } from './address'
 import { canMap } from '../map/can'
 import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline, Door } from '../components/ui'
 import { ListClose, ListPanel } from '../components/listpanel'
+import { DetailBar, ListBar, LOOK, SidePanel } from '../components/panelbar'
+import * as P from './panels'
+import { countsLine, oneLine } from './oneline'
 import {
   CoachMark,
   Drawer,
@@ -74,23 +77,19 @@ const CommandMenu = lazy(() => import('./command'))
 const Wall = lazy(() => import('../pages/wall'))
 const SignalDrawer = lazy(() => import('../pages/signaldrawer').then(m => ({ default: m.SignalDrawer })))
 
-/* 0 phone, 1 wide (900 px: the phone layout gives way to columns), 2 roomy (1180 px, an 11-inch iPad on its side: World's "What
-   changed" gets its own column), 3 (1200 px: an open theatre or base also keeps the theatre switcher beside it; under that the
-   dossier and the map need the room). Only crossing a breakpoint re-renders; column widths follow the window in CSS. */
-/* 4 huge (1800 px, audit V7): the type steps up one size (styles.css), the board widens and the map takes the rest */
-const breakpoint = () =>
-  innerWidth >= 1800 ? 4 : innerWidth >= 1200 ? 3 : innerWidth >= 1180 ? 2 : innerWidth >= 900 ? 1 : 0
+/* 900 px: the phone's layout gives way to the globe with its panels, whose own sizes are app/panels.ts */
+const roomy = () => innerWidth >= 900
 /* a phone on its side (proposal 31): under 500 px tall and wider than tall. It takes the phone's page with a rail and a map column,
    even when it is wider than 900 px (a 932 x 430 phone) */
 const sideways = () => innerHeight < 500 && innerWidth > innerHeight && innerWidth < 1100
 /* an upright tablet (proposal 30): the phone's bars with two columns of tiles, and a few theatres beside a theatre's map strip */
 const tablet = () => innerWidth >= 600 && innerWidth < 900 && !sideways()
 const useBreakpoint = () => {
-  const [b, setB] = useState(() => [breakpoint(), sideways(), tablet()] as const)
+  const [b, setB] = useState(() => [roomy(), sideways(), tablet()] as const)
   useEffect(() => {
     const f = () =>
       setB(o => {
-        const n = [breakpoint(), sideways(), tablet()] as const
+        const n = [roomy(), sideways(), tablet()] as const
         return n.every((x, i) => x === o[i]) ? o : n
       })
     addEventListener('resize', f)
@@ -98,6 +97,34 @@ const useBreakpoint = () => {
   }, [])
   return b
 }
+/* the window's size, followed only where the panels need it: a phone's browser bars come and go as the page scrolls */
+const useWindow = (on: boolean) => {
+  const [s, set] = useState(() => [innerWidth, innerHeight] as const)
+  useEffect(() => {
+    if (!on) return
+    let id = 0
+    const read = () => set(o => (o[0] === innerWidth && o[1] === innerHeight ? o : [innerWidth, innerHeight]))
+    const f = () => {
+      cancelAnimationFrame(id)
+      id = requestAnimationFrame(read)
+    }
+    read()
+    addEventListener('resize', f)
+    return () => {
+      cancelAnimationFrame(id)
+      removeEventListener('resize', f)
+    }
+  }, [on])
+  return s
+}
+const keptPanels = () => {
+  try {
+    return P.read(localStorage.getItem(P.KEY))
+  } catch {
+    return P.NEW
+  }
+}
+const NOTHING: P.Free = { left: 0, right: 0, top: 0, bottom: 0, w: 0, h: 0 }
 /* Ground: a diamond within a diamond (the prototype's mark; lucide has none like it) */
 function GroundIcon({
   size = 19,
@@ -139,9 +166,10 @@ const NAV: Nav = [
    base, the map) the picked day is ?d=2026-11-10 and the map layers, when they differ from the usual set, ?l=bases.fires.
    The address changes in place (replaceState), so these never add steps to Back. */
 const onWatch = (r: Route) => spec(r).watch
-/* the views a picked day changes: World and the theatres whose days are kept (brief.theatres). A country, a sea lane, a site and a
-   newer theatre keep no days, so the 30-day strip is not drawn beside them: a press on it there said "Replaying" and did nothing. */
-const replays = (r: Route, b: Brief) =>
+/* the views a picked day changes. With the list beside it, every view of World: the list shows that day's levels whatever is open. On
+   a phone, World and the theatres whose days are kept (brief.theatres): a country, a sea lane, a site and a newer theatre keep no
+   days, so a press on the 30-day strip there said "Replaying" and did nothing. */
+const keepsDays = (r: Route, b: Brief) =>
   r.v === 'brief' || r.v === 'map' || (r.v === 'theatre' && b.theatres.some(t => t.id === r.id))
 const query = () => {
   try {
@@ -211,14 +239,12 @@ function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
   const live = useLiveMap(liveOn).data
   const loadLive = useCallback(() => setLiveOn(true), [])
-  const [bp, land, tab] = useBreakpoint(),
-    wide = bp >= 1 && !land,
-    roomy = bp >= 2 && !land,
-    switcher = bp >= 3 && !land,
-    huge = bp >= 4 && !land
+  const [big, land, tab] = useBreakpoint(),
+    wide = big && !land
+  const [winW, winH] = useWindow(wide)
   /* the phone's one scroller: tapping the open tab goes to the top; a new page starts at the top */
   const scroller = useRef<HTMLDivElement>(null)
-  /* the list beside an open place, where it has no column of its own (components/listpanel.tsx) */
+  /* the list beside an open place, on a phone (components/listpanel.tsx) */
   const [listOpen, setListOpen] = useState(false)
   const closeList = useCallback(() => setListOpen(false), [])
   const toTop = useCallback(
@@ -284,10 +310,16 @@ function Shell({ brief }: { brief: Brief }) {
   const countries = useCountries(route.v === 'country').data
   /* a site no run watches, and a sea lane, take their name and theatre from places.json */
   const places = usePlaces(route.v === 'site' || route.v === 'lane').data
+  const allPlaces = usePlaces(wide).data
+  const ranked = useBoardOrder(brief)
   const routeNowMap = useRef(route)
   routeNowMap.current = route
   const atNow = useRef(at)
   atNow.current = at
+  const replays = useCallback(
+    (r: Route, b: Brief) => (wide ? layoutOf(r) === 'world' || layoutOf(r) === 'dossier' : keepsDays(r, b)),
+    [wide],
+  )
   const { prefs, set, theme } = usePrefs()
   const [settings, setSettings] = useState(false)
   const [cmd, setCmd] = useState(false),
@@ -308,12 +340,11 @@ function Shell({ brief }: { brief: Brief }) {
       }),
     [],
   )
-  /* the board's order and the feed's kind outlive the columns that show them (the feed moves between columns at 1180 px) */
+  /* the board's order and the feed's kind outlive the panels that show them */
   const [order, setOrder] = useState<Order>(prefs.order)
   useEffect(() => setOrder(prefs.order), [prefs.order])
   const [kind, setKind] = useState<Kind>('key')
-  /* the list World's left column shows: the theatres, the countries, or (below 1180 px, where it has no column of its own) What
-     changed; the order of the countries, and what is typed to find one */
+  /* the list World's left panel shows: the theatres or the countries; the order of the countries, and what is typed to find one */
   const [side, setSide] = useState<List>('theatres')
   const [by, setBy] = useState<CountryOrder>('danger')
   const [find, setFind] = useState('')
@@ -438,7 +469,7 @@ function Shell({ brief }: { brief: Brief }) {
     const qs = sp.toString(),
       next = location.pathname + (qs ? '?' + qs.replace(/%2E/g, '.') : '') + location.hash
     if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next)
-  }, [route, signal, day, layers, brief])
+  }, [route, signal, day, layers, brief, replays])
   /* Copy link: the address, with the layers always named on World so the link opens the map as it is here */
   const [toast, setToast] = useState<string | null>(null)
   const copyLink = useCallback(async () => {
@@ -457,7 +488,7 @@ function Shell({ brief }: { brief: Brief }) {
         ? `Link copied. It opens this ${signal ? 'signal' : 'page'}${keeps}.`
         : `This browser did not allow copying. The link is ${href}`,
     )
-  }, [route, signal, layers, day])
+  }, [route, signal, layers, day, replays, brief])
   useEffect(() => {
     if (!toast) return
     const t = setTimeout(() => setToast(null), toast.startsWith('Link copied') ? 3000 : 9000)
@@ -500,16 +531,75 @@ function Shell({ brief }: { brief: Brief }) {
     wasOnline.current = online
   }, [online, qc])
 
+  /* World's panels (app/panels.ts): the list, the details and the timeline over the globe, each closed and opened by the reader */
+  const [panels, setPanels] = useState<P.State>(() => ({ saved: keptPanels(), one: 'auto', before: null }))
+  const place = spec(route).key(route)
+  const [placeWas, setPlaceWas] = useState(place)
+  if (placeWas !== place) {
+    setPlaceWas(place)
+    setPanels(P.moved)
+  }
+  /* asked: the panels as they are on World, also at the map's own address, where all three are closed and a bar opens World */
+  const alone = route.v === 'map'
+  const asked = useMemo<P.View>(() => ({ w: winW, h: winH, home: layoutOf(route) !== 'dossier' }), [winW, winH, route])
+  const keep = useCallback((f: (s: P.State) => P.State) => {
+    setPanels(s => {
+      const n = f(s)
+      try {
+        localStorage.setItem(P.KEY, JSON.stringify(P.kept(n)))
+      } catch {
+        /* private mode */
+      }
+      return n
+    })
+  }, [])
+  /* where the focus goes once a panel has opened or closed under it: to its bar, or back to the button that closes it */
+  const focusNext = useRef<string | null>(null)
+  const showPanel = useCallback(
+    (p: P.Panel) => keep(s => (P.isOpen(s, p, asked) ? s : P.toggle(s, p, asked))),
+    [keep, asked],
+  )
+  const pressPanel = useCallback(
+    (p: P.Panel) => {
+      const held = document.activeElement?.closest(`[data-panel="${p}"], [data-bar="${p}"]`)
+      if (alone) {
+        showPanel(p)
+        go({ v: 'brief' })
+      } else keep(s => P.toggle(s, p, asked))
+      if (held && p !== 'time')
+        focusNext.current = held.matches('[data-panel]') ? `[data-show=${p}]` : `[data-hide=${p}]`
+    },
+    [alone, asked, keep, showPanel, go],
+  )
+  const onlyMap = useCallback(() => {
+    if (alone) goBack(() => go({ v: 'brief' }))
+    else keep(s => P.onlyMap(s, asked))
+  }, [alone, asked, keep, go])
+  useEffect(() => {
+    const to = focusNext.current
+    focusNext.current = null
+    if (!to) return
+    /* a panel cannot take the focus until it is drawn as open, a frame or two later */
+    let left = 10
+    const go = () => {
+      const e = document.querySelector<HTMLElement>(to)
+      e?.focus({ preventScroll: true })
+      if (left-- > 0 && (!e || document.activeElement !== e)) frame = requestAnimationFrame(go)
+    }
+    let frame = requestAnimationFrame(go)
+    return () => cancelAnimationFrame(frame)
+  }, [panels])
+
   /* from the bell's panel: World, What changed, only what is new since the last visit. A phone scrolls down to it: it sits under
      the dispatch and the theatres. */
   const openChanges = useCallback(() => {
     setDay(null)
     setKind('key')
     if (since?.fresh.size) setNewOnly(true)
-    setSide('changes')
+    showPanel('detail')
     go({ v: 'brief' })
     if (!wide) requestAnimationFrame(() => requestAnimationFrame(() => jumpTo('pw-changes')))
-  }, [since, go, wide])
+  }, [since, go, wide, showPanel])
 
   /* The tour: four steps, once, on the first visit; the Guide can start it again (ww-tour). It starts by itself only on World. A
      first visit through a link to any other page keeps that page and offers the tour in a card (proposal 25). When the tour ends or
@@ -608,6 +698,21 @@ function Shell({ brief }: { brief: Brief }) {
       ) {
         e.preventDefault()
         go({ v: 'glossary' })
+      } else if (
+        single &&
+        wide &&
+        mapOf(route) &&
+        route.v !== 'wall' &&
+        ['[', ']', '\\'].includes(e.key) &&
+        !cmd &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !(e.target as HTMLElement).closest('input,textarea,select,[contenteditable]') &&
+        !document.querySelector('[aria-modal="true"]')
+      ) {
+        e.preventDefault()
+        if (e.key === '\\') onlyMap()
+        else pressPanel(e.key === '[' ? 'list' : 'detail')
       }
       if (e.key === 'Escape' && cmd) {
         e.preventDefault()
@@ -655,7 +760,7 @@ function Shell({ brief }: { brief: Brief }) {
     }
     addEventListener('keydown', k)
     return () => removeEventListener('keydown', k)
-  }, [cmd, route, go, day, newOnly, live, brief, places, prefs.keys])
+  }, [cmd, route, go, day, newOnly, live, brief, places, prefs.keys, wide, onlyMap, pressPanel, replays])
   /* each theatre tab has its own browser title, as pages.py writes it: "Iran, Ground · Kestrel" (audit B2) */
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
@@ -694,7 +799,9 @@ function Shell({ brief }: { brief: Brief }) {
       </m.div>
     </AnimatePresence>
   )
-  const map = (padBottom: number, strip = false) =>
+  /* the tour shows the page as a first visit has it, so that each step has its part on the screen */
+  const lay = P.layout(tour != null ? { saved: P.NEW, one: 'auto', before: null } : panels, { ...asked, bare: alone })
+  const map = (strip = false) =>
     !canMap() ? (
       <NoMap go={go} />
     ) : !mapOn ? (
@@ -716,7 +823,9 @@ function Shell({ brief }: { brief: Brief }) {
             onShade={shade => set({ shade })}
             labels={prefs.labels}
             wide={wide}
-            padBottom={padBottom}
+            free={wide ? lay.free : NOTHING}
+            room={wide ? lay : undefined}
+            only={wide ? { on: !lay.open.list && !lay.open.detail && !lay.open.time, toggle: onlyMap } : undefined}
             layers={layers}
             onToggle={toggleLayer}
             strip={strip}
@@ -746,7 +855,7 @@ function Shell({ brief }: { brief: Brief }) {
       />
     )
   const panel =
-    dossier && !switcher
+    dossier && !wide
       ? {
           label: route.v === 'site' ? 'Sites' : route.v === 'lane' ? 'Sea lanes' : beside ? 'Countries' : 'Theatres',
           on: listOpen,
@@ -754,7 +863,7 @@ function Shell({ brief }: { brief: Brief }) {
         }
       : null
   if (listOpen && !panel) setListOpen(false)
-  /* over the page a pick closes it, so the place shows; over the map it stays, to step from one place to the next */
+  /* a pick closes it, so the place shows */
   const listDrawer = panel && (
     <Drawer
       open={listOpen}
@@ -762,18 +871,14 @@ function Shell({ brief }: { brief: Brief }) {
       label={panel.label}
       side="left"
       width="min(300px, 100%)"
-      phone={!wide}
+      phone
       maxWidth={420}
     >
       <ListClose value={closeList}>
-        {besides(
-          wide
-            ? go
-            : (r, replace) => {
-                closeList()
-                go(r, replace)
-              },
-        )}
+        {besides((r, replace) => {
+          closeList()
+          go(r, replace)
+        })}
       </ListClose>
     </Drawer>
   )
@@ -783,37 +888,37 @@ function Shell({ brief }: { brief: Brief }) {
       <Dispatch brief={brief} heading={!dossier && !page} go={go} compact={!wide} />
     </Boundary>
   )
-  /* What changed is a tab of the left column only where it has no column of its own */
-  const list = side === 'changes' && (roomy || !wide) ? 'theatres' : side
+  /* on a laptop the list stays when a place is open: a theatre picked from it opens on the tab the open one is on, so one tab can be
+     read down the list */
+  const pick = (r: Route, replace?: boolean) =>
+    go(r.v === 'theatre' && !r.tab && route.v === 'theatre' && route.tab ? { ...r, tab: route.tab } : r, replace)
   const lists = (
     <Boundary what="World's lists" at="m-4">
       <WorldTabs
         brief={brief}
-        value={list}
+        value={side}
         onChange={setSide}
         order={order}
         setOrder={setOrder}
-        changes={wide && !roomy}
+        counts={!wide || lay.list >= 392}
       />
-      {list !== 'changes' && (
-        <Board
-          brief={brief}
-          sel={sel}
-          go={go}
-          list={list}
-          setList={setSide}
-          order={order}
-          by={by}
-          setBy={setBy}
-          find={find}
-          setFind={setFind}
-          flow={!wide}
-          keys={wide && !dossier && !page && route.v !== 'map' && !signal}
-        />
-      )}
+      <Board
+        brief={brief}
+        sel={sel}
+        open={wide ? route : undefined}
+        go={wide ? pick : go}
+        list={side}
+        setList={setSide}
+        order={order}
+        by={by}
+        setBy={setBy}
+        find={find}
+        setFind={setFind}
+        flow={!wide}
+        keys={wide && !page && !alone && !signal}
+      />
     </Boundary>
   )
-  const feedKeys = !dossier && !page && (roomy ? true : side === 'changes')
   const feed = (
     <Boundary what="What changed" at="m-4">
       <Feed
@@ -827,7 +932,7 @@ function Shell({ brief }: { brief: Brief }) {
         dismiss={dismiss}
         newOnly={newOnly}
         setNewOnly={setNewOnly}
-        keys={feedKeys && wide}
+        keys={wide && !dossier && !page && !alone}
         flow={!wide}
       />
     </Boundary>
@@ -1003,7 +1108,7 @@ function Shell({ brief }: { brief: Brief }) {
     )
     const strip = STRIP > 0 && (
       <div className="relative" style={{ height: STRIP }}>
-        {map(0, true)}
+        {map(true)}
         {/* the whole strip is one button: a thumb scrolling the page is never caught by the map */}
         <button onClick={() => go({ v: 'map' })} aria-label="Open the full map" className="absolute inset-0 z-sticky">
           <span className="absolute bottom-6 right-3 flex h-8 items-center gap-2 rounded-full border border-line bg-[color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 text-2xs font-medium text-fg2 backdrop-blur">
@@ -1061,7 +1166,7 @@ function Shell({ brief }: { brief: Brief }) {
                   aria-label="Map"
                   className="relative min-h-0 border-r border-line"
                 >
-                  {map(0)}
+                  {map()}
                   {header(true)}
                   {route.v !== 'map' && (
                     <button
@@ -1098,7 +1203,7 @@ function Shell({ brief }: { brief: Brief }) {
             {route.v === 'map' ? (
               <>
                 <main aria-label="Map" className="absolute inset-x-0 top-0" style={{ height: 'calc(100% - 64px)' }}>
-                  {map(0)}
+                  {map()}
                 </main>
                 {header(true)}
               </>
@@ -1166,44 +1271,25 @@ function Shell({ brief }: { brief: Brief }) {
   }
 
   /* ---------------------------------------------------------------- wide */
-  /* Columns: on World the dispatch and the board on the left, the map, and What changed on the right (below 1180 px it shares the
-     left column behind a switch). With a theatre or base open, the board narrows to a switcher and the dossier takes the right at
-     632 px. The tracks switch in one step, never easing, so no line of text reflows on the way. Nothing here scrolls as a page;
-     lists scroll inside their own pane. */
-  /* the map address is the map alone: both columns close, and the control under the zoom buttons opens them again */
-  const alone = route.v === 'map'
-  const L = alone
-    ? '0px'
-    : dossier
-      ? huge
-        ? '248px'
-        : switcher
-          ? '216px'
-          : '0px'
-      : huge
-        ? 'clamp(460px, 24vw, 540px)'
-        : roomy
-          ? 'clamp(376px, 31vw, 430px)'
-          : 'clamp(360px, 42vw, 420px)'
-  const R = alone
-    ? '0px'
-    : dossier
-      ? huge
-        ? '700px'
-        : switcher
-          ? 'clamp(540px, 44vw, 632px)'
-          : 'clamp(440px, 54vw, 560px)'
-      : roomy
-        ? 'clamp(300px, 25vw, 380px)'
-        : '0px'
+  /* The globe fills everything right of the rail and under the top bar. The list, the timeline and the details float over it, 12 px from
+     the edges and from each other, and each closes to a bar in its corner (app/panels.ts). Panels slide and a width never eases, so no
+     line of text reflows on the way. Nothing here scrolls as a page; lists scroll inside their own panel. */
+  const { free, open: shown } = lay
   const icon =
     'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
   const thName = sel ? (brief.theatres.find(t => t.id === sel)?.id ?? null) : null
-  const days = replays(route, brief)
+  /* the theatre before and after the open one, in the list's order. A step adds nothing to Back, however many are looked through. */
+  const near = route.v === 'theatre' ? ranked.findIndex(t => t.id === route.id) : -1
+  const stepTo = (k: number) =>
+    near >= 0 && ranked[near + k] ? () => pick({ v: 'theatre', id: ranked[near + k].id }, true) : null
+  const up = spec(route).back(route, { brief, live, places: allPlaces })
   return (
     <MotionConfig reducedMotion={mc}>
       <ReplayProvider brief={brief} day={replaying ? day : null}>
-        <div className="ww-wide grid h-full grid-cols-[72px_minmax(0,1fr)] overflow-hidden bg-bg text-fg">
+        <div
+          className="ww-wide grid h-full overflow-hidden bg-bg text-fg"
+          style={{ gridTemplateColumns: `${lay.rail}px minmax(0,1fr)` }}
+        >
           <nav aria-label="Pages" className="z-sticky flex flex-col items-center gap-1 border-r border-line bg-bg py-3">
             <button
               onClick={() => go({ v: 'brief' })}
@@ -1262,58 +1348,68 @@ function Shell({ brief }: { brief: Brief }) {
               <div
                 inert={page}
                 aria-hidden={page || undefined}
-                role={page ? undefined : 'main'}
-                className={`absolute inset-0 isolate grid ${page ? 'invisible' : ''}`}
-                /* the columns switch in one step: an eased width reflowed every line of the dossier on each frame, and the tabs slid
-                   under the pointer while it ran (click-through audit). The view itself fades in. */
-                style={{ gridTemplateColumns: `${L} minmax(0,1fr) ${R}` }}
+                className={`absolute inset-0 isolate ${page ? 'invisible' : ''}`}
+                style={{
+                  ['--free-left' as string]: `${free.left}px`,
+                  ['--free-right' as string]: `${free.right}px`,
+                  ['--free-bottom' as string]: `${free.bottom}px`,
+                }}
               >
-                <aside
-                  aria-label={dossier ? 'Theatres' : 'Dispatch and theatres'}
-                  inert={alone}
-                  className="flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-line bg-s1"
+                <section aria-label="Map" className="absolute inset-0 isolate overflow-hidden">
+                  {map()}
+                </section>
+                <nav aria-label="Theatres">
+                  <SidePanel side="list" open={shown.list} width={lay.list} hide={() => pressPanel('list')}>
+                    {dispatch}
+                    <div className="flex min-h-0 flex-1 flex-col">{lists}</div>
+                  </SidePanel>
+                  {!shown.list && <ListBar line={countsLine(ranked)} show={() => pressPanel('list')} />}
+                </nav>
+                <section
+                  aria-label="The last 30 days"
+                  data-panel="time"
+                  className={`absolute bottom-3 z-sticky rounded-r3 ${LOOK}`}
+                  style={{ left: free.left + P.GAP, right: free.right + P.GAP, height: lay.time }}
                 >
-                  {dossier ? (
-                    switcher && besides()
-                  ) : (
-                    <>
-                      {dispatch}
-                      <div className="flex min-h-0 flex-1 flex-col">
-                        {lists}
-                        {list === 'changes' && feed}
-                      </div>
-                    </>
+                  <Boundary what="the 30-day timeline" at="p-3">
+                    <Timeline
+                      brief={brief}
+                      day={day}
+                      setDay={setDay}
+                      th={dossier ? thName : null}
+                      fold={{ open: shown.time, toggle: () => pressPanel('time'), days: lay.timeDays }}
+                    />
+                  </Boundary>
+                </section>
+                {/* what is open is the page's main part, also while its panel is closed to a bar */}
+                <main>
+                  <SidePanel side="detail" open={shown.detail} width={lay.detail} hide={() => pressPanel('detail')}>
+                    {!dossier ? (
+                      feed
+                    ) : route.v === 'theatre' ? (
+                      view
+                    ) : (
+                      <ReplayProvider brief={brief} day={null}>
+                        {view}
+                      </ReplayProvider>
+                    )}
+                  </SidePanel>
+                  {!shown.detail && (
+                    <DetailBar
+                      at={oneLine(route, { brief, live, places: allPlaces, day: replaying ? day : null })}
+                      width={P.barOf(winW)}
+                      show={() => pressPanel('detail')}
+                      back={dossier && up ? () => goBack(() => go(up)) : undefined}
+                      step={near >= 0 ? { prev: stepTo(-1), next: stepTo(1) } : undefined}
+                    />
                   )}
-                </aside>
-                <div
-                  className="relative min-h-0 min-w-0 overflow-hidden"
-                  style={{ ['--time-h' as string]: `${days ? TIME_H + 4 : 0}px` }}
-                >
-                  {map(days ? TIME_H : 0)}
-                  {wide && listDrawer}
-                  {days && (
-                    <Boundary what="the 30-day timeline" at="absolute inset-x-3.5 bottom-3.5 z-raised">
-                      <Timeline brief={brief} day={day} setDay={setDay} th={dossier ? thName : null} />
-                    </Boundary>
-                  )}
-                </div>
-                <aside
-                  aria-label={dossier ? 'Details' : 'What changed'}
-                  inert={alone}
-                  className={`min-h-0 min-w-0 overflow-hidden bg-s1 ${!alone && (dossier || roomy) ? 'border-l border-line' : ''}`}
-                >
-                  {(dossier || roomy) && (
-                    <div className="h-full overflow-hidden">
-                      {dossier ? <ListPanel value={panel}>{view}</ListPanel> : feed}
-                    </div>
-                  )}
-                </aside>
+                </main>
               </div>
               {page && (
                 <main className="absolute inset-0 z-raised overflow-hidden bg-bg short:overflow-y-auto">{view}</main>
               )}
-              {/* the signal's drawer: over a place it takes the place's own column, elsewhere the right side */}
-              {drawer(dossier ? R : 'min(540px, 42vw)')}
+              {/* the signal's drawer stands over the right side */}
+              {drawer('min(540px, 42vw)')}
             </div>
           </div>
           {overlays}
@@ -1432,7 +1528,7 @@ function RailButton({
       aria-label={hint ?? label}
       title={hint}
       aria-current={on ? 'page' : undefined}
-      className={`relative flex h-[50px] w-[60px] flex-col items-center justify-center gap-1 rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
+      className={`relative flex h-[50px] w-[60px] flex-col max-[1100px]:w-14 items-center justify-center gap-1 rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
     >
       {on && <i className="ww-fade absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-r1 bg-sel" />}
       <span className="grid h-5 place-items-center" aria-hidden>

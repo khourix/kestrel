@@ -29,6 +29,7 @@ page titles and addresses. When a new place needs a name, add it here first.
 | A base, port, plant or dam the satellites watch | site | base (except a military base by name) |
 | How well the app sees a place | sight ("How well Kestrel sees here") | coverage, data quality |
 | A signal whose test has not run | not yet tested | untested, experimental |
+| The buttons on World's panels | Hide the list, Show the list, Hide details, Show details, Only the map | Collapse, expand, full screen |
 | A country's tabs | Overview, Signals, Ground, History, Context | Now, Details |
 
 The place rows above came with the country dossier (K6, `docs/KESTREL_SPEC.md` section 3). Code may keep `base`, `tell`,

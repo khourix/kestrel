@@ -271,7 +271,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
       ],
       [
         'Single-key shortcuts',
-        '/ opens search, ? the Guide, F full screen on the wall. Turn off if you use speech input. Ctrl or ⌘ K always opens search.',
+        "/ opens search, ? the Guide, [ ] and \\ World's panels, F full screen on the wall. Turn off if you use speech input. Ctrl or ⌘ K always opens search.",
         'keys',
         [
           ['on', 'On'],

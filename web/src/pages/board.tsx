@@ -44,6 +44,8 @@ import { Bookmark, CircleHelp } from 'lucide-react'
 import { followKey, keyRoute, parseKey, useFollow } from '../app/follow'
 import { useReplay, type DayTheatre } from '../app/replay'
 import { ListHead } from '../components/listpanel'
+import { HideButton } from '../components/panelbar'
+import { countryOf } from '../app/pairs'
 import { Keys, markTravel, EASE, T } from '../components/pane'
 import { EASE_X } from '../app/motion'
 import { still } from './watch'
@@ -54,7 +56,7 @@ import { still } from './watch'
    how unusual its signals are today. A name never wraps and is never cut: the widths below leave room for the longest at every window
    width, and scripts/smoke.mjs checks it. */
 
-type Go = (r: Route) => void
+type Go = (r: Route, replace?: boolean) => void
 const RANK: Record<string, number> = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }
 
 /* ---------------------------------------------------------------- the theatres in order */
@@ -76,7 +78,13 @@ export function useBoardOrder(brief: Brief) {
   }, [brief, rp])
 }
 /* ↑ ↓ move a highlight through the rows, Enter opens it (the board); on a theatre, ↑ ↓ switch to the next theatre (the switcher) */
-function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur: string | null, live = false) {
+function useRowKeys(
+  ids: string[],
+  on: boolean,
+  open: (id: string, step?: boolean) => void,
+  cur: string | null,
+  live = false,
+) {
   const [at, setAt] = useState<string | null>(null)
   const r = useRef({ ids, at, cur, open })
   r.current = { ids, at, cur, open }
@@ -91,7 +99,10 @@ function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur:
         (e.target as HTMLElement)?.closest?.(
           'input,textarea,select,[contenteditable],[role=slider],[role=tablist],[role=grid],[role=listbox],[role=tab],[cmdk-root]',
         ) ||
-        document.querySelector('[aria-modal="true"]')
+        document.querySelector('[aria-modal="true"]') ||
+        /* inside the open page the arrows scroll it. Its title is not inside: the focus lands there by itself as the page opens
+           (place/shell.tsx), and the arrows go on through the list */
+        (live && (e.target as HTMLElement)?.closest?.('[data-panel="detail"]:not(:has(h1:focus))'))
       )
         return
       const { ids, at, cur, open } = r.current,
@@ -99,7 +110,7 @@ function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur:
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         const i = from < 0 ? 0 : Math.max(0, Math.min(ids.length - 1, from + (e.key === 'ArrowDown' ? 1 : -1)))
-        if (live) open(ids[i])
+        if (live) open(ids[i], true)
         else {
           setAt(ids[i])
           document.querySelector<HTMLElement>(`[data-row="${ids[i]}"]`)?.scrollIntoView({ block: 'nearest' })
@@ -116,23 +127,24 @@ function useRowKeys(ids: string[], on: boolean, open: (id: string) => void, cur:
 }
 
 /* ---------------------------------------------------------------- the two lists */
-export type List = 'theatres' | 'countries' | 'changes'
-/* the tabs over World's left column. Below 1180 px What changed shares the column, so it is a third tab there. The order of the
-   theatres sits beside them; the countries have theirs in a row of its own, with the field that finds one. */
+export type List = 'theatres' | 'countries'
+/* the tabs over World's list. The order of the theatres sits beside them; the countries have theirs in a row of its own, with the
+   field that finds one. Last comes the button that closes the panel, on a laptop. */
 export function WorldTabs({
   brief,
   value,
   onChange,
   order,
   setOrder,
-  changes,
+  counts = true,
 }: {
   brief: Brief
   value: List
   onChange: (v: List) => void
   order: Order
   setOrder: (o: Order) => void
-  changes?: boolean
+  /* how many of each, where the row has room for the numbers */
+  counts?: boolean
 }) {
   const rp = useReplay()
   const countries = usePlaces().data?.places.filter(p => p.k === 'c').length
@@ -145,24 +157,26 @@ export function WorldTabs({
         onChange={onChange}
         className="!gap-0 !px-1"
         tabs={[
-          ['theatres', 'Theatres', changes ? undefined : n] as const,
-          ['countries', 'Countries', changes ? undefined : countries] as const,
-          ...(changes ? [['changes', 'Changes'] as const] : []), // What changed: its whole name does not fit beside the order
+          ['theatres', 'Theatres', counts ? n : undefined] as const,
+          ['countries', 'Countries', counts ? countries : undefined] as const,
         ]}
       />
-      {value === 'theatres' && (
-        <Tabs
-          variant="seg"
-          size="sm"
-          label="Order of the theatres"
-          value={order}
-          onChange={setOrder}
-          tabs={[
-            ['status', 'Status'],
-            ['region', 'Region'],
-          ]}
-        />
-      )}
+      <span className="flex shrink-0 items-center gap-1">
+        {value === 'theatres' && (
+          <Tabs
+            variant="seg"
+            size="sm"
+            label="Order of the theatres"
+            value={order}
+            onChange={setOrder}
+            tabs={[
+              ['status', 'Status'],
+              ['region', 'Region'],
+            ]}
+          />
+        )}
+        <HideButton className="-mr-2" />
+      </span>
     </div>
   )
 }
@@ -174,6 +188,7 @@ const COUNTRY_PHONE = 25 /* a phone lists this many countries in World's page; P
 export function Board({
   brief,
   sel,
+  open,
   go,
   list,
   setList,
@@ -187,8 +202,10 @@ export function Board({
 }: {
   brief: Brief
   sel: string | null
+  /* the page beside the list, where there is one: its row is marked, and ↑ ↓ step from it to the place above or below */
+  open?: Route
   go: Go
-  list: Exclude<List, 'changes'>
+  list: List
   setList: (l: List) => void
   order: Order
   by: CountryOrder
@@ -236,15 +253,36 @@ export function Board({
           ...(order === 'status' ? sorted : regions.flatMap(r => r.rows)).map(t => t.id),
           ...kept.map(p => followKey(p.k, p.id)),
         ]
+  /* the rows the open page answers to: a country and the theatre it shares its page with are one page */
+  const here = new Set<string>()
+  if (open?.v === 'theatre') {
+    here.add(open.id)
+    const c = countryOf(open.id)
+    if (c) here.add(followKey('c', c))
+  } else if (open?.v === 'country' || open?.v === 'lane' || open?.v === 'site')
+    here.add(followKey(open.v === 'country' ? 'c' : open.v === 'lane' ? 'l' : 's', open.id))
+  const cur = ids.find(id => here.has(id)) ?? null,
+    live = here.size > 0
   const at = useRowKeys(
     ids,
-    keys,
-    id => {
+    keys && (!live || !!cur),
+    (id, step) => {
       const to = keyRoute(id)
-      if (to) go(to)
+      if (to) go(to, step)
     },
-    sel,
+    live ? cur : sel,
+    live,
   )
+  /* the open row is on the screen, and the files of the places above and below it are ready for ↑ ↓ */
+  const prefetch = usePrefetchTheatre()
+  useEffect(() => {
+    if (!cur) return
+    const row = document.querySelector<HTMLElement>(`[data-list] [data-row="${cur}"]`)
+    if (row?.closest('[data-panel]')) row.scrollIntoView({ block: 'nearest' })
+    if (list !== 'theatres') return
+    const k = ids.indexOf(cur)
+    for (const id of [ids[k - 1], ids[k + 1]]) if (id && !id.includes(':')) prefetch(id)
+  }, [cur, list])
   const row = (t: BriefTheatre, i: number, all: BriefTheatre[]) => (
     <BoardRow
       key={t.id}
@@ -252,7 +290,7 @@ export function Board({
       i={i}
       rise={first.current}
       on={sel === t.id}
-      at={at === t.id}
+      at={!live && at === t.id}
       go={go}
       flow={flow}
       day={rp ? rp.theatres[t.id] : null}
@@ -265,7 +303,15 @@ export function Board({
     />
   )
   const place = (p: PlaceRow) => (
-    <PlaceLine key={p.k + p.id} p={p} by={by} at={at === followKey(p.k, p.id)} go={go} flow={flow} />
+    <PlaceLine
+      key={p.k + p.id}
+      p={p}
+      by={by}
+      on={here.has(followKey(p.k, p.id))}
+      at={!live && at === followKey(p.k, p.id)}
+      go={go}
+      flow={flow}
+    />
   )
   const head = (t: string) => (
     <div className="shrink-0 px-4 pb-1 pt-2 text-2xs font-medium text-fg2 @max-[397px]:px-3">{t}</div>
@@ -329,7 +375,7 @@ export function Board({
                 row={place}
                 keyOf={p => p.id}
                 measure
-                at={at ? ids.indexOf(at) : undefined}
+                at={live ? (cur ? ids.indexOf(cur) : undefined) : at ? ids.indexOf(at) : undefined}
               />
             ))}
           {rp && (
@@ -408,7 +454,7 @@ export function Board({
 const Heads = ({ cols, children }: { cols: string; children: ReactNode }) => (
   <div
     aria-hidden
-    className={`grid h-6 shrink-0 items-center whitespace-nowrap text-2xs leading-none text-fg3 ${cols}`}
+    className={`grid h-5 shrink-0 items-center whitespace-nowrap text-2xs leading-none text-fg3 ${cols}`}
   >
     {children}
   </div>
@@ -431,7 +477,7 @@ function Foot({
 }) {
   const rp = useReplay()
   const top = [...(countries ?? [])].filter(c => c.sc != null).sort((a, b) => b.sc! - a.sc!)
-  const box = `flex shrink-0 items-center gap-x-3 border-t border-line px-4 text-2xs @max-[397px]:px-3 ${flow ? 'flex-wrap py-1' : 'h-8'}`
+  const box = `flex shrink-0 items-center gap-x-3 border-t border-line px-4 text-2xs @max-[397px]:px-3 ${flow ? 'flex-wrap py-1' : 'h-7'}`
   const link = 'tap lnk inline-flex min-h-6 shrink-0 items-center text-fg2 max-[899px]:min-h-11'
   if (list === 'countries' && flow)
     return (
@@ -618,7 +664,7 @@ export function BoardRow({
         aria-current={on ? 'true' : undefined}
         title={why ?? undefined}
         data-line
-        className={`relative grid h-full w-full items-center text-left ${flow ? FLOW_COLS : `${BOARD_COLS} ${tall ? 'min-h-[37px]' : 'min-h-6'}`}`}
+        className={`relative grid h-full w-full items-center text-left ${flow ? FLOW_COLS : `${BOARD_COLS} ${tall ? 'min-h-[34px]' : 'min-h-6'}`}`}
       >
         {(on || at) && <Mark on={on} />}
         <span aria-hidden>
@@ -692,12 +738,14 @@ const Meter = ({ share, fill, children }: { share: number; fill: string; childre
 export const PlaceLine = memo(function PlaceLine({
   p,
   by,
+  on,
   at,
   go,
   flow,
 }: {
   p: PlaceRow
   by: CountryOrder
+  on: boolean
   at: boolean
   go: Go
   flow: boolean
@@ -714,15 +762,16 @@ export const PlaceLine = memo(function PlaceLine({
   return (
     <div
       data-row={k}
-      className={`group relative transition-colors duration-hover ${at ? 'bg-s2' : 'hover:bg-s2'}`}
+      className={`group relative transition-colors duration-hover ${on ? 'bg-s3' : at ? 'bg-s2' : 'hover:bg-s2'}`}
       title={p.s ? p.n : undefined}
     >
       <Lnk
         to={to}
         go={go}
+        current={on}
         className={`relative grid min-h-7 w-full items-center pointer-coarse:min-h-11 ${flow ? PLACE_FLOW : country ? PLACE_COLS : `${PAD} grid-cols-[12px_minmax(0,1fr)_max-content]`}`}
       >
-        {at && <Mark on={false} />}
+        {(on || at) && <Mark on={on} />}
         <span aria-hidden>
           <NowMark now={p.now} word={false} />
         </span>

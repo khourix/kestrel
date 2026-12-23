@@ -329,6 +329,146 @@ const listFaults = () => {
   if (edges.size > 1) out.push(`× usual ends at ${[...edges].join(', ')} px`)
   return out
 }
+/* World's panels (DESIGN.md, "World's panels"): in every mix of open and closed no two parts touch, none leaves the window, and nothing
+   written on them is cut */
+const PANEL_WIDTHS = [900, 1024, 1240, 1920]
+const panelsNow = () => {
+  const open = p => {
+    const e = document.querySelector(`[data-panel="${p}"]`)
+    return !!e && !e.inert
+  }
+  return {
+    list: open('list'),
+    detail: open('detail'),
+    time: !!document.querySelector('[aria-label="Fold the timeline"]'),
+  }
+}
+const partFaults = () => {
+  const box = (name, e) => ({ name, r: e.getBoundingClientRect() })
+  const parts = [
+    ...[...document.querySelectorAll('[data-panel]')].filter(e => !e.inert).map(e => box(e.dataset.panel, e)),
+    ...[...document.querySelectorAll('[data-bar]')].map(e => box(`${e.dataset.bar} bar`, e)),
+    ...[...document.querySelectorAll('[data-map-part]')].map(e => box(e.dataset.mapPart, e)),
+  ]
+  const out = []
+  parts.forEach(({ name, r }, i) => {
+    if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5)
+      out.push(`${name} leaves the window`)
+    for (const o of parts.slice(i + 1))
+      if (r.left < o.r.right - 0.5 && r.right > o.r.left + 0.5 && r.top < o.r.bottom - 0.5 && r.bottom > o.r.top + 0.5)
+        out.push(`${name} touches ${o.name}`)
+  })
+  for (const e of document.querySelectorAll(
+    '[data-bar] b, [data-bar] b + span, [data-panel]:not([inert]) [role=tab], [data-panel=time] .eyebrow',
+  ))
+    if (e.scrollWidth > e.clientWidth + 1) out.push(`"${e.textContent}" is cut`)
+  for (const e of document.querySelectorAll('[data-panel]:not([inert])')) {
+    const p = e.getBoundingClientRect()
+    for (const c of e.querySelectorAll('button, a, h1, h2, p')) {
+      const r = c.getBoundingClientRect()
+      if (r.width && (r.right > p.right + 1 || r.left < p.left - 1) && !c.closest('.sr-only'))
+        out.push(
+          `"${(c.textContent || c.ariaLabel || '').slice(0, 40)}" passes the edge of the ${e.dataset.panel} panel`,
+        )
+    }
+  }
+  return out
+}
+async function checkPanels(page, id) {
+  const go = rel =>
+    page.evaluate(to => {
+      history.pushState({}, '', to)
+      dispatchEvent(new PopStateEvent('popstate'))
+    }, new URL(rel, BASE).pathname)
+  /* a panel slides for 240 ms; with less motion it is there at once, so what is measured is where it stands */
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const width of PANEL_WIDTHS) {
+    await page.setViewportSize({ width, height: 800 })
+    /* World's front, and the place with the longest name; a theatre, whose bar has two more buttons, where both bars are tightest */
+    for (const rel of ['', 'country/cod/', ...(width < 1024 ? [`${th0}/`] : [])]) {
+      await go(rel)
+      await page.waitForTimeout(700)
+      for (const list of [true, false])
+        for (const detail of [true, false])
+          for (const time of [true, false]) {
+            if (list && detail && width < 1240) continue // room for one
+            const mix = [list && 'list', detail && 'details', time && 'timeline'].filter(Boolean).join(', ') || 'none'
+            const at = `${id}: panels at ${width} px, /${rel}, ${mix} open`
+            const want = { list, detail, time }
+            for (let i = 0; i < 3; i++)
+              for (const p of ['list', 'detail', 'time'])
+                if ((await page.evaluate(panelsNow))[p] !== want[p]) {
+                  if (p === 'time') await page.locator('[data-panel="time"] [aria-label$="the timeline"]').click()
+                  else await page.keyboard.press(p === 'list' ? '[' : ']')
+                  await page.waitForTimeout(60)
+                }
+            const now = await page.evaluate(panelsNow)
+            if (['list', 'detail', 'time'].some(p => now[p] !== want[p])) {
+              failures.push(`${at}: the keys do not reach it (${JSON.stringify(now)})`)
+              continue
+            }
+            let bad = await page.evaluate(partFaults)
+            /* the map's own parts follow the panels a moment later on a busy machine */
+            for (let i = 0; bad.length && i < 4; i++) {
+              await page.waitForTimeout(250)
+              bad = await page.evaluate(partFaults)
+            }
+            if (bad.length) failures.push(`${at}: ${[...new Set(bad)].slice(0, 3).join('; ')}`)
+          }
+    }
+  }
+  /* what a reader closes stays closed, the focus goes to its bar and back, and "Only the map" is a look that is not kept */
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go('')
+  const press = async (key, what, ok) => {
+    await page.keyboard.press(key)
+    await page.waitForTimeout(150)
+    if (!(await page.evaluate(ok))) failures.push(`${id}: ${what}`)
+  }
+  for (const [p, key] of [
+    ['list', '['],
+    ['detail', ']'],
+    ['time', null],
+  ])
+    if (!(await page.evaluate(panelsNow))[p]) {
+      if (key) await page.keyboard.press(key)
+      else await page.locator('[aria-label="Open the timeline"]').click()
+      await page.waitForTimeout(100)
+    }
+  await page.locator('[data-hide="list"]').focus()
+  await press('Enter', 'Hide the list does not move the focus to its bar', () =>
+    document.activeElement?.matches('[data-show="list"]'),
+  )
+  await press('\\', 'the \\ key does not leave the map alone', () =>
+    [...document.querySelectorAll('[data-panel="list"], [data-panel="detail"]')].every(e => e.inert),
+  )
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForSelector('[data-bar="list"]', { timeout: 15000 }).catch(() => null)
+  const back = await page.evaluate(panelsNow)
+  if (back.list || !back.detail || !back.time)
+    failures.push(
+      `${id}: a reload does not bring back the list closed, the details and timeline open (${JSON.stringify(back)})`,
+    )
+  await page.locator('[data-show="list"]').focus()
+  await press('Enter', 'Show the list does not move the focus into it', () =>
+    document.activeElement?.closest('[data-panel="list"]'),
+  )
+  /* a press on a row opens it, and the arrows then go on through the list, in place of it in the history */
+  const rows = await page.$$eval('[data-list="theatres"] [data-row]', e => e.map(x => x.dataset.row))
+  const steps = () => page.evaluate(() => [location.pathname.split('/').at(-2), history.length])
+  await page.locator(`[data-row="${rows[0]}"] [data-line]`).click()
+  await page.waitForTimeout(900)
+  const first = await steps()
+  for (const i of [1, 2]) {
+    await page.keyboard.press('ArrowDown')
+    await page.waitForTimeout(900)
+    const now = await steps()
+    if (now[0] !== rows[i] || now[1] !== first[1])
+      failures.push(`${id}: ↓ from ${rows[i - 1]} opens ${now[0]} in ${now[1] - first[1]} new steps, not ${rows[i]}`)
+  }
+  await page.evaluate(() => localStorage.removeItem('ww-panels'))
+  await page.emulateMedia({ reducedMotion: null })
+}
 const BRIEF = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/brief.json'), 'utf8'))
 /* the country with the highest standing danger, which World's Countries list opens with */
 const TOP = JSON.parse(fs.readFileSync(path.join(site, 'data/v1/places.json'), 'utf8'))
@@ -583,6 +723,8 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         }
         await page.setViewportSize(set.vp)
       }
+      /* a panel stands in the same place in either theme, so one set is enough */
+      if (name === 'world' && set.name === 'laptop-dark') await checkPanels(page, id)
       if (name === 'country') {
         const ch = await page.evaluate(() =>
           [...document.querySelectorAll('[data-changes] li')].map(e => [
