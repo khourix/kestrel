@@ -27,7 +27,6 @@ uniform sampler2D uEarth;
 out vec4 colour;
 const float PI = 3.14159265;
 float height(vec2 p, float detail) { return textureLod(uEarth, p, detail).r; }
-float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec4 over(vec4 top, vec4 under) { return top + under * (1. - top.a); }
 vec4 earth(vec2 spot, float size) {
   vec2 p = vec2(spot.x / (2. * PI) + .5, .5 - spot.y / PI);
@@ -53,11 +52,7 @@ void main() {
   if (miss < 0.) {
     float off = sqrt(max(0., dot(eye, eye) - along * along)) / uRadius - 1.;
     float glow = exp(-off * 15.) * mix(.34, .55, uLight);
-    vec2 cell = floor(at / 5.);
-    float star = speck(cell);
-    float dot5 = length(fract(at / 5.) * 5. - 1.5 - 2. * vec2(speck(cell + 3.), speck(cell + 5.)));
-    float shine = star > .9975 && off > .02 ? (.12 + .45 * speck(cell + 7.)) * smoothstep(1.1, .35, dot5) * (1. - uLight) : 0.;
-    colour = over(vec4(uGlow, 1.) * glow, vec4(.75, .82, .95, 1.) * shine);
+    colour = vec4(uGlow, 1.) * glow;
     return;
   }
   vec3 n = (eye + ray * (-along - sqrt(miss))) / uRadius;
