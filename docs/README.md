@@ -1,8 +1,8 @@
-# WarWatch documents
+# Kestrel documents (formerly WarWatch)
 
 A study commits its plan before it reads its result, and the plan and the result sit side by side in
-this folder. The one-off study scripts live in `warwatch/studies/`; the scripts the live build runs
-stay in `warwatch/`.
+this folder. The one-off study scripts live in `kestrel/studies/`; the scripts the live build runs
+stay in `kestrel/`.
 
 - `*_PLAN.md` is fixed before any result is read.
 - `BACKTEST_SUMMARY.md` and `FEATURESTUDY_SUMMARY.md` hold the results in plain words. Read them first.

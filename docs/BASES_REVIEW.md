@@ -1,7 +1,7 @@
 # Base registry review
 
-Built by `python3 warwatch/studies/basesites.py build` from `warwatch/data/bases_seed.csv` and OpenStreetMap. Check each row against the
-satellite image (link). Where OSM has no aprons, piers or outline, draw them in `warwatch/data/bases_manual.geojson`
+Built by `python3 kestrel/studies/basesites.py build` from `kestrel/data/bases_seed.csv` and OpenStreetMap. Check each row against the
+satellite image (link). Where OSM has no aprons, piers or outline, draw them in `kestrel/data/bases_manual.geojson`
 (properties `id` and `part` = outline, apron, harbour or pier) and rebuild. Mark the last column when a row is right.
 
 | Site | Kind | Outline polygons | Aprons (count, km²) | Piers / harbour | Flags | Image | OK? |

@@ -15,7 +15,7 @@ The test, written down on 19 December 2026 before the first run:
      place. The news job's Google News theatre searches are outside the build and move with the theatre sums (phase 5c);
      the report lists them.
   2. Seven days inside every budget: each of the last `--days` whole UTC days, from the first day the budget ledger holds
-     (warwatch/history/budget.csv, which the build writes from the day this tool merged), has
+     (kestrel/history/budget.csv, which the build writes from the day this tool merged), has
        - no row in the ledger for a build (a host past its 8 minutes, the first pass past 40 minutes, a series past 180 s,
          retries left because the 30-minute fetch budget was spent);
        - no run of JOBS (pull requests' trial runs left out) with a job that GitHub stopped at its time limit (it ran to
@@ -35,14 +35,14 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "khourix/warwatch")
+REPO = os.environ.get("GITHUB_REPOSITORY", "khourix/kestrel")
 PER_PLACE = {"fetch_ioda", "fetch_ooni", "fetch_fcdo", "fetch_portwatch_ports", "fetch_hapi_events", "fetch_gnews", "fetch_radar",
              "firms_counts"}   # firms_counts: one FIRMS area call per theatre box (added 20 Dec 2026; it was missed on the 19th)
-JOBS = ("warwatch.yml", "country-rotate.yml", "lake.yml", "imagery.yml", "nightlights-daily.yml", "adsb-daily.yml",
+JOBS = ("kestrel.yml", "country-rotate.yml", "lake.yml", "imagery.yml", "nightlights-daily.yml", "adsb-daily.yml",
         "news.yml", "slow.yml")
-LEDGER = os.path.join(ROOT, "warwatch", "history", "budget.csv")
+LEDGER = os.path.join(ROOT, "kestrel", "history", "budget.csv")
 
 
 def names(fn, seen=None):

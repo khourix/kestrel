@@ -3,7 +3,7 @@
 
     python3 tools/warning-study.py --look     # 2016 to 2022 only, attack counts alone: what the plan's lines were set on
     python3 tools/warning-study.py --report   # the test, written to docs/WARNING.md
-    python3 tools/warning-study.py --fit      # weights on every year, written to warwatch/data/flareup.json
+    python3 tools/warning-study.py --fit      # weights on every year, written to kestrel/data/flareup.json
     python3 tools/warning-study.py --counts FILE --weights OUT    # the plan's rule for ACLED's own counts: the test, and its weights
                                               # FILE stays on the private runner: {"to": day, "countries": {ISO3: {"first": day, "weeks": {Monday: n}}}}
     --cache DIR keeps the old theatre chance between runs (validate.py's rolling fit takes a minute)
@@ -26,7 +26,7 @@ import sys
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 import countries as K          # noqa: E402
 import flareup as F            # noqa: E402
 import marketwarn as M         # noqa: E402
@@ -244,7 +244,7 @@ class Markets:
 def coded(cores):
     """{theatre: [day]} of onsets, strikes and attacks at sea that hit a core country or are filed under the theatre, and the
     theatres the codebook watched."""
-    data = os.path.join(ROOT, "warwatch", "data")
+    data = os.path.join(ROOT, "kestrel", "data")
     kind, out = {}, {t: set() for t in cores}
     for f in ("events.csv", "events_added.csv"):
         with open(os.path.join(data, f)) as h:

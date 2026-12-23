@@ -10,7 +10,7 @@ level until the calm-day check below passes.
 
 ## What it builds
 
-- `warwatch/countryreading.py`, standard library only, like `engine.py`. For each country it turns the country record
+- `kestrel/countryreading.py`, standard library only, like `engine.py`. For each country it turns the country record
   (`countrysignals.load`, the last 450 days of every family) into series rows in the shape `engine.theatre_composite` reads,
   scores each with `stats.score_series`, and calls `engine.theatre_composite(rows, iso3, WEIGHTS)`. It returns, per country:
   `reading` (0 to 100), `level`, `lines`, `pctl`, `zc`, `th`, `domains` (each live group's z and contribution), `firing`,
@@ -58,7 +58,7 @@ Notes on the table:
 ## The join rule
 
 A family joins a country's reading only when its signal test passed where the country is. The test is the one already in
-`warwatch/data/signal_tests.json` (written by `validate_country.py`): false alarms per hit below 1 at the best of the five
+`kestrel/data/signal_tests.json` (written by `validate_country.py`): false alarms per hit below 1 at the best of the five
 z lines, on escalation weeks.
 
 1. Read the family's result for the country's continent (`country_weights.json`, `continent_of`).

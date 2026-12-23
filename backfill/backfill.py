@@ -5,7 +5,7 @@
     python3 backfill/backfill.py firms THEATRE [--start D --end D]
     python3 backfill/backfill.py gfw   THEATRE [--start D --end D]
     python3 backfill/backfill.py nga   [--start D --end D]
-    python3 backfill/backfill.py adsb [theatre,theatre] [--start D --end D --step N]   # military counts and civil flights (warwatch/flights.py)
+    python3 backfill/backfill.py adsb [theatre,theatre] [--start D --end D --step N]   # military counts and civil flights (kestrel/flights.py)
     python3 backfill/backfill.py adsb --countries [--start D --end D]   # the same, plus military aircraft per country, then back through the
                                                                         # archive for the country record within 95 minutes (adsb-daily only)
     python3 backfill/backfill.py flights [--start D --end D]   # civil flights only, for days whose military counts are held
@@ -63,9 +63,9 @@ def cmd_coverage():
 def cmd_alerts():
     """tzeva_israel: attack waves in the last 7 days, from the open mirror of Home Front Command alerts (one CSV, about 65 MB)."""
     import urllib.request
-    sys.path.insert(0, os.path.join(os.path.dirname(K.HERE), "warwatch"))
+    sys.path.insert(0, os.path.join(os.path.dirname(K.HERE), "kestrel"))
     import osint
-    with urllib.request.urlopen(urllib.request.Request(osint.OREF_MIRROR, headers={"User-Agent": "warwatch-backfill"}), timeout=300) as r:
+    with urllib.request.urlopen(urllib.request.Request(osint.OREF_MIRROR, headers={"User-Agent": "kestrel-backfill"}), timeout=300) as r:
         text = r.read().decode("utf-8")
     waves = osint.alert_waves(osint.parse_oref_csv(text))
     if not waves:
@@ -77,7 +77,7 @@ def cmd_alerts():
 def cmd_msa():
     """msa_<theatre>: China's military navigational warnings in the last 30 days, from every page of the MSA warning list."""
     import time
-    sys.path.insert(0, os.path.join(os.path.dirname(K.HERE), "warwatch"))
+    sys.path.insert(0, os.path.join(os.path.dirname(K.HERE), "kestrel"))
     import extras
     rows, page, pages, oldest = {}, 1, 1, ""
     while page <= pages:
@@ -142,7 +142,7 @@ def cmd_merge():
     os.makedirs(out, exist_ok=True)
     for sh in sorted(os.listdir(base)) if os.path.isdir(base) else []:
         d = os.path.join(base, sh)
-        fl = os.path.join(d, "flights")     # monthly tables and places.csv (warwatch/flights.py)
+        fl = os.path.join(d, "flights")     # monthly tables and places.csv (kestrel/flights.py)
         if os.path.isdir(fl):
             for f in sorted(os.listdir(fl)):
                 merge_flights(os.path.join(fl, f), os.path.join(out, "flights", f))

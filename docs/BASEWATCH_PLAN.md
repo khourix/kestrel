@@ -33,7 +33,7 @@ part of B3 (a viewer for people to look at), and skip the automated alerts.
 The Al Udeid case (from about 40 aircraft to 3, around 19 June 2025) was seen in **Planet** imagery (paid), not
 Sentinel. Whether 10 m radar sees it is unproven. That is why B0 comes first.
 
-Data access (no key): Microsoft Planetary Computer STAC with anonymous SAS signing. `warwatch/sar.py` already reads
+Data access (no key): Microsoft Planetary Computer STAC with anonymous SAS signing. `kestrel/sar.py` already reads
 `sentinel-1-rtc` and `esa-worldcover` this way in production every night. For `sentinel-2-l2a` use Planetary
 Computer, with Element 84 Earth Search `https://earth-search.aws.element84.com/v1` collection `sentinel-2-c1-l2a`
 as the fallback. A user reported Planetary Computer's Sentinel-2 running 10 days late in April 2026. Licence:
@@ -45,14 +45,14 @@ Copernicus Sentinel data is free and open; captions must say "Contains modified 
 
 1. **Workflow** `.github/workflows/imagery.yml`. Copy `sar.yml`, then change:
    - cron `40 */6 * * *` plus `workflow_dispatch` (inputs: `only` = `fires|bases|all`, `dry_run`);
-   - concurrency group `warwatch-imagery`;
+   - concurrency group `kestrel-imagery`;
    - install `numpy scipy rasterio pillow`;
    - steps, each `continue-on-error: true`, so one failing does not block the other:
-     `python3 warwatch/firereview.py` (once F5 exists), then `python3 warwatch/basewatch.py`;
-   - commit CSVs to `main`: `warwatch/history/basewatch_*.csv`, `warwatch/history/cache/base_*`,
-     `warwatch/history/cache/bases_*`, `warwatch/history/cache/fire_review.csv`. Use the same retry loop as `sar.yml`.
+     `python3 kestrel/firereview.py` (once F5 exists), then `python3 kestrel/basewatch.py`;
+   - commit CSVs to `main`: `kestrel/history/basewatch_*.csv`, `kestrel/history/cache/base_*`,
+     `kestrel/history/cache/bases_*`, `kestrel/history/cache/fire_review.csv`. Use the same retry loop as `sar.yml`.
    - push chips: see 3.
-2. **Shared helpers** `warwatch/imagery.py`:
+2. **Shared helpers** `kestrel/imagery.py`:
    - `stac_search(collection, bbox, start, end)`: POST to Planetary Computer, with retry on 429/5xx. Copy `sar._post`
      and `sar._open`. When `collection` starts with `sentinel-2`, fall back to Earth Search on failure or when the
      newest scene is more than 7 days old.
@@ -71,7 +71,7 @@ Copernicus Sentinel data is free and open; captions must say "Contains modified 
      ```
    - Restore the previous chips at the job's start: `git fetch --depth 1 origin imagery && git --work-tree=chips checkout FETCH_HEAD -- .` (ignore failure on the first run).
    - Size budget: about 40 KB per chip. Fires up to about 75 clusters × 3 chips; bases 30 × 4. Under 15 MB in total.
-4. **Pages build** (`warwatch.yml`): add a step before `actions/upload-pages-artifact`:
+4. **Pages build** (`kestrel.yml`): add a step before `actions/upload-pages-artifact`:
    ```
    - name: Imagery chips (optional)
      run: |
@@ -95,7 +95,7 @@ Test (`TestImagery`): the `clear_share` maths on a synthetic SCL array; the chip
 
 ## B0. Feasibility test (go/no-go), before building B2–B4
 
-Script `warwatch/studies/basespike.py` with workflow `basespike.yml` (dispatch only; installs numpy, scipy, rasterio,
+Script `kestrel/studies/basespike.py` with workflow `basespike.yml` (dispatch only; installs numpy, scipy, rasterio,
 pillow, matplotlib). It writes `docs/BASESPIKE.md`, plots and chips as a workflow artifact. **Commit the go/no-go
 rule (below) before running it.**
 
@@ -108,7 +108,7 @@ Cases. Verify each date from a published report before the run, and cite it in `
 | Diego Garcia: B-2 deployment (reported from late March 2025) | 2025-02-01 to 2025-05-31 | apron bright area rises |
 | Olenya, Russia: bombers present, then the 1 Jun 2025 drone strike (Operation Spiderweb) | 2025-04-01 to 2025-07-15 | high before; bright area falls and burn scars after |
 
-For each case, draw an apron and harbour outline by hand in `warwatch/data/bases_spike.json` (GeoJSON, lon/lat)
+For each case, draw an apron and harbour outline by hand in `kestrel/data/bases_spike.json` (GeoJSON, lon/lat)
 from OSM `aeroway=apron` / harbour polygons. Then, for every scene in the window:
 - **Sentinel-1 RTC** (VV and VH, native 10 m, no downsampling): `bright_m2` = apron or harbour pixels with
   VV dB ≥ `T`, × 100 m². `blobs` = connected bright components of 3 to 150 pixels. Try `T` in {−6, −3, 0, +3} dB
@@ -134,7 +134,7 @@ and Copernicus links, no status colours), and drop B2's alerts, B4 and the tell.
 
 ## B1. Site registry
 
-Hand-written seed `warwatch/data/bases_seed.csv`:
+Hand-written seed `kestrel/data/bases_seed.csv`:
 `id,name,lat,lon,kind,side,theatres,why`.
 - `kind`: `air`, `naval`, `air+naval`, `launch` or `port`.
 - `side` is who operates it (plain text).
@@ -182,17 +182,17 @@ Why these: clear skies for optical, published past cases, and coverage of both s
 fill before strikes on Iran and Yemen; Iranian bases disperse; Russian bomber bases move aircraft before mass
 missile waves. Extra theatres come in B5.
 
-Script `python3 warwatch/studies/basesites.py build` (stdlib):
+Script `python3 kestrel/studies/basesites.py build` (stdlib):
 1. For each seed, query Overpass within 4 km for: `landuse=military`, `military=*`, `aeroway=aerodrome`,
    `aeroway=apron`, `man_made=pier`, `landuse=harbour`, `harbour=yes`, `natural=water`. Sleep 30 s between queries
    and send a User-Agent.
 2. **Base outline** = the military or aerodrome polygon that contains, or is nearest to, the seed point.
    **Aprons** = `aeroway=apron` polygons inside or touching the outline. **Harbour** (naval/port) = water polygons
    within the outline + 1 km, clipped to a 1.5 km radius around the piers, plus the piers buffered by 60 m.
-3. Simplify the polygons (Douglas–Peucker, 5 m) and write `warwatch/data/bases.json`: a list of
+3. Simplify the polygons (Douglas–Peucker, 5 m) and write `kestrel/data/bases.json`: a list of
    `{id, name, lat, lon, kind, side, theatres, why, outline, aprons, harbour, apron_m2, src}`.
 4. If no apron is found, write `aprons: []` and flag the site in the review sheet. The owner then draws aprons by
-   hand in a GeoJSON file `warwatch/data/bases_manual.geojson`, which wins over OSM. OSM mapping of military sites
+   hand in a GeoJSON file `kestrel/data/bases_manual.geojson`, which wins over OSM. OSM mapping of military sites
    in Russia, Iran and China is uneven, so expect several such sites.
 5. Write `docs/BASES_REVIEW.md`: one row per site with the apron area, harbour area, the OSM ids, a Copernicus
    Browser link (S0 link format) and an "OK?" column for the owner.
@@ -204,7 +204,7 @@ page's source list.
 
 ## B2. Monitoring job
 
-`warwatch/basewatch.py` (numpy, scipy, rasterio, pillow) runs in `imagery.yml`. Use `sar.py` as the model:
+`kestrel/basewatch.py` (numpy, scipy, rasterio, pillow) runs in `imagery.yml`. Use `sar.py` as the model:
 remember done scenes in a CSV and process a budget per run.
 
 **Radar, per new Sentinel-1 RTC scene that covers a site's apron or harbour:**
@@ -213,11 +213,11 @@ remember done scenes in a CSV and process a budget per run.
 - `area_m2` = valid pixels × 100 inside the polygons. `bright_m2` = pixels with VV dB ≥ `T` (frozen in B0) × 100.
   `blobs` = connected components of 3 to 150 bright pixels.
 - Skip the scene for that site if `area_m2` < 50% of the polygon area (the scene clips it).
-  A scene read without error that clips every part is kept in `warwatch/history/basewatch_unmeasured.csv`
+  A scene read without error that clips every part is kept in `kestrel/history/basewatch_unmeasured.csv`
   (`scene_id,site,date,orbit`) and not read again (added 2026-12-19: before, such a scene took a site's whole
   share of the budget on every run until it left the 30-day window, so a site with such scenes ran up to a month
   behind).
-- Append to `warwatch/history/basewatch_scenes.csv` (append-only, union merge):
+- Append to `kestrel/history/basewatch_scenes.csv` (append-only, union merge):
   `scene_id,site,date,orbit,part,area_m2,bright_m2,blobs`. `orbit` = `A` or `D` + relative orbit number (e.g.
   `A087`); `part` = `apron` or `harbour`.
 - Budget: 120 scene-site reads per run. Order: newest scenes first for the live window, then backfill oldest-first.
@@ -226,16 +226,16 @@ remember done scenes in a CSV and process a budget per run.
 - `chg_ha`: pixels in the outline where max(|Δ B02|, |Δ B04|, |Δ B08|, |Δ B11|) > 0.06 against the per-pixel
   median of the previous 3 clear scenes (B11 resampled to 10 m). This catches construction, earthworks and new camps.
 - `burn_ha`: dNBR ≥ 0.27 against the previous clear scene, at 20 m.
-- Append to `warwatch/history/basewatch_optical.csv`: `scene_id,site,date,clear,chg_ha,burn_ha`.
+- Append to `kestrel/history/basewatch_optical.csv`: `scene_id,site,date,clear,chg_ha,burn_ha`.
 - Chips: keep `bases/{id}_a.jpg` (latest clear true colour), `bases/{id}_b.jpg` (a clear scene 25 to 60 days
   earlier), `bases/{id}_r.jpg` (latest radar VV chip) and `bases/{id}_rb.jpg` (radar from the same orbit, 25 to 60
-  days earlier). Write the dates to `warwatch/history/cache/base_chips.csv`: `site,kind,date,scene_id`.
+  days earlier). Write the dates to `kestrel/history/cache/base_chips.csv`: `site,kind,date,scene_id`.
 
 **Scores (also in `basewatch.py`, written to caches the build reads):**
 - Per scene: `z` = (metric − median of the same site, part and orbit over the previous 8 to 20 scenes within 240
   days) / (1.4826 × MAD), with MAD floored at 5% of the median and 200 m². Leave `z` empty if there are fewer than 8
   previous scenes. Metric = the one frozen in B0.
-- Per site and day: `warwatch/history/cache/base_{id}.csv` (date, z), using the mean z of that day's scenes.
+- Per site and day: `kestrel/history/cache/base_{id}.csv` (date, z), using the mean z of that day's scenes.
 - **Change state** per site:
   - `out` when the latest two scored scenes within 7 days (any orbits) both have z ≤ −2.5;
   - `in` when both have z ≥ +2.5;
@@ -300,7 +300,7 @@ Page (`page.html`):
     "series": ["bases_out_{t}", "bases_in_{t}"], "rule": lambda p, d: any(v >= 1 for v in _before(p, d, 0, WINDOW - 1)),
     "says": "Radar images show a watched base with far fewer, or far more, aircraft or ships than usual, on two passes.", ...}
    ```
-   `_arity` = 1, so the tell fires when either series fires. Keep `cases`. Run `python3 warwatch/tells.py record` to
+   `_arity` = 1, so the tell fires when either series fires. Keep `cases`. Run `python3 kestrel/tells.py record` to
    refresh `data/tells_record.json` and `docs/TELLS.md`.
 3. **Commit `docs/BASEWATCH_STUDY_PLAN.md` before the backfill's results are read.** Use the Senkaku format:
    - events from `events.csv` + `events_added.csv` from 2022-03-01, in theatres with at least one site;

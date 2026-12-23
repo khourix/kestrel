@@ -25,7 +25,7 @@ import numpy as np
 from scipy.stats import rankdata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 
 import countries as K  # noqa: E402
 import countryreading as CR  # noqa: E402
@@ -40,8 +40,8 @@ SHIFT = 365
 BOOT, SEED = 1000, 20261221
 RANK = {"Normal": 0, "Watch": 1, "Elevated": 2, "Critical": 3}
 LEVELS = ["Normal", "Watch", "Elevated", "Critical"]
-ESC = os.path.join(ROOT, "warwatch", "data", "escalation_weeks.csv")
-WEIGHTS = os.path.join(ROOT, "warwatch", "data", "country_weights.json")
+ESC = os.path.join(ROOT, "kestrel", "data", "escalation_weeks.csv")
+WEIGHTS = os.path.join(ROOT, "kestrel", "data", "country_weights.json")
 OUT = os.path.join(ROOT, "docs", "ROLLUP.md")
 VARIANTS = ["C0", "C1", "C2", "C3", "C4", "C5"]
 ROLLUPS = ["R1", "R2", "R3", "R4"]

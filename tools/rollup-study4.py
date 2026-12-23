@@ -26,7 +26,7 @@ import zipfile
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 import countries as K  # noqa: E402
 import countrydata as D  # noqa: E402
 import countrysignals as CS  # noqa: E402

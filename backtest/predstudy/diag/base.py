@@ -1,7 +1,7 @@
 """Baseline OOS predictions for the prediction study, cached."""
 import os, sys, pickle, time
 import numpy as np, pandas as pd
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "warwatch"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "kestrel"))
 import validate as V
 import featurestudy as FS
 SCR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache")

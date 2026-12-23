@@ -14,7 +14,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: warwatch-fireref
+  group: kestrel-fireref
   cancel-in-progress: false
 jobs:
   # OpenStreetMap sites, one box per runner. All seven boxes in one job ran past the 300-minute limit three months running
@@ -32,7 +32,7 @@ jobs:
       - name: osmium (filters Geofabrik's OpenStreetMap extracts for the site list)
         run: sudo apt-get install -y -qq osmium-tool
       - name: Sites for ${{ matrix.box }} (OpenStreetMap via Geofabrik)
-        run: mkdir -p osm-parts && python3 -u warwatch/fireref.py osm-part --box ${{ matrix.box }} osm-parts/osm_${{ matrix.box }}.csv
+        run: mkdir -p osm-parts && python3 -u kestrel/fireref.py osm-part --box ${{ matrix.box }} osm-parts/osm_${{ matrix.box }}.csv
       - uses: actions/upload-artifact@v7
         with:
           name: osm-${{ matrix.box }}
@@ -50,13 +50,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Check sources
-        run: python3 warwatch/fireref.py probe || echo "some sources did not answer; the steps below keep old rows for those"
+        run: python3 kestrel/fireref.py probe || echo "some sources did not answer; the steps below keep old rows for those"
       - name: Archive tables
         if: env.WHAT == 'all' || env.WHAT == 'build' || env.WHAT == 'replay'
-        run: python3 warwatch/fireref.py build
+        run: python3 kestrel/fireref.py build
       - name: Sites (GGFR, WRI; GEM rows are kept; OpenStreetMap rows come from the osm jobs)
         if: env.WHAT == 'all' || env.WHAT == 'sites'
-        run: python3 -u warwatch/fireref.py sites --no-osm
+        run: python3 -u kestrel/fireref.py sites --no-osm
       - uses: actions/download-artifact@v7
         if: env.WHAT == 'all' || env.WHAT == 'sites'
         continue-on-error: true
@@ -68,17 +68,17 @@ jobs:
         if: env.WHAT == 'all' || env.WHAT == 'sites'
         run: |
           ls osm-parts/osm_*.csv 2>/dev/null || { echo "no OpenStreetMap parts; every box keeps its old rows"; exit 0; }
-          python3 -u warwatch/fireref.py merge-osm osm-parts/osm_*.csv
+          python3 -u kestrel/fireref.py merge-osm osm-parts/osm_*.csv
       - name: Spot checks
-        run: python3 warwatch/fireref.py check || echo "spot checks need a look"
+        run: python3 kestrel/fireref.py check || echo "spot checks need a look"
       - name: Replay the archive (unusual-fire history)
         if: env.WHAT == 'all' || env.WHAT == 'replay'
-        run: python3 warwatch/fireref.py replay --from 2018-01-01
+        run: python3 kestrel/fireref.py replay --from 2018-01-01
       - name: Commit (public data only)
         run: |
           git config user.name "warwatch-bot"
           git config user.email "warwatch-bot@users.noreply.github.com"
-          for f in warwatch/data/fire_*.gz warwatch/data/fire_sites.csv backfill/data/firecls; do   # one at a time: an unmatched path stages nothing
+          for f in kestrel/data/fire_*.gz kestrel/data/fire_sites.csv backfill/data/firecls; do   # one at a time: an unmatched path stages nothing
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git diff --cached --quiet && exit 0

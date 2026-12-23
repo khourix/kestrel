@@ -8,7 +8,7 @@ P, y, lab, pub, ev = o["P"], o["y"], o["lab"], o["pub"], o["ev"]
 evc = ev[~ev["dup"]] if "dup" in ev else ev
 U = {}
 for t in V.TH:
-    p = f"warwatch/history/cache/ucdp_deaths_{t}.csv"
+    p = f"kestrel/history/cache/ucdp_deaths_{t}.csv"
     if os.path.exists(p):
         d = pd.read_csv(p, header=None, names=["month", "deaths"])
         U[t] = d.set_index("month")["deaths"]

@@ -1,3 +1,3 @@
-warwatch/history/*.csv merge=union
-warwatch/history/country/**/*.csv merge=union
-warwatch/history/places/*.csv merge=union
+kestrel/history/*.csv merge=union
+kestrel/history/country/**/*.csv merge=union
+kestrel/history/places/*.csv merge=union

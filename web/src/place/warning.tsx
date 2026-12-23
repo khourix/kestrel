@@ -4,7 +4,7 @@ import { levelVar, shortDate, warnPct, WARN_WORD, type Level, type Warning, type
 import { Tile } from '../pages/views'
 import { Explain } from '../components/ui'
 
-/* The early warning (warwatch/warning.py, docs/WARNING.md): one card that says what may be coming here in the next four weeks, what
+/* The early warning (kestrel/warning.py, docs/WARNING.md): one card that says what may be coming here in the next four weeks, what
    that rests on, and how often such a warning has been right. The two signs stand side by side and are never added together. */
 export const WARN_AS_LEVEL: Record<WarnState, Level> = {
   steady: 'Normal',

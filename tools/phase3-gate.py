@@ -6,7 +6,7 @@ track the theatre series the model reads today. Standard library only; reads the
 
 The test, written down before it was first run (16 December 2026), with the one change made after that run:
 
-  * Members and weights are warwatch/data/theatres.json's (sum_weights). The member sum is the weighted sum of the members' country
+  * Members and weights are kestrel/data/theatres.json's (sum_weights). The member sum is the weighted sum of the members' country
     values (a share is the members' mean weighted by its denominator times their weight). The first run used the weights
     THEATRES.md gave then: core 1, party 1, spillover 0.5. That run showed a party's whole country swamping the sums, and
     Anthony decided on 16 December that a theatre adds up its core members only (core 1, party 0, spillover 0); parties
@@ -31,7 +31,7 @@ import statistics
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 import countries as K  # noqa: E402
 import countrysignals as CS  # noqa: E402
 
@@ -97,7 +97,7 @@ def spearman(a, b):
 def theatre_series(sid):
     """history/cache/<id>.csv or history/<id>.csv -> {day or month: value}; a series with stamps keeps each day's last."""
     out = {}
-    for p in (os.path.join(ROOT, "warwatch", "history", "cache", sid + ".csv"), os.path.join(ROOT, "warwatch", "history", sid + ".csv")):
+    for p in (os.path.join(ROOT, "kestrel", "history", "cache", sid + ".csv"), os.path.join(ROOT, "kestrel", "history", sid + ".csv")):
         if not os.path.exists(p):
             continue
         with open(p, newline="") as f:
@@ -167,7 +167,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     rows = K.load()
     iso2 = {r["iso3"]: r["iso2"] for r in rows}
-    spec = json.load(open(os.path.join(ROOT, "warwatch", "data", "theatres.json")))
+    spec = json.load(open(os.path.join(ROOT, "kestrel", "data", "theatres.json")))
     weights = spec["sum_weights"]
     weight_text = ", ".join(f"{role} {weights.get(role, 0):g}" for role in ("core", "party", "spillover"))
     vals, read = CS.load(None, now, days=366)
@@ -175,7 +175,7 @@ def main():
     cut = (now.date() - dt.timedelta(days=365)).isoformat()
     lines = [f"# Phase 3 gate, {now:%d %B %Y}", "",
              "Written by `tools/phase3-gate.py`; the test is in its docstring, written down before the first run. A theatre's "
-             f"members added up with the sum weights in warwatch/data/theatres.json ({weight_text}), against the theatre series "
+             f"members added up with the sum weights in kestrel/data/theatres.json ({weight_text}), against the theatre series "
              f"the model reads today: Pearson r of 7-day means over the last 365 days (monthly means per day back to 2018 for "
              f"UCDP), tracking at r >= {R_MIN}; a family passes when it tracks in {SHARE_PASS:.0%} of the theatres with enough "
              "data on both sides.", "",

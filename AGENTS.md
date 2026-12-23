@@ -2,7 +2,7 @@
 
 ## 1. What this repo is
 
-Kestrel (formerly WarWatch; the repo keeps that name) is a free early-warning dashboard for conflict risk, built from public data. A static site,
+Kestrel (formerly WarWatch) is a free early-warning dashboard for conflict risk, built from public data. A static site,
 built by GitHub Actions and served from GitHub Pages. It is decision support, not a prediction.
 
 ## 2. Hard rules
@@ -19,7 +19,7 @@ built by GitHub Actions and served from GitHub Pages. It is decision support, no
 
 ## 3. Layout and where to look
 
-- `warwatch/` is the engine. `run.py` writes `site/`. `pages.py` writes the app from `web/`.
+- `kestrel/` is the engine. `run.py` writes `site/`. `pages.py` writes the app from `web/`.
 - `forward/` holds the public records. `backfill/` and `backtest/` hold studies. `docs/` holds the
   method, study and plan records.
 - A study commits its plan before it reads its result. `docs/README.md` says how the docs are grouped.
@@ -27,7 +27,7 @@ built by GitHub Actions and served from GitHub Pages. It is decision support, no
 
 ## 4. Verify and merge
 
-Run `.agents/skills/verify-warwatch/verify.sh full` before you open a PR, and paste `summary.txt`
+Run `.agents/skills/verify-kestrel/verify.sh full` before you open a PR, and paste `summary.txt`
 in the PR body. Run `verify.sh list` for what each check proves.
 
 Changes reach `main` by PR, and a PR merges only when CI is green and Anthony says so. Outside a
@@ -35,13 +35,13 @@ PR, only `warwatch-bot` writes to `main`.
 
 ## 5. Key facts
 
-- Live site: https://khourix.github.io/warwatch/
+- Live site: https://khourix.github.io/kestrel/
 - Secret names: `.github/secret-names.txt`. Values live in Actions secrets, never in a file.
 - SAM.gov allows about 10 requests a day. `slow.yml` runs once a day for that reason.
-- BigQuery stays inside the free tier. The budget is 1 US dollar and is named `warwatch`.
+- BigQuery stays inside the free tier. The budget is 1 US dollar and is named `warwatch` (renamed only in the Google Cloud console).
 - Schedules live in `.github/workflows/`. Read the cron lines there, not here.
 
 ## 6. Workflow
 
-Read `.agents/skills/verify-warwatch/SKILL.md` before a change.
+Read `.agents/skills/verify-kestrel/SKILL.md` before a change.
 This file wins over pstack and over any global rule.

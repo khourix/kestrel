@@ -14,13 +14,13 @@ The page does not change in 5b. `forward/log.csv` and its siblings keep running 
 
 ## What it builds
 
-- `warwatch/data/theatres.json` gains eight provisional theatres (below). Each carries `"status": "provisional"` and
+- `kestrel/data/theatres.json` gains eight provisional theatres (below). Each carries `"status": "provisional"` and
   `"opened": "2026-12-19"`. The 17 keep their members and roles.
-- `warwatch/theatresums.py`, standard library only, builds each theatre's daily series from its core members' country record
+- `kestrel/theatresums.py`, standard library only, builds each theatre's daily series from its core members' country record
   (the step 2 sums below). The fit and the build both call it, so they add up the same way.
-- `warwatch/validate_theatres.py` runs both routes' tests and the choice between them. Like `validate.py`, it needs numpy, pandas and scipy and reads only
-  committed data. It writes `docs/THEATRE_ROUTES.md` and, after a passing or failing run alike, `warwatch/data/theatre_weights.json`.
-- `warwatch/theatremodel.py`, standard library only. The build calls it once a day: it appends one row per theatre, the 17 and
+- `kestrel/validate_theatres.py` runs both routes' tests and the choice between them. Like `validate.py`, it needs numpy, pandas and scipy and reads only
+  committed data. It writes `docs/THEATRE_ROUTES.md` and, after a passing or failing run alike, `kestrel/data/theatre_weights.json`.
+- `kestrel/theatremodel.py`, standard library only. The build calls it once a day: it appends one row per theatre, the 17 and
   the eight, to `forward/theatre/log.csv`. That file is hash-chained under the same rules as `forward/log.csv`, and its `active`
   column stays 0.
 

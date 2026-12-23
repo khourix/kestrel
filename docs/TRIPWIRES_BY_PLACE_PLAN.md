@@ -37,7 +37,7 @@ Notes:
 - Aerial tankers are aircraft, so "Tankers forward" belongs to countries. The approved proposal listed it under sea lanes by
   mistake; this table corrects it.
 - Lane shapes: the six chokepoints keep the boxes in `theatres.json`. The ten seas get shapes from Natural Earth's marine
-  polygons (public domain), clipped to 200 nautical miles from the listed shores, written once to `warwatch/data/lanes.geojson`
+  polygons (public domain), clipped to 200 nautical miles from the listed shores, written once to `kestrel/data/lanes.geojson`
   by `tools/lanes-build.py`, and committed. A warning or a radar pass counts on every lane its area touches.
 - A place watches a tripwire when its series has at least 90 days of data before the day. A place that does not watch it
   shows "Not watched here", never "off".
@@ -46,7 +46,7 @@ Notes:
 
 ## The record
 
-`python3 warwatch/tells.py record` already replays every rule over the stored history. It gains one pass per place kind:
+`python3 kestrel/tells.py record` already replays every rule over the stored history. It gains one pass per place kind:
 
 - **Country tripwires.** A hit is a firing followed within 7 days by an event in `events.csv` whose `where` list in
   `event_scope.csv` holds the country. Countries outside the codebook's 48 have no event labels, so their record is "no
@@ -55,7 +55,7 @@ Notes:
 - **Site tripwires.** A hit is as today for bases: an event in the site's theatre within 7 days.
 - Episodes, the 7-day window and the 7 quiet days are the ones in `tells.py` (`WINDOW`, `QUIET`).
 
-The record adds a `places` section to `warwatch/data/tells_record.json`:
+The record adds a `places` section to `kestrel/data/tells_record.json`:
 `{tell: {kind: {"places": n watched, "episodes", "hits", "without", "days"}}}`, and per place
 `{tell: {place: {"episodes", "hits", "without", "first"}}}` for the page. `docs/TELLS.md` gains a table per place kind.
 

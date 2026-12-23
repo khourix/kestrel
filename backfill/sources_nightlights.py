@@ -27,7 +27,7 @@ import urllib.request
 
 import common as K
 
-sys.path.insert(0, os.path.join(os.path.dirname(K.HERE), "warwatch"))
+sys.path.insert(0, os.path.join(os.path.dirname(K.HERE), "kestrel"))
 import config as C  # noqa: E402
 
 # NOAA-20 Black Marble. The Suomi NPP product (VNP46A2) stopped on 2 Nov 2026 with the satellite; VJ146A2 is the same

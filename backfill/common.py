@@ -15,9 +15,9 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))   # config.py, extras.py, sources.py: reused, never edited
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))   # config.py, extras.py, sources.py: reused, never edited
 DATA = os.environ.get("BACKFILL_DATA") or os.path.join(HERE, "data")   # adsb quarters write to their own shard dirs, merged afterwards
-UA = {"User-Agent": "warwatch-backfill/0.1 (public-data research; github.com/khourix/warwatch)"}
+UA = {"User-Agent": "kestrel-backfill/0.1 (public-data research; github.com/khourix/kestrel)"}
 START = dt.date(2018, 1, 1)                          # same floor as the GDELT history
 YDAY = dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=1)
 

@@ -1,6 +1,6 @@
 # Feature and methodology study: test plan (fixed before any result)
 
-Written 2026-10-09, before any candidate below was run. The study code is `warwatch/studies/featurestudy.py`; the results go to `docs/FEATURESTUDY.md`. Nothing here changes the live page, `model_weights.json` or `events.csv`.
+Written 2026-10-09, before any candidate below was run. The study code is `kestrel/studies/featurestudy.py`; the results go to `docs/FEATURESTUDY.md`. Nothing here changes the live page, `model_weights.json` or `events.csv`.
 
 ## Question
 
@@ -12,8 +12,8 @@ The published model exactly as in `docs/MODEL.md`: 75 indicator families (eviden
 
 ## Events
 
-1. **Current list**: `warwatch/data/events.csv`, 78 events.
-2. **Extended list**: the current list plus past events from 2018-01 to 2026-09 that meet the codebook (`docs/EVENTS.md`), in `warwatch/data/events_added.csv`. They are chosen from the public record by the codebook alone, without looking at any indicator, and each has a date checked against a named source. The file is fixed before the candidates are scored on it.
+1. **Current list**: `kestrel/data/events.csv`, 78 events.
+2. **Extended list**: the current list plus past events from 2018-01 to 2026-09 that meet the codebook (`docs/EVENTS.md`), in `kestrel/data/events_added.csv`. They are chosen from the public record by the codebook alone, without looking at any indicator, and each has a date checked against a named source. The file is fixed before the candidates are scored on it.
 
 The extended list is the primary yardstick; the current list is the robustness check. The baseline is re-run on both. Events in the extended list that the current list lacks also get their own column, since no part of the current model was built with them.
 

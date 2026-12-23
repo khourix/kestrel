@@ -21,7 +21,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: warwatch-sar
+  group: kestrel-sar
   cancel-in-progress: false
 jobs:
   sar:
@@ -32,12 +32,12 @@ jobs:
       - name: Install radar libraries
         run: python3 -m pip install --quiet --break-system-packages numpy scipy rasterio
       - name: Count vessels
-        run: python3 warwatch/sar.py --days "${{ github.event.inputs.days || '400' }}" --max-scenes "${{ github.event.inputs.max_scenes || '90' }}" ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
+        run: python3 kestrel/sar.py --days "${{ github.event.inputs.days || '400' }}" --max-scenes "${{ github.event.inputs.max_scenes || '90' }}" ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
       - name: Commit cache (public data only)
         run: |
           git config user.name "warwatch-bot"
           git config user.email "warwatch-bot@users.noreply.github.com"
-          git add warwatch/history/sar_scenes.csv warwatch/history/cache/sar_* 2>/dev/null || true
+          git add kestrel/history/sar_scenes.csv kestrel/history/cache/sar_* 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git commit -qm "sar: $(date -u +%FT%H:%MZ)"
           for i in 1 2 3; do

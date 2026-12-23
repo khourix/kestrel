@@ -1,6 +1,6 @@
 # Energy-site fire rule: tuning plan
 
-Written on 2026-10-17, before any tuning run was read. The run is `python3 warwatch/fireref.py tune`; it writes
+Written on 2026-10-17, before any tuning run was read. The run is `python3 kestrel/fireref.py tune`; it writes
 `backtest/fire_energy_tuning.json`.
 
 ## Why
@@ -11,7 +11,7 @@ depots while adding as few false alarms as possible.
 
 ## Cases
 
-`warwatch/data/fire_energy_cases.csv`: 41 strikes on energy sites from 2019 to 2025, each with a published report of fire
+`kestrel/data/fire_energy_cases.csv`: 41 strikes on energy sites from 2019 to 2025, each with a published report of fire
 and a position within about 2 km (18 in Ukraine and Russia, 10 in the Iran box, 8 in Yemen and Saudi Arabia, 5 in Israel).
 A case counts as caught when any detection within 3 km, on the strike day or the next, is classed unusual (`anom` or `hot`).
 Detections come from all three VIIRS satellites (Suomi NPP, NOAA-20, NOAA-21), as on the live map. The NOAA-20 and NOAA-21

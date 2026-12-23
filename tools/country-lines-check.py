@@ -30,7 +30,7 @@ import sys
 from multiprocessing import Pool
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 
 import countries as K  # noqa: E402
 import countryreading as CR  # noqa: E402
@@ -46,8 +46,8 @@ CONT_MIN = 2000
 BOOT, SEED = 1000, 20261219
 ONE_COUNTRY = {"iran": "IRN", "iraq": "IRQ", "lebanon": "LBN", "syria": "SYR", "libya": "LBY", "taiwan": "TWN", "drc": "COD"}
 RANK = {"Normal": 0, "Watch": 1, "Elevated": 2, "Critical": 3}
-ESC = os.path.join(ROOT, "warwatch", "data", "escalation_weeks.csv")
-WEIGHTS = os.path.join(ROOT, "warwatch", "data", "country_weights.json")
+ESC = os.path.join(ROOT, "kestrel", "data", "escalation_weeks.csv")
+WEIGHTS = os.path.join(ROOT, "kestrel", "data", "country_weights.json")
 OUT = os.path.join(ROOT, "docs", "COUNTRY_LINES.md")
 
 _REC = _TESTS = None

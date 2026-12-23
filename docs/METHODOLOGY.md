@@ -1,12 +1,12 @@
-# Warwatch v7 aggregation method
+# Kestrel v7 aggregation method
 
-How a pile of indicators becomes one level per theatre. Code: `warwatch/engine.py` (aggregation), `warwatch/stats.py` (per-signal scoring), weights in `warwatch/weights.json`. Every step is deterministic, runs on the Python standard library, and the numbers behind each theatre are written to `audit.json` on every build.
+How a pile of indicators becomes one level per theatre. Code: `kestrel/engine.py` (aggregation), `kestrel/stats.py` (per-signal scoring), weights in `kestrel/weights.json`. Every step is deterministic, runs on the Python standard library, and the numbers behind each theatre are written to `audit.json` on every build.
 
 The old method counted how many of five groups were over a threshold (0/5 to 5/5). That threw away how far over, treated two signals from one event as two events, let one strong group stand in for the rest, and moved in whole steps. The new method keeps the same five domains but replaces the counting.
 
 
 > Since 22 December 2026 a theatre's level on the page is its early warning, not the composite below: the chance of a flare-up in the
-> next four weeks, from betting markets and weekly attack counts (`warwatch/warning.py`, tested in `docs/WARNING.md`). The composite
+> next four weeks, from betting markets and weekly attack counts (`kestrel/warning.py`, tested in `docs/WARNING.md`). The composite
 > stays on the page as "Today's signals", how unusual today is.
 
 ## The seven stages
@@ -72,7 +72,7 @@ compute_composite_score(metrics, weights, baseline_window = None):   # None = 1-
 
 ## Weights
 
-`warwatch/weights.json` holds every version with date, change note, per-theatre domain weights (each row sums to 1) and a one-line rationale per theatre. `docs/weights_<version>.csv` is the same table for spreadsheets (`python3 warwatch/backtest.py weights`). The weights are expert priors based on how each theatre's war signature appears in open data (Taiwan leans on information and geospatial, Yemen on shipping, Sudan and DR Congo on events and fires). They are **not fitted**: there are too few wars to fit them without overfitting, and the backtest does not tune them. To change them, add a new version, keep the old one, and say why.
+`kestrel/weights.json` holds every version with date, change note, per-theatre domain weights (each row sums to 1) and a one-line rationale per theatre. `docs/weights_<version>.csv` is the same table for spreadsheets (`python3 kestrel/backtest.py weights`). The weights are expert priors based on how each theatre's war signature appears in open data (Taiwan leans on information and geospatial, Yemen on shipping, Sudan and DR Congo on events and fires). They are **not fitted**: there are too few wars to fit them without overfitting, and the backtest does not tune them. To change them, add a new version, keep the old one, and say why.
 
 ## Where this departs from the brief, and why
 
@@ -91,7 +91,7 @@ compute_composite_score(metrics, weights, baseline_window = None):   # None = 1-
 
 ## Timing tells (October 2026, assessment phase B)
 
-Each theatre carries two readings. **Standing risk** is the 30-day chance as a multiple of the theatre's usual chance (`p / base`); it is coloured only while the model passes its gates. **Timing tells** are yes-or-no checks over the last 7 days on costly, hard-to-reverse actions that came days before strikes in the cases analysts cite: US departures ordered or authorised, a US advisory raise with UK advice changing the same week, airliners thinning out, tankers parked forward, airspace closures, firing and missile warnings at sea, and strike waves in wars under way. Bases emptying and civil-defence instructions are listed as not watched. The rules are fixed by hand (`warwatch/tells.py`), never set a level and never enter the model. Each carries its record on our own history (`docs/TELLS.md`), and every day's state goes to the hash-chained `forward/tells.csv`, so they are tested on the forward record from day one.
+Each theatre carries two readings. **Standing risk** is the 30-day chance as a multiple of the theatre's usual chance (`p / base`); it is coloured only while the model passes its gates. **Timing tells** are yes-or-no checks over the last 7 days on costly, hard-to-reverse actions that came days before strikes in the cases analysts cite: US departures ordered or authorised, a US advisory raise with UK advice changing the same week, airliners thinning out, tankers parked forward, airspace closures, firing and missile warnings at sea, and strike waves in wars under way. Bases emptying and civil-defence instructions are listed as not watched. The rules are fixed by hand (`kestrel/tells.py`), never set a level and never enter the model. Each carries its record on our own history (`docs/TELLS.md`), and every day's state goes to the hash-chained `forward/tells.csv`, so they are tested on the forward record from day one.
 
 ## Iraq and the Gulf states (October 2026, assessment phase D)
 
@@ -135,9 +135,9 @@ Six changes from the methodology review, each measured in `docs/PHASE1.md`:
 
 ## Phase 2: the 30-day probability
 
-The composite above ranks theatres by how unusual their readings are; it is not a probability. Phase 2 adds one. `warwatch/model.py` (live, standard library only) serves a model that `warwatch/validate.py` (offline, needs numpy, pandas and scipy) fits and tests; the report is `docs/MODEL.md`.
+The composite above ranks theatres by how unusual their readings are; it is not a probability. Phase 2 adds one. `kestrel/model.py` (live, standard library only) serves a model that `kestrel/validate.py` (offline, needs numpy, pandas and scipy) fits and tests; the report is `docs/MODEL.md`.
 
-- **Target.** The probability of a qualifying event in the theatre within 30 days, defined in `docs/EVENTS.md` and labelled in `warwatch/data/events.csv` (78 events, 13 theatres, 2018 to 2026; 161 since October 2026, see below). Days in the 30 after an event are left out.
+- **Target.** The probability of a qualifying event in the theatre within 30 days, defined in `docs/EVENTS.md` and labelled in `kestrel/data/events.csv` (78 events, 13 theatres, 2018 to 2026; 161 since October 2026, see below). Days in the 30 after an event are left out.
 - **Evidence.** One value per family and theatre: `max(0, z)` for the strongest series of the family (a family is a source in a theatre, such as GDELT threats in Iran), at most 5. GDELT threat, posture, fight and pre-force shares join the counts as families (`backtest/history/gdelt_country_day.csv.gz` holds the 2018 on history, so the year baseline works from day one). Zero-weight families stay out.
 - **Model.** Log-odds = theatre intercept (pooled toward the global one) + three conflict-history terms + the sum of family weight x evidence / 5. Family weights are constrained to be zero or positive, so more evidence can never lower the risk, and ridge-penalised. The ridge replaces the rare-events correction the review proposed (positives are about 5% of days); the shrink below does the rest.
 - **Shrink.** The published probability is pulled toward the theatre's base rate in log-odds by gamma, floored at phi times the base rate and capped at the highest value seen out of sample. Gamma and phi are refitted on earlier test years only.
@@ -146,8 +146,8 @@ The composite above ranks theatres by how unusual their readings are; it is not 
 - **Global.** The chance of an event in at least one theatre, `1 - prod(1 - p)`, an upper bound because theatres move together; its level cuts the odds against the climatological value where the theatre bands cut the pooled base rate. A second number multiplies each theatre's probability by its historical share of market-moving events.
 - **Explanation.** Each probability lists the families that moved it in log-odds, so a reader sees what a change is made of.
 - **Markets.** Liquid Polymarket war markets (at least $50,000 traded) for a theatre are put on a 30-day horizon, recalibrated with a curve fitted on 602 resolved markets priced 30 days out, averaged in log-odds by volume, and blended at 30%. The blend is computed and logged next to the model's number but does not set the level until the forward record shows it helps (`blend_active` in the model file, off).
-- **Gates.** The model sets the page's levels only if, on rolling-origin out-of-sample tests, the Brier skill against each theatre's base rate is positive, the lower end of the AUC interval is above 0.5, and it beats a shuffled-timing control. `active` in `warwatch/data/model_weights.json` follows the gates. Otherwise it runs in shadow: probabilities go to the forward record, and the composite keeps the levels.
-- **Forward record.** `forward/log.csv` gets every theatre's probability once per UTC day, before any outcome, each row hashed with the one before; `warwatch/forward_score.py` verifies the chain and scores matured forecasts quarterly (`docs/FORWARD.md`).
+- **Gates.** The model sets the page's levels only if, on rolling-origin out-of-sample tests, the Brier skill against each theatre's base rate is positive, the lower end of the AUC interval is above 0.5, and it beats a shuffled-timing control. `active` in `kestrel/data/model_weights.json` follows the gates. Otherwise it runs in shadow: probabilities go to the forward record, and the composite keeps the levels.
+- **Forward record.** `forward/log.csv` gets every theatre's probability once per UTC day, before any outcome, each row hashed with the one before; `kestrel/forward_score.py` verifies the chain and scores matured forecasts quarterly (`docs/FORWARD.md`).
 - **Refit.** `.github/workflows/refit.yml` runs monthly: extends the GDELT history, reruns validation, refits and commits the weights. Adding an event to `events.csv` as it happens, and moving `events_through.txt`, is what keeps the labels and the conflict-history terms current.
 
 ## Phase 3 changes (October 2026, after the indicator study)
@@ -155,6 +155,6 @@ The composite above ranks theatres by how unusual their readings are; it is not 
 Two faults found by testing every series against 161 events and calm periods, 2019 on (`docs/INDICATORSTUDY.md`):
 
 1. **Prices are scored on their change, not their level.** A trending price sits above its own yearly baseline for months, so gold, copper, FX and the defence stocks read z >= 2 on 20% to 34% of calm days. `catalog.CHANGE_SCORED` marks them with `transform: "chg"`, and `stats.score_series` scores their % change over 20 trading days (3 months for monthly series) instead; the same series then read z >= 2 on 2% to 10% of calm days. VIX and power prices mean-revert and keep their level. The page charts these series as the change they are scored on.
-2. **The calm world is measured, not assumed.** The thresholds' simulation drew each signal from a near-normal. Real signals are far heavier-tailed: on calm days the pooled series read z >= 2 on 11.6% of days and z >= 3 on 6.3% (normal: 2.3% and 0.13%). `warwatch/studies/nullfit.py` writes 1,001 quantiles of that calm-day distribution (333 series) to `warwatch/data/null_z.json`, and `engine._null_draw` samples from them. In the replay (2021 to 2024, slow indicators) the share of calm days above Normal fell from 31% to 6%: Critical 11.6% to 1.2%, Elevated 12.5% to 2.6%, Watch 7.0% to 2.0%.
+2. **The calm world is measured, not assumed.** The thresholds' simulation drew each signal from a near-normal. Real signals are far heavier-tailed: on calm days the pooled series read z >= 2 on 11.6% of days and z >= 3 on 6.3% (normal: 2.3% and 0.13%). `kestrel/studies/nullfit.py` writes 1,001 quantiles of that calm-day distribution (333 series) to `kestrel/data/null_z.json`, and `engine._null_draw` samples from them. In the replay (2021 to 2024, slow indicators) the share of calm days above Normal fell from 31% to 6%: Critical 11.6% to 1.2%, Elevated 12.5% to 2.6%, Watch 7.0% to 2.0%.
 
 The levels now mean what they say: rare if nothing is happening. They still do not rise before events (replay AUC 0.45), so they describe what is unusual now, not what is coming.

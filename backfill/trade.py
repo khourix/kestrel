@@ -30,7 +30,7 @@ def fetch(key, origin, dest, year, tries=4, codes=CODES):
     q = {"reporterCode": origin, "partnerCode": dest, "flowCode": "X", "cmdCode": codes, "maxRecords": 500,
          "period": ",".join(f"{year}{m:02d}" for m in range(1, 13))}
     for i in range(tries):
-        req = urllib.request.Request(API + "?" + urllib.parse.urlencode(q), headers={"Ocp-Apim-Subscription-Key": key, "User-Agent": "warwatch"})
+        req = urllib.request.Request(API + "?" + urllib.parse.urlencode(q), headers={"Ocp-Apim-Subscription-Key": key, "User-Agent": "kestrel"})
         try:
             with urllib.request.urlopen(req, timeout=40) as r:
                 return json.loads(r.read()).get("data", [])

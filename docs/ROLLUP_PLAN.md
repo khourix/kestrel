@@ -39,7 +39,7 @@ Each is computed from the same scored rows. "Level" means the engine's level on 
 
 ## Theatre roll-ups
 
-A theatre is the 25 groups in `warwatch/data/theatres.json` as committed today, the 8 provisional ones included. Each
+A theatre is the 25 groups in `kestrel/data/theatres.json` as committed today, the 8 provisional ones included. Each
 roll-up reads only its members' country readings under one country variant.
 
 | Id | Rule |

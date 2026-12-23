@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Live page age
         env:
-          URL: https://khourix.github.io/warwatch/data/v1/brief.json
+          URL: https://khourix.github.io/kestrel/data/v1/brief.json
           LIMIT_MIN: "180"
         run: |
           python3 - <<'PY'
@@ -24,7 +24,7 @@ jobs:
           url, limit = os.environ["URL"], int(os.environ["LIMIT_MIN"])
           for i in range(3):
               try:
-                  req = urllib.request.Request(f"{url}?t={int(time.time())}", headers={"User-Agent": "warwatch-freshness", "Cache-Control": "no-cache"})
+                  req = urllib.request.Request(f"{url}?t={int(time.time())}", headers={"User-Agent": "kestrel-freshness", "Cache-Control": "no-cache"})
                   with urllib.request.urlopen(req, timeout=30) as r:
                       brief = json.load(r)
                   break
@@ -40,12 +40,12 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
               f.write(line + "\n")
           if age > limit:
-              print(f"::error::stale: {line}. Check the warwatch workflow's latest runs and its next job.")
+              print(f"::error::stale: {line}. Check the kestrel workflow's latest runs and its next job.")
               sys.exit(1)
           print(line)
           PY
   lake:
-    # The snapshot collector (lake.yml, warwatch/lake.py) records each source's health in lake/health.json. This fails when a
+    # The snapshot collector (lake.yml, kestrel/lake.py) records each source's health in lake/health.json. This fails when a
     # source has failed three tries in a row or has had no success for several missed runs, so a dead feed raises an alarm
     # instead of reading as a quiet world. A source whose key is not set is reported, not failed.
     runs-on: ubuntu-latest
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           sparse-checkout: |
-            warwatch
+            kestrel
             lake
       - name: Lake source health
-        run: python3 warwatch/lake.py check
+        run: python3 kestrel/lake.py check

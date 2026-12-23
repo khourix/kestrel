@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Writes warwatch/data/member_tracks.json: where a theatre's summed series replaces its theatre-box series (K9, review
-6433309298). Standard library only; reads docs/PHASE3_GATE.md, catalog.IODA and warwatch/data/theatres.json.
+"""Writes kestrel/data/member_tracks.json: where a theatre's summed series replaces its theatre-box series (K9, review
+6433309298). Standard library only; reads docs/PHASE3_GATE.md, catalog.IODA and kestrel/data/theatres.json.
 
     python3 tools/member-tracks.py
 
@@ -12,7 +12,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 import theatrefrommembers as TFM  # noqa: E402
 
 

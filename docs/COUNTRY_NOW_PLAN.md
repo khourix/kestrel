@@ -16,7 +16,7 @@ not a forecast, it is never coloured, and it never moves the reading or the leve
 
 ## What it builds
 
-- `warwatch/countrynow.py`, standard library only. It reads the country record's UCDP columns (`deaths`, `deaths_state`,
+- `kestrel/countrynow.py`, standard library only. It reads the country record's UCDP columns (`deaths`, `deaths_state`,
   `conflict_events`, from `countrysignals`) and the lake's ACLED monthly sums (`countrydata.acled_outlook`'s input), and
   returns for each country `{"tier", "line", "month", "basis", "by"}`. `by` is `"rule"` or `"hand"`. `run.py` calls it after
   `countrydata`; the contract writes it to `data/v1/country/<iso3>.json` as `now` and to `data/v1/countries.json` as `now`.

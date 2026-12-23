@@ -10,7 +10,7 @@ Is there a per-theatre score that rises 1 to 7 days before a military event, mor
 
 - A **scoring day** d uses only data dated d-1 or earlier (one day of publication delay).
 - The target is an **event onset in the same theatre on days d+1 to d+7**.
-- Events: `warwatch/data/events.csv` (all 161). "Added" = also in `events_added.csv`; "original" = the rest.
+- Events: `kestrel/data/events.csv` (all 161). "Added" = also in `events_added.csv`; "original" = the rest.
 - An event is an **onset** only if no earlier event in the same theatre fell in the 30 days before it (same rule as `leadstudy.py`).
 - Event window: the 7 scoring days d = E-7 .. E-1. The event is a **hit** if the signal is "on" on any of them.
 - A signal is **on** on day d if it fired on any data day d-7 .. d-1 (the trailing 7 days).

@@ -22,7 +22,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "backtest", "predstudy", "data")
-UA = {"User-Agent": "warwatch-research/1.0 (public-data study; https://github.com/khourix/warwatch)"}
+UA = {"User-Agent": "kestrel-research/1.0 (public-data study; https://github.com/khourix/kestrel)"}
 
 
 def get(url, tries=4, timeout=90, raw=False):
@@ -130,7 +130,7 @@ def cdx(url, frm="201712", to="202611", collapse="timestamp:8"):
 
 
 def cw_rss_rows(rss):
-    """The live parser's rule (warwatch/osint.py parse_crisiswatch), kept loose about markup: -> [(alert month, list, entry slug or name)]."""
+    """The live parser's rule (kestrel/osint.py parse_crisiswatch), kept loose about markup: -> [(alert month, list, entry slug or name)]."""
     out = []
     for item in re.findall(r"<item>.*?</item>", rss, re.S):
         m = re.search(r"<title>\s*(?:<!\[CDATA\[)?\s*(\w+) (?:\d{4} )?Trends,? and (\w+) (?:\d{4} )?Alerts,? (\d{4})", item)

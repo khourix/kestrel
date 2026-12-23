@@ -16,7 +16,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 import theatrelife as TL  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("rollup_study2", os.path.join(ROOT, "tools", "rollup-study2.py"))

@@ -33,7 +33,7 @@ A **flare-up** in a theatre, in the 28 days from a Monday, is either of:
 
 | Part | What it is |
 |---|---|
-| A, attacks | Logistic on counts of attacks only (`warwatch/flareup.py`): totals over 1 to 156 weeks, how far the last 1, 2, 4 and 8 weeks sit above what came before, how near the count is to the bar of F1, weeks since the last jump. Fitted on every country and theatre since 1995, on the years before the one scored. 0 while a jump is already known in the last 13 weeks |
+| A, attacks | Logistic on counts of attacks only (`kestrel/flareup.py`): totals over 1 to 156 weeks, how far the last 1, 2, 4 and 8 weeks sit above what came before, how near the count is to the bar of F1, weeks since the last jump. Fitted on every country and theatre since 1995, on the years before the one scored. 0 while a jump is already known in the last 13 weeks |
 | M, markets | Every open Polymarket question on an attack by a date, one group per question whatever its date. Each price is put on 28 days (a later date by a steady rate, a nearer one as it stands), averaged inside the group with more weight near 28 days, corrected by a curve fitted on earlier years' outcomes, and the theatre takes its highest group. A group that came true in the last 28 days is left out |
 | R, usual | The theatre's share of Mondays followed by F2 in the years before |
 

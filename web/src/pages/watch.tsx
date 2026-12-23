@@ -48,7 +48,7 @@ const closest = (b: Brief) => b.theatres.filter(t => t.level === 'Normal' && t.s
 const lineSets = (b: Brief, t: BriefTheatre) => !t.levelFrom && (!b.model.active || t.standingRisk == null)
 /* levels are the countries' chances of escalation, not lines on the reading (theatrelife.roll_theatres) */
 export const byChance = (b: Brief) => b.theatres.some(t => t.levelFrom)
-/* levels are early warnings (warwatch/warning.py) */
+/* levels are early warnings (kestrel/warning.py) */
 export const byWarning = (b: Brief) => b.theatres.some(t => t.levelFrom === 'warning')
 const underLine = (b: Brief, t?: BriefTheatre) => !!t && lineSets(b, t) && t.score! < 50
 const utcDay = (d: Date) => d.toISOString().slice(0, 10)

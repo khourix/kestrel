@@ -7,7 +7,7 @@ compares the two ways side by side.
 
 ## The files
 
-`warwatch/data/theatres.json` lists the 17 theatres, and since 19 December 2026 eight provisional ones (below). Each one lists
+`kestrel/data/theatres.json` lists the 17 theatres, and since 19 December 2026 eight provisional ones (below). Each one lists
 its countries by role, using ISO3 codes:
 
 | Role | Meaning | Weight in sums (`sum_weights`) | Weight in chances (`chance_weights`) |
@@ -25,7 +25,7 @@ its shores, and lanes with a PortWatch chokepoint carry the same box as `config.
 hold 48 countries; a country can belong to more than one theatre, for example Iran is core of `iran` and a
 party to `gulf`, `iraq` and `israel`.
 
-`warwatch/data/event_scope.csv` has one row for every row of `events.csv`, in the same order:
+`kestrel/data/event_scope.csv` has one row for every row of `events.csv`, in the same order:
 
 - `where`: the countries where force was used, the main one first. The column matches `event_countries.csv`,
   which the SAR study reads, converted to ISO3; a test keeps the two files in step.
@@ -33,7 +33,7 @@ party to `gulf`, `iraq` and `israel`.
   rows are blank: the Baltic cable and pipeline damage, where no state has been named.
 - `areas`: the lanes the event touched, such as `hormuz` for a tanker seizure in the strait.
 
-`warwatch/theatres.py` reads both files. `scope()` refuses a scope file that is out of step with
+`kestrel/theatres.py` reads both files. `scope()` refuses a scope file that is out of step with
 `events.csv` and never guesses. `problems()` reports unknown codes, unknown lanes, a country listed in two
 roles of one theatre, and a theatre with no core.
 
@@ -134,7 +134,7 @@ hand). `theatres.load()` applies that record on top of this file; `theatres.load
 The 17 theatres watched since 2018 are never changed by a rule. Anthony's edits here are overrides: add `"hand": true` to a
 theatre and no rule touches it; a hand entry with `"status": "closed"` keeps that id closed or never opened.
 
-Since 22 December 2026 a theatre's level is its early warning (`warwatch/warning.py`; the plan is `docs/WARNING_PLAN.md`, the
+Since 22 December 2026 a theatre's level is its early warning (`kestrel/warning.py`; the plan is `docs/WARNING_PLAN.md`, the
 test `docs/WARNING.md`): Steady, Watch, Warning or Flaring up, for all 25 theatres, the provisional ones too. It asks whether the
 theatre could flare up in the next four weeks, from two signs kept apart: betting markets that ask about an attack by a date
 (`marketwarn.py`) and the pattern of weekly attack counts (`flareup.py`). Deaths play no part, and the stronger sign alone sets

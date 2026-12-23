@@ -1,6 +1,6 @@
 # Event desk: plan, fixed before the blind test is run
 
-Committed 2026-11-09 with `warwatch/eventdesk.py`, before any LLM has answered a test question. Part P1 of [ACCURACY_PROPOSAL.md](ACCURACY_PROPOSAL.md), approved by the owner on 2026-11-09. Nothing here writes `warwatch/data/events.csv`: the desk proposes, a person approves each row, and approved rows are added by hand under [EVENTS.md](EVENTS.md).
+Committed 2026-11-09 with `kestrel/eventdesk.py`, before any LLM has answered a test question. Part P1 of [ACCURACY_PROPOSAL.md](ACCURACY_PROPOSAL.md), approved by the owner on 2026-11-09. Nothing here writes `kestrel/data/events.csv`: the desk proposes, a person approves each row, and approved rows are added by hand under [EVENTS.md](EVENTS.md).
 
 ## Why
 
@@ -37,6 +37,6 @@ Free plans only, $0. Groq allows about 40 desk questions a day (200,000 tokens a
 
 ## After the test
 
-- **Pass:** the weekly run (Mondays) proposes candidates from the day after `events_through.txt` to yesterday, with the listed events of the area shown to the model so it does not repeat them; candidates within 3 days of a listed event are dropped and those in a listed event's 30 days are marked. Output: `warwatch/data/event_candidates.csv` and `docs/EVENT_CANDIDATES.md`. The 2026 backlog (1 January to 12 October) is run once the same way. `propose` refuses to run while `backtest/eventdesk/verdict.json` does not say pass.
+- **Pass:** the weekly run (Mondays) proposes candidates from the day after `events_through.txt` to yesterday, with the listed events of the area shown to the model so it does not repeat them; candidates within 3 days of a listed event are dropped and those in a listed event's 30 days are marked. Output: `kestrel/data/event_candidates.csv` and `docs/EVENT_CANDIDATES.md`. The 2026 backlog (1 January to 12 October) is run once the same way. `propose` refuses to run while `backtest/eventdesk/verdict.json` does not say pass.
 - **Fail:** recorded as it is. The list is kept current by hand, as now, and the result decides whether a different design is worth a new plan.
 - Recall and the review are repeated each quarter on the newest approved events.

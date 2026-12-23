@@ -1,6 +1,6 @@
 import { NAME } from './brand'
 /* The app's terms, written once. Each says what the word or number means, then where it comes from; the explainers (ui.tsx,
-   Explain) and the glossary page read them from here, and warwatch/pages.py names them in the glossary's link preview.
+   Explain) and the glossary page read them from here, and kestrel/pages.py names them in the glossary's link preview.
    Every sentence follows the pipeline file it cites: change the code, change the sentence. */
 
 export type Term = { term: string; says: string; from: string; see?: string }

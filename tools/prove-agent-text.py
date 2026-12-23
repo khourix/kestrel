@@ -39,11 +39,14 @@ PLANTED = {
     "private-paths": ("a home path in a markdown file",
                       lambda wt: put(wt, "notes/local.md", "See " + HOME_PATH + "\n")),
     "live-stdlib": ("a third-party import at module level of the live build",
-                    lambda wt: put(wt, "warwatch/share.py", "import requests\n")),
+                    lambda wt: put(wt, "kestrel/share.py", "import requests\n")),
     "hardcoded-counts": ("a hand-written signal count",
-                         lambda wt: put(wt, "warwatch/share.py", 'SIGNAL_LINE = "980 public signals, 893 scored"\n')),
+                         lambda wt: put(wt, "kestrel/share.py", 'SIGNAL_LINE = "980 public signals, 893 scored"\n')),
     "llm-reads-our-news": ("a live search tool in the LLM forecaster",
-                           lambda wt: put(wt, "warwatch/llmcast.py", 'TOOLS = [{"google_' + 'search": {}}]\n')),
+                           lambda wt: put(wt, "kestrel/llmcast.py", 'TOOLS = [{"google_' + 'search": {}}]\n')),
+    "brand-literal": ("the old name written by hand in an engine module",
+                      lambda wt: put(wt, "kestrel/share.py", 'TITLE = "War' + 'Watch"\n')),
+    "old-folder": ("a history file written under the old folder", lambda wt: put(wt, "warwatch/history/stray.csv", "date,v\n")),
 }
 
 GITHUB_ANSWERS = {
@@ -56,7 +59,7 @@ SERVER = [""]
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         for name, (_, body) in GITHUB_ANSWERS.items():
-            hit = name == "repo-public" and self.path.rstrip("/").endswith("khourix/warwatch")
+            hit = name == "repo-public" and self.path.rstrip("/").endswith("khourix/kestrel")
             if hit:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -123,7 +126,7 @@ def main():
             else:
                 what, body = GITHUB_ANSWERS[name]
                 res = run(wt, ["--only", name, "--github"],
-                          env={"CHECK_AGENT_TEXT_API": SERVER[0], "CHECK_AGENT_TEXT_REPO": "khourix/warwatch"})
+                          env={"CHECK_AGENT_TEXT_API": SERVER[0], "CHECK_AGENT_TEXT_REPO": "khourix/kestrel"})
             verdict, detail = verdict_of(res.stdout)
             ok = res.returncode != 0 and verdict == "FAIL"
             print(f"{'caught' if ok else 'MISSED'}  {name:18} {what:44} -> {verdict}  {detail[:80]}")
