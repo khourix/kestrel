@@ -78,7 +78,7 @@ test("the map's tools never stand under the bar of a closed panel", () => {
         const beside = tools.left >= bars[0] && tools.right >= bars[1]
         assert.ok(beside || tools.top >= 72, `${w} ${JSON.stringify(tools)}`)
         assert.ok(
-          tools.top >= 72 || free.w - tools.left - tools.right >= (free.w < 440 ? 380 : 352),
+          tools.top >= 72 || free.w - tools.left - tools.right >= (free.w < 456 ? 300 : 456),
           `${w}: too narrow`,
         )
       }

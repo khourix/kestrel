@@ -44,11 +44,13 @@
   --cool: #9fb9d6;
   --risk: #a594f9;
   --ok: #52cf9d;
-  --ocean: #06090e;
-  --land: #0f151e;
-  --land2: #18212e;
-  --border: #2a3545;
-  --grat: rgba(160, 190, 230, 0.04);
+  /* the globe: the sea, the land and its borders, the glow at its rim, and what the land under the pointer is lightened with */
+  --ocean: #0b131f;
+  --land: #1a2433;
+  --land2: #243044;
+  --border: #4a596f;
+  --glow: #7fa6d8;
+  --lit: #c7dbff;
   --sel: #e8ecf2;
   --sel-ink: #080b11;
   /* elevation (docs/DESIGN.md): 0 canvas, 1 surface, 2 raised, 3 overlay. Dark builds depth from surface steps and hairlines, so the
@@ -85,11 +87,12 @@
   --cool: #51657a;
   --risk: #5b45b8;
   --ok: #1c7049;
-  --ocean: #d9e1e4;
-  --land: #f8f6f0;
-  --land2: #ece6d6;
-  --border: #b4b6b2;
-  --grat: rgba(22, 30, 44, 0.05);
+  --ocean: #d3dde2;
+  --land: #f6f3ea;
+  --land2: #ebe5d5;
+  --border: #a9aba6;
+  --glow: #ffffff;
+  --lit: #ffffff;
   --sel: #161a20;
   --sel-ink: #f4f1e9;
   --shadow-1: 0 1px 2px rgba(30, 28, 20, 0.06), 0 1px 3px rgba(30, 28, 20, 0.08);

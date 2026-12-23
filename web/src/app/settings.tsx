@@ -16,6 +16,7 @@ import {
 } from './follow'
 import { EASE, T } from './motion'
 import { NAME } from '../data/brand'
+import type { Shade } from '../map/land'
 import { Tabs, tabPanel } from '../components/ui'
 
 /* Settings: a small sheet, not a page, in four groups so that each fits one screen: Display, Map, Notifications and Data. Saved in
@@ -24,8 +25,8 @@ import { Tabs, tabPanel } from '../components/ui'
 export type Prefs = {
   theme: 'dark' | 'light' | 'system'
   map: 'globe' | 'flat'
-  /* what colours the land: each theatre's early warning, or each country's standing danger (the switch on the map) */
-  shade: 'warning' | 'danger'
+  /* what colours the land: each theatre's early warning, its attacks against their usual, or each country's standing danger (map/land.ts) */
+  shade: Shade
   labels: number
   tz: 'utc' | 'local'
   motion: 'on' | 'reduced'
@@ -60,6 +61,7 @@ function load(): Prefs {
     const t = localStorage.getItem('ww-theme') // the theme the inline script in index.html restores before first paint
     if (t === 'light' || t === 'dark' || t === 'system') p.theme = t
     if (p.order !== 'region') p.order = 'status' // it was kept as "closest" until December 2026
+    if (!['warning', 'usual', 'danger'].includes(p.shade)) p.shade = DEFAULTS.shade
     return p
   } catch {
     return DEFAULTS

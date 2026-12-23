@@ -558,6 +558,7 @@ export type LiveMap = {
   incidents: MapIncident[]
   cities: { ll: LonLat; name: string; theatre: string }[]
   chokepoints: { ll: LonLat; name: string; theatre: string; id?: string; gfw?: boolean }[]
+  seas?: { ll: LonLat; name: string }[]
   /* KESTREL_SPEC.md 5.8 (K7): ISO3 to 1, 2 or 3 for countries whose shown level is above Steady, present only once country
      levels are shown; ISO3 to poor or unknown; each theatre's core members */
   tint?: Record<string, 1 | 2 | 3>

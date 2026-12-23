@@ -819,29 +819,28 @@ not specified further here.
 
 ## 9. The map
 
-Layers, bottom to top, in `web/src/map/layers.ts`:
+Rebuilt on 23 December 2026 with the World page. How it looks and behaves is in DESIGN.md, "The map". Bottom to top:
 
 | # | Layer | Look | On by default |
 |---|---|---|---|
-| 1 | Ocean, land, graticule | as today | yes |
-| 2 | Country tint | land mixed with the level colour: Watch `z2` at 0.42, Elevated `z3` at 0.5, Critical `crit` at 0.55 (today's mixes in `MapView.tsx` `paints()`), keyed by ISO3 through `feature-state` | yes (by theatre until the country gate passes, then by country) |
-| 3 | Sight hatch | a 45 degree hatch in `fg3` at 0.35 opacity, 6 px spacing, over countries whose sight is poor or unknown; a pattern image added once at style load | off since 22 December 2026 |
-| 4 | Borders | as today | yes |
-| 5 | Theatre outlines | each theatre's core members' outer edge, 1.5 px `line2`, 2.5 px `fg2` on hover or when open | off on World, on when a theatre is open |
-| 6 | Sea lanes | lane shapes, 1 px `line2`, filled `cool` at 0.08 | off; on when a lane is open |
-| 7 | Today's layers | fires, aircraft, ships, sites, alerts, incidents, labels, as today | changed sites, reports and official alerts since 22 December 2026; the rest off |
+| 1 | Sea and land | `ocean`, `land` | yes |
+| 2 | The land's colour | one scale at a time, mixed into the land: early warning `crit` 0.66, `z3-text` 0.56, `z2-text` 0.42; against usual `happened` 0.66 and 0.3; standing danger `risk` 0.7, 0.42, 0.22 (`web/src/map/layerpanel.tsx`), keyed by country through `feature-state` | early warning |
+| 3 | Relief and night lights | `web/src/map/earth.ts`, over the colour and under everything else | yes |
+| 4 | War, sight | hatches in `happened` and in `fg3` over countries at war, and over those whose sight is poor or unknown | war yes, sight no |
+| 5 | Borders and streets | `border`; the street map from zoom 6, where its file is there | yes |
+| 6 | Outlines | the open theatre's core members' outer edge, or the open country; a sea lane's shape | with an open place |
+| 7 | Marks | ship reports, sites, aircraft, warships, dark ships, heat, alerts, airports, sea warnings (`web/src/map/marks.ts`) | ship reports of 30 days and sites that look different |
+| 8 | Names | HTML over the map, placed by `web/src/map/names.ts` | yes |
 
 Rules:
 
-- Until the country gate passes, layer 2 keeps today's rule: a theatre's level goes on its first country. When it passes,
-  each country takes its own shown level, and a theatre's level appears only on its outline and its board row.
-- Hover on a country shows a tooltip, place first: "Iraq · Watch · Reading 58 · 1 tripwire on" (level and reading only when
-  shown). It never moves the map. Click opens the country's dossier and fits its box with a 400 ms ease (reduced motion: a cut).
-- Hover on a theatre outline highlights its core members' outline; it never changes their fill.
-- The hatch never hides a tint: it draws over it at its own opacity, so a poorly seen country at Watch reads as both.
-- The map's legend (`AmberKey`) gains "Sees little" with a hatch swatch.
-- A table equivalent for screen readers: the map's `ChartTable` lists every tinted or hatched country with its level and
-  sight.
+- `web/src/map/layers.ts` holds which marks are on and for how many days the ship reports go back, in this browser (`ww-layers`) and
+  in the address (`?l=incidents.bases.d7`). A choice kept from an older version is read as what the reader had changed.
+- Hover on a country shows a tooltip, place first. It never moves the map.
+- The hatch never hides a colour: it draws over it, so a country at war at Watch reads as both.
+- A table equivalent for screen readers and for reading: Layers holds a `ChartTable` of every coloured or hatched country with its
+  value and its sight.
+- After the browser takes the graphics card away and gives it back, the map colours the countries and adds the relief again.
 
 ## 10. Phone and tablet
 

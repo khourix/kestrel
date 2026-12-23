@@ -323,7 +323,6 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
                 flat={false}
                 labels={1.35}
                 layers={DEFAULT_LAYERS}
-                onToggle={() => {}}
                 wall
               />
             </Suspense>

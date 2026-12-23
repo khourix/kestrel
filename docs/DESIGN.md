@@ -53,7 +53,7 @@ ones included, and each state is on the `?kit` page.
 | Standing danger | `risk` | #a594f9 | #5b45b8 |
 | Alarm | `crit` | #ff4a45 | #b0201a |
 | What happened | `happened` | #f4ecdc | #3a3526 |
-| Aircraft and ships | `cool` | #9fb9d6 | #51657a |
+| Aircraft, ships and seas | `cool` | #9fb9d6 | #51657a |
 | Data health | `ok` | #52cf9d | #1c7049 |
 
 The four steps above usual stay apart in grayscale and under protanopia, deuteranopia and tritanopia (CIEDE2000 10 or more
@@ -168,15 +168,32 @@ or the app's setting, turns every move into a cut.
 
 ## The map
 
-- The land shows one scale at a time: the early warning (the default) or standing danger, with a switch beside Layers. A country
-  takes the highest warning among the theatres it is at the core of.
-- It starts with what is new and nothing else: the sites that changed, the attacks reported, the official alerts. Everything else
-  is one press away under Layers, and a choice is kept in this browser. The open site, and the sites an open Ground tab lists, are
-  always drawn.
-- The key takes one row: the land's own colours, then the marks that are on, as many as fit. Key says what each means. On a phone
-  the colours and the switch stay on the full map.
+- The land has relief, and in the dark theme the lights of its cities, from one picture (`web/src/map/earth.jpg`, 147 KB, at most
+  180) that `tools/earth-picture.py` makes. `earth.ts` draws it over the land's colour and under the borders, with a darker edge and
+  a glow at the rim. It loads after the first paint, and the map is whole without it. It gives way to the street map from zoom 4 to 7.
+- The land shows one scale at a time, and the bar over the globe chooses it: Early warning (the default, amber to red), Against usual
+  (the last four weeks' attacks over the usual four, ivory from 1.2 times and strong from twice) or Standing danger (violet). A
+  country takes the highest value among the theatres it is at the core of; standing danger is its own. `web/src/map/land.ts` holds
+  the lines, and the figure beside a name, which always follows the land's colour.
+- Countries at war carry a thin ivory hatch, whatever the scale. Beside an open place every other country is darker.
+- Names are placed by one rule (`web/src/map/names.ts`), the most important first: the open place, then Flaring up, Warning, Watch
+  and Steady. A theatre with a figure has a pill, and a line to its place where it had to move; the others have plain text right at
+  their place, or none. No name covers a name, a mark, a panel, the key or the credits. Flaring up and Warning may cover a mark, and
+  stand at the rim with an arrow when their place is behind the globe. Seas come at a globe radius of 360 px, cities at 1,050.
+- It starts with what is new and nothing else: the ships attacked in 30 days, the sites that look different, and where war is under
+  way. Everything else is one press away under Layers, with how many there are, and a choice is kept in this browser. The open site,
+  and an open theatre's sites, are always drawn.
+- Marks (`web/src/map/marks.ts`) are told apart by shape: a ring for a ship report (filled for two days, one ring with a number where
+  several would touch), a diamond for a site, an arrow for an aircraft, a hull for a warship, a dot, a square and a triangle for a dark
+  ship, heat and an alert. Aircraft, ships, alerts and warnings are slate; only a site or a fire that differs is warm.
+- The key takes one row under the bar: the land's own colours, then the marks that are on the map, as many as fit. On a phone the full
+  map keeps the colours in view, and everything is chosen under Layers.
 - The credits show for five seconds, then fold behind their button.
-- A click on any country opens it, at any zoom.
+- A click on land opens the theatre that country is at the core of; where that theatre is open already, or there is none, it opens
+  the country. A click on the sea does nothing. The pointer's tooltip gives the name, then the state, then the attacks counted.
+- An open place fills its share of the space the panels leave free: a theatre 92%, a country 72%, a sea lane 70%
+  (`web/src/map/fit.ts`, because the map library forgets the panels on a globe). A flight stops the moment the reader touches the
+  globe, and newer data never moves a globe the reader has moved.
 - Coasts and borders use the detailed shapes once a place is open or the map is closer than the whole world. A small country fills
   the view, and a ring with its name marks it.
 - The open place is outlined in ink and named on the map, whether it is a theatre or a country.
@@ -216,8 +233,8 @@ checks that no two parts touch in any mix of open and closed.
 - A panel slides, and its width never eases. The timeline, the tools and the zoom buttons take their new place in one step. The globe
   follows in 400 ms: the whole globe takes the new size, and a reader who had zoomed in keeps their scale.
 - A closed panel is `inert`. The focus goes to its bar, and back to the button that closes it.
-- Where the globe is narrow, the tools stand under a bar (no room beside it), then the two colour choices move into Layers (under
-  440 px), then the folded timeline drops its 30 days (430), then the key goes (300).
+- Where the globe is narrow, the tools stand under a bar (no room beside it), then the three colour choices move into Layers (under
+  456 px), then the folded timeline drops its 30 days (430), then the key goes (300).
 
 ## Stability
 

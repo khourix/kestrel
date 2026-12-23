@@ -13,7 +13,7 @@ import { EASE, T } from '../app/motion'
           description, so it is hidden from screen readers and takes no focus.
    sheet  on touch, the same card as a dialog at the foot of the screen, in a portal; its owner gives it a close button.
    anchor the panel, in a portal and fixed beside its button (dismiss.btn), opening downwards or upwards, whichever has more room:
-          for a button inside a pane that clips or scrolls (a chart's Table).
+          for a button inside a pane that clips or scrolls (a chart's Table). side says which of its edges is the button's.
 
    With dismiss, Escape, a press outside the box, Back (and, with focusOut, Tab past the last link) close it; Escape puts the
    focus back on the button. The open state is the owner's: usePopover() gives it, with the refs it needs. */
@@ -35,6 +35,7 @@ export function Popover({
   side = 'right',
   phone = false,
   width = 420,
+  height = 560,
   className = '',
   style,
   dismiss,
@@ -52,6 +53,8 @@ export function Popover({
   side?: 'left' | 'right'
   phone?: boolean
   width?: number
+  /* the most an anchored panel may take, where there is room for it */
+  height?: number
   className?: string
   style?: CSSProperties
   dismiss?: Pop
@@ -98,7 +101,7 @@ export function Popover({
     return createPortal(
       <AnimatePresence>
         {open && (
-          <Anchored btn={dismiss?.btn} width={width} phone={phone}>
+          <Anchored btn={dismiss?.btn} width={width} height={height} phone={phone} side={side}>
             {(place, up) => (
               <m.div
                 ref={panel}
@@ -184,17 +187,21 @@ export function Popover({
   )
 }
 
-/* where an anchored panel goes: under its button, or over it when there is more room above; its right edge on the button's,
+/* where an anchored panel goes: under its button, or over it when there is more room above; its right edge on the button's (or its left),
    kept 8 px inside the window; its height whatever room that side has. On a phone it spans the screen like the panel. */
 function Anchored({
   btn,
   width,
+  height,
   phone,
+  side,
   children,
 }: {
   btn?: RefObject<HTMLButtonElement | null>
   width: number
+  height: number
   phone: boolean
+  side: 'left' | 'right'
   children: (place: CSSProperties, up: boolean) => ReactNode
 }) {
   const [at, setAt] = useState<{ place: CSSProperties; up: boolean } | null>(null)
@@ -205,14 +212,14 @@ function Anchored({
       above = r.top,
       up = below < 320 && above > below,
       w = phone ? innerWidth - 16 : Math.min(width, innerWidth - 16),
-      left = phone ? 8 : Math.max(8, Math.min(r.right - w, innerWidth - w - 8))
+      left = phone ? 8 : Math.max(8, Math.min(side === 'left' ? r.left : r.right - w, innerWidth - w - 8))
     setAt({
       up,
       place: {
         left,
         width: w,
         ...(up ? { bottom: innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
-        maxHeight: Math.min(560, (up ? above : below) - 16),
+        maxHeight: Math.min(height, (up ? above : below) - 16),
       },
     })
   }, [])

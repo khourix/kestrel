@@ -28,8 +28,9 @@ if (!site || !fs.existsSync(path.join(site, 'index.html')) || !fs.existsSync(pat
 }
 if (out) fs.mkdirSync(out, { recursive: true })
 
-/* Script budgets, gzip KB. The entry is what every page loads before it can draw; the map chunk loads only where a map shows. */
-const BUDGET = { entry: 215, chunk: 140, map: 380 }
+/* Script budgets, gzip KB. The entry is what every page loads before it can draw; the map chunk loads only where a map shows. earth:
+   the picture of relief and night lights (tools/earth-picture.py), which loads after the map's first paint. */
+const BUDGET = { entry: 215, chunk: 140, map: 380, earth: 180 }
 
 function chrome() {
   const home = os.homedir()
@@ -167,6 +168,7 @@ function routes() {
        country's standing danger, from a fixture live.json; and the open theatre's outline; ?debug hands the map to the check */
     ['map-warning', '?debug'],
     ['map-danger', '?debug'],
+    ['map-usual', '?debug'],
     ['map-outline', `${th}/?debug`],
     /* follow any place (K7, 8.12): an old list of bare theatre ids still pins its theatre, a country can be followed, one that shares
        its theatre's page is followed as the theatre, Start on opens a followed place from the home address in the same step, and
@@ -254,6 +256,10 @@ function budgets() {
       fails.push(`${f} is ${kb.toFixed(0)} KB gzip, over the ${kind} budget of ${BUDGET[kind]} KB`)
   }
   if (!entry) fails.push('no entry script found in index.html')
+  const earth = fs.readdirSync(assets).find(f => /^earth-.*\.jpg$/.test(f)),
+    kb = earth ? fs.statSync(path.join(assets, earth)).size / 1024 : 0
+  if (!earth) fails.push('the picture of relief and night lights is not in the build')
+  else if (kb > BUDGET.earth) fails.push(`${earth} is ${kb.toFixed(0)} KB, over its budget of ${BUDGET.earth} KB`)
   return { fails, sizes, entry }
 }
 
@@ -349,6 +355,10 @@ const partFaults = () => {
     ...[...document.querySelectorAll('[data-panel]')].filter(e => !e.inert).map(e => box(e.dataset.panel, e)),
     ...[...document.querySelectorAll('[data-bar]')].map(e => box(`${e.dataset.bar} bar`, e)),
     ...[...document.querySelectorAll('[data-map-part]')].map(e => box(e.dataset.mapPart, e)),
+    /* the names on the globe: theatres, places, seas, cities and sites, none of which may lie over another or under a panel */
+    ...[...document.querySelectorAll('[data-name][data-at]:not([data-at="off"])')].map(e =>
+      box(`the name ${e.querySelector('.sr-only')?.textContent || e.textContent}`, e),
+    ),
   ]
   const out = []
   parts.forEach(({ name, r }, i) => {
@@ -483,11 +493,18 @@ const MAP_NAME = Object.fromEntries(
     c.map,
   ]),
 )
-const WARNED = {}
+/* and so do its attacks against their usual, from 1.2 times and from twice (map/land.ts) */
+const WARNED = {},
+  USUAL = {}
 for (const t of [...BRIEF.theatres, ...(BRIEF.newer || [])]) {
-  const v = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }[t.level] || 0
-  for (const i of (v && LIVE.outlines?.find(o => o.id === t.id)?.members) || [])
-    if (MAP_NAME[i]) WARNED[MAP_NAME[i]] = Math.max(WARNED[MAP_NAME[i]] || 0, v)
+  const v = { Normal: 0, Watch: 1, Elevated: 2, Critical: 3 }[t.level] || 0,
+    times = t.warning?.usual4 ? t.warning.last4 / t.warning.usual4 : t.warning?.last4 > 5 ? 2 : 0,
+    u = times >= 2 ? 2 : times >= 1.2 ? 1 : 0
+  for (const i of LIVE.outlines?.find(o => o.id === t.id)?.members || []) {
+    const n = MAP_NAME[i]
+    if (n && v) WARNED[n] = Math.max(WARNED[n] || 0, v)
+    if (n && u) USUAL[n] = Math.max(USUAL[n] || 0, u)
+  }
 }
 const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 
@@ -885,10 +902,11 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
             failures.push(`${id}: the map does not draw the lane and its incident (${JSON.stringify(drawn)})`)
         }
       }
-      if (name === 'map-danger' && set.laptop)
+      const scale = { 'map-danger': 'Standing danger', 'map-usual': 'Against usual' }[name]
+      if (scale && set.laptop)
         await page
           .getByRole('group', { name: 'What the colours on the map show' })
-          .getByRole('button', { name: 'Standing danger' })
+          .getByRole('button', { name: scale })
           .click()
       if (name.startsWith('map-') && set.laptop) {
         const st = await page
@@ -898,12 +916,14 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
               if (!m || !m.getSource('outlines') || !m.isStyleLoaded()) return null
               /* danger is a fill once country levels show skill, a rim (lvo) until then (docs/ROLLUP_PLAN.md) */
               const fs = n => m.getFeatureState({ source: 'countries', id: n }) || {}
-              const lv = n => fs(n).warning || fs(n).danger || fs(n).lvo || 0
+              const by = n => ['warning', 'usual', 'danger', 'lvo'].filter(k => fs(n)[k])
+              const lv = n => fs(n)[by(n)[0]] || 0
               const feats = m.getSource('outlines').serialize().data.features
               if (!feats.length) return null
               return {
                 lv: Object.fromEntries(names.map(n => [n, lv(n)])),
-                both: names.filter(n => fs(n).warning && (fs(n).danger || fs(n).lvo)).length,
+                both: names.filter(n => by(n).length > 1).length,
+                by: [...new Set(names.flatMap(by))].join(),
                 rims: names.filter(n => fs(n).lvo).length,
                 outlines: feats.length,
                 shown: JSON.stringify(m.getFilter('outlines')),
@@ -915,7 +935,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
           .then(h => h.jsonValue())
           .catch(() => null)
         if (!st) failures.push(`${id}: the map did not load its outlines`)
-        else if (st.both) failures.push(`${id}: ${st.both} countries carry a warning and a danger at once`)
+        else if (st.both) failures.push(`${id}: ${st.both} countries are coloured by two scales at once`)
         else if (name === 'map-danger') {
           const want = { Iraq: 1, Iran: 3, 'Saudi Arabia': 2, Israel: 0, 'Dem. Rep. Congo': 0 }
           if (Object.entries(want).some(([n, v]) => st.lv[n] !== v))
@@ -924,11 +944,12 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
             )
           else if ((tintStyle === 'outline') !== st.rims > 0)
             failures.push(`${id}: live.json asks for ${tintStyle}, but ${st.rims} countries are drawn as rims`)
-        } else if (name === 'map-warning') {
-          const off = Object.entries(WARNED).filter(([n, v]) => st.lv[n] !== v)
-          if (!Object.keys(WARNED).length || off.length)
+        } else if (name === 'map-warning' || name === 'map-usual') {
+          const [by, want] = name === 'map-usual' ? ['usual', USUAL] : ['warning', WARNED]
+          const off = Object.entries(want).filter(([n, v]) => st.lv[n] !== v)
+          if (!Object.keys(want).length || off.length || st.by !== by)
             failures.push(
-              `${id}: by early warning ${off.map(([n, v]) => `${n} carries ${st.lv[n]}, not ${v}`).join('; ') || 'no theatre is above Steady'}`,
+              `${id}: the land by ${by} (${st.by}): ${off.map(([n, v]) => `${n} carries ${st.lv[n]}, not ${v}`).join('; ') || 'nothing is coloured, or by another scale'}`,
             )
         } else if (!st.shown.includes(`"${th0}"`))
           failures.push(`${id}: the open theatre's outline is not drawn (${st.shown})`)

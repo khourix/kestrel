@@ -630,6 +630,7 @@ const SOURCES: [string, string, string, string][] = [
   ['Tzeva Adom and alerts.in.ua', 'Siren and air-raid alerts', 'Public alerts', 'https://www.oref.org.il'],
   ['GDELT and Google News', 'News counts and links to reports', 'Linked, not copied', 'https://www.gdeltproject.org'],
   ['Natural Earth', 'Borders and coastlines', 'Public domain', 'https://www.naturalearthdata.com'],
+  ['NASA', 'The relief and the night lights on the globe', 'Public domain', 'https://visibleearth.nasa.gov'],
   ['OpenStreetMap and Protomaps', 'The detailed basemap', 'ODbL', 'https://www.openstreetmap.org/copyright'],
 ]
 function Sources() {
