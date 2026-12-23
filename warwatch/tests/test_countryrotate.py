@@ -572,6 +572,27 @@ class CountryAcledTest(unittest.TestCase):
         self.assertEqual(A.read(base)["2026-09"][("COL", "political_violence")], (3, 1))
         self.assertEqual(A.months_before("2026-02", "2025-11"), ["2026-01", "2025-12", "2025-11"])
 
+    def test_the_attacks_a_month_the_pages_draw(self):
+        import countryacled as A
+        import theatres as TH
+        V = "political_violence"
+        rec = {"2026-09": {("ISR", V): (40, 9), ("LBN", "demonstration"): (7, 0)}, "2026-10": {("ISR", V): (30, 2), ("LBN", V): (12, 1)},
+               "2026-11": {("ISR", V): (50, 3), ("LBN", V): (0, 0)}, "2026-12": {("ISR", V): (9, 1)}}
+        got = A.monthly(rec, "2026-12-23", "2026-12-12")
+        self.assertEqual((got["to"], got["months"]), ("2026-12-12", ["2026-09", "2026-10", "2026-11", "2026-12"]))
+        self.assertEqual(got["by"], {"ISR": [40, 30, 50, 9], "LBN": [None, 12, 0, None]})       # not covered is not none
+        self.assertEqual(A.last_months(got, ["ISR", "LBN"], 3), {"months": [42, 50, 9], "monthsTo": "2026-12-12"})
+        self.assertEqual(A.last_months(got, ["LBN"], 4)["months"], [None, 12, 0, None])
+        self.assertEqual((A.last_months(got, ["USA"], 3), A.last_months(None, ["ISR"], 3)), ({}, {}))
+        # the counts run to 28 November: December's rows, if there are any, are not a month anyone has counted
+        self.assertEqual((lambda g: (g["to"], g["months"][-1]))(A.monthly(rec, "2026-12-23", "2026-11-28")), ("2026-11-28", "2026-11"))
+        # and without that day, only whole months count
+        self.assertEqual((lambda g: (g["to"], g["months"][-1]))(A.monthly(rec, "2026-12-23")), ("2026-11-30", "2026-11"))
+        self.assertIsNone(A.monthly({}, "2026-12-23"))
+        demo = A.demo_months("2026-12-23")
+        self.assertEqual((len(demo["months"]), demo["months"][-1], demo["to"]), (48, "2026-12", "2026-12-14"))
+        self.assertEqual({c for m in TH.load()["theatres"].values() for c in m["core"]}, set(demo["by"]))
+
     def test_the_builds_acled_series_sum_their_countries_once_the_record_is_whole_and_ask_hapi_until_then(self):
         import catalog as C
         import countryacled as A

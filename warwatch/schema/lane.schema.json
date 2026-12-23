@@ -124,6 +124,54 @@
               "null"
             ]
           },
+          "usual": {
+            "type": "number"
+          },
+          "usual_of": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "week": {
+            "type": "number",
+            "description": "ships a day over the last 7 days, the same number the theatre's question gives (lanes.flow)"
+          },
+          "week_to": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "who counted the ships in week"
+          },
+          "also": {
+            "type": "array",
+            "description": "what other sources count for the same strait",
+            "items": {
+              "type": "object",
+              "required": [
+                "series",
+                "by",
+                "last",
+                "value"
+              ],
+              "properties": {
+                "series": {
+                  "type": "string"
+                },
+                "by": {
+                  "type": "string"
+                },
+                "last": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
           "window": {
             "type": "integer"
           }

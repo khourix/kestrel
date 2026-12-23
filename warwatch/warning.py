@@ -42,7 +42,8 @@ FRESH_JUMP = 4                  # weeks: a jump this recent, on the record's las
 FEW = 10                        # attacks in four weeks under which a jump is no flare-up to show: countrynow.ACLED_MIN, the line for Strikes
 OLDEST = 8                      # whole weeks missing beyond which the attack counts say nothing about the weeks ahead
 MIN_VOLUME = 1000               # dollars traded: under it a price is a quote nobody took
-TOP = 4                         # markets shown on a theatre's page
+TOP = 5                         # markets shown on a theatre's page
+BETS = 2                        # who a bet counts for: 1 also moved the attacker's own theatre, 2 only the place attacked (marketwarn.counts)
 FIELDS = ["date", "theatre", "state", "chance", "attacks", "attacks_to", "attacks_from", "markets", "market", "model", "prev_hash", "hash"]
 
 
@@ -93,6 +94,15 @@ def reading(c, k, p, to, source):
         out["jump"] = (F.START + dt.timedelta(weeks=last)).isoformat()
         out["flaring"] = k - last <= FRESH_JUMP
     return out
+
+
+def counted_to(path=None):
+    """The day ACLED's weekly counts run to, as last sent, or None."""
+    try:
+        with open(path or ACLED, encoding="utf-8") as f:
+            return dt.date.fromisoformat(json.load(f)["to"]).isoformat()
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def sent(cores, today, path=None):
@@ -202,7 +212,7 @@ PART_WORD = (("nuclear", "nuclear sites"), ("natanz", "nuclear sites"), ("fordow
 def words(key, q="", past=False):
     """A group in words: "the US attacks Iran", "NATO and Russia clash"; in the past for an attack that came."""
     kind, who, where, part = key
-    if re.search(r"\bclash|\bx\b|engagement", q, re.I) and kind == "strike":
+    if M.CLASH.search(q) and kind == "strike":
         return f"{NAMES[who[0]]} and {NAMES[where]} clash{'ed' if past else ''}"
     verb = PAST[kind] if past else VERB[kind]
     part = next((w for k, w in PART_WORD if part.startswith(k)), part[:1].upper() + part[1:])
@@ -212,7 +222,8 @@ def words(key, q="", past=False):
 
 
 def markets(questions, cores, today, curve):
-    """{theatre: [group, ...]}, the likeliest first: what it asks in words, the chance in 28 days, and its most telling question."""
+    """{theatre: [group, ...]}: what it asks in words, the chance in 28 days, and its most telling question. The ones that count for the
+    theatre come first, the likeliest ahead; after them, marked "counts": False, those on an attack its own countries would make elsewhere."""
     groups, came = {}, set()
     for x in questions.values():
         key = M.act(x["q"])
@@ -228,9 +239,20 @@ def markets(questions, cores, today, curve):
         best = min((x for x in xs if M.NEAREST <= (x["by"] - today).days <= M.FARTHEST), key=lambda x: abs((x["by"] - today).days - M.AHEAD))
         row = {"what": words(key, best["q"]), "p": round(M.corrected(p, curve), 4), "q": best["q"], "price": round(best["p"], 3), "by": best["by"].isoformat(),
                "url": best["url"], "n": len(xs)}
+        count = M.counts(key, cores, any(M.CLASH.search(x["q"]) for x in xs))
         for t in M.places(key, cores):
-            out.setdefault(t, []).append(row)
-    return {t: sorted(v, key=lambda r: -r["p"]) for t, v in out.items()}
+            out.setdefault(t, []).append(row if t in count else {**row, "counts": False})
+    return {t: sorted(v, key=lambda r: (not counts(r), -r["p"])) for t, v in out.items()}
+
+
+def counts(row):
+    """Does this bet move the theatre's warning, or is it only listed there?"""
+    return row.get("counts", True)
+
+
+def top(ms):
+    """The likeliest bet that counts for the theatre, or None."""
+    return next((r for r in ms or [] if counts(r)), None)
 
 
 def hits(questions, cores, today):
@@ -252,7 +274,7 @@ def join(cores, att, mkt, hit=None):
     out = {}
     for t in cores:
         a, ms, h = att.get(t), mkt.get(t) or [], (hit or {}).get(t)
-        pa, pm = (a or {}).get("p"), ms[0]["p"] if ms else None
+        pa, pm = (a or {}).get("p"), (top(ms) or {}).get("p")
         jumped = bool((a or {}).get("flaring"))
         few = jumped and a.get("last4", FEW) < FEW
         flaring = jumped and not few
@@ -327,6 +349,11 @@ def _digest(prev, row):
     return hashlib.sha256((prev + "|" + "|".join(str(row[k]) for k in FIELDS[:-2])).encode()).hexdigest()
 
 
+def version():
+    """What the record's rows name as their model: the weights' version, and the rule that puts a bet on a theatre."""
+    return f"{F.version()}-bets{BETS}"
+
+
 def rows(path=None):
     try:
         with open(path or FORWARD, newline="", encoding="utf-8") as f:
@@ -348,9 +375,9 @@ def append(ws, day, model="", path=None):
         if not old:
             out.writeheader()
         for t, w in ws.items():
-            a, ms = w.get("attacks") or {}, w.get("markets") or []
+            a, m = w.get("attacks") or {}, top(w.get("markets")) or {}
             row = {"date": day, "theatre": t, "state": w["state"], "chance": w["p"], "attacks": "" if a.get("p") is None else a["p"], "attacks_to": a.get("to", ""),
-                   "attacks_from": a.get("source", ""), "markets": ms[0]["p"] if ms else "", "market": ms[0]["what"] if ms else "", "model": model}
+                   "attacks_from": a.get("source", ""), "markets": m.get("p", ""), "market": m.get("what", ""), "model": model}
             row["prev_hash"] = prev
             row["hash"] = prev = _digest(prev, row)
             out.writerow(row)

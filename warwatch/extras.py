@@ -890,7 +890,7 @@ def collect():
     try:      # theatre airports and diversions from the archive tables (flights.py), one day behind
         import flights
         import store
-        ex["air"], ex["div"] = flights.map_items(os.path.join(store.BACKFILL, "flights"))
+        ex["air"], ex["div"] = flights.map_items(os.path.join(store.BACKFILL, "flights"), short=flights.short_days(store.backfill(flights.DONE)))
     except Exception as e:
         ex["errors"].append(f"flights: {str(e)[:80]}")
     try:      # dark ships on radar and loitering, cached by the slow job (gfw.py), about five days behind

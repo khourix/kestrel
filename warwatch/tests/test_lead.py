@@ -121,6 +121,39 @@ class CountryLead(unittest.TestCase):
             self.assertEqual(lead.plural(row[1]), row[1] not in one, row[1])
 
 
+class Warned(unittest.TestCase):
+    """The first card of a theatre's page: one sentence or two on why its early warning stands where it does."""
+
+    def why(self, state, by, now=None, p=.03, markets=(), hit=None, **attacks):
+        return lead.warned_why({"state": state, "by": by, "p": p, "attacks": attacks or None, "markets": list(markets), "hit": hit}, now)
+
+    def test_a_jump_says_its_week_and_never_a_chance(self):
+        self.assertEqual(self.why("flaring", "attacks", "war", .62, last4=1899, usual4=221, jump="2026-11-07"),
+                         "Attacks jumped in the week of 7 Nov. 1,899 attacks in the last four weeks counted, against a usual 221.")
+
+    def test_a_bet_names_the_attack(self):
+        self.assertEqual(self.why("warning", "markets", p=.214, markets=[{"what": "the US attacks Iran"}], last4=10, usual4=9),
+                         "Betting markets give a 21% chance that the US attacks Iran within four weeks.")
+
+    def test_a_pattern_above_the_count_says_so(self):
+        self.assertEqual(self.why("watch", "attacks", p=.09, last4=100, usual4=210),
+                         "The pattern of weekly attacks gives a 9% chance of a jump within four weeks, although the count itself is below usual: 100 against 210.")
+        self.assertEqual(self.why("watch", "attacks", p=.09, last4=12, usual4=0),
+                         "The pattern of weekly attacks gives a 9% chance of a jump within four weeks. 12 attacks in the last four weeks counted, where none is usual.")
+
+    def test_watch_without_a_sign_ahead(self):
+        self.assertEqual(self.why("watch", "hit", hit={"what": "the US attacked Iran", "day": "2026-12-20"}),
+                         "The US attacked Iran around 20 Dec, which keeps it on Watch for four weeks. Neither attack counts nor betting markets point to more.")
+        self.assertEqual(self.why("watch", "few", jump="2026-11-28", last4=6, usual4=1),
+                         "Attacks jumped in the week of 28 Nov, but they are few: 6 attacks in four weeks, against a usual 1.")
+
+    def test_steady_is_not_calm(self):
+        self.assertEqual(self.why("steady", None, "war", last4=226, usual4=212), "War is under way. No sign of a jump: 226 attacks in four weeks, close to the usual 212.")
+        self.assertEqual(self.why("steady", None, last4=1, usual4=4), "Little fighting. No sign of a jump: 1 attack in four weeks, below the usual 4.")
+        self.assertEqual(self.why("steady", None, last4=0, usual4=0), "No fighting. No attacks counted in the last four weeks, which is usual.")
+        self.assertEqual(self.why("steady", None), "No fighting. No attacks are counted here, and no betting market points to one.")
+
+
 class OtherLeads(unittest.TestCase):
     def test_theatre_moved_unchanged_with_the_hand_line_in_front(self):
         self.assertEqual(lead.theatre_headline("Iran", "Normal", 0), share.theatre_headline("Iran", "Normal", 0))

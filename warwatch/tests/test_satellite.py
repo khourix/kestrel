@@ -672,6 +672,27 @@ class TestBaseWatch(unittest.TestCase):
         self.assertEqual(gr["apron"]["img"], {"m": "img/bases/x_m_apron.jpg", "md": "2026-10-14", "rb": "img/bases/x_rb_apron.jpg", "rbd": "2026-10-02"})
         self.assertEqual(gr["ground"]["img"], {})
 
+    def test_a_site_has_a_small_picture_for_lists_cut_once_for_each_new_image(self):
+        import basewatch as B
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow is not installed here")
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("x_a", "x_r", "y_r"):
+                Image.new("RGB", (900, 900), (90, 120, 60)).save(os.path.join(d, name + ".jpg"))
+            rows = {(i, k): [i, k, day, scene] for i, k, day, scene in (("x", "a", "2026-12-12", "S2"), ("x", "r", "2026-12-14", "S1"), ("y", "r", "2026-10-01", "S1o"),
+                                                                        ("z", "a", "2026-12-12", "S2z"))}      # z's image never reached the disk
+            self.assertEqual(B.small_pictures(rows, d), 2)
+            self.assertEqual((rows[("x", "t")], rows[("y", "t")], ("z", "t") in rows), (["x", "t", "2026-12-12", "S2"], ["y", "t", "2026-10-01", "S1o"], False))
+            with Image.open(os.path.join(d, "x_t.jpg")) as im:
+                self.assertEqual(im.size, B.SMALL)
+            self.assertLess(os.path.getsize(os.path.join(d, "x_t.jpg")), 40_000)
+            self.assertEqual(B.small_pictures(rows, d), 0)
+            rows[("x", "a")] = ["x", "a", "2026-12-20", "S2b"]
+            self.assertEqual(B.small_pictures(rows, d), 1)
+            self.assertEqual(rows[("x", "t")][2], "2026-12-20")
+
     def test_construction_note_needs_two_images_in_a_row(self):
         import basewatch as B
         d = tempfile.mkdtemp()

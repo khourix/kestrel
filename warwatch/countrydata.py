@@ -34,6 +34,7 @@ import brand  # noqa: E402
 import config as C  # noqa: E402
 import contract  # noqa: E402
 import countries as K  # noqa: E402
+import countryacled  # noqa: E402
 import countrysignals as CS  # noqa: E402
 
 SOURCES = ("travel_us", "travel_uk", "travel_ca", "travel_de", "gdacs", "who_don", "ioda", "usgs", "gdelt", "views", "ucdp_candidate",
@@ -829,7 +830,17 @@ def world_alerts(pages):
             marks.append(m)
     for m in marks:
         m["countries"].sort(key=lambda c: c["name"])
+        m["id"] = alert_id(m)
     return sorted(marks, key=lambda m: (m["date"] or "", m["source"]), reverse=True)
+
+
+def alert_id(m):
+    """An alert's own number at its source, which no edit to its title or its size changes: "usgs-us7000u7x6", "gdacs-1583419",
+    "who-2026-don638"; IODA numbers none, so its is the country and the day the outage began."""
+    url = m.get("url") or ""
+    own = {"USGS": r"eventpage/([\w-]+)", "GDACS": r"eventid=(\d+)", "WHO": r"item/([\w-]+)"}.get(m["source"])
+    hit = own and re.search(own, url)
+    return f"{m['source']}-{hit[1] if hit else m['countries'][0]['id'] + '-' + (m['date'] or '')[:10]}".lower()
 
 
 def _places(names):
@@ -868,7 +879,7 @@ def alert_feed(marks, pages):
             title, detail = "Internet outage", ". ".join(x[0].upper() + x[1:] for x in m["lines"]) + ". IODA"
         out.append({"date": m["date"], "kind": "alert", "theatre": theatre, "title": title, "detail": detail,
                     "to": {"view": "country", "id": cs[0]["id"]}, "hazard": m["kind"], "where": _places([c["name"] for c in cs]),
-                    "level": m["level"]})
+                    "level": m["level"], "_id": alert_id(m)})
     return out
 
 
@@ -1015,6 +1026,7 @@ def write(out_dir, demo=False, topo=None, repo=None, get=_get, now=None, manifes
         extras = contract.country_extras(body, sees_of.get(cid), today, generated, tm, sorted(in_country.get(body["iso2"], []), key=lambda x: x["name"]),
                                          (readings or {}).get(body["iso3"]), CN.public(cn) if cn else None,
                                          None if tripwires is None else tripwires.get(("country", cid), []))
+        extras.update(countryacled.last_months((into or {}).get("attack_months"), [body["iso3"]], contract.PLACE_MONTHS))
         files[f"country/{cid}.json"] = contract.country_file(generated, body, info, extras)
     if readings and any(r.get("days") for r in readings.values()):   # Signals by country: the grid, the build-up and the list
         files["signals/countries.json"] = contract.country_signals(generated, list(pages.values()), readings)

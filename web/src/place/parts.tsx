@@ -9,6 +9,7 @@ import { Lnk, LevelChip, NowMark, Spark, Tag } from '../components/ui'
 import {
   type TheatreMember,
   DOMAIN_GROUP,
+  fmtZ,
   levelWord,
   shortDate,
   short,
@@ -354,12 +355,7 @@ export function SignalRow({
             {s.latest == null ? 'No data' : sigNum(s.unit, s.latest)}
           </span>
           {s.latest != null && s.usual != null && <span>usual {sigNum(s.unit, s.usual)}</span>}
-          {s.z != null && (
-            <span className="num">
-              {s.z >= 0 ? '+' : '−'}
-              {Math.abs(s.z).toFixed(1)} SD
-            </span>
-          )}
+          {s.z != null && <span className="num">{fmtZ(s.z)} SD</span>}
           {s.day && <span className="text-fg3">{shortDate(s.day)}</span>}
           {late && <span className="text-fg">late</span>}
         </p>
@@ -404,10 +400,7 @@ export function GroupStrips({
                 style={{ width: `${(Math.max(0, d.z) / most) * 100}%` }}
               />
             </span>
-            <span className="num text-right text-fg2">
-              {d.z >= 0 ? '+' : '−'}
-              {Math.abs(d.z).toFixed(1)} SD
-            </span>
+            <span className="num text-right text-fg2">{fmtZ(d.z)} SD</span>
           </>
         )
         return (

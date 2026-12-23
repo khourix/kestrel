@@ -8,6 +8,7 @@ sentence, then at most two short added ones while it still fits. The app's name 
     country(...)   a country, from the first matching row of the table in section 12.2
     theatre(...)   a theatre: today's share sentence (moved here from share.theatre_headline unchanged), with the hand Now line
                    in front when there is one
+    warned_why(...) why a theatre's early warning stands where it does, the sentence in the first card of its page
     lane(...)      a sea lane: incidents in 30 days and transits against their usual, leaving out a part it has no data for
     site(...)      a site: what its last radar pass read against its usual
 """
@@ -187,6 +188,48 @@ def warned(level):
     """A theatre's level in words, once the level is its early warning (warning.py)."""
     return {"Watch": "has early signs of trouble ahead", "Elevated": "has a warning on for the next four weeks",
             "Critical": "is flaring up: attacks have jumped"}.get(level, "has no early sign of worse in the next four weeks")
+
+
+def _count(n, one="attack"):
+    return f"{n:,} {one}{'' if n == 1 else 's'}"
+
+
+def _against(a):
+    """", against a usual 221" or ", where none is usual": the usual four weeks beside the last four counted."""
+    return f", against a usual {a['usual4']:,}" if a.get("usual4") else ", where none is usual"
+
+
+FIGHTING = {"war": "War is under way", "strikes": "Strikes are under way", "tension": "Tension, with little fighting"}
+CLOSE = 0.15     # the last four weeks within this share of the usual are close to it
+
+
+def warned_why(w, now=None):
+    """Why a theatre's early warning (warning.py) stands where it does: what the first card of its page says. now: its Now word.
+    'Attacks jumped in the week of 7 Nov. 1,899 in the last four weeks counted, against a usual 221.'"""
+    a, by, p = w.get("attacks") or {}, w.get("by"), round(100 * (w.get("p") or 0))
+    last, usual = a.get("last4"), a.get("usual4")
+    counted = "" if last is None else f" {_count(last)} in the last four weeks counted{_against(a)}."
+    if w["state"] == "flaring":
+        return f"Attacks jumped in the week of {human(a['jump'])}.{counted}"
+    if by == "markets":
+        return f"Betting markets give a {p}% chance that {w['markets'][0]['what']} within four weeks."
+    if by == "attacks":
+        low = usual and last < usual * (1 - CLOSE)
+        return f"The pattern of weekly attacks gives a {p}% chance of a jump within four weeks" + \
+            (f", although the count itself is below usual: {last:,} against {usual:,}." if low else f".{counted}")
+    if by == "hit":
+        return f"{_cap(w['hit']['what'])} around {human(w['hit']['day'])}, which keeps it on Watch for four weeks. Neither attack counts nor betting markets point to more."
+    if by == "few":
+        return f"Attacks jumped in the week of {human(a['jump'])}, but they are few: {_count(last)} in four weeks{_against(a)}."
+    head = FIGHTING.get(now, "No fighting" if not last else "Little fighting" if last < 10 else "Some fighting")
+    if last is None:
+        return f"{head}. No attacks are counted here, and no betting market points to one."
+    if not last:
+        return f"{head}. No attacks counted in the last four weeks" + (", which is usual." if not usual else f", against a usual {usual:,}.")
+    if not usual:
+        return f"{head}. {_count(last)} counted in the last four weeks, where none is usual."
+    near = "close to" if abs(last / usual - 1) <= CLOSE else "above" if last > usual else "below"
+    return f"{head}. No sign of a jump: {_count(last)} in four weeks, {near} the usual {usual:,}."
 
 
 def theatre_headline(name, level, tells, members=None, warning=False):

@@ -21,6 +21,7 @@ import io
 import math
 import os
 import re
+import statistics
 import tarfile
 import urllib.request
 
@@ -425,12 +426,21 @@ def _rows(folder, prefix, months):
     return out
 
 
-def map_items(folder, today=None, days=7, base=28):
+SHORT = 0.9      # a day with under this share of the two weeks before's airline legs was read, or received, only in part
+
+
+def short_days(legs):
+    """The days of the archive's own coverage count (DONE) that hold only part of a day, such as one read before the archive was whole:
+    a fall in every airport's departures at once says something about the receivers, not about the airports."""
+    legs = sorted(legs)
+    return {legs[i][0] for i in range(14, len(legs)) if legs[i][1] < SHORT * statistics.median(v for _, v in legs[i - 14:i])}
+
+
+def map_items(folder, today=None, days=7, base=28, short=()):
     """-> (airports, events) for the map from the archive tables: each theatre airport's departures on the newest day against its
     median over the 28 days before, with its diversions, turnbacks, holds and business-jet departures in the last 7 days; and the
-    last 7 days' diversions and turnbacks."""
+    last 7 days' diversions and turnbacks. short: days that hold only part of a day (short_days), never taken as the newest."""
     import datetime as dt
-    import statistics
     try:
         with open(os.path.join(folder, "places.csv"), newline="") as f:
             places = {r["icao"]: r for r in csv.DictReader(f)}
@@ -441,9 +451,10 @@ def map_items(folder, today=None, days=7, base=28):
     rows = _rows(folder, "airports", months)
     if not rows:
         return [], []
-    last = max(r["date"] for r in rows)
+    newest = max(r["date"] for r in rows)
+    last = max((r["date"] for r in rows if r["date"] not in short), default=newest)
     d_last = dt.date.fromisoformat(last)
-    recent = (d_last - dt.timedelta(days=days - 1)).isoformat()
+    recent = (dt.date.fromisoformat(newest) - dt.timedelta(days=days - 1)).isoformat()      # what was seen on a short day still happened
     first = (d_last - dt.timedelta(days=days + base - 1)).isoformat()
     by = {}
     for r in rows:

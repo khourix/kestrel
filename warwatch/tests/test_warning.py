@@ -129,6 +129,58 @@ class Markets(unittest.TestCase):
         self.assertEqual(sum("tag_slug=iran" in u and "closed=false" in u for u in asked), 2)
 
 
+class WhoABetCountsFor(unittest.TestCase):
+    """A bet moves the theatre where the attack would come, and is only listed on the attacker's own page (docs/WARNING.md, "After the test")."""
+    CORES = {**CORES, "ukraine": ["UKR"], "europe_east": ["POL", "LTU", "LVA", "EST", "FIN", "ROU"], "korea": ["KOR", "PRK"], "southasia": ["IND", "PAK"], "afpak": ["AFG", "PAK"],
+             "caucasus": ["ARM", "AZE", "GEO"]}
+
+    def read(self, *questions):
+        return W.markets(W.parse([event(q, p, mid=q) for q, p in questions]), self.CORES, DAY, [0.0, 1.0])
+
+    def counted(self, q):
+        return sorted(t for t, ms in self.read((q, .4)).items() if W.counts(ms[0]))
+
+    def test_the_attackers_own_theatre_is_not_moved(self):
+        got = self.read(("Iran strikes Israel by January 31, 2027?", .4))
+        self.assertEqual(sorted(got), ["iran", "israel"])                         # both pages list it
+        self.assertEqual([t for t in got if W.counts(got[t][0])], ["israel"])     # it counts for one
+        self.assertIs(got["iran"][0]["counts"], False)
+        self.assertNotIn("counts", got["israel"][0])
+        ws = W.join(self.CORES, {"iran": {"p": .02, "last4": 0, "usual4": 0}}, got)
+        self.assertEqual((ws["israel"]["by"], ws["iran"]["by"], ws["iran"]["p"], ws["iran"]["state"]), ("markets", None, .02, "steady"))
+
+    def test_the_bets_that_count_come_first_whatever_their_chance(self):
+        got = self.read(("Iran strikes Israel by January 31, 2027?", .6), ("Israel strikes Iran by January 31, 2027?", .2))["iran"]
+        self.assertEqual([(m["what"], W.counts(m)) for m in got], [("Israel attacks Iran", True), ("Iran attacks Israel", False)])
+        self.assertEqual(W.top(got)["what"], "Israel attacks Iran")
+        w = W.join(self.CORES, {}, {"iran": got})["iran"]
+        self.assertEqual((w["p"], contract.warning_row(w)["what"]), (got[0]["p"], "Israel attacks Iran"))
+
+    def test_a_bet_that_only_lists_is_no_reading(self):
+        got = {"korea": [{"what": "North Korea attacks Japan", "p": .3, "counts": False}]}
+        self.assertNotIn("korea", W.join(self.CORES, {}, got))      # with no attack counts either, there is nothing to say
+        w = W.join(self.CORES, {"korea": {"last4": 0, "usual4": 0}}, got)["korea"]
+        self.assertEqual((w["state"], w["p"], w["by"], len(w["markets"])), ("steady", 0, None, 1))
+
+    def test_a_clash_counts_for_both_sides(self):
+        self.assertEqual(self.counted("India x Pakistan military clash by January 31, 2027?"), ["afpak", "southasia"])
+
+    def test_nato_and_russia_count_for_the_eastern_flank(self):
+        self.assertEqual(self.counted("NATO x Russia military clash by January 31, 2027?"), ["europe_east"])
+
+    def test_an_attack_on_a_country_with_no_theatre_moves_none(self):
+        self.assertEqual(self.counted("Ukraine strikes Moscow, Russia by January 31, 2027?"), [])
+
+    def test_the_record_names_the_rule_and_the_bet_that_counts(self):
+        ws = W.join(self.CORES, {"iran": {"p": .02, "last4": 0}}, self.read(("Iran strikes Israel by January 31, 2027?", .4)))
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "warning.csv")
+            W.append(ws, "2026-12-23", W.version(), p)
+            rows = {r["theatre"]: r for r in W.rows(p)}
+        self.assertTrue(rows["israel"]["model"].endswith("-bets2"))
+        self.assertEqual((rows["israel"]["market"], rows["iran"]["market"], rows["iran"]["markets"]), ("Iran attacks Israel", "", ""))
+
+
 class States(unittest.TestCase):
     def test_the_lines(self):
         self.assertEqual([W.state(p, False) for p in (0, .049, .05, .149, .15, .9)], ["steady", "steady", "watch", "watch", "warning", "warning"])
@@ -170,7 +222,7 @@ class States(unittest.TestCase):
             self.assertEqual(W.sent(CORES, DAY + dt.timedelta(days=90), p), {})      # too old to say anything
 
 
-class Record(unittest.TestCase):
+class WarningRecord(unittest.TestCase):
     def test_one_row_a_theatre_a_day_chained(self):
         ws = demo.warnings(CORES, DAY)
         with tempfile.TemporaryDirectory() as tmp:

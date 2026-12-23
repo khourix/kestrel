@@ -111,7 +111,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(ch[0]["party"], ["ERI", "SDN"])
 
 
-class Record(unittest.TestCase):
+class LifeRecord(unittest.TestCase):
     def test_append_apply_and_chain(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = os.path.join(tmp, "life.csv")
@@ -179,7 +179,7 @@ class Parties(unittest.TestCase):
             self.assertEqual(TL.links_kept(os.path.join(tmp, "links.json")), TCD_LINK)
 
 
-class Rollup(unittest.TestCase):
+class LifeRollup(unittest.TestCase):
     def test_population_weighted_mean(self):
         sc, lv = TL.rollup_level(["A", "B"], {"A": 80, "B": 40}, {"A": 3, "B": 1})
         self.assertAlmostEqual(sc, 70.0)

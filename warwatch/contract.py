@@ -21,6 +21,7 @@
     data/v1/alerts.json                every open official alert once, with a point for the World map (countrydata.py)
     data/v1/places.json                every place (country, theatre, sea lane, site) once, for Places, search and the map (places(),
                                        KESTREL_SPEC.md section 5.2, added December 2026)
+    data/v1/ships.json                 UKMTO's reports on ships in the last 90 days, in their own words (ships(), added December 2026)
 
 Every file also carries "contract": the contract's minor version (CONTRACT), so the app can tell a newer file from a broken
 one. The new files' shapes are JSON Schemas in warwatch/schema/, which test_contract.py checks the demo render against.
@@ -37,11 +38,15 @@ import re
 
 import brand
 import config as C
+import countryacled
 import countryfamilies as CF
+import feedgroups
 import geo
 import lead
 import placechanges
 import share
+import shipreports
+import shortnames
 import theatrelife
 import warning
 from tells import SHORT as _TELL_SHORT
@@ -76,6 +81,7 @@ SHAPES = {
              "lead": str, "health": dict, "sources": dict},
     "lanes": {"type": str, "features[]": list},
     "alerts": {"alerts[]": list, "sources": dict},
+    "ships": {"reports[]": list, "checked": OPT_STR, "days": int},      # UKMTO's reports on ships, in its own words (shipreports.py)
     # every country's signals beside each other, for Signals by country (country_signals, 22 December 2026)
     "countrysignals": {"dates": list, "families[]": list, "countries[]": list},
     "country": {"id": str, "iso2": str, "name": str, "continent": str, "capital": (str, type(None)), "ll": (list, type(None)),
@@ -118,6 +124,7 @@ ITEMS = {
                         "kept": int, "usual": OPT_NUM},
     "alerts.alerts": {"source": str, "kind": str, "level": (str, type(None)), "title": str, "date": (str, type(None)), "url": str,
                       "ll": list, "at": str, "countries": list, "lines": list},
+    "ships.reports": {"id": str, "n": int, "ll": list, "day": str, "what": str, "attack": bool, "where": str, "text": str, "url": str},
 }
 # kind.key -> {key: type} for an object (not a list) that must carry these keys when it is there
 FIELDS = {
@@ -227,7 +234,7 @@ def schema_problems(obj, schema, path="$", root=None):
     return out
 
 
-CONTRACT = "1.1"   # the contract's minor version, on every file beside generated (KESTREL_SPEC.md, section 5.1)
+CONTRACT = "1.2"   # the contract's minor version, on every file beside generated (KESTREL_SPEC.md, section 5.1)
 
 
 def _head(kind, generated, **body):
@@ -258,8 +265,21 @@ def _box_center(t):
     return [round((lo0 + lo1) / 2, 3), round((la0 + la1) / 2, 3)]
 
 
-def _view(t):
-    v = C.THEATRES.get(t, {}).get("view")
+VIEW_PAD = 0.06     # room round the countries of a theatre with no frame of its own, as a share of their width and height
+
+
+def _view(t, tm=None):
+    """The frame the map opens a theatre in, [[west, south], [east, north]]: its hand frame (config.THEATRES), widened where one of its
+    core countries runs past it, else its core countries' own bounds with a little room. None for a theatre that has neither."""
+    import theatres as TH
+    v, rows = C.THEATRES.get(t, {}).get("view"), TH.countries()
+    land = [rows[c] for c in ((tm or _theatre_map())["theatres"].get(t) or {}).get("core", []) if c in rows and rows[c]["lat_min"] != ""]
+    box = land and (min(float(r["lon_min"]) for r in land), max(float(r["lon_max"]) for r in land), min(float(r["lat_min"]) for r in land), max(float(r["lat_max"]) for r in land))
+    if box and v:
+        v = (min(v[0], box[0]), max(v[1], box[1]), min(v[2], box[2]), max(v[3], box[3]))
+    elif box:
+        x, y = VIEW_PAD * (box[1] - box[0]), VIEW_PAD * (box[3] - box[2])
+        v = tuple(round(q, 2) for q in (box[0] - x, box[1] + x, box[2] - y, box[3] + y))
     return [[v[0], v[2]], [v[1], v[3]]] if v else None
 
 
@@ -410,14 +430,6 @@ def _usual(pts, skip=7, days=365):
     return {"median": round(q(.5), 2), "low": round(q(.1), 2), "high": round(q(.9), 2), "days": len(old)}
 
 
-def _recent(pts, days=7):
-    if not pts:
-        return None
-    end = dt.date.fromisoformat(pts[-1][0][:10])
-    v = [x for d, x in pts if (end - dt.date.fromisoformat(d[:10])).days < days]
-    return sum(v) / len(v) if v else None
-
-
 def _fmt(x):
     return f"{x:.0f}" if abs(x) >= 10 else f"{x:.1f}".rstrip("0").rstrip(".")
 
@@ -429,34 +441,39 @@ def _near(data, lids):
     return sum(1 for a in data.get("ship_attacks") or [] if a["day"] >= since and lanes.lane_at(a["lat"], a["lon"], shapes, lids))
 
 
+def _ships(r):
+    return f"{r:.0f}" if r >= 1 else _fmt(r)
+
+
 def question(data, t):
     """Added November 2026: the question a theatre's page opens with (config.QUESTIONS) and a one-line answer from the first of its
-    series that has data. "flow": the last 7 days' mean against the strait's normal traffic (lanes.normal, never a usual learned
-    from the crisis itself) and the attacks on ships UKMTO lists nearby in those days; "count": the latest 7-day count. The words
-    follow fixed cut-offs, so the same numbers always read the same way. None when no series answers."""
+    series that has data. "flow": the last 7 days' mean against the strait's normal traffic (lanes.flow; lanes.normal, never a usual learned
+    from the crisis itself), what any other source counts, and the attacks on ships UKMTO lists nearby in those days; "count": the latest
+    7-day count. The words follow fixed cut-offs, so the same numbers always read the same way. None when no series answers."""
     q = getattr(C, "QUESTIONS", {}).get(t)
     if not q:
         return None
     text, ids, how = q[:3]
+    if how == "flow":
+        import lanes
+        f = lanes.flow(lambda sid: _pts(data, sid)[1], q[3], data["generated"][:10])
+        if not f:
+            return None
+        s, r, norm, hit = _pts(data, f["series"])[0], f["value"], f["norm"], _near(data, q[4])
+        k = r / norm[0]
+        word = ("Barely." if k < .25 else "Partly." if k < .75 else "Yes, but ships were attacked there this week." if hit else
+                "Yes, much as usual." if k < 1.25 else "Yes, busier than usual.")
+        others = "".join(f", or {_ships(x['value'])} by {x['by']}'s count" for x in f["also"])
+        say = f"About {_ships(r)} ships a day in the week to {lead.human(f['last'][:10])} ({f['by']}){others}, against about {_fmt(norm[0])} in {norm[1] or 'its best year'}" + (
+            f", and {hit} attack{'' if hit == 1 else 's'} on ships nearby reported to the UK Navy this week." if hit else ".")
+        return {"series": f["series"], "label": s["l"], "url": s.get("url", ""), "last": f["last"], "q": text, "word": word, "say": say, "value": r,
+                "attacks": hit, "by": f["by"], "also": f["also"], "usual": {"median": norm[0], "low": None, "high": None, "days": None, "of": norm[1]}}
     for sid in ids:
         s, pts = _pts(data, sid)
         if not s or len(pts) < 8:
             continue
         u = _usual(pts)
         src = {"series": sid, "label": s["l"], "url": s.get("url", ""), "last": pts[-1][0]}
-        if how == "flow":
-            import lanes
-            r, norm = _recent(pts), lanes.normal(q[3], _pts(data, f"portwatch_{q[3]}")[1])
-            if r is None or not norm:
-                continue
-            k = r / norm[0]
-            hit = _near(data, q[4])
-            word = ("Barely." if k < .25 else "Partly." if k < .75 else "Yes, but ships were attacked there this week." if hit else
-                    "Yes, much as usual." if k < 1.25 else "Yes, busier than usual.")
-            say = f"About {_fmt(r)} ships a day this past week, against about {_fmt(norm[0])} in {norm[1] or 'its best year'} (IMF PortWatch)" + (
-                f", and {hit} attack{'' if hit == 1 else 's'} on ships nearby reported to the UK Navy." if hit else ".")
-            return dict(src, q=text, word=word, say=say, value=round(r, 2), attacks=hit,
-                        usual={"median": norm[0], "low": None, "high": None, "days": None, "of": norm[1]})
         last = pts[-1][1]
         word = "No." if last == 0 else "Yes."
         say = (f"{_fmt(last)} in the last 7 days" + (f", against a usual {_fmt(u['median'])}." if u else ".")) if last else \
@@ -569,7 +586,9 @@ def feed(data):
                           if x.get("rec_of") == "places" and own.get("episodes")
                           else f"Tripwire. Fired before {rec['caught']} of {rec['events']} past events" if rec.get("events")
                           else "Tripwire. New, no history to test yet")
-                add({"date": x["date"], "kind": "tell", "theatre": t, "title": x["n"], "detail": detail, "to": {"view": "theatre", "id": t}})
+                at = x.get("place")      # the place that set it off, for the event it belongs to (feedgroups)
+                add({"date": x["date"], "kind": "tell", "theatre": t, "title": x["n"], "detail": detail, "to": {"view": "theatre", "id": t},
+                     **({"_place": (placechanges.VIEW[at["kind"]], at["id"])} if at else {})})
     for t, h in (data.get("hist") or {}).items():
         if t not in data["theatres"] or t == "global":
             continue
@@ -789,19 +808,36 @@ def brief(data):
             ths[-1]["memberLevels"] = ml
         w = (data.get("warnings") or {}).get(t)
         if w:
-            ths[-1]["warning"] = warning_row(w)
+            ths[-1]["warning"] = warning_row(w, counts=True)
         if t in twins:
             ths[-1]["country"] = twins[t]
+        ths[-1].update(_months(data, t, BRIEF_MONTHS, to=False))
     mo = data.get("model") or {}
     g = data.get("global") or {}
     return _head("brief", data["generated"], demo=bool(data.get("demo")), eventsThrough=(data.get("events") or {}).get("through", ""),
                  headline=head, counts=dict(counts, strong=sum(x["strong"] for x in ths), basesWatched=len((data.get("map") or {}).get("bases") or [])), **{"global": {"level": g.get("level"), "score": g.get("score"), "lead": g.get("lead")}},
                  regions=[{"id": r["id"], "name": r["name"], "theatres": r["kids"], "level": r["level"], "lead": r.get("lead")} for r in data.get("regions") or []],
-                 theatres=ths, **({"newer": _safe("newer theatres", newer, data) or [], "warningSince": C.THEATRE_WARNING_SINCE} if data.get("warnings") else {}),
-                 countries=_safe("country levels", share.country_levels, data), feed=feed(data)[:400],
+                 theatres=ths, **({"monthsTo": data["attack_months"]["to"]} if data.get("attack_months") else {}), **({"newer": _safe("newer theatres", newer, data) or [], "warningSince": C.THEATRE_WARNING_SINCE} if data.get("warnings") else {}),
+                 countries=_safe("country levels", share.country_levels, data), feed=feedgroups.stamp(feed(data)[:400]),
                  changes=(data.get("place_changes") or [])[:placechanges.WORLD_MAX], places={"watch": data.get("place_watch") or [], "colour": level_colour()},
                  model={"version": mo.get("v"), "fitted": mo.get("fitted"), "active": bool(mo.get("active")), "gates": mo.get("gates")},
                  health=_safe("health", health, data), replay=_safe("replay", replay_keep, data))
+
+
+BRIEF_MONTHS, PLACE_MONTHS = 18, 25      # attacks a month in the lists' small charts, and on a place's own page (two years and this month)
+
+
+def _months(data, t, n, to=True, tm=None):
+    """{"months", "monthsTo"}: attacks a month over a theatre's core countries (countryacled.last_months), or {} where none are counted."""
+    core = ((tm or _theatre_map())["theatres"].get(t) or {}).get("core") or []
+    row = countryacled.last_months(data.get("attack_months"), core, n)
+    return row if to or not row else {"months": row["months"]}
+
+
+def _why(data, t):
+    """{"why"}: what the first card of a theatre's page says about its next four weeks (lead.warned_why), or {}."""
+    w = (data.get("warnings") or {}).get(t)
+    return {"why": lead.warned_why(w, now_tier(t, data))} if w else {}
 
 
 def _pairs():
@@ -810,12 +846,14 @@ def _pairs():
     return {t: iso3.lower() for t, iso3 in TH.pairs(_theatre_map()).items()}
 
 
-def warning_row(w):
+def warning_row(w, counts=False):
     """A theatre's early warning as the board and the lists read it: its state, the stronger sign's chance, which sign it is, in words
-    where a market names the attack (coming, or one that just landed), and since when."""
-    ms = w.get("markets") or []
-    what = ms[0]["what"] if ms and w["by"] == "markets" else w["hit"]["what"] if w["by"] == "hit" else None
-    return {"state": w["state"], "p": w["p"], "by": w["by"], "what": what, "since": w.get("since")}
+    where a market names the attack (coming, or one that just landed), and since when. counts: also the attacks in the last four weeks
+    counted, the usual four and the day they run to, for the brief's own rows."""
+    m, a = warning.top(w.get("markets")), w.get("attacks") or {}
+    what = m["what"] if m and w["by"] == "markets" else w["hit"]["what"] if w["by"] == "hit" else None
+    return {"state": w["state"], "p": w["p"], "by": w["by"], "what": what, "since": w.get("since"),
+            **({k: a[k] for k in ("last4", "usual4", "to") if a.get(k) is not None} if counts else {})}
 
 
 def warning_record(path=None):
@@ -847,7 +885,8 @@ def newer(data):
         if not w or not m.get("status"):
             continue
         row = {"id": t, "name": m["name"], "region": C.NEW_REGION.get(t) or REGION_OF.get(land[m["core"][0]]["continent"], ""),
-               "level": warning.LEVEL[w["state"]], "levelFrom": "warning", "warning": warning_full(data, t), "now": now_tier(t, data), "center": _box_center(t) or _mean_ll([_capital(land[c]) for c in m["core"]])}
+               "level": warning.LEVEL[w["state"]], "levelFrom": "warning", "warning": {**warning_full(data, t), **warning_row(w, counts=True)}, "now": now_tier(t, data), "center": _box_center(t) or _mean_ll([_capital(land[c]) for c in m["core"]]),
+               **_months(data, t, BRIEF_MONTHS, to=False)}
         ml = _safe("member levels", member_levels, data, t)
         if ml:
             row["memberLevels"] = ml
@@ -867,6 +906,7 @@ def newer_theatre(data, row, tm=None):
     regions = {r["id"]: r["name"] for r in data.get("regions") or []}
     kept = {k: row[k] for k in ("level", "levelFrom", "warning", "now", "center", "memberLevels", "country") if k in row}
     return _head("theatre", data["generated"], id=t, name=row["name"], region=regions.get(row["region"], ""), **kept, newer=True,
+                 view=_view(t, tm), **_why(data, t), **_months(data, t, PLACE_MONTHS, tm=tm),
                  status=tm["theatres"][t].get("status"), score=None, signals={"scored": 0, "total": 0, "strong": 0}, context=ctx, contextChecked=ctxd,
                  nowBy=now_by(t, data), tells=[], groups={}, official=[], history=[], items=[], countries=[],
                  events=[{"date": e["date"], "kind": e["type"], "text": e["description"]} for e in TH.scope() if TH.touches(e, t, tm)][-60:],
@@ -899,6 +939,7 @@ def theatre(data, t):
                  **({"memberLevels": ml} if ml else {}),
                  **({"country": _pairs()[t]} if t in _pairs() else {}),
                  **({"warning": warning_full(data, t)} if t in (data.get("warnings") or {}) else {}),
+                 **_why(data, t), **_months(data, t, PLACE_MONTHS),
                  lines=lines(v), standingRisk=v.get("xu"), chance={"p": v.get("p"), "lo": v.get("plo"), "hi": v.get("phi"), "usual": v.get("pb"), "change": v.get("pd")},
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
                  parents=(data.get("spill") or {}).get(t, []), center=_box_center(t), view=_view(t), countries=C.THEATRES.get(t, {}).get("countries", []),
@@ -965,18 +1006,45 @@ def theatre_places(data, t, tm=None, bases=None):
     return {"members": members, "lanes": lanes, "sites": sites}
 
 
+RUNNING = ("civil_", "gnss_", "adsb_", "package_", "hormuz_silent_", "hormuz_waiting_")      # each day is the mean of its looks so far, so today's still moves
+FLIGHT_DAYS = ("flights_", "bizjet_")                   # counted from the archive's whole days, unless one was read in part (flights.short_days)
+
+
+def _part(sid, last, today, short):
+    """{"part": 1} for a signal whose newest point covers only part of a day: a line leaves it out or draws it hatched."""
+    return {"part": 1} if sid.startswith(RUNNING) and last[:10] == today or sid.startswith(FLIGHT_DAYS) and last[:10] in short else {}
+
+
+def _short_days():
+    import flights
+    import store
+    return flights.short_days(store.backfill(flights.DONE))
+
+
 def signals(data):
-    out = []
+    """Every signal, with its latest reading and a small chart. short: its name on its theatre's own page (shortnames.signals)."""
+    cut, today = _safe("short flight days", _short_days) or (), data["generated"][:10]
+    out, by, names = [], {}, _place_names()
+    for s in data["series"]:
+        by.setdefault(s["t"], []).append((s["id"], s["l"]))
+    short = {i: x for rows in by.values() for i, x in shortnames.signals(rows, names).items()}
     for s in data["series"]:
         pts = s.get("pts") or []
-        out.append({"id": s["id"], "label": s["l"], "group": GROUPS.get(s["d"], s["d"]), "sub": s.get("s", ""), "theatre": s["t"], "z": s.get("z"),
+        out.append({"id": s["id"], "label": s["l"], "short": short[s["id"]], "group": GROUPS.get(s["d"], s["d"]), "sub": s.get("s", ""), "theatre": s["t"], "z": s.get("z"),
                     "status": s["st"], "stale": s.get("stale", ""), "last": s.get("last", ""), "lagging": bool(s.get("lag")), "kind": s["kind"],
                     "why": s.get("why", ""), "url": s.get("url", ""), "event": s.get("tf"), "untested": bool(s.get("ut")),
                     "spark": [_r(p[1]) if isinstance(p[1], (int, float)) else None for p in pts[-40:]],
-                    **({"basis": s["basis"]} if s.get("basis") else {}), **({"replacedBy": s["rb"]} if s.get("rb") else {}),
+                    **_part(s["id"], s.get("last") or "", today, cut), **({"basis": s["basis"]} if s.get("basis") else {}), **({"replacedBy": s["rb"]} if s.get("rb") else {}),
                     **({"context": True} if s.get("cx") else {})})
     return _head("signals", data["generated"], groups={GROUPS[k]: C.GROUP_HELP.get(k, "") for k in GROUPS},
                  signals=out)
+
+
+def _place_names():
+    """Every name a label may add at its end: the theatres' and the countries'."""
+    import theatres as TH
+    tm = _theatre_map()
+    return {theatre_name(t, tm) for t in tm["theatres"]} | {r["name"] for r in TH.countries().values()}
 
 
 def buildup(data):
@@ -1005,13 +1073,31 @@ def series(data, s):
     return _head("series", data["generated"], id=s["id"], points=s.get("pts") or [], zHistory=s.get("zh") or [])
 
 
+def map_theatres(tm=None):
+    """Every theatre's place on the map: its frame, its middle and its countries' map names, the ones with no labelled history too."""
+    import theatres as TH
+    tm, land = tm or _theatre_map(), TH.countries()
+    out = {t: {"center": _box_center(t), "view": _view(t, tm), "countries": th.get("countries", [])} for t, th in C.THEATRES.items()}
+    for t, m in tm["theatres"].items():
+        if t not in out:
+            core = [land[c] for c in m["core"]]
+            out[t] = {"center": _box_center(t) or _mean_ll([_capital(r) for r in core]), "view": _view(t, tm), "countries": [r["map_name"] for r in core]}
+    return out
+
+
+def ships(data):
+    """ships.json: every report on a ship in the last 90 days, newest first, where it happened and in UKMTO's own words. checked: the day its
+    list last answered, or None, so a list that has gone quiet never reads as a calm sea."""
+    return _head("ships", data["generated"], days=shipreports.DAYS, checked=data.get("ships_checked"), reports=shipreports.rows(data["ship_reports"]))
+
+
 def live_map(data):
     m = data.get("map") or {}
     ll = _LL(m)
     keep = lambda x, *ks: {k: x.get(k) for k in ks if x.get(k) not in (None, "")}
     return _head(
         "map", data["generated"],
-        theatres={t: {"center": _box_center(t), "view": _view(t), "countries": th.get("countries", [])} for t, th in C.THEATRES.items()},
+        theatres=map_theatres(),
         aircraft=[dict(ll=ll(a["xy"]), call=a.get("call", ""), **{"class": a.get("c", "")}, **keep(a, "t", "d", "r", "trk", "hex", "th", "o", "ct", "alt", "gs", "sq", "rt"),
                        emergency=bool(a.get("em"))) for a in m.get("mil") or []],
         squawks=[dict(ll=ll(a["xy"]), **keep(a, "sq", "mean", "why", "call", "hex", "t", "o", "ct", "alt", "trk", "th")) for a in m.get("sqk") or []],
@@ -1032,7 +1118,7 @@ def live_map(data):
                     why=f.get("why", ""), site=f.get("site", ""), theatre=f.get("th", ""), night=f.get("dn") == "N", images=f.get("img")) for f in m.get("fires") or []],
         bases=[{"id": b["id"], "name": b["n"], "kind": b.get("k", ""), "side": b.get("side", ""), "theatres": b.get("ths", []), "state": b.get("st", ""),
                 "z": b.get("z"), "last": b.get("last", ""), "ll": [b["ll"][1], b["ll"][0]], "why": b.get("why", ""), "radar": (b.get("pts") or [])[-30:],
-                "thumb": (b.get("img") or {}).get("r") or (b.get("img") or {}).get("a") or "", "part": b.get("mp", ""),
+                "thumb": (b.get("img") or {}).get("r") or (b.get("img") or {}).get("a") or "", **({"small": b["img"]["t"]} if (b.get("img") or {}).get("t") else {}), "part": b.get("mp", ""),
                 "bounds": b.get("bb")} for b in m.get("bases") or []],
         warnings=[{"ll": ll(w["xy"]), "id": w.get("id", ""), "text": w.get("tx", ""), "issued": w.get("iss", ""), "theatre": w.get("th", "")} for w in m.get("nga") or []],
         conflictZones=[{"ll": ll(z["xy"]), "name": z.get("n", ""), "updated": z.get("u", ""), "theatre": z.get("th", "")} for z in m.get("czib") or []],
@@ -1101,6 +1187,12 @@ def base(data, b):
 SITE_READ = {"out": "fewer", "in": "more", "normal": "usual", "changed": "changed", "optical": "optical"}   # a base's state -> how its last radar pass read against its usual
 
 
+def thumb(b):
+    """A site's picture for lists: the one cut for them (basewatch.small_pictures), else its latest whole or marked image, else ""."""
+    img = b.get("img") or {}
+    return img.get("t") or img.get("a") or img.get("r") or next((x["img"]["m"] for x in b.get("pr") or [] if (x.get("img") or {}).get("m")), "")
+
+
 def site(data, b):
     """data/v1/site/<id>.json (section 5.7): the base file with the site's country (a PlaceRef, from its point; null when the
     map puts it in none), the bases tripwire at this site (tells.evaluate_places; [] when the place replay did not run) and its
@@ -1110,6 +1202,8 @@ def site(data, b):
     country = (data.get("site_country") or {}).get(b["id"])
     port = b.get("mp") == "harbour" or b.get("k") == "naval"
     out["country"] = country
+    if thumb(b):
+        out["thumb"] = thumb(b)
     out["tripwires"] = place_tripwires(((data.get("tells_rows") or {}).get(("site", b["id"])) or []))
     out["lead"] = lead.site(b["n"].split(",")[0] if country else b["n"], country["name"] if country else None, b.get("last") or None, SITE_READ.get(b.get("st", "")), port)
     return out
@@ -1782,7 +1876,7 @@ def places(data, index, tm=None, bases=None, site_country=None):
                 roles.setdefault(c, []).append((t, ROLE[role]))
     for iso3, r in rows.items():
         c = by_iso3.get(iso3) or {}
-        row = {"k": "c", "id": iso3.lower(), "n": r["name"]}
+        row = {"k": "c", "id": iso3.lower(), "n": r["name"], **({"s": shortnames.PLACE[iso3]} if iso3 in shortnames.PLACE else {})}
         al = [a.strip() for a in (r.get("aliases") or "").split(";") if a.strip()]
         if al:
             row["a"] = al
@@ -1883,6 +1977,10 @@ def files(data):
         s = _safe("site", site, data, b) or base(data, b)
         out[f"site/{b['id']}.json"] = s
         out[f"bases/{b['id']}.json"] = s   # the old name, identical, until 90 days after K7 merges (section 5.7)
+    if data.get("ship_reports") is not None:
+        f = _safe("ship reports", ships, data)
+        if f:
+            out["ships.json"] = f
     if data.get("country_index"):   # countrydata.write ran first and left its country list (KESTREL_SPEC.md, section 5.2)
         if p:
             out["places.json"] = p

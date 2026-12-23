@@ -8,6 +8,7 @@ import type { Route } from '../app/address'
 import { parsePath, pathFor, isLegacyPath } from '../app/address'
 import { countryOf, onePlace, setPairs } from '../app/pairs'
 import type { CountrySignals } from './bycountry'
+import { signed } from './num'
 export { parsePath, legacyHash, CONTINENT } from '../app/address'
 /* tier (added November 2026, contract.tier): 'key' for the few changes worth a notification, 'routine' for the rest; older data has
    none, and then a tripwire is key and everything else routine. kind 'level' (added November 2026) is a level change.
@@ -27,6 +28,10 @@ export type FeedItem = {
   hazard?: string
   where?: string
   level?: string | null
+  /* Added December 2026 (feedgroups.stamp): a name that stays the same from run to run, and on items that tell of one event the name of
+     the one that leads. An item that stands alone has no group. */
+  id?: string
+  group?: string
 }
 /* the one way Kestrel says how many signals it reads (audit B2; share.signals_phrase says it the same way on the cards and previews) */
 export const signalsPhrase = (signals: number, scored: number) =>
@@ -48,6 +53,10 @@ export type WarningRow = {
   by: 'attacks' | 'markets' | 'hit' | 'few' | null
   what: string | null
   since?: string | null
+  /* in the brief: attacks in the last four weeks counted, the usual four, and the day they run to */
+  last4?: number
+  usual4?: number
+  to?: string
 }
 export type WarningSource = 'UCDP' | 'ACLED'
 export type Warning = {
@@ -65,7 +74,8 @@ export type Warning = {
     flaring?: boolean
     jump?: string
   } | null
-  markets: { what: string; p: number; q: string; price: number; by: string; url: string; n: number }[]
+  /* those that count for this theatre first; counts is false on a bet about an attack its countries would make elsewhere */
+  markets: { what: string; p: number; q: string; price: number; by: string; url: string; n: number; counts?: false }[]
   /* what past weeks at each state came to, with counts from the same source (docs/WARNING.md) */
   record?: {
     from: string
@@ -92,6 +102,7 @@ export type NewerTheatre = {
   now?: Now | null
   center: LonLat | null
   memberLevels?: MemberLevels
+  months?: (number | null)[]
 }
 export type BriefTheatre = {
   warning?: WarningRow
@@ -137,6 +148,8 @@ export type BriefTheatre = {
   trend?: (number | null)[]
   trendEnd?: string | null
   change7?: number | null
+  /* attacks in each of the last 18 months, oldest first; the newest is counted to the brief's monthsTo (null: not covered yet) */
+  months?: (number | null)[]
 }
 export type Brief = {
   generated: string
@@ -158,6 +171,7 @@ export type Brief = {
   /* Added 22 December 2026: the theatres with no labelled history, and the day a theatre's level became its early warning */
   newer?: NewerTheatre[]
   warningSince?: string
+  monthsTo?: string
   /* Added 21 December 2026 (share.country_levels): countries at each level today, and how many usually are (the median, and the
      10th and 90th percentiles of weeks since 2019), once levels come from the escalation chance */
   countries?: {
@@ -301,6 +315,11 @@ export type Theatre = {
   members?: TheatreMember[]
   lanes?: PlaceRef[]
   sites?: PlaceRef[]
+  /* Added December 2026: why its early warning stands where it does, in words (lead.warned_why), and attacks in each of the last 25
+     months, the newest counted to monthsTo */
+  why?: string
+  months?: (number | null)[]
+  monthsTo?: string
 }
 export type TheatreMember = PlaceRef & {
   role: 'core' | 'party' | 'neighbour'
@@ -321,7 +340,11 @@ export type Question = {
   last: string
   value: number
   usual: Usual | null
+  /* a strait's ships: who counted them, and what other sources count (lanes.flow, the same on the lane's own page) */
+  by?: string
+  also?: Counted[]
 }
+export type Counted = { series: string; by: string; last: string; value: number }
 export type ContextNumber = {
   id: string
   label: string
@@ -338,6 +361,8 @@ export type ContextNumber = {
 export type Signal = {
   id: string
   label: string
+  /* its name on its theatre's own page, without the place, the source and how it is scored (shortnames.py) */
+  short?: string
   group: Group
   sub: string
   theatre: string
@@ -354,6 +379,7 @@ export type Signal = {
   basis?: 'summed' | 'box' /* K9: summed over the theatre's core members, or the theatre's own box */
   replacedBy?: string /* a box series the members' sum replaced in the reading */
   context?: boolean /* a members' sum shown beside the box it does not replace, kept out of the score */
+  part?: 1 /* its newest point covers only part of a day: a line leaves it out or draws it hatched */
   spark: (number | null)[]
 }
 export type Signals = { generated: string; groups: Record<Group, string>; signals: Signal[] }
@@ -372,6 +398,7 @@ export type MapBase = {
   why: string
   radar: number[]
   thumb: string
+  small?: string /* 300 by 200, for lists */
   part: string
   bounds?: Bounds | null
 }
@@ -517,6 +544,7 @@ export type BaseFile = {
   country?: PlaceRef | null
   tripwires?: Tripwire[]
   lead?: string
+  thumb?: string /* 300 by 200 once the imagery job has cut it, else its latest picture */
 }
 export type LiveMap = {
   generated: string
@@ -745,6 +773,11 @@ export type LaneSignal = {
   /* a normal day's ships, and the years it is the average of (null: the best year in the record); lanes.normal */
   usual?: number
   usual_of?: string | null
+  /* ships a day over the last 7 days, to week_to, who counted them, and what other sources count (lanes.flow) */
+  week?: number
+  week_to?: string
+  by?: string
+  also?: Counted[]
   window?: number
 }
 export type LaneFile = {
@@ -764,6 +797,25 @@ export type LaneFile = {
 }
 export const useLane = (id: string, on = true) =>
   useQuery({ queryKey: ['lane', id], queryFn: () => get<LaneFile>(`lane/${id}.json`), enabled: on && !!id, retry: 1 })
+/* UKMTO's reports on ships in the last 90 days, newest first, in its own words (shipreports.py). checked: the day its list last
+   answered. approx: placed by the words of the report, because its position was wrong. */
+export type ShipReport = {
+  id: string
+  n: number
+  ll: LonLat
+  day: string
+  what: string
+  attack: boolean
+  where: string
+  text: string
+  url: string
+  approx?: 1
+  lane?: string
+  theatre?: string
+}
+export type ShipsFile = { generated: string; days: number; checked: string | null; reports: ShipReport[] }
+export const useShips = (on = true) =>
+  useQuery({ queryKey: ['ships'], queryFn: () => get<ShipsFile>('ships.json'), enabled: on, retry: 1 })
 /* the lanes' shapes for the map (map/lanes.json): one feature per lane, its id the lane's */
 export type LaneShapes = { generated: string; type: 'FeatureCollection'; features: GeoJSON.Feature[] }
 export const useLaneShapes = (on = true) =>
@@ -1054,6 +1106,9 @@ export type CountryFile = {
   events?: PlaceEvent[]
   changes?: Change[]
   changesFrom?: string /* the oldest day read, while fewer than 7 days are kept */
+  /* attacks in each of the last 25 months, oldest first, the newest counted to monthsTo */
+  months?: (number | null)[]
+  monthsTo?: string
 }
 export const useCountries = (on = true) =>
   useQuery({ queryKey: ['countries'], queryFn: () => get<CountryIndex>('countries.json'), enabled: on, retry: 1 })
@@ -1070,6 +1125,8 @@ export type PlaceRow = {
   k: 'c' | 't' | 'l' | 's'
   id: string
   n: string
+  /* a short form of a name too long for a table row; the full one stays the tooltip */
+  s?: string
   a?: string[]
   c?: string
   in?: string[]
@@ -1229,8 +1286,7 @@ export const stepFixed = (z: number) => {
   for (const k of [1, 2, 3]) if (z < k && r >= k) return (k - 0.1).toFixed(1)
   return r.toFixed(1)
 }
-export const fmtZ = (z: number | null | undefined) =>
-  z == null ? 'n/a' : (z > 0 ? '+' : z < 0 ? '−' : '') + Math.abs(z).toFixed(1)
+export const fmtZ = (z: number | null | undefined) => (z == null ? 'n/a' : signed(z))
 export const parseGen = (g: string) => new Date(g.replace(' UTC', 'Z').replace(' ', 'T'))
 export const shortDate = (d: string) => {
   const x = new Date(d + (d.length === 7 ? '-01' : '') + 'T00:00Z')

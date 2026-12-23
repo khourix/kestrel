@@ -90,8 +90,9 @@ export function EarlyWarning({ w }: { w: Warning }) {
                 title={`“${m.q}” trades at ${Math.round(100 * m.price)}%, to ${shortDate(m.by)}`}
                 className="tap group -my-0.5 flex min-h-6 items-center justify-between gap-3 max-[899px]:min-h-10"
               >
-                <span className="min-w-0">
+                <span className={`min-w-0 ${m.counts === false ? 'text-fg2' : ''}`}>
                   {cap(m.what)}
+                  {m.counts === false && <span className="text-2xs text-fg3">, not counted here</span>}
                   <ExternalLink size={11} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />
                 </span>
                 <b className="num shrink-0 font-medium">{warnPct(m.p)}</b>

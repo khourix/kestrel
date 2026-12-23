@@ -406,7 +406,6 @@ def main():
         print("theatre levels from countries skipped:", str(e)[:200])
     if C.THEATRE_WARNING:
         try:   # every theatre's early warning sets its level (warning.py, docs/WARNING.md); without it the level above stays
-            import flareup
             import theatres as TH
             import warning
             cores, day = {t: m["core"] for t, m in TH.load()["theatres"].items()}, dt.datetime.now(dt.timezone.utc).date()
@@ -416,7 +415,7 @@ def main():
                 ex.setdefault("errors", []).extend(missing)
                 print("early warning, a sign missing:", "; ".join(missing))
             if not a.demo and not missing:   # a day is logged once, from a run that read both signs
-                print("early warning record: appended", warning.append(ws, day.isoformat(), flareup.version()), "rows")
+                print("early warning record: appended", warning.append(ws, day.isoformat(), warning.version()), "rows")
             res["warnings"] = warning.since(ws, day.isoformat()) if not a.demo else ws
             if ws:
                 res["regions"], res["global"] = warning.apply(res, ws)
@@ -521,6 +520,13 @@ def main():
                 acled_rec = countryacled.read()
             except Exception as e:
                 print("country Now: ACLED record skipped:", str(e)[:200])
+        try:   # attacks a month for the pages' charts: before the country pages, which carry their own
+            import countryacled
+            import warning
+            data["attack_months"] = countryacled.demo_months(data["generated"][:10]) if a.demo else \
+                countryacled.monthly(acled_rec, data["generated"][:10], warning.counted_to())
+        except Exception as e:
+            print("attacks a month skipped:", str(e)[:200])
         print("country pages:", countrydata.write(os.path.dirname(os.path.abspath(a.out)), demo=bool(a.demo), topo=topo, into=data,
                                                   signals=signals, readings=readings, acled_rec=acled_rec, tripwires=prow,
                                                   chances=early if a.demo else per), "files")
@@ -538,6 +544,14 @@ def main():
             lanes.attacks(store.cache_rows("ukmto_inc"), data["generated"][:10], contract.FEED_DAYS)
     except Exception as e:
         print("ship attacks skipped:", str(e)[:200])
+    try:   # the last 90 days' reports with their own words, for ships.json (contract.ships)
+        import lanes
+        import shipreports
+        today = data["generated"][:10]
+        data["ship_reports"] = shipreports.demo(today) if a.demo else shipreports.recent(today)
+        data["ships_checked"] = today if a.demo else lanes.ukmto_day()
+    except Exception as e:
+        print("ship reports skipped:", str(e)[:200])
     # What changed for places (KESTREL_SPEC.md 5.9): contract.changes writes the day that closed to history/places/ and reads the
     # last 7 days; the demo makes its own and writes nothing
     data["place_history"] = not a.demo

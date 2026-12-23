@@ -93,6 +93,27 @@ def week(pts):
     return statistics.fmean(v for d, v in pts if d >= a)
 
 
+FLOW_LATE = 14      # days: past this a source's last week says little about whether a strait is open now
+COUNTED_BY = {"portwatch": "IMF PortWatch", "hormuz": "hormuz.now"}      # who counts a strait's ships, by the start of the series id
+
+
+def flow(points, frag, today):
+    """The ships through a strait, as its own page and its theatres' question (contract.question) both give them, or None: {"series", "by",
+    "last", "value": the last 7 days' mean, "norm": normal(), "also": the other counts of the same strait, in the same shape}. The count
+    the normal comes from leads, unless it has gone quiet and another has not. points: a series id -> [(day, ships)]."""
+    norm, rows = normal(frag, points(f"portwatch_{frag}")), []
+    ids = next((q[1] for q in C.QUESTIONS.values() if q[2] == "flow" and q[3] == frag), (f"portwatch_{frag}",))
+    for sid in ids:
+        pts = points(sid)
+        if len(pts) >= 8:
+            late = (dt.date.fromisoformat(today) - dt.date.fromisoformat(pts[-1][0][:10])).days > FLOW_LATE
+            rows.append((late, {"series": sid, "by": COUNTED_BY[sid.split("_")[0]], "last": pts[-1][0][:10], "value": round(week(pts), 2)}))
+    if not rows or not norm:
+        return None
+    rows.sort(key=lambda x: x[0])
+    return {**rows[0][1], "norm": norm, "also": [x for late, x in rows[1:] if not late]}
+
+
 def share(pts, norm=None):
     """The newest 7 calendar days' mean as a share of the lane's normal (normal()), else of the median of the 90 calendar days
     before them where the record is too short for one, or None."""
@@ -216,6 +237,10 @@ def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents
                         "usual_share": None if sh is None else round(sh, 3),
                         **({"usual": round(norm[0]), "usual_of": norm[1]} if norm else {})})
         fam_days.append((kind, pts[-1][0]))
+        by_id = {s["id"]: s for s in series or []}
+        f = flow(lambda i: sorted((d[:10], v) for d, v in (by_id.get(i) or {}).get("points") or [] if v is not None), CHOKE_SERIES[lid], today)
+        if f:
+            signals[-1].update({k: f[k] for k in ("by", "also")}, week=f["value"], week_to=f["last"])
     n30 = None
     if geom is not None:
         n30 = sum(1 for d, _, _ in inc if d >= (dt.date.fromisoformat(today) - dt.timedelta(days=LEAD_DAYS - 1)).isoformat())

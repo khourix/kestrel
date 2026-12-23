@@ -18,6 +18,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 
 import config as C
+import shipreports
 import sources as S
 
 # ---------------------------------------------------------------- aircraft: owner, type, class
@@ -313,7 +314,7 @@ def ship_name(row):
 
 
 def parse_ukmto(rows, today=None, days=120):
-    """Official UKMTO incident list -> map markers, newest first."""
+    """Official UKMTO incident list -> map markers, newest first. A position its own words contradict is put right (shipreports.locate; "ap")."""
     today = today or dt.date.today()
     out = []
     for r in rows:
@@ -336,10 +337,14 @@ def parse_ukmto(rows, today=None, days=120):
         if r.get("crewHeld"):
             flags.append(f"{r['crewHeld']} crew held")
         place = (r.get("place") or "").strip()
-        out.append({"t": f"UKMTO {r.get('incidentNumber', '')}: {kind}" + (f", {vt}" if vt else "") + (f" {vn}" if vn else "") + (f" near {place}" if place else ""),
+        n = str(r.get("incidentNumber", "")).strip()
+        ap = False
+        if shipreports.NUMBER.match(n):
+            la, lo, ap = shipreports.locate(la, lo, place, det)
+        out.append({"t": f"UKMTO {n}: {kind}" + (f", {vt}" if vt else "") + (f" {vn}" if vn else "") + (f" near {place}" if place else ""),
                     "d": d.isoformat(), "src": "UKMTO (official)", "u": "https://www.ukmto.org/recent-incidents", "loc": place, "lat": la, "lon": lo,
                     "th": theatre_at(la, lo), "uk": True, "tx": det + (" " + "; ".join(flags) + "." if flags else ""), "pin": r.get("pinColour", ""),
-                    "lvl": r.get("incidentTypeLevel", 0)})
+                    "lvl": r.get("incidentTypeLevel", 0), "n": n, "k": kind, "v": vt, "ap": ap})
     return sorted(out, key=lambda x: x["d"], reverse=True)
 
 
@@ -353,12 +358,24 @@ def ukmto_all():
 
 
 def ukmto_archive(rows):
-    """Folds the feed's incidents into history/cache/ukmto_inc.csv (incident, date, lat, lon), which keeps what the feed later drops. -> [(date, lat, lon)]"""
+    """Folds the feed's incidents into history/cache/ukmto_inc.csv (incident, date, lat, lon), which keeps what the feed later drops. The
+    list words one report several ways over its days, so every kept row of a report takes the position it has now, and a row the feed has
+    dropped is moved off the land. -> [(date, lat, lon)]"""
     import store
     kept = {r[0]: r for r in store.cache_rows("ukmto_inc")}
+    now = {}
     for x in rows:
         k = f"{x['t']} {x['d']}"
         kept[k] = [k, x["d"], f"{x['lat']}", f"{x['lon']}"]
+        now[(x.get("n"), x["d"][:4])] = kept[k][2:]
+    for r in kept.values():
+        m = re.match(r"UKMTO (\d{1,4}): .*?(?: near (.*?))? \d{4}-\d\d-\d\d$", r[0])
+        if m and (m[1], r[1][:4]) in now:
+            r[2:] = now[(m[1], r[1][:4])]
+        elif m:
+            la, lo, moved = shipreports.locate(float(r[2]), float(r[3]), m[2] or "")
+            if moved:
+                r[2:] = [f"{la}", f"{lo}"]
     out = sorted(kept.values(), key=lambda r: (r[1], r[0]))
     store.cache_rows_save("ukmto_inc", out)
     if rows:   # the feed answered: the day a sea lane's incident count runs to (lanes.ukmto_day)

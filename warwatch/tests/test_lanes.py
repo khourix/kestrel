@@ -125,6 +125,14 @@ class Sources(unittest.TestCase):
         self.assertLess(s["usual_share"], .05)
         self.assertIn("ships at 4% of the usual 90 a day", f["lead"])
 
+    def test_a_straits_page_and_its_theatres_question_give_one_number(self):
+        import contract
+        series = [_series("hormuz_cross_iran", "2026-12-12", 300, lambda i: 9.0), _series("portwatch_hormuz", "2026-12-07", 300, lambda i: 4.0 + i % 2)]
+        s = next(x for x in self._file("hormuz", series)["signals"] if x["id"] == "transits")
+        q = contract.question({"generated": "2026-12-12 04:30 UTC", "ship_attacks": [], "series": [{"id": x["id"], "l": "", "pts": x["points"]} for x in series]}, "iran")
+        self.assertEqual((s["week"], s["week_to"], s["by"], s["also"]), (q["value"], q["last"], q["by"], q["also"]))
+        self.assertEqual([x["by"] for x in s["also"]], ["hormuz.now"])
+
     def test_the_best_year_is_the_usual_elsewhere(self):
         pts = [(d, v) for d, v in _series("x", "2026-12-11", 800, lambda i: 100.0 if i < 450 else 40.0)["points"]]
         self.assertEqual(lanes.normal("bosporus", pts), (100.0, None))

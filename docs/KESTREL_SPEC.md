@@ -184,7 +184,8 @@ writes the result in the PR.
   (section 7.5), never crash.
 - Python writes every new field in `warwatch/contract.py` (or a module it calls). The TypeScript types go in
   `web/src/data/data.ts`, beside the ones they extend, each with a comment naming its writer.
-- Every file gains `"contract": "1.x"` beside `generated`; this spec's changes make it `1.1`. The app logs, once, a console
+- Every file gains `"contract": "1.x"` beside `generated`; this spec's changes make it `1.1`, and the World
+  page's fields (section 5.11) `1.2`. The app logs, once, a console
   info line (not an error) when it reads a newer minor version than it knows.
 - JSON Schemas for the new files go in `warwatch/schema/` (`places.schema.json`, `country.schema.json`,
   `lane.schema.json`, `site.schema.json`). `test_contract.py` (new) validates the demo render's files against them with a
@@ -377,6 +378,27 @@ writes one change per place and kind, newest first, at most 60 on World and the 
 | Site | `site/<id>.json` |
 | Signal | `signals/series/<id>.json`; for a place signal, the place's file |
 | Search | `places.json`, loaded on first open |
+
+### 5.11 What the World page reads (23 December 2026, contract 1.2)
+
+All of it optional: a page that finds a field missing shows what it showed before.
+
+| File | New | From |
+|---|---|---|
+| `brief.json` | on each theatre `months` (attacks in each of the last 18 months, null before the country was covered) and `warning.last4`, `usual4`, `to`; `monthsTo`, the day the last month is counted to | `countryacled.last_months`, `warning.py` |
+| `brief.json` | on each item of `feed` an `id` that no later run changes, and `group`, the id of the item that says most about the same event; an item alone in its event has none | `feedgroups.py` |
+| `ships.json` (new file) | UKMTO's reports on ships in the last 90 days: `id` (`ukmto-2026-261`: the numbers begin again each January), place, lane, theatre, what happened and the report's own words; `approx` where its words, not its position, placed it; `checked`, the day the list last answered | `shipreports.py` |
+| `theatres/<t>.json` | `why`, the sentence in the page's first card; `months` (25) and `monthsTo`; `view`, a frame that holds every core country, now for all theatres | `lead.warned_why`, `contract._view` |
+| `country/<iso3>.json` | `months` and `monthsTo` | `countryacled.last_months` |
+| `lane/<id>.json` | on `transits`: `week` and `week_to`, `by` (who counted) and `also` (other sources' counts of the same strait), the numbers the theatre's question gives too | `lanes.flow` |
+| `site/<id>.json`, `map/live.json` | `thumb`, and `small` on `bases`: a picture of 300 by 200 for lists | `basewatch.small_pictures` |
+| `map/live.json` | `theatres` holds all theatres, the ones with no labelled history too | `contract.map_theatres` |
+| `places.json` | `s`, a short form of the seven names too long for a table row | `shortnames.PLACE` |
+| `signals/index.json` | `short`, the signal's name on its own theatre's page; `part`: 1 where the newest day is not whole | `shortnames.signals`, `contract._part` |
+| `alerts.json` | `id` | `countrydata.alert_id` |
+
+Limits, checked by `test_contract.py`: these fields add 4 KB gzipped to `brief.json` at most, and `ships.json` holds 15 KB gzipped at most. Of ACLED's
+counts the files hold monthly sums by country and four-week totals by theatre, and nothing finer.
 
 ## 6. Engine work
 
