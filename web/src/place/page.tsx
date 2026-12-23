@@ -472,7 +472,7 @@ export function Card({
     <section
       data-card={id}
       style={tint ? ({ '--tint': tint } as CSSProperties) : undefined}
-      className={`min-w-0 rounded-r3 border px-4 pb-3 pt-3 ${tint ? 'border-[color-mix(in_oklab,var(--tint)_46%,var(--line))] bg-[color-mix(in_oklab,var(--tint)_9%,var(--s1))]' : 'border-transparent bg-s2 [[data-theme=light]_&]:border-line'} ${className}`}
+      className={`min-w-0 rounded-r3 border px-4 pb-3 pt-3 ${tint ? 'border-[color-mix(in_oklab,var(--tint)_46%,var(--line))] bg-[color-mix(in_oklab,var(--tint)_9%,var(--s1))]' : 'border-line bg-s2'} ${className}`}
     >
       {title && (
         <div className="mb-2 flex items-baseline justify-between gap-3">
