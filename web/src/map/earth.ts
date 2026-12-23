@@ -59,8 +59,10 @@ void main() {
   float facing = max(0., dot(n, -ray)), s = sin(uAt.y), c = cos(uAt.y);
   vec2 spot = vec2(uAt.x + atan(n.x, n.z * c - n.y * s), asin(clamp(n.y * c + n.z * s, -1., 1.)));
   float edge = (1. - smoothstep(0., .62, facing)) * mix(.55, .13, uLight);
+  /* a broad light from the north west, where the relief has its light too: it makes the sea round, not flat. Gone once the globe fills the view */
+  float day = pow(max(0., dot(n, vec3(-.46, .56, .69))), 2.5) * mix(.17, .3, uLight) * uPower.x;
   float glow = pow(1. - facing, 4.5) * mix(.42, .5, uLight);
-  colour = over(vec4(uGlow, 1.) * glow, over(vec4(0., 0., 0., 1.) * edge, earth(spot, 2. * PI * uRadius * uScale)));
+  colour = over(vec4(uGlow, 1.) * glow, over(vec4(0., 0., 0., 1.) * edge, over(vec4(uGlow, 1.) * day, earth(spot, 2. * PI * uRadius * uScale))));
 }`
 const UNIFORMS = [
   'uCentre',
