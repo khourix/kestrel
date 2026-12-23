@@ -209,7 +209,7 @@ export function alerts(prev: Brief, next: Brief, follow: string[]): Alert[] {
       out.push({
         key: `tell|${t.id}|${id}|${next.generated}`,
         to: { v: 'theatre', id: t.id },
-        title: `Tripwire lit on ${name}`,
+        title: `Tripwire fired in ${name}`,
         body: `${names[id] || id} turned on for ${name} in the ${NAME} run of ${run}.`,
       })
     }

@@ -1,15 +1,13 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
-/* The list a signal was opened from, in the order it shows, so ↑ and ↓ in the signal's drawer step through it. The page under the
-   drawer says what its list holds; a page with no list of signals says nothing. */
-let ids: string[] = []
+/* The lists a signal can be opened from, each in the order it shows, so ↑ and ↓ on the signal step through the one it was opened from.
+   The page under it says what its lists hold; the one opened last speaks for a signal that two of them hold. */
+type Walk = { ids: string[] }
+let all: Walk[] = []
 const subs = new Set<() => void>()
-const set = (next: string[]) => {
-  if (next.length === ids.length && next.every((x, i) => x === ids[i])) return
-  ids = next
-  subs.forEach(f => f())
-}
-export const useWalk = () =>
+const NONE: string[] = []
+const tell = () => subs.forEach(f => f())
+export const useWalk = (id: string) =>
   useSyncExternalStore(
     f => {
       subs.add(f)
@@ -17,9 +15,16 @@ export const useWalk = () =>
         subs.delete(f)
       }
     },
-    () => ids,
+    () => all.findLast(w => w.ids.includes(id))?.ids ?? NONE,
   )
 export function useSetWalk(list: string[]) {
-  useEffect(() => set(list), [list])
-  useEffect(() => () => set([]), [])
+  useEffect(() => {
+    const mine = { ids: list }
+    all = [...all, mine]
+    tell()
+    return () => {
+      all = all.filter(w => w !== mine)
+      tell()
+    }
+  }, [list])
 }

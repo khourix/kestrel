@@ -107,7 +107,7 @@ Every control's hit area is at least 24 px on a laptop and 44 px on touch (`.tap
 A chart answers one question, has a name a screen reader reads (`role="img"` and a sentence, or a slider whose value reads each
 day), and labels its lines directly where it can. Values a chart draws but does not print are one press away in a "Table"
 popover (`components/charttable.tsx`). Bars start at zero; gridlines are few and thin. The build-up scale has one key
-(`AmberKey`, with words; `AmberRamp` where a line of words does not fit). There is no categorical palette: groups are told apart
+(`AmberKey`, with words). There is no categorical palette: groups are told apart
 by name and position. Irregular samples (radar passes) are dots, not lines. A line stops where the readings stop
 (`components/line.ts`) and a note under it gives the dates: a gap is never drawn as zero, and never joined up.
 
@@ -125,17 +125,43 @@ or the app's setting, turns every move into a cut.
 - Single-key shortcuts (`/`, `?`, and `F` on the wall) can be turned off in Settings; Ctrl or ⌘ K always opens search.
 - Focus moves into a drawer, sheet or dialog when it opens and returns to its button when it closes.
 
+## The right panel
+
+Everything opened from World appears in the panel at its right, in one frame (`web/src/place/page.tsx`). On a phone the same page is the
+screen itself. Every part and state of it is on `?kit`.
+
+- The head is 46 px and never scrolls away: the way back, "World" and, once its heading has scrolled out of sight, the page's name; then
+  the place before and after it in the list, Follow, and the button that hides the panel, always last.
+- Under it the title: what the page is and where, the name, and what is happening there now.
+- A page with more than three sections has a row that jumps to them. It stays under the head and marks the section at the top of the
+  view. A section with nothing in it is left out, of the page and of the row.
+- A section is one or more cards (`Card`): `s2`, 12 px corners, 16 px inside, 12 px apart. A title in `text-sm` at the left and one figure
+  at the right that never wraps. One card may take the colour of a state, thinly: a theatre's next four weeks, and Today's highest.
+- A list shows its first rows and a button with the full count, "All 40" and never "More" (`Fold`). What it holds is drawn, and its file
+  asked for, when it is opened.
+- An empty part says so in a sentence. A part that could not load says that, with a button that asks for that file again.
+- A page opened deeper comes from the right and the way back from the left, 32 px in 240 ms. A place beside the last one fades in place.
+- Today is the panel with nothing open: four counts with their last 30 days, each opening the list it counts; the theatre furthest above its
+  usual, or the highest warning, or nothing; what is new since the last visit; and what changed.
+- What changed has one row to an event (`web/src/data/events.ts`), however many ways it was noticed: a base that emptied and the
+  tripwire it set off are one, and so are the attacks in one sea on one day, a day's heat, and a tripwire that went off in several
+  theatres at once. Its sign is at the left, a site's latest picture at the right. It shows seven days, and the rest of the month on request.
+- A theatre's sections: Now (next four weeks, attacks each month, its question, the bets, tripwires), Signals, Sites (pictures, military
+  aircraft, numbers to know), At sea, Events (what changed, what was reported), History (since 2018, the test model) and Who (countries,
+  official steps). Each number is said once on the page.
+- A past day replaces the first card with that day's level and its tripwires, and says that the rest is today's.
+
 ## A place's page
 
-- One place has one page, in one layout: a theatre, a country, a sea lane or a site. The name, then the three facts (Now, Next four
-  weeks, Standing danger; a site and a sea lane have none), then the tabs: Overview, Signals, Ground, History, Context, always in
-  that order. A tab with nothing on it is left out, and a page with one tab shows no row of tabs.
+- One place has one page: a theatre, a country, a sea lane or a site. A theatre's is described above. A country, a sea lane and a site
+  still have the name, then the three facts (Now, Next four weeks, Standing danger; a site and a sea lane have none), then the tabs:
+  Overview, Signals, Ground, History, Context, always in that order. A tab with nothing on it is left out, and a page with one tab shows
+  no row of tabs.
 - Thirteen theatres carry their own country's name (Iran, Iraq, Ukraine). Such a pair is one place: one page at the theatre's
-  address, one row in search and in a list of every kind, one word for Now. The country's old address opens it, on the same tab.
+  address, one row in search and in a list of every kind, one word for Now. The country's old address opens it, at the same part.
   What is counted inside the country alone is said as such and never added to the theatre's.
-- The first screen answers the question the page is opened for. Overview has the answer, the early warning's two parts, the lit
-  tripwires, who is involved and what changed. Every other number is on Signals, and what is read and not scored is on Context.
-- Each tab ends with a way on to the next one, so a page never runs out.
+- The first screen answers the question the page is opened for.
+- On a page with tabs each one ends with a way on to the next one, so a page never runs out.
 - What is not watched is said in one line, not drawn as a row of empty lamps.
 - A picture is shown once. A site's satellite picture is on its page, and the map beside it shows where the site is.
 
@@ -158,7 +184,7 @@ or the app's setting, turns every move into a cut.
 - Every place has World's list one press away. From 900 px it is the panel at the left, with the open place marked: it stays when a
   place opens, or waits as a bar in its corner. Below that it is behind the list button at the start of the crumbs, and a pick
   closes it.
-- ↑ and ↓ step from the open place to the one above or below it in the list, on the same tab. A step adds nothing to Back.
+- ↑ and ↓ step from the open place to the one above or below it in the list, at the same part. A step adds nothing to Back.
 - Nothing opens by itself. With the details closed, a press on a place moves the globe there, and the bar says what is open and one
   line about it.
 - A count that filters is a button with the word on it. A bar or a dot that shows the same count is a picture and does nothing.
@@ -241,13 +267,13 @@ checks that no two parts touch in any mix of open and closed.
 Nothing moves under the pointer or the finger, and nothing a person did not touch moves either (the click-through audit of
 December 2026, which measured every view, tab, pager and popup at laptop and tablet size).
 
-- A view arrives in its final shape. Loading holds the space of what will land (`.ww-hold`); a dossier's header (the name, its
-  two answers, the question's two lines and the tabs) is drawn from the brief on the first frame, and a theatre's file is asked
-  for as the pointer comes onto its row.
+- A view arrives in its final shape. Loading holds the space of what will land (`.ww-hold`); a page's title (the name, what is
+  happening there and the row of its sections) is drawn from the brief on the first frame, and a theatre's file is asked for as the
+  pointer comes onto its row.
 - Panels and columns take a new width in one step. A width never eases: an eased width re-wraps every line of text on each frame.
 - What appears takes a slot that was already there: the replay line lives in the top bar, Today sits to the left of the day so
   the arrows keep their place, a pager keeps its height with or without its arrows, Follow and Following are one width.
-- A list or grid that pages keeps the height of its tallest page while it shows the same theatre; World's dispatch only grows
+- A list or grid that pages keeps the height of its tallest page while it shows the same theatre; World's sentence only grows
   while a day replays.
 - Nothing is hidden to leave a hole: a module the pane's foot slices stays in view under the fade, with its count.
 - Nothing runs over its neighbour: a tile's pager wraps under its title, a long name takes a second line and its row grows to

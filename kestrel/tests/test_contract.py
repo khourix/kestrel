@@ -273,6 +273,25 @@ class WorldPageFields(unittest.TestCase):
             self.assertNotIn((s["theatre"], s["short"]), seen)
             seen.add((s["theatre"], s["short"]))
 
+    def test_the_six_furthest_signals_are_in_a_theatres_own_file_named_as_in_the_full_list(self):
+        full = {}
+        for s in self.files["signals/index.json"]["signals"]:
+            if s["z"] is not None and s["status"] == "ok":
+                full.setdefault(s["theatre"], []).append(s)
+        for row in self.brief["theatres"]:
+            t = row["id"]
+            top = [s for g in self.files[f"theatres/{t}.json"]["groups"].values() for s in g["top"]]
+            far = sorted((abs(s["z"]) for s in full[t]), reverse=True)[:6]
+            self.assertEqual(sorted((abs(s["z"]) for s in top), reverse=True)[:6], far, t)
+            names = {s["id"]: (s["short"], s["sub"]) for s in full[t]}
+            self.assertEqual({s["id"]: (s["short"], s["sub"]) for s in top}, {s["id"]: names[s["id"]] for s in top}, t)
+
+    def test_the_signals_far_from_usual_add_up_by_kind(self):
+        n = self.brief["counts"]
+        self.assertEqual(sum(n["strongKinds"].values()), n["strong"])
+        self.assertTrue(set(n["strongKinds"]) <= set(contract.GROUPS.values()))
+        self.assertEqual(list(n["strongKinds"].values()), sorted(n["strongKinds"].values(), reverse=True))
+
     def test_the_long_names_have_a_short_form(self):
         by = {(p["k"], p["id"]): p for p in self.files["places.json"]["places"]}
         self.assertEqual(by[("c", "vct")]["s"], "Saint Vincent")

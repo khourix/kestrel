@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config as C
 import contract
+import lanes
 import placechanges
 import share
 import theatrelife as TL
@@ -130,6 +131,11 @@ class WhatChanged(unittest.TestCase):
         x = out[0]
         self.assertEqual((x["kind"], x["tier"], x["title"], x["to"]), ("attack", "key", "2 ships attacked", {"view": "lane", "id": "hormuz"}))
         self.assertIn("incidents 256, 257", x["detail"])
+
+    def test_a_ship_attacked_outside_every_lane_is_in_the_sea_the_list_names(self):
+        rows = [["UKMTO 259: Attack, Tanker near Northern Arabian Gulf 2026-12-21", "2026-12-21", "21.15", "48.93"]]
+        data = {"theatres": {"gulf": {"name": "GCC"}, "global": {"name": "World"}}, "ship_attacks": lanes.attacks(rows, "2026-12-21")}
+        self.assertEqual([(x["where"], x["to"]["id"]) for x in contract.attack_items(data)], [("Northern Persian Gulf", "gulf")])
 
     def test_the_switch_of_method_is_not_a_change(self):
         since = C.LEVEL_CHANCE_SINCE

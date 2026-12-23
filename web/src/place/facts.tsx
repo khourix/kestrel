@@ -10,7 +10,7 @@ import {
   type PlaceRow,
   type Route,
 } from '../data/data'
-import { dangerFor, nextFor } from '../data/facts'
+import { nextFor } from '../data/facts'
 import { Explain, LevelChip, Lnk, NowMark } from '../components/ui'
 
 type Go = (r: Route) => void
@@ -112,16 +112,4 @@ export function nextFact(places: PlaceRow[] | undefined, theatres: string[], nam
     chance: warnChance(t.wn),
     of: short(t.n) === name ? undefined : { name: short(t.n), id: t.id },
   }
-}
-/* a theatre's standing danger: its most dangerous core country's */
-export function dangerFact(
-  places: PlaceRow[] | undefined,
-  countries: string[],
-  name?: string,
-  /* the country it shares its page with: its danger is the page's own */
-  twin?: string,
-): Fact | null {
-  const c = places && dangerFor(places, twin ? [twin] : countries)
-  if (!c) return null
-  return { level: c.lv!, chance: c.ch, of: twin || c.n === name ? undefined : { name: c.n, id: c.id } }
 }

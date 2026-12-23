@@ -384,6 +384,49 @@ const partFaults = () => {
   }
   return out
 }
+/* A theatre's page: each part the row names is there and has a card in it, a press brings it to the top of the panel (or, for the last
+   ones, as far up as the page goes) and marks it, and the way back at the page's head leaves the address the reader came by. */
+async function sectionFaults(page) {
+  const out = []
+  const keys = await page.$$eval('[data-section]', e => e.map(x => x.dataset.section))
+  if (keys.length < 6) return [`the page has the parts ${keys.join(', ')}`]
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const k of [...keys, 'now']) {
+    await page.click(`[data-section="${k}"]`)
+    await page.waitForTimeout(300)
+    const bad = await page.evaluate(key => {
+      const sec = document.querySelector(`[data-sec="${key}"]`),
+        row = document.querySelector('[data-sections]').getBoundingClientRect(),
+        sc = sec.closest('[data-keep-scroll], [data-phone-scroll]')
+      if (!sec.querySelector('section')) return 'has no card'
+      if (document.querySelector('[data-section][aria-current]')?.dataset.section !== key) return 'is not marked'
+      const off = sec.getBoundingClientRect().top - row.bottom,
+        ended = sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4
+      return sc.scrollTop > 0 && !ended && Math.abs(off) > 24 ? `stands ${Math.round(off)} px from the row` : ''
+    }, k)
+    if (bad) out.push(`the part ${k} ${bad}`)
+  }
+  await page.emulateMedia({ reducedMotion: null })
+  return out
+}
+/* Today: four counts, each a number that opens its list; and what changed, one row to an event, under its day */
+async function todayFaults(page) {
+  return page.evaluate(() => {
+    const out = [],
+      tiles = [...document.querySelectorAll('[data-tile]')]
+    if (
+      tiles.length !== 4 ||
+      tiles.some(t => !/^\d/.test(t.querySelector('[data-count]')?.textContent) || !t.querySelector('a'))
+    )
+      out.push(`Today's counts read ${tiles.map(t => t.textContent).join(' | ')}`)
+    const rows = [...document.querySelectorAll('[data-changed] [data-day] [data-event]')]
+    if (!rows.length) out.push('What changed has no row')
+    const said = rows.map(r => r.closest('[data-day]').dataset.day + r.textContent)
+    const twice = said.find((x, i) => said.indexOf(x) !== i)
+    if (twice) out.push(`What changed says "${twice}" twice`)
+    return out
+  })
+}
 async function checkPanels(page, id) {
   const go = rel =>
     page.evaluate(to => {
@@ -634,12 +677,14 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         failures.push(`${id}: /base/ became ${at.path} in ${at.steps} history steps`)
       /* a newer theatre has the page every theatre has, and says it is provisional */
       if (name === 'theatre-newer') {
-        const tabs = await page.$$eval('[data-place] [role=tab]', e => e.map(x => x.textContent.trim()))
-        if (at.head !== 'provisional' || ['Overview', 'Signals', 'Context'].some(x => !tabs.includes(x)))
-          failures.push(`${id}: a newer theatre's head reads ${at.head}, with the tabs ${tabs.join(', ')}`)
+        const has = await page.$$eval('[data-place="theatre"] [data-section]', e => e.map(x => x.dataset.section))
+        const said = await page.$eval('[data-status]', e => e.dataset.status).catch(() => null)
+        if (said !== 'provisional' || ['now', 'signals', 'events', 'history', 'who'].some(x => !has.includes(x)))
+          failures.push(`${id}: a newer theatre says it is ${said}, with the parts ${has.join(', ')}`)
       }
-      if (name === 'theatre-newer-signals' && !(await page.$('[data-place] a[href$="/country/eth/signals/"]')))
-        failures.push(`${id}: a newer theatre does not lead to its core country's signals`)
+      if (name === 'theatre') failures.push(...(await sectionFaults(page)).map(f => `${id}: ${f}`))
+      if (name === 'theatre-newer-signals' && !(await page.$('[data-through="eth"] [data-fold="alone"]')))
+        failures.push(`${id}: a newer theatre does not show its core country's signals`)
       const PAIR = {
         pair: '/drc/',
         'pair-signals': '/iraq/signals/?of=country',
@@ -699,16 +744,15 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
           await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 5000 }).catch(() => null)
         }
       }
-      /* What changed for places (K8, 5.9): the demo moves a few places today. World's What changed names the United Arab
-         Emirates' new Now under its own name; DR Congo's page lists its travel advice change, place first */
+      /* What changed for places (K8, 5.9): the demo moves a few places today. Today names the United Arab Emirates, whose standing
+         danger moved, under its own name; DR Congo's page lists its travel advice change, place first */
       if (name === 'world' && !set.mobile) {
-        const feed = await page.evaluate(() => document.querySelector('#feed')?.textContent || '')
-        /* since 21 December 2026 a country no longer borrows its theatre's Now (the UAE took the GCC's), so the demo's
-           first change is Iran's level */
-        if (!feed.includes('Iran'))
-          failures.push(
-            `${id}: What changed does not name a place that changed today`,
-          ) /* K2b: the board opens with the countries at Watch or above (the demo: Iran), each a link to its page */
+        failures.push(...(await todayFaults(page)).map(f => `${id}: ${f}`))
+        const place = await page.evaluate(
+          () => document.querySelector('[data-changed] [data-event="place"]')?.textContent || '',
+        )
+        if (!place.includes('United Arab Emirates'))
+          failures.push(`${id}: What changed does not name a place that changed today (${place})`)
         /* all 25 theatres on the first screen, none cut by the board's foot; and the countries, highest danger first */
         const cut = await page.evaluate(() => {
           const rows = [...document.querySelectorAll('[data-list="theatres"] [data-row]')]
@@ -956,17 +1000,17 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
       }
       if (name === 'pair-facts') {
         const h = await page.evaluate(() => {
-          const head = document.querySelector('[data-head]')
-          const fact = k => head?.querySelector(`[data-fact="${k}"] dd`)?.textContent || ''
+          const text = q => document.querySelector(`[data-place="theatre"] ${q}`)?.textContent || ''
           return {
-            state: head?.getAttribute('data-head'),
-            now: fact('now'),
-            next: fact('next'),
-            danger: fact('danger'),
+            now: text('[data-now]:not([data-now="none"])'),
+            next: text('[data-card="now"]'),
+            who: text('[data-card="who"]'),
           }
         })
-        if (!h.now || !h.next || !h.danger.includes('Critical') || !h.danger.includes('17%'))
-          failures.push(`${id}: Iran's head does not lead with its three facts (${JSON.stringify(h)})`)
+        if (!h.now || !h.next || !h.who.includes('17%'))
+          failures.push(
+            `${id}: Iran's page does not say what is happening, what is next and how dangerous it is (${JSON.stringify(h)})`,
+          )
       }
       if (name.startsWith('country-hidden')) {
         const h = await page.evaluate(() => {

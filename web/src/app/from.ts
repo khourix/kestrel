@@ -19,10 +19,12 @@ export function goBack(up: () => void) {
 }
 
 /* ---------------------------------------------------------------- scroll, kept per step */
-/* the pane that scrolls the page: the phone's column, or the list a wide page marks with data-keep-scroll */
+/* the pane that scrolls the page: the phone's column, or the list a wide page marks with data-keep-scroll. World's panels keep theirs
+   under a page that covers them, inert or behind it, so the last one that can be seen is the page's. */
 const pane = () =>
-  document.querySelector<HTMLElement>('main [data-keep-scroll]') ??
-  document.querySelector<HTMLElement>('[data-phone-scroll]')
+  [...document.querySelectorAll<HTMLElement>('main [data-keep-scroll]')].findLast(
+    x => x.offsetParent && !x.closest('[inert]'),
+  ) ?? document.querySelector<HTMLElement>('[data-phone-scroll]')
 export const scrollTop = () => Math.round(pane()?.scrollTop ?? 0)
 /* the page may still be drawing its rows: it is tried again for up to a second, and given up as soon as the reader scrolls */
 export function restoreScroll(top: number) {

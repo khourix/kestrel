@@ -7,8 +7,10 @@ page titles and addresses. When a new place needs a name, add it here first.
 |---|---|---|
 | The app | Kestrel | WarWatch, Kestrel Watch |
 | The home page | World | Overview, Watch, Home |
-| A theatre's first tab | Overview | Now |
-| A theatre's other tabs | Ground, Signals, History | Markets, Alerts |
+| World's right panel with nothing open | Today | What changed (that is one part of it), the feed |
+| The parts of a theatre's page | Now, Signals, Sites, At sea, Events, History, Who | Overview, Ground, Context, tab |
+| The cards of a theatre's page | Next four weeks, Attacks each month, What bettors expect, Tripwires, Signals, Sites seen from space, Military aircraft, Numbers to know, Sea lanes, What changed here, Reported on the ground, Since 2018, The test model, Who is involved | |
+| A tripwire that went off this week | on ("3 of 12 on"), fired (on its day) | lit, tripped |
 | The page of every signal | Signals | Series, public series, indicators |
 | One public data series Kestrel reads | signal | series, indicator |
 | The satellite page (its address stays `/ground/`) | Satellite | Ground, Bases, Imagery |

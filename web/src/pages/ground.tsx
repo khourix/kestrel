@@ -29,15 +29,14 @@ import {
   type MapAirport,
   type PlaceRef,
 } from '../data/data'
-import { Spark, Lnk, Tag, Skeleton, useWidth, Explain, Shape } from '../components/ui'
+import { Spark, Lnk, Tag, Skeleton, useWidth, Shape } from '../components/ui'
 import { Tile } from './views'
-import { Keys, useArrowKeys, useGrow, More, useNoShrink } from '../components/pane'
+import { Keys, useArrowKeys, useGrow, useNoShrink } from '../components/pane'
 import { ListHead } from '../components/listpanel'
 import { Part } from '../place/parts'
-import { NAME } from '../data/brand'
-import { siteCounts, siteWords } from '../data/facts'
+import { Card, CardNote } from '../place/page'
 
-/* What is physically happening in a place (its Ground tab), and the site dossier. Everything here reads map/live.json,
+/* What is physically happening in a place, and the site dossier. Everything here reads map/live.json,
    theatres/<id>.json (aircraft48h) and bases/<id>.json. */
 
 type Go = (r: Route, replace?: boolean) => void
@@ -75,99 +74,34 @@ export const rankBase = (b: MapBase) =>
   ((({ out: 5, in: 5, changed: 4, normal: 2, optical: 1, nodata: 0 }) as Record<string, number>)[b.state] || 0) * 10 +
   Math.abs(b.z || 0)
 
-/* ---------------------------------------------------------------- the theatre's Ground tab */
-/* One screen (proposal 4): the watched bases eight to a page, changed first, as pictures with their state and radar line; the
-   reports on the ground three to a page, folded by incident; and the air picture as five small lines. Heat and ships are on the
-   map and on the Ground page. */
-const fold = (L: LiveMap['incidents']) => {
-  const out: { x: LiveMap['incidents'][number]; more: number }[] = [],
-    at = new Map<string, number>()
-  for (const x of L) {
-    const k = `${(x.d || '').slice(0, 10)}|${(x.loc || '').toLowerCase()}`
-    const i = x.loc ? at.get(k) : undefined
-    if (i != null) {
-      out[i].more++
-      continue
-    }
-    at.set(k, out.length)
-    out.push({ x, more: 0 })
-  }
-  return out
-}
-/* The Ground tab of a place (KESTREL_SPEC.md 8.4): its watched sites as pictures, what was reported there, the air over it, its sea lanes
-   and the sites no satellite pass is read for. A theatre has all of it; a country alone has its sites and its lanes. */
+/* ---------------------------------------------------------------- a country's Ground tab */
+/* its watched sites as pictures, the ones that changed first, the sites no satellite pass is read for, and its sea lanes */
 export function GroundTab({
-  id,
-  name,
-  t,
   sites = [],
   lanes = [],
   live,
-  brief,
   go,
 }: {
-  /* the theatre; none for a country alone */
-  id?: string
-  name: string
-  t?: Theatre
   sites?: PlaceRef[]
   lanes?: PlaceRef[]
   live?: LiveMap
-  brief?: Brief
   go: Go
 }) {
-  const bases = useMemo(() => {
-    const own = new Set(sites.map(s => s.id))
-    return (live?.bases ?? [])
-      .filter(b => own.has(b.id) || (id && b.theatres.includes(id)))
-      .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
-  }, [live, id, sites])
-  const count =
-    id && brief
-      ? siteCounts(
-          bases,
-          id,
-          brief.theatres.map(x => x.id),
-        )
-      : { own: bases.length, shared: 0 }
-  const news = useMemo(
-    () =>
-      live && id
-        ? fold(live.incidents.filter(x => x.th === id && x.t).sort((a, b) => (b.d || '').localeCompare(a.d || '')))
-        : [],
-    [live, id],
-  )
-  const grades = useMemo(() => gradeAll(live?.incidents || []), [live])
-  const bg = useGrow(bases, 8, 1000, id),
-    ng = useGrow(news, 4, 10, id)
+  const bases = useMemo(() => watched(live, sites), [live, sites])
+  const bg = useGrow(bases, 8, 1000, sites)
   if (!live) return <Shape kind="tiles" n={8} />
   const other = sites.filter(s => !bases.some(b => b.id === s.id))
   return (
     <>
-      {(bases.length > 0 || t) && (
-        <Part
-          title="Watched sites"
-          aside={
-            bases.length ? `${siteWords(count)}, changed first · Sentinel-1 radar about every two days` : undefined
-          }
-        >
-          {bases.length ? (
-            <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[520px]:grid-cols-4 @min-[760px]:grid-cols-6">
-              {bg.shown.map(b => (
-                <li key={b.id}>
-                  <BaseCell b={b} go={go} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            /* empty, with the one next step: the Satellite page lists every watched site */
-            <p className="text-2xs text-fg3">
-              No site here is watched yet.{' '}
-              <Lnk to={{ v: 'ground' }} go={go} className="tap lnk">
-                See every watched site
-              </Lnk>
-            </p>
-          )}
+      {bases.length > 0 && (
+        <Part title="Watched sites" aside={`${bases.length}, changed first · Sentinel-1 radar about every two days`}>
+          <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[520px]:grid-cols-4 @min-[760px]:grid-cols-6">
+            {bg.shown.map(b => (
+              <li key={b.id}>
+                <BaseCell b={b} go={go} />
+              </li>
+            ))}
+          </ul>
           {bg.more > 0 && (
             <button
               type="button"
@@ -184,29 +118,6 @@ export function GroundTab({
           <PlaceLinks rows={other} v="site" go={go} />
         </Part>
       )}
-      {id && t && !t.newer && (
-        <Part
-          title="Reported on the ground"
-          aside={news.length ? `${news.length} ${news.length === 1 ? 'report' : 'reports'}` : undefined}
-        >
-          {news.length ? (
-            <ol>
-              {ng.shown.map(({ x, more }, i) => (
-                <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />
-              ))}
-            </ol>
-          ) : (
-            <p className="text-2xs text-fg3">No report from {name} in the last week.</p>
-          )}
-          <More more={ng.more} step={ng.step} onClick={ng.grow} label="reports" />
-          {news.length > 0 && (
-            <p className="pt-1 text-2xs text-fg3">
-              <Explain k="evidence">Graded by source</Explain>, not checked by {NAME}.
-            </p>
-          )}
-        </Part>
-      )}
-      {id && t && !t.newer && <AirPicture id={id} t={t} live={live} />}
       {lanes.length > 0 && (
         <Part title={lanes.length === 1 ? 'Sea lane' : 'Sea lanes'}>
           <PlaceLinks rows={lanes} v="lane" go={go} />
@@ -215,7 +126,14 @@ export function GroundTab({
     </>
   )
 }
-const PlaceLinks = ({ rows, v, go }: { rows: PlaceRef[]; v: 'site' | 'lane'; go: Go }) => (
+/* the sites a satellite watches among a place's own and its theatre's, the ones that changed first */
+export const watched = (live: LiveMap | undefined, sites: PlaceRef[], theatre?: string) => {
+  const own = new Set(sites.map(s => s.id))
+  return (live?.bases ?? [])
+    .filter(b => own.has(b.id) || (!!theatre && b.theatres.includes(theatre)))
+    .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
+}
+export const PlaceLinks = ({ rows, v, go }: { rows: PlaceRef[]; v: 'site' | 'lane'; go: Go }) => (
   <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
     {rows.map(s => (
       <li key={s.id}>
@@ -230,6 +148,36 @@ const PlaceLinks = ({ rows, v, go }: { rows: PlaceRef[]; v: 'site' | 'lane'; go:
     ))}
   </ul>
 )
+
+/* ---------------------------------------------------------------- what was reported there */
+/* the news reports of a theatre, newest first; the ones of one place and day are one, with how many more there are */
+type Incident = LiveMap['incidents'][number]
+export function reports(live: LiveMap | undefined, theatre: string) {
+  const out: { x: Incident; more: number }[] = [],
+    at = new Map<string, number>()
+  const mine = (live?.incidents ?? []).filter(x => x.th === theatre && x.t)
+  for (const x of mine.sort((a, b) => (b.d || '').localeCompare(a.d || ''))) {
+    const k = `${(x.d || '').slice(0, 10)}|${(x.loc || '').toLowerCase()}`
+    const i = x.loc ? at.get(k) : undefined
+    if (i != null) {
+      out[i].more++
+      continue
+    }
+    at.set(k, out.length)
+    out.push({ x, more: 0 })
+  }
+  return out
+}
+export function Reports({ live, rows }: { live: LiveMap; rows: ReturnType<typeof reports> }) {
+  const grades = useMemo(() => gradeAll(live.incidents), [live])
+  return (
+    <ol>
+      {rows.map(({ x, more }, i) => (
+        <NewsItem key={i} x={x} more={more} g={grades.get(x) || 'single'} />
+      ))}
+    </ol>
+  )
+}
 
 function NewsItem({
   x,
@@ -246,12 +194,11 @@ function NewsItem({
         <span className={gradeClass(g)} title={GRADE_SAYS[g]}>
           {GRADE_WORD[g]}
         </span>
-        <span>{[x.d && shortDate(x.d.slice(0, 10)), x.loc].filter(Boolean).join(' · ')}</span>
-        {more > 0 && (
-          <span>
-            · {more} more {more === 1 ? 'report' : 'reports'}
-          </span>
-        )}
+        <span className="min-w-0 flex-1">
+          {[x.d && shortDate(x.d.slice(0, 10)), x.loc, more > 0 && `${more} more ${more === 1 ? 'report' : 'reports'}`]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
       </p>
       <p className="mt-0.5 text-xs leading-snug text-fg">
         {x.u ? (
@@ -420,7 +367,10 @@ const LOW = 0.7
 const ratio = (a: MapAirport) => (a.usual > 0 ? a.departures / a.usual : Infinity)
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) {
+/* Military aircraft broadcasting over a theatre for 48 hours, with its airports. The lines are left out while the highest count is under
+   three: a line that steps between none and two shows nothing but noise. */
+const ENOUGH = 3
+export function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) {
   const ports = (live.airports || [])
     .filter(a => a.theatre === id)
     .sort((a, b) => ratio(a) - ratio(b) || b.usual - a.usual)
@@ -431,15 +381,22 @@ function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) 
   const nowAir = [...live.aircraft, ...live.squawks].filter(a => a.th === id)
   const low = ports.filter(a => ratio(a) < LOW)
   const sq = nowAir.filter(a => emergency(a))
-  /* a series that counted no aircraft at all in 48 hours says nothing either (audit U8): the tile folds to one line */
-  const counted = series.filter(sr => sr[2].some(p => (p[1] ?? 0) > 0))
-  const nothing = !ports.length && !divs.length && !counted.length && !nowAir.length
+  const most = Math.max(0, ...series.flatMap(s => s[2].map(p => p[1] ?? 0)))
   return (
-    <Part title="Air picture, 48 hours" aside={counted.length ? 'count per run' : undefined}>
-      {nothing && <p className="text-2xs text-fg3">No air data here in this run.</p>}
-      {counted.length > 0 && <AirCharts series={series} />}
+    <Card id="air" title="Military aircraft" figure="48 hours">
+      {most >= ENOUGH ? (
+        <AirCharts series={series} />
+      ) : (
+        <p className="text-xs leading-snug text-fg2">
+          {!series.length
+            ? 'No count of them here in this run.'
+            : most
+              ? `Never more than ${most === 1 ? 'one' : 'two'} broadcasting at a time.`
+              : 'None broadcasting here.'}
+        </p>
+      )}
       {(ports.length > 0 || divs.length > 0) && (
-        <p className="mt-2 text-2xs leading-normal text-fg2">
+        <p className="mt-2 text-xs leading-snug text-fg2">
           {low.length ? (
             <>
               <b className="font-medium text-fg">
@@ -459,17 +416,15 @@ function AirPicture({ id, t, live }: { id: string; t: Theatre; live: LiveMap }) 
         </p>
       )}
       {sq.length > 0 && (
-        <p className="mt-1 flex items-center gap-2 text-2xs text-fg">
-          <Plane size={12} aria-hidden style={{ color: 'var(--crit)' }} />
+        <p className="mt-1 flex items-center gap-2 text-xs text-fg">
+          <Plane size={14} aria-hidden style={{ color: 'var(--crit)' }} />
           {sq.length} emergency {sq.length === 1 ? 'squawk' : 'squawks'} now
         </p>
       )}
-      {!nothing && (
-        <p className="pt-1 text-2xs leading-normal text-fg3">
-          Most military aircraft fly with the transponder off, so none seen is not none there. adsb.lol and OpenSky.
-        </p>
-      )}
-    </Part>
+      <CardNote>
+        Most military aircraft fly with the transponder off, so none seen is not none there. adsb.lol and OpenSky.
+      </CardNote>
+    </Card>
   )
 }
 
@@ -487,9 +442,6 @@ function AirCharts({ series }: { series: (readonly [AirKey, string, [string, num
   const hh = (ms: number) => new Date(ms).toISOString().slice(11, 16)
   return (
     <div ref={ref}>
-      <h3 className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 text-2xs font-medium text-fg2">
-        Military aircraft broadcasting, last 48 hours<span className="font-normal text-fg3">count per run</span>
-      </h3>
       {W > 0 &&
         series.map(([k, label, pts]) => {
           const vals = pts.map(p => p[1]).filter((v): v is number => v != null),

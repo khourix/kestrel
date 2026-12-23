@@ -38,6 +38,7 @@ import {
 } from '../data/list'
 import { usePrefs } from '../app/settings'
 import { Tabs, Explain, NowMark, hoverTheatre, useHoveredTheatre, Lnk } from '../components/ui'
+import { DANGER_FULL, Meter } from '../components/meter'
 import { MonthsSpark } from '../components/months'
 import { VList } from '../components/vlist'
 import { Bookmark, CircleHelp } from 'lucide-react'
@@ -434,11 +435,11 @@ export function Board({
             Each theatre's level is the one shown at the first run of {shortDate(rp.day)}.{' '}
             {rp.wiresKept ? (
               <>
-                The dot counts the <Explain k="tripwire">tripwires</Explain> lit at that run.
+                The dot counts the <Explain k="tripwire">tripwires</Explain> on at that run.
               </>
             ) : (
               <>
-                Which <Explain k="tripwire">tripwires</Explain> were lit that day was not kept.
+                Which <Explain k="tripwire">tripwires</Explain> were on that day was not kept.
               </>
             )}{' '}
             The attacks against their usual are not kept per day.
@@ -632,7 +633,7 @@ export function BoardRow({
     line && `${line}, in the last four weeks counted.`,
     day && !day.wires && 'Tripwires not kept for this day.',
     wires > 0 &&
-      `${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "lit at that day's run" : 'fired this week'}.`,
+      `${wires} ${wires === 1 ? 'tripwire' : 'tripwires'} ${day ? "on at that day's run" : 'fired this week'}.`,
     followed && 'You follow this.',
   ]
     .filter(Boolean)
@@ -723,17 +724,7 @@ export function BoardRow({
 }
 
 const KIND_SAY = { c: 'Country', t: 'Theatre', l: 'Sea lane', s: 'Site' }
-const DANGER_FULL = 0.3 /* the chance that fills the danger bar: few countries are ever above it */
 const UNUSUAL = 60 /* from here on the bar turns to ink */
-/* a figure on a small bar, on the row's right edge */
-const Meter = ({ share, fill, children }: { share: number; fill: string; children: ReactNode }) => (
-  <>
-    <span className="h-1 overflow-hidden rounded-full bg-z0">
-      <i className={`block h-full rounded-full ${fill}`} style={{ width: `${Math.min(100, share * 100)}%` }} />
-    </span>
-    <span className="num text-right text-xs text-fg2">{children}</span>
-  </>
-)
 /* a country's row, and a followed sea lane or site in the same shape. Memoised: the list holds all 250. */
 export const PlaceLine = memo(function PlaceLine({
   p,

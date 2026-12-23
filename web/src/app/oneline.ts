@@ -16,6 +16,7 @@ import {
   type PlacesFile,
   type Route,
 } from '../data/data'
+import { perDay } from '../data/events'
 import { stateOf, timesUsual, timesWord } from '../data/list'
 
 type Data = { brief: Brief; live?: LiveMap; places?: PlacesFile; day: string | null }
@@ -64,8 +65,11 @@ export function oneLine(r: Route, d: Data): OneLine {
     return { name: p?.n ?? 'Sea lane', line: 'Sea lane' }
   }
   const at = day ?? brief.generated.slice(0, 10),
-    n = brief.feed.filter(f => f.date.slice(0, 10) === at).length
-  return { name: 'What changed', line: `${some(n, 'change')} ${day ? `on ${shortDate(day)}` : 'today'}` }
+    days = Array.from({ length: 7 }, (_, i) =>
+      new Date(Date.parse(at + 'T12:00Z') - i * 864e5).toISOString().slice(0, 10),
+    ),
+    n = perDay(brief.feed, 'attack', days).reduce((a, b) => a + b, 0)
+  return { name: day ? shortDate(day) : 'Today', line: `${some(n, 'ship')} attacked in 7 days` }
 }
 
 /* the closed list's bar: how many theatres stand out, "2 flaring up, 3 warnings" */

@@ -20,7 +20,8 @@ import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
 import { BaseList } from '../pages/ground'
 import { spec, layoutOf, mapOf, navOf, pageOf } from './routes'
 import { countryOf, onePlace } from './pairs'
-import { Dispatch, Feed, Timeline, Status, type Kind } from '../pages/watch'
+import { Dispatch, Timeline, Status, type Kind } from '../pages/watch'
+import { Today } from '../pages/today'
 import { Board, Switcher, WorldTabs, useBoardOrder, type List } from '../pages/board'
 import type { CountryOrder, Order } from '../data/list'
 import { CountryList, LaneList } from '../pages/placelist'
@@ -36,7 +37,7 @@ import { isTabName, PLACE_TABS } from './address'
 import { canMap } from '../map/can'
 import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline, Door } from '../components/ui'
 import { ListClose, ListPanel } from '../components/listpanel'
-import { DetailBar, ListBar, LOOK, SidePanel } from '../components/panelbar'
+import { DetailBar, ListBar, LOOK, PanelStep, SidePanel, type Step } from '../components/panelbar'
 import * as P from './panels'
 import { countsLine, oneLine } from './oneline'
 import {
@@ -123,6 +124,15 @@ const keptPanels = () => {
   } catch {
     return P.NEW
   }
+}
+/* a page in World's panel comes from the right, or on the way back from the left; one beside the last (another theatre) fades in place.
+   Each step in history keeps how many are under it (history.state.n), so that Back is told from Forward. */
+type Way = -1 | 0 | 1
+const depth = () => Number((history.state as { n?: unknown } | null)?.n) || 0
+const PAGE_IN = {
+  from: (w: Way) => ({ opacity: 0, x: 32 * w }),
+  here: { opacity: 1, x: 0, transition: { duration: T.arrive, ease: EASE } },
+  to: (w: Way) => ({ opacity: 0, x: -32 * w, transition: { duration: T.leave, ease: EASE_EXIT } }),
 }
 const NOTHING: P.Free = { left: 0, right: 0, top: 0, bottom: 0, w: 0, h: 0 }
 /* Ground: a diamond within a diamond (the prototype's mark; lucide has none like it) */
@@ -390,10 +400,13 @@ function Shell({ brief }: { brief: Brief }) {
   const beside = route.v === 'country' || (history.state as { list?: string } | null)?.list === 'countries'
   const sectionNow = useRef(section)
   sectionNow.current = section
+  /* which way the next page in World's panel comes: from the right going deeper, from the left going back, in place for one beside it */
+  const way = useRef<Way>(0)
   /* replace: change the address without a new history entry (a theatre's tabs, an unknown theatre) */
   const go = useCallback((r: Route, replace = false) => {
     const cur = atNow.current,
       under = pageOf(cur)
+    way.current = replace || r.v === under.v ? 0 : r.v === 'brief' ? -1 : 1
     /* a page opened as a country keeps the list of countries beside it, also where it opens at its theatre's address */
     const list = r.v === 'country' ? { list: 'countries' } : {}
     r = onePlace(r)
@@ -427,6 +440,7 @@ function Shell({ brief }: { brief: Brief }) {
           ...(cur.v === 'notfound' ? {} : { from: titleWord(document.title) }),
           ...(layoutOf(r) === 'dossier' && under.v !== 'notfound' ? { nav: sectionNow.current } : {}),
           ...list,
+          n: depth() + 1,
         }
         /* from inside something open (search, a sheet), the new page takes that open thing's step in history, so Back returns to the
            page it was opened over, not to the open thing (proposal 26) */
@@ -649,9 +663,12 @@ function Shell({ brief }: { brief: Brief }) {
 
   /* Back and Forward find the page scrolled as it was left; the effect that starts a new page at its top reads it */
   const topNow = useRef(0)
+  const deep = useRef(depth())
+  deep.current = depth()
   useEffect(() => {
     const f = () => {
       const r = fromLocation()
+      way.current = pageOf(r).v === routeNow.current.v ? 0 : depth() < deep.current ? -1 : 1
       topNow.current =
         spec(pageOf(r)).key(pageOf(r)) === spec(routeNow.current).key(routeNow.current)
           ? 0
@@ -782,6 +799,13 @@ function Shell({ brief }: { brief: Brief }) {
     if (!wide && scroller.current) scroller.current.scrollTop = topNow.current
     topNow.current = 0
   }, [viewKey, wide])
+  const content = (
+    <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}>
+      <Suspense fallback={<Shape kind="page" />}>
+        {row.view(route, { brief, live, countries, go, phone: !wide, open: signal ?? undefined })}
+      </Suspense>
+    </Boundary>
+  )
   const view = (
     <AnimatePresence mode="popLayout" initial={false}>
       <m.div
@@ -791,11 +815,7 @@ function Shell({ brief }: { brief: Brief }) {
         animate={{ opacity: 1, transition: { duration: T.arrive, ease: EASE } }}
         exit={{ opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }}
       >
-        <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}>
-          <Suspense fallback={<Shape kind="page" />}>
-            {row.view(route, { brief, live, countries, go, phone: !wide, open: signal ?? undefined })}
-          </Suspense>
-        </Boundary>
+        {content}
       </m.div>
     </AnimatePresence>
   )
@@ -919,10 +939,11 @@ function Shell({ brief }: { brief: Brief }) {
       />
     </Boundary>
   )
-  const feed = (
-    <Boundary what="What changed" at="m-4">
-      <Feed
+  const today = (
+    <Boundary what="Today" at="m-4">
+      <Today
         brief={brief}
+        live={live}
         day={day}
         setDay={setDay}
         kind={kind}
@@ -1062,7 +1083,7 @@ function Shell({ brief }: { brief: Brief }) {
       dossier || page ? (
         <ListPanel value={panel}>{view}</ListPanel>
       ) : (
-        <PhoneWorld dispatch={dispatch} board={lists} feed={feed} brief={brief} day={day} setDay={setDay} go={go} />
+        <PhoneWorld dispatch={dispatch} board={lists} today={today} brief={brief} day={day} setDay={setDay} go={go} />
       )
     const header = (fixed: boolean) => (
       <header
@@ -1282,6 +1303,7 @@ function Shell({ brief }: { brief: Brief }) {
   const near = route.v === 'theatre' ? ranked.findIndex(t => t.id === route.id) : -1
   const stepTo = (k: number) =>
     near >= 0 && ranked[near + k] ? () => pick({ v: 'theatre', id: ranked[near + k].id }, true) : null
+  const steps: Step | null = near >= 0 ? { what: 'theatre', prev: stepTo(-1), next: stepTo(1) } : null
   const up = spec(route).back(route, { brief, live, places: allPlaces })
   return (
     <MotionConfig reducedMotion={mc}>
@@ -1384,15 +1406,29 @@ function Shell({ brief }: { brief: Brief }) {
                 {/* what is open is the page's main part, also while its panel is closed to a bar */}
                 <main>
                   <SidePanel side="detail" open={shown.detail} width={lay.detail} hide={() => pressPanel('detail')}>
-                    {!dossier ? (
-                      feed
-                    ) : route.v === 'theatre' ? (
-                      view
-                    ) : (
-                      <ReplayProvider brief={brief} day={null}>
-                        {view}
-                      </ReplayProvider>
-                    )}
+                    <PanelStep.Provider value={steps}>
+                      <AnimatePresence mode="popLayout" initial={false} custom={way.current}>
+                        <m.div
+                          key={dossier ? viewKey : 'today'}
+                          className="h-full min-h-0 w-full"
+                          custom={way.current}
+                          variants={PAGE_IN}
+                          initial="from"
+                          animate="here"
+                          exit="to"
+                        >
+                          {!dossier ? (
+                            today
+                          ) : route.v === 'theatre' ? (
+                            content
+                          ) : (
+                            <ReplayProvider brief={brief} day={null}>
+                              {content}
+                            </ReplayProvider>
+                          )}
+                        </m.div>
+                      </AnimatePresence>
+                    </PanelStep.Provider>
                   </SidePanel>
                   {!shown.detail && (
                     <DetailBar
@@ -1400,7 +1436,7 @@ function Shell({ brief }: { brief: Brief }) {
                       width={P.barOf(winW)}
                       show={() => pressPanel('detail')}
                       back={dossier && up ? () => goBack(() => go(up)) : undefined}
-                      step={near >= 0 ? { prev: stepTo(-1), next: stepTo(1) } : undefined}
+                      step={steps ?? undefined}
                     />
                   )}
                 </main>
@@ -1548,7 +1584,7 @@ function RailButton({
 function PhoneWorld({
   dispatch,
   board,
-  feed,
+  today,
   brief,
   day,
   setDay,
@@ -1556,7 +1592,7 @@ function PhoneWorld({
 }: {
   dispatch: React.ReactNode
   board: React.ReactNode
-  feed: React.ReactNode
+  today: React.ReactNode
   brief: Brief
   day: string | null
   setDay: (d: string | null) => void
@@ -1569,7 +1605,7 @@ function PhoneWorld({
         label="Parts of World"
         items={[
           ['pw-theatres', 'Theatres, countries'],
-          ['pw-changes', 'What changed'],
+          ['pw-changes', 'Today'],
           ['pw-days', '30 days'],
         ]}
       />
@@ -1580,7 +1616,7 @@ function PhoneWorld({
           {board}
         </div>
         <div id="pw-changes" className="border-t border-line @min-[720px]:border-t-0">
-          {feed}
+          {today}
         </div>
       </div>
       <div id="pw-days" className="px-3 pt-3">
@@ -1599,7 +1635,7 @@ function PhoneWorld({
 }
 
 /* ---------------------------------------------------------------- the tour */
-/* Four steps on the first visit: the dispatch, the board, the map with its 30-day strip, a theatre's tabs. Skip at any step; the
+/* Four steps on the first visit: the dispatch, the board, the map with its 30-day strip, a theatre's page. Skip at any step; the
    Guide can play it again. It replaces the old first-visit tip. */
 function Tour({
   step,
@@ -1623,7 +1659,7 @@ function Tour({
     [
       '[data-tour="dispatch"]',
       'The dispatch',
-      'Where attacks have jumped, and where they may. Each name opens its page, and each count under it opens the page that lists what it counts.',
+      'Where attacks have jumped, and where they may. Each name opens its page.',
       () => {
         setSide('theatres')
         go({ v: 'brief' })
@@ -1648,8 +1684,8 @@ function Tour({
     ],
     [
       '[data-tour="tabs"]',
-      "A place's tabs",
-      'Open a theatre or a country for its early warning, its tripwires and who is involved. Signals, Ground, History and Context are the tabs beside Overview, and the arrow at the top takes you back to where you were.',
+      "A theatre's page",
+      'Everything about it is one page to scroll: its early warning, its signals, its sites, what changed and who is involved. This row jumps to a part of it, and the arrow at the top takes you back to where you were.',
       () => go({ v: 'theatre', id: top.id }),
     ],
   ]

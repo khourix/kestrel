@@ -35,6 +35,7 @@ import datetime as dt
 import json
 import os
 import re
+from collections import Counter
 
 import brand
 import config as C
@@ -291,15 +292,23 @@ def _scored(series, t):
     return [s for s in series if s["t"] == t and s.get("z") is not None and s["st"] == "ok"]
 
 
+def _shorts(data, t):
+    """{signal: its name on this theatre's own page} (shortnames.signals)."""
+    return shortnames.signals([(s["id"], s["l"]) for s in data["series"] if s["t"] == t], _place_names())
+
+
 def _groups(data, t, top=0):
+    """Each group's distance from usual; with top, also its last 60 days and the signals in it furthest from usual, which a page can name
+    without reading every signal. The page shows the six furthest of them all, so top is six there: all six may be in one group."""
     th = data["theatres"][t]
+    short = _shorts(data, t) if top else {}
     out = {}
     for d, name in GROUPS.items():
         v = th["doms"].get(d) or {}
         g = {"z": v.get("z"), "fast": bool(v.get("fast"))}
         if top:
             best = sorted([s for s in _scored(data["series"], t) if s["d"] == d], key=lambda s: -abs(s["z"]))[:top]
-            g.update(history=v.get("h") or [], top=[{"id": s["id"], "label": s["l"], "z": s["z"]} for s in best])
+            g.update(history=v.get("h") or [], top=[{"id": s["id"], "label": s["l"], "short": short[s["id"]], "sub": s.get("s", ""), "z": s["z"]} for s in best])
         out[name] = g
     return out
 
@@ -652,7 +661,8 @@ FEED_ORDER = ("attack", "tell", "official", "alert", "place", "level", "base", "
 
 def attack_items(data):
     """What changed's ship attacks: one key item per sea lane and day from UKMTO's official list (data["ship_attacks"], run.py),
-    linked to the lane. An attack outside every lane links to its theatre; one in neither (a misplaced point) is left out."""
+    linked to the lane. An attack outside every lane links to its theatre and has the list's own words for the sea; one in neither (a
+    misplaced point) is left out."""
     import lanes
     import osint
     tm, shapes, by = _theatre_map(), lanes.load_shapes(), {}
@@ -664,7 +674,9 @@ def attack_items(data):
     out = []
     for (day, lid, th), xs in by.items():
         n = len(xs)
-        out.append({"date": day, "kind": "attack", "theatre": th, "where": tm["lanes"][lid]["name"] if lid else data["theatres"][th]["name"],
+        said = next((re.sub("^the ", "", x["where"]) for x in xs if x.get("where")), None)
+        sea = tm["lanes"][lid]["name"] if lid else said or data["theatres"][th]["name"]
+        out.append({"date": day, "kind": "attack", "theatre": th, "where": sea[0].upper() + sea[1:],
                     "title": "Ship attacked" if n == 1 else f"{n} ships attacked",
                     "detail": f"Reported to UKMTO, the UK Navy's shipping office, as incident{'' if n == 1 else 's'} {', '.join(sorted(x['n'] for x in xs))}",
                     "to": {"view": "lane", "id": lid} if lid else {"view": "theatre", "id": th}, "tier": "key"})
@@ -782,6 +794,17 @@ def replay_keep(data):
     return {"heatFrom": (day - dt.timedelta(days=firecls.KEEP_DAYS)).isoformat(), "tripwires": {x["id"]: x["name"] for x in tells.TELLS}}
 
 
+def _strong(data, t):
+    """The theatre's signals that are far from usual today."""
+    return [s for s in _scored(data["series"], t) if abs(s["z"]) >= 3]
+
+
+def strong_kinds(data, order):
+    """How many of the signals far from usual are of each kind, the most first; a kind with none is left out. Added December 2026."""
+    n = Counter(GROUPS.get(s["d"], s["d"]) for t in order for s in _strong(data, t))
+    return dict(n.most_common())
+
+
 def brief(data):
     head, counts = share.summary(data)
     reg = _region_of(data)
@@ -791,11 +814,10 @@ def brief(data):
     for t in order:
         v = data["theatres"][t]
         ctx, ctxd = _ctx(t, data)
-        sc = _scored(data["series"], t)
         ths.append({"id": t, "name": v["name"], "region": reg[t]["id"] if t in reg else "", "level": v["level"] or None, "score": v.get("score"),
                     "standingRisk": v.get("xu"), "tellsOn": sum(1 for x in v.get("tells") or [] if x.get("on")), "tellsTotal": len(v.get("tells") or []),
                     "tellsLit": [x["id"] for x in v.get("tells") or [] if x.get("on") and x.get("id")],
-                    "strong": sum(1 for s in sc if abs(s["z"]) >= 3), "context": ctx, "contextChecked": ctxd,
+                    "strong": len(_strong(data, t)), "context": ctx, "contextChecked": ctxd,
                     "spillover": t in (data.get("spill") or {}), "parents": (data.get("spill") or {}).get(t, []), "center": _box_center(t),
                     "groups": {k: g["z"] for k, g in _groups(data, t).items()}, "lines": lines(v), "levels": _safe("levels", day_levels, data, t) or [],
                     "wires": _safe("wires", day_wires, data, t) or [], "now": now_tier(t, data), "nowBy": now_by(t, data)})
@@ -815,7 +837,7 @@ def brief(data):
     mo = data.get("model") or {}
     g = data.get("global") or {}
     return _head("brief", data["generated"], demo=bool(data.get("demo")), eventsThrough=(data.get("events") or {}).get("through", ""),
-                 headline=head, counts=dict(counts, strong=sum(x["strong"] for x in ths), basesWatched=len((data.get("map") or {}).get("bases") or [])), **{"global": {"level": g.get("level"), "score": g.get("score"), "lead": g.get("lead")}},
+                 headline=head, counts=dict(counts, strong=sum(x["strong"] for x in ths), strongKinds=strong_kinds(data, order), basesWatched=len((data.get("map") or {}).get("bases") or [])), **{"global": {"level": g.get("level"), "score": g.get("score"), "lead": g.get("lead")}},
                  regions=[{"id": r["id"], "name": r["name"], "theatres": r["kids"], "level": r["level"], "lead": r.get("lead")} for r in data.get("regions") or []],
                  theatres=ths, **({"monthsTo": data["attack_months"]["to"]} if data.get("attack_months") else {}), **({"newer": _safe("newer theatres", newer, data) or [], "warningSince": C.THEATRE_WARNING_SINCE} if data.get("warnings") else {}),
                  countries=_safe("country levels", share.country_levels, data), feed=feedgroups.stamp(feed(data)[:400]),
@@ -934,7 +956,7 @@ def theatre(data, t):
     sc = _scored(data["series"], t)
     ml = _safe("member levels", member_levels, data, t)
     return _head("theatre", data["generated"], id=t, name=v["name"], region=reg[t]["name"] if t in reg else "", level=v["level"] or None, score=v.get("score"),
-                 signals={"scored": len(sc), "total": sum(1 for s in data["series"] if s["t"] == t), "strong": sum(1 for s in sc if abs(s["z"]) >= 3)},
+                 signals={"scored": len(sc), "total": sum(1 for s in data["series"] if s["t"] == t), "strong": len(_strong(data, t))},
                  **({"levelFrom": v["lf"], "rollup": v.get("ru"), "ownLevel": v.get("lvo")} if v.get("lf") else {}),
                  **({"memberLevels": ml} if ml else {}),
                  **({"country": _pairs()[t]} if t in _pairs() else {}),
@@ -944,7 +966,7 @@ def theatre(data, t):
                  confidence=v.get("confl"), context=ctx, contextChecked=ctxd, spillover=t in (data.get("spill") or {}),
                  parents=(data.get("spill") or {}).get(t, []), center=_box_center(t), view=_view(t), countries=C.THEATRES.get(t, {}).get("countries", []),
                  tells=theatre_tells(data, t),
-                 groups=_groups(data, t, top=4),
+                 groups=_groups(data, t, top=6),
                  **({"tripwires_places": data["tells_places"][t]} if t in (data.get("tells_places") or {}) else {}),
                  official=[{"name": o["n"], "id": o["id"], "date": o["d"], "value": o["v"]} for o in v.get("official") or []],
                  history=hist.get("risk") or [],
@@ -1024,10 +1046,7 @@ def _short_days():
 def signals(data):
     """Every signal, with its latest reading and a small chart. short: its name on its theatre's own page (shortnames.signals)."""
     cut, today = _safe("short flight days", _short_days) or (), data["generated"][:10]
-    out, by, names = [], {}, _place_names()
-    for s in data["series"]:
-        by.setdefault(s["t"], []).append((s["id"], s["l"]))
-    short = {i: x for rows in by.values() for i, x in shortnames.signals(rows, names).items()}
+    out, short = [], {i: x for t in {s["t"] for s in data["series"]} for i, x in _shorts(data, t).items()}
     for s in data["series"]:
         pts = s.get("pts") or []
         out.append({"id": s["id"], "label": s["l"], "short": short[s["id"]], "group": GROUPS.get(s["d"], s["d"]), "sub": s.get("s", ""), "theatre": s["t"], "z": s.get("z"),

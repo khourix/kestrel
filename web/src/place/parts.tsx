@@ -598,12 +598,15 @@ export function ChangeList({ changes, from }: { changes: Change[]; from?: string
   )
 }
 
-/* a small heading for a part of a place's tab */
+/* a part of a place's page with a small heading: a card in a section of a page in World's panel (page.tsx), a band
+   without lines inside a card, and a band across the tab of an older page */
 export function Part({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="border-b border-line px-5 pb-4 pt-3 max-[899px]:px-4">
+    <section className="border-b border-line px-5 pb-4 pt-3 max-[899px]:px-4 [[data-card]_&]:border-b-0 [[data-card]_&]:px-0 [[data-sec]>&]:min-w-0 [[data-sec]>&]:rounded-r3 [[data-sec]>&]:border [[data-sec]>&]:bg-s2 [[data-sec]>&]:px-4 [[data-sec]>&]:pb-3">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h2 className="text-xs font-semibold leading-tight text-fg">{title}</h2>
+        <h2 className="text-xs font-semibold leading-tight text-fg [[data-sec]>*>*>&]:text-sm [[data-sec]>*>*>&]:font-medium">
+          {title}
+        </h2>
         {aside && <span className="text-2xs text-fg3">{aside}</span>}
       </div>
       {children}
@@ -628,9 +631,14 @@ export function FollowButton({ id, name }: { id: string; name: string }) {
         on ? 'Following, in this browser' : 'Follow it in this browser: be notified when it changes, or start on it'
       }
       /* in World's panel it is the bookmark alone, so the way back beside it keeps to one line */
-      className={`tap inline-flex h-7 shrink-0 items-center gap-2 rounded-r2 border px-3 text-2xs transition-colors duration-hover [[data-panel]_&]:h-8 [[data-panel]_&]:w-8 [[data-panel]_&]:justify-center [[data-panel]_&]:px-0 ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
+      className={`tap inline-flex h-7 shrink-0 items-center gap-2 rounded-r2 border px-3 text-2xs transition-colors duration-hover [[data-panel]_&]:h-8 [[data-panel]_&]:w-8 [[data-panel]_&]:justify-center [[data-panel]_&]:border-0 [[data-panel]_&]:px-0 ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
     >
-      <Bookmark size={12} aria-hidden fill={on ? 'currentColor' : 'none'} />
+      <Bookmark
+        size={12}
+        className="[[data-panel]_&]:h-4 [[data-panel]_&]:w-4"
+        aria-hidden
+        fill={on ? 'currentColor' : 'none'}
+      />
       {/* one width either way, so the crumbs beside it never move when it is pressed */}
       <span className="grid justify-items-center [[data-panel]_&]:hidden">
         <span className="invisible col-start-1 row-start-1" aria-hidden>
