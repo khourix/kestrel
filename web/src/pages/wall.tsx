@@ -233,7 +233,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
   )
   return (
     <div
-      className={`bg-bg text-fg ${wide ? `grid h-full overflow-hidden ${globe ? 'grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)]' : 'grid-cols-[minmax(0,1fr)]'}` : 'h-full overflow-y-auto'}`}
+      className={`bg-bg text-fg ${wide ? `grid h-full grid-rows-[minmax(0,1fr)] overflow-hidden ${globe ? 'grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)]' : 'grid-cols-[minmax(0,1fr)]'}` : 'h-full overflow-y-auto'}`}
       style={{ fontSize: size }}
     >
       <main className={`flex min-h-0 min-w-0 flex-col ${wide ? 'overflow-hidden px-[2.4em] py-[1.8em]' : 'px-4 py-5'}`}>
