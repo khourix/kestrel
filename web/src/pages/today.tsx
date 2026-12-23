@@ -258,7 +258,8 @@ export function Tiles({
   go: Go
 }) {
   const tiles = useMemo(() => tilesOf(brief, days, at, rp), [brief, days, at, rp])
-  const box = 'grid h-full grid-rows-[auto_auto_1fr] gap-1 rounded-r3 border border-line bg-s2 px-3 py-3'
+  const box =
+    'grid h-full grid-rows-[auto_auto_1fr] gap-1 rounded-r3 border border-transparent bg-s2 px-3 py-3 [[data-theme=light]_&]:border-line'
   return (
     <ul aria-label={rp ? 'That day' : 'This week'} className="grid grid-cols-2 gap-2">
       {tiles.map(t => {
