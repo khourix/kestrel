@@ -67,6 +67,8 @@ const SEES: Record<Sees, string> = { good: 'Sees well', fair: 'Sees fairly', poo
 /* a warning's chance, where the state carries one (a theatre at Watch or with a warning on) */
 const warned = (p: PlaceRow) => warnChance(p.wn)
 type Col = (typeof PLACES_SORT)[number]
+/* the columns that hold a figure: set right, so ones stand under ones */
+const FIGURE = new Set<Col>(['reading', 'tw'])
 /* what the first press of a column puts on top, said on its button */
 const FIRST: Record<Col, string> = {
   name: ', now A to Z',
@@ -321,10 +323,10 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
     ...(anyLevel
       ? ([
           ['level', step.name, '9.5rem'],
-          ['reading', 'Signals', '4.5rem'],
+          ['reading', 'Signals', '5rem'],
         ] as [Col, string, string][])
       : []),
-    ['tw', 'Tripwires on', '6rem'],
+    ['tw', 'Tripwires on', '7rem'],
     ['sees', 'Sight', '6.5rem'],
   ]
   const grid = { gridTemplateColumns: cols.map(c => c[2]).join(' ') }
@@ -334,7 +336,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
       onClick={() => setSort(sort[0] === k ? [k, sort[1] === 1 ? -1 : 1] : [k, 1])}
       aria-pressed={sort[0] === k}
       aria-label={`Sort by ${w.toLowerCase()}${sort[0] === k ? (sort[1] === 1 ? FIRST[k] : ', now the other way round') : ''}`}
-      className={`flex min-h-8 min-w-0 items-center gap-1 text-left text-2xs ${sort[0] === k ? 'text-fg' : 'text-fg3 hover:text-fg'}`}
+      className={`flex min-h-8 min-w-0 items-center gap-1 text-left text-2xs ${FIGURE.has(k) ? 'justify-end pr-4' : ''} ${sort[0] === k ? 'text-fg' : 'text-fg3 hover:text-fg'}`}
     >
       <span className="truncate">{w}</span>
       {sort[0] === k && (sort[1] === 1 ? <ArrowDown size={11} aria-hidden /> : <ArrowUp size={11} aria-hidden />)}
@@ -564,7 +566,10 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
             rowEl(
               p,
               cols.map(([k]) => (
-                <span key={k} className="flex min-w-0 items-center text-xs">
+                <span
+                  key={k}
+                  className={`flex min-w-0 items-center text-xs ${FIGURE.has(k) ? 'justify-end pr-4' : ''}`}
+                >
                   {cell(p, k)}
                 </span>
               )),
