@@ -1265,7 +1265,7 @@ function SignalList({
       : 'grid-cols-[minmax(0,1fr)_84px_150px]'
   const rowH = phone ? 60 : 48
   const head = (
-    <div aria-hidden className={`grid ${cols} gap-3 border-b border-line px-4 py-1 text-2xs text-fg3`}>
+    <div aria-hidden className={`grid ${cols} gap-3 border-b border-line px-2 py-1 text-2xs text-fg3`}>
       <span>Signal</span>
       {line && <span>60 days</span>}
       <span className="text-right">From usual</span>
