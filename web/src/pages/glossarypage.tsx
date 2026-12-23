@@ -264,7 +264,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
       {row && brief && (
         <section className={tiles} aria-label="A row of the list, live">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="eyebrow">A row of the list, live: {short(row.name)} today</h3>
+            <h3 className="cardhead">A row of the list, live: {short(row.name)} today</h3>
             <span className="text-2xs text-fg3">point at a part, or press it, and it lights up in the row</span>
           </div>
           <div data-lit={lit ?? undefined} className="guide-row overflow-hidden rounded-r2 border border-line2 bg-s2">
@@ -344,7 +344,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         )}
         <section className={tiles} aria-label="Now marks and tripwires">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="eyebrow">Now: three marks</h3>
+            <h3 className="cardhead">Now: three marks</h3>
             <span className="text-2xs text-fg3">of {all.length} theatres</span>
           </div>
           <ul className="mb-4 mt-1">
@@ -357,7 +357,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
               </li>
             ))}
           </ul>
-          <h3 className="eyebrow mb-2">Tripwires</h3>
+          <h3 className="cardhead mb-2">Tripwires</h3>
           {tq.data ? (
             <>
               <LightPanel tells={tq.data.tells} cols={4} small />
@@ -384,7 +384,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           </Lnk>
         </section>
         <section className={tiles} aria-label="Evidence grades">
-          <h3 className="eyebrow mb-2">Evidence grades on reports</h3>
+          <h3 className="cardhead mb-2">Evidence grades on reports</h3>
           <dl className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
             {(['official', 'corroborated', 'single', 'claim'] as Grade[]).map(g => (
               <div key={g} className="contents">
@@ -397,7 +397,7 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
           </dl>
           {report && (
             <>
-              <h3 className="eyebrow mb-1 mt-3">On a real report</h3>
+              <h3 className="cardhead mb-1 mt-3">On a real report</h3>
               <div className="rounded-r2 border border-line bg-s2 px-3 py-2">
                 <p className="flex flex-wrap items-center gap-2 text-2xs text-fg3">
                   <span className={gradeClass(report.g)}>{GRADE_WORD[report.g]}</span>
@@ -456,7 +456,7 @@ function Scale({
   return (
     <div className={className}>
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="eyebrow">{title}</h3>
+        <h3 className="cardhead">{title}</h3>
         <span className="shrink-0 text-2xs text-fg3">{aside} today</span>
       </div>
       <p className="mt-1 text-2xs leading-normal text-fg2">

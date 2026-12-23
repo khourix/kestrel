@@ -61,7 +61,7 @@ export function Tile({
       <section
         className={`flex min-w-0 shrink-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-r3 border border-line px-4 py-2 ${className.replace(/\b(h-full|flex-1|min-h-\S+)\b/g, '')}`}
       >
-        <h2 className="eyebrow shrink-0">{title}</h2>
+        <h2 className="cardhead shrink-0">{title}</h2>
         <p className="min-w-0 text-2xs leading-snug text-fg3">{empty}</p>
       </section>
     )
@@ -71,7 +71,7 @@ export function Tile({
         /* the aside (a count, a pager) wraps its words beside the title first, and goes under the title only when even its pager
            does not fit there, never over the next tile */
         <div className="mb-1 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
-          <h2 className="eyebrow shrink-0">{title}</h2>
+          <h2 className="cardhead shrink-0">{title}</h2>
           {aside && (
             <span className="ml-auto min-w-min flex-[1_1_0%] text-right text-2xs leading-snug text-fg3 [text-wrap:balance]">
               {aside}

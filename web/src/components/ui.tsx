@@ -276,7 +276,7 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   return (
     <section className="border-t border-line px-5 py-4">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h3 className="eyebrow">{title}</h3>
+        <h3 className="cardhead">{title}</h3>
         {aside && <span className="text-2xs text-fg3">{aside}</span>}
       </div>
       {children}

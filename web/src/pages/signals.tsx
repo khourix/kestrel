@@ -1101,7 +1101,7 @@ const Matrix = memo(function Matrix({
   if (!all.length && !pending)
     return (
       <section aria-labelledby="mx-h" className="rounded-r3 border border-line bg-s1 px-4 py-3">
-        <h2 id="mx-h" className="eyebrow mb-2">
+        <h2 id="mx-h" className="cardhead mb-2">
           Where it is unusual
         </h2>
         <p className="text-xs text-fg3">No signal is in this data run.</p>
@@ -1135,7 +1135,7 @@ const Matrix = memo(function Matrix({
       aria-busy={pending || undefined}
       className="flex h-full flex-col rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3"
     >
-      <h2 id="mx-h" className="eyebrow mb-2">
+      <h2 id="mx-h" className="cardhead mb-2">
         Where it is unusual
       </h2>
       <div className="scroll-thin overflow-x-auto">
@@ -1265,10 +1265,7 @@ function SignalList({
       : 'grid-cols-[minmax(0,1fr)_84px_150px]'
   const rowH = phone ? 60 : 48
   const head = (
-    <div
-      aria-hidden
-      className={`grid ${cols} gap-3 border-b border-line px-4 py-1 font-mono text-2xs uppercase tracking-wide text-fg3`}
-    >
+    <div aria-hidden className={`grid ${cols} gap-3 border-b border-line px-4 py-1 text-2xs text-fg3`}>
       <span>Signal</span>
       {line && <span>60 days</span>}
       <span className="text-right">From usual</span>
