@@ -429,7 +429,7 @@ export function PageHead({
       {back && step && <StepButtons step={step} />}
       {aside}
       {/* from 900 px the one Copy link is in the bar at the top */}
-      {phone && <CopyLink />}
+      {phone && <CopyLink icon />}
       <FullButton />
       <HideButton />
     </div>

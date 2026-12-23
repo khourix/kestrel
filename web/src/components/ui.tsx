@@ -98,7 +98,20 @@ export async function copyText(t: string): Promise<boolean> {
   }
 }
 /* the Copy link button on a dossier or page: the shell copies the address with the view in it (App.tsx, ww-copy-link) */
-export function CopyLink({ className = '' }: { className?: string }) {
+export function CopyLink({ className = '', icon = false }: { className?: string; icon?: boolean }) {
+  /* beside the other icons of a page's head it is one of them */
+  if (icon)
+    return (
+      <button
+        type="button"
+        onClick={() => dispatchEvent(new Event('ww-copy-link'))}
+        aria-label="Copy link"
+        title="Copy link"
+        className={`tap grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg ${className}`}
+      >
+        <Link2 size={16} strokeWidth={1.6} aria-hidden />
+      </button>
+    )
   return (
     <button
       type="button"

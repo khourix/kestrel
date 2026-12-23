@@ -381,22 +381,10 @@ export function FollowButton({ id, name }: { id: string; name: string }) {
       title={
         on ? 'Following, in this browser' : 'Follow it in this browser: be notified when it changes, or start on it'
       }
-      /* in World's panel it is the bookmark alone, so the way back beside it keeps to one line */
-      className={`tap inline-flex h-7 shrink-0 items-center gap-2 rounded-r2 border px-3 text-2xs transition-colors duration-hover [[data-panel]_&]:h-8 [[data-panel]_&]:w-8 [[data-panel]_&]:justify-center [[data-panel]_&]:border-0 [[data-panel]_&]:px-0 ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
+      /* the bookmark alone, filled when it is on, so the way back beside it keeps to one line */
+      className={`tap grid h-8 w-8 shrink-0 place-items-center rounded-r2 transition-colors duration-hover hover:bg-s2 ${on ? 'text-fg' : 'text-fg2 hover:text-fg'}`}
     >
-      <Bookmark
-        size={12}
-        className="[[data-panel]_&]:h-4 [[data-panel]_&]:w-4"
-        aria-hidden
-        fill={on ? 'currentColor' : 'none'}
-      />
-      {/* one width either way, so the crumbs beside it never move when it is pressed */}
-      <span className="grid justify-items-center [[data-panel]_&]:hidden">
-        <span className="invisible col-start-1 row-start-1" aria-hidden>
-          Following
-        </span>
-        <span className="col-start-1 row-start-1">{on ? 'Following' : 'Follow'}</span>
-      </span>
+      <Bookmark size={16} strokeWidth={1.6} aria-hidden fill={on ? 'currentColor' : 'none'} />
     </button>
   )
 }
