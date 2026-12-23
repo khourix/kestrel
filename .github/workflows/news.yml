@@ -18,7 +18,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: warwatch-news
+  group: kestrel-news
   cancel-in-progress: false
 jobs:
   news:
@@ -30,7 +30,7 @@ jobs:
         run: python3 -m pip install --quiet --break-system-packages h3
       - name: Fetch headline counts
         env:
-          WARWATCH_LIVE: "1"
+          KESTREL_LIVE: "1"
           GNEWS_MAX: ${{ github.event.inputs.max_requests || '12' }}
           GPSJAM_MAX: ${{ github.event.inputs.max_requests || '25' }}
           FAA_CLIENT_ID: ${{ secrets.FAA_CLIENT_ID }}
@@ -40,28 +40,28 @@ jobs:
           ALERTS_IN_UA_TOKEN: ${{ secrets.ALERTS_IN_UA_TOKEN }}
           UCDP_TOKEN: ${{ secrets.UCDP_TOKEN }}
         run: |
-          ids=$(python3 -c "import sys; sys.path.insert(0,'warwatch'); import catalog; print(','.join(s['id'] for s in catalog.SERIES if s['id'].startswith(('news_','gdelt_','gpsjam_','notam_','bsky_','uaair_','ucdp_'))))")
-          python3 warwatch/run.py --only "$ids" --fetch-only
+          ids=$(python3 -c "import sys; sys.path.insert(0,'kestrel'); import catalog; print(','.join(s['id'] for s in catalog.SERIES if s['id'].startswith(('news_','gdelt_','gpsjam_','notam_','bsky_','uaair_','ucdp_'))))")
+          python3 kestrel/run.py --only "$ids" --fetch-only
       - name: Commit cache (public data only)
         run: |
           git config user.name "warwatch-bot"
           git config user.email "warwatch-bot@users.noreply.github.com"
           # cache: the theatre series; country/backfill/notam: the FAA's daily load by country (sources.nms_country_day)
-          git add warwatch/history/cache 2>/dev/null || true
-          git add warwatch/history/country/backfill/notam 2>/dev/null || true   # absent until the first pull with the FAA keys
+          git add kestrel/history/cache 2>/dev/null || true
+          git add kestrel/history/country/backfill/notam 2>/dev/null || true   # absent until the first pull with the FAA keys
           git diff --cached --quiet && exit 0
           git commit -qm "news: $(date -u +%FT%H:%MZ)"
           for i in 1 2 3; do
             git pull --rebase -q -X theirs origin main && git push -q && exit 0
             git rebase --abort 2>/dev/null || true
             # the dashboard build pushed in between: re-apply only this job's files on top of the new head
-            mkdir -p /tmp/mine /tmp/mine_notam && cp warwatch/history/cache/news_* warwatch/history/cache/gdelt_* warwatch/history/cache/gpsjam_* warwatch/history/cache/notam_* warwatch/history/cache/bsky_* warwatch/history/cache/uaair_* warwatch/history/cache/ucdp_* /tmp/mine/ 2>/dev/null || true
-            cp warwatch/history/country/backfill/notam/*.csv /tmp/mine_notam/ 2>/dev/null || true
+            mkdir -p /tmp/mine /tmp/mine_notam && cp kestrel/history/cache/news_* kestrel/history/cache/gdelt_* kestrel/history/cache/gpsjam_* kestrel/history/cache/notam_* kestrel/history/cache/bsky_* kestrel/history/cache/uaair_* kestrel/history/cache/ucdp_* /tmp/mine/ 2>/dev/null || true
+            cp kestrel/history/country/backfill/notam/*.csv /tmp/mine_notam/ 2>/dev/null || true
             git fetch -q origin main && git reset -q --hard origin/main
-            cp /tmp/mine/* warwatch/history/cache/ 2>/dev/null || true
-            if ls /tmp/mine_notam/*.csv >/dev/null 2>&1; then mkdir -p warwatch/history/country/backfill/notam && cp /tmp/mine_notam/*.csv warwatch/history/country/backfill/notam/; fi
-            git add warwatch/history/cache 2>/dev/null || true
-            git add warwatch/history/country/backfill/notam 2>/dev/null || true
+            cp /tmp/mine/* kestrel/history/cache/ 2>/dev/null || true
+            if ls /tmp/mine_notam/*.csv >/dev/null 2>&1; then mkdir -p kestrel/history/country/backfill/notam && cp /tmp/mine_notam/*.csv kestrel/history/country/backfill/notam/; fi
+            git add kestrel/history/cache 2>/dev/null || true
+            git add kestrel/history/country/backfill/notam 2>/dev/null || true
             git commit -qm "news: $(date -u +%FT%H:%MZ)" || exit 0
           done
           echo "push skipped"

@@ -1,4 +1,4 @@
-// Draws Kestrel's icons (KESTREL_SPEC.md 11.3): writes favicon.svg and icon-maskable.svg into warwatch/static/, then renders
+// Draws Kestrel's icons (KESTREL_SPEC.md 11.3): writes favicon.svg and icon-maskable.svg into kestrel/static/, then renders
 // every PNG icon from them with the preinstalled Playwright, so they can be rebuilt by hand: node web/scripts/icons.mjs
 // The PNGs are committed; the build does not run this.
 import { writeFileSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
 const { chromium } = require('playwright')
-const STATIC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'warwatch', 'static')
+const STATIC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'kestrel', 'static')
 
 /* the mark in its 32-unit box (components/ui.tsx Mark): two arched wings and a fanned tail. Its drawn extent, strokes included,
    runs x 1.25 to 30.75 and y 8.2 to 25.9, so its visual middle is (16, 17). */

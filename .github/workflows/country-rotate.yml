@@ -1,18 +1,18 @@
 name: country-rotate
 # Feeds that answer one country at a time, read here inside a fixed budget of calls instead of in the build
-# (warwatch/countryrotate.py, docs/PER_COUNTRY.md phase 4). IODA: one call per country covers up to 60 days, so a run brings
+# (kestrel/countryrotate.py, docs/PER_COUNTRY.md phase 4). IODA: one call per country covers up to 60 days, so a run brings
 # every country up to yesterday (about 250 calls), then goes back with what is left of 600 calls, to 1 January 2024. The
-# rows go to warwatch/history/country/backfill/ioda/, which country pages and the build's ioda_* series read. Then Cloudflare
+# rows go to kestrel/history/country/backfill/ioda/, which country pages and the build's ioda_* series read. Then Cloudflare
 # Radar on a rotation: traffic (600 calls a run, two a country) and web attacks (300 calls, one a country), the build's 15
 # countries first, each country brought up to yesterday, then back to 1 January 2024 with what is left (backfill/radar/,
 # backfill/radar_attacks/), which country pages and the build's cfr_* series read. Then Google News (125 searches a run, a
 # country and a day each) on a rotation, for country pages (backfill/gnews/). Then Wikipedia page views, each country's articles from the day after
 # its last row (from July 2015 on its first read), 600 calls and 25 minutes a run (backfill/wiki/). Then nitrogen dioxide
-# from Sentinel-5P through Copernicus (warwatch/countryno2.py): one request a day of the world, yesterday first, then back to
-# 1 January 2024, 12 requests a run (backfill/no2/). Then ACLED's monthly sums by country (warwatch/countryacled.py): the
+# from Sentinel-5P through Copernicus (kestrel/countryno2.py): one request a day of the world, yesterday first, then back to
+# 1 January 2024, 12 requests a run (backfill/no2/). Then ACLED's monthly sums by country (kestrel/countryacled.py): the
 # months of the lake's newest acled file that changed, then the older months from HDX HAPI, a month of every country at a time,
 # back to January 1997, 10 minutes a run (acled/). GitHub runs
-# this repo's crons late or not at all, so the warwatch chain also starts this job when 12 hours have passed (warwatch.yml).
+# this repo's crons late or not at all, so the kestrel chain also starts this job when 12 hours have passed (kestrel.yml).
 on:
   schedule:
     - cron: "30 1 * * *"
@@ -30,33 +30,33 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: IODA for every country
-        run: python3 warwatch/countryrotate.py ioda
+        run: python3 kestrel/countryrotate.py ioda
       - name: Cloudflare Radar, the countries read longest ago
         if: always()
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python3 warwatch/countryrotate.py radar
+        run: python3 kestrel/countryrotate.py radar
       - name: Google News, the countries and days not read yet
         if: always()
-        run: python3 warwatch/countryrotate.py gnews
+        run: python3 kestrel/countryrotate.py gnews
       - name: Wikipedia page views, the countries read longest ago
         if: always()
-        run: python3 warwatch/countryrotate.py wiki
+        run: python3 kestrel/countryrotate.py wiki
       - name: Nitrogen dioxide from Sentinel-5P, yesterday then back
         if: always()
         env:
           CDSE_CLIENT_ID: ${{ secrets.CDSE_CLIENT_ID }}
           CDSE_CLIENT_SECRET: ${{ secrets.CDSE_CLIENT_SECRET }}
-        run: python3 warwatch/countryno2.py
+        run: python3 kestrel/countryno2.py
       - name: ACLED's monthly sums by country, the lake's newest months then back to 1997
         if: always()
-        run: python3 warwatch/countryacled.py
+        run: python3 kestrel/countryacled.py
       - uses: ./.github/actions/commit-backfill
         if: always()
         with:
           paths: >-
-            warwatch/history/country/backfill/ioda warwatch/history/country/backfill/radar
-            warwatch/history/country/backfill/radar_attacks
-            warwatch/history/country/backfill/gnews warwatch/history/country/backfill/wiki warwatch/history/country/backfill/no2
-            warwatch/history/country/rotation warwatch/history/country/acled
-            warwatch/history/cache/ioda_*.ok warwatch/history/cache/cfr_*.ok
+            kestrel/history/country/backfill/ioda kestrel/history/country/backfill/radar
+            kestrel/history/country/backfill/radar_attacks
+            kestrel/history/country/backfill/gnews kestrel/history/country/backfill/wiki kestrel/history/country/backfill/no2
+            kestrel/history/country/rotation kestrel/history/country/acled
+            kestrel/history/cache/ioda_*.ok kestrel/history/cache/cfr_*.ok

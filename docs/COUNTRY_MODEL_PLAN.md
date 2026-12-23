@@ -9,12 +9,12 @@ the end decides whether phase 5b may build theatre chances from these country ch
 
 ## What it builds
 
-- `warwatch/escalation.py` reads UCDP's deaths in the country record and writes `warwatch/data/escalation_weeks.csv`. It
+- `kestrel/escalation.py` reads UCDP's deaths in the country record and writes `kestrel/data/escalation_weeks.csv`. It
   rebuilds the whole file each time from the record, so the file is never edited by hand.
-- `warwatch/validate_country.py` builds the evidence table, runs the test below, writes `docs/COUNTRY_MODEL.md` and, after a
-  passing or failing run alike, `warwatch/data/country_weights.json` and `warwatch/data/signal_tests.json`. Like
+- `kestrel/validate_country.py` builds the evidence table, runs the test below, writes `docs/COUNTRY_MODEL.md` and, after a
+  passing or failing run alike, `kestrel/data/country_weights.json` and `kestrel/data/signal_tests.json`. Like
   `validate.py`, it needs numpy, pandas and scipy, and it reads only committed data.
-- `warwatch/countrymodel.py` uses only the standard library. The build calls it once a day: it reads the weights and the
+- `kestrel/countrymodel.py` uses only the standard library. The build calls it once a day: it reads the weights and the
   country record and appends one row per country to `forward/country/log.csv`. That file is hash-chained under the same rules
   as `forward/log.csv`. Its `active` column stays 0 until the gate below passes and Anthony moves the page to phase 5b.
 

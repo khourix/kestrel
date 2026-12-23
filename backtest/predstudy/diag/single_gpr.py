@@ -2,7 +2,7 @@
 shifted (circular shift within theatre, offsets of at least 180 days), 300 draws; also within theatre-year. Run from the repo root."""
 import os, sys, json
 import numpy as np
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "warwatch"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "kestrel"))
 import predstudy as PS
 import timingstudy as TS
 import validate as V

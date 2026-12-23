@@ -8,12 +8,12 @@ Value written per theatre and class: how many different military aircraft of tha
 The live series counts aircraft present at one instant, so its level is lower; the two are NOT interchangeable. validate.py scores each on its own baseline.
 `adsb_global_mil` (military aircraft seen anywhere that day) is written as a denominator, because the feeder network grew over the period.
 
-The same pass also reads the civil traces that come near a theatre airport (warwatch/flights.py): airline departures, diversions,
+The same pass also reads the civil traces that come near a theatre airport (kestrel/flights.py): airline departures, diversions,
 turnbacks, holding and business-jet departures per theatre (flights_* and bizjet_* series), with the day's diversions and per-airport
 counts in backfill/flights/. `backfill.py flights` reads the archive for those alone, for days the military counts already hold.
 
 Since 15 December 2026 it also counts the military aircraft by the country under them, every country (countrysignals.MilCountries),
-into the country record's backfill file (warwatch/history/country/backfill/adsb/), which the country pages read. Each run fills the
+into the country record's backfill file (kestrel/history/country/backfill/adsb/), which the country pages read. Each run fills the
 newest days, then spends what is left of its time going back through the archive for days the country record lacks, newest first,
 to COUNTRY_FIRST.
 """

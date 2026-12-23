@@ -2,7 +2,7 @@
 
 Activity says whether the fast signals in a theatre are busy this week. The page shows it as a small chip beside the level, ACTIVE or QUIET, marked EXP. It never sets or changes the level.
 
-Code: `warwatch/activity.py`. Study: [shortfuse/RESULTS.md](shortfuse/RESULTS.md). Forward record: `forward/log_activity.csv`.
+Code: `kestrel/activity.py`. Study: [shortfuse/RESULTS.md](shortfuse/RESULTS.md). Forward record: `forward/log_activity.csv`.
 
 ## What it reads
 
@@ -31,7 +31,7 @@ The index is about twice its calm level for the 14 days before an event and does
 
 ## Forward record
 
-Each live run appends one row per theatre per UTC day to `forward/log_activity.csv`, hash-chained like `forward/log.csv`. The rows are written before any outcome can be known, so the index can later be judged on days it has never seen. `verify-warwatch` checks the chain. Demo renders do not write it.
+Each live run appends one row per theatre per UTC day to `forward/log_activity.csv`, hash-chained like `forward/log.csv`. The rows are written before any outcome can be known, so the index can later be judged on days it has never seen. `verify-kestrel` checks the chain. Demo renders do not write it.
 
 ## Where it differs from the study
 

@@ -29,7 +29,7 @@ ISO3 = {"UP": "ukr", "BO": "blr", "MD": "mda", "PL": "pol", "LH": "ltu", "LG": "
         "PK": "pak", "LY": "lby", "SU": "sdn", "OD": "ssd", "CG": "cod", "VE": "ven", "CO": "col", "CU": "cub"}
 LEVEL = re.compile(r"Level\s*([1-4])\s*[:\-–]", re.I)
 ORDERED = re.compile(r"ordered\s+(?:the\s+)?departure", re.I)     # "ordered the departure of" is how Kyiv's January 2022 notice read
-DEPART = re.compile(r"(?:ordered|authori[sz]ed)\s+(?:the\s+)?departure", re.I)   # either kind: the timing tell (warwatch/tells.py) counts both
+DEPART = re.compile(r"(?:ordered|authori[sz]ed)\s+(?:the\s+)?departure", re.I)   # either kind: the timing tell (kestrel/tells.py) counts both
 HEAD = re.compile(r"(?is)<(title|h1)\b[^>]*>(.*?)</\1>")
 CARRY_DAYS = 90       # a page not captured for this long is unknown, not unchanged (most old addresses stop in 2025)
 

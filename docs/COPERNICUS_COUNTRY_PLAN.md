@@ -1,7 +1,7 @@
 # Copernicus per country: test plan
 
 Fixed on 2026-12-13, before any per-country result below is read. The result goes in
-[COPERNICUS_COUNTRY.md](COPERNICUS_COUNTRY.md), written by `warwatch/studies/sarcountry.py`.
+[COPERNICUS_COUNTRY.md](COPERNICUS_COUNTRY.md), written by `kestrel/studies/sarcountry.py`.
 
 ## Why
 
@@ -13,8 +13,8 @@ box is a country's own waters and the events are that country's own.
 
 ## Data
 
-- **Events:** `warwatch/data/events.csv`, each with the countries where it happened in
-  `warwatch/data/event_countries.csv` (`where`, ISO2 codes, the first being the main one). An event counts for
+- **Events:** `kestrel/data/events.csv`, each with the countries where it happened in
+  `kestrel/data/event_countries.csv` (`where`, ISO2 codes, the first being the main one). An event counts for
   every country in its `where`. The country column was assigned by hand from each description before this test.
 - **Series:** for each country in any `where` that has an exclusive economic zone in GFW's `public-eez-areas`
   (matched on ISO3), daily Sentinel-1 vessel detections in that zone from `public-global-sar-presence:latest`,
@@ -53,5 +53,5 @@ dated 2024 or later alone (a check, not part of the rule).
 The base watch re-scored with each pass known one day after it was taken (the live lag is a median of about
 20 hours through Planetary Computer) was read on 2026-12-13 before this plan: p 0.176, so the two-pass rule does
 not pass at a one-day lag. It is recorded in COPERNICUS_COUNTRY.md from `sarcountry.py baselag` so it can be
-re-run, and it is the reason for the faster Sentinel-1 source (`basewatch.py`, `WARWATCH_S1_SOURCE=cdse`). From 18 December 2026 the
+re-run, and it is the reason for the faster Sentinel-1 source (`basewatch.py`, `KESTREL_S1_SOURCE=cdse`). From 18 December 2026 the
 imagery job runs that source in compare mode first, under a rule written before the comparison (CDSE_S1_PLAN.md).

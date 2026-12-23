@@ -1,6 +1,6 @@
 # Base watch (vehicles and equipment) against past events: result
 
-Written by `warwatch/basestudy.py` on 2026-10-17 to the plan fixed before the backfill was read ([BASEWATCH_STUDY_PLAN.md](BASEWATCH_STUDY_PLAN.md), amendment 2: the ground part).
+Written by `kestrel/basestudy.py` on 2026-10-17 to the plan fixed before the backfill was read ([BASEWATCH_STUDY_PLAN.md](BASEWATCH_STUDY_PLAN.md), amendment 2: the ground part).
 
 **Verdict: FAIL.** A base was out or in during the 14 days before 47 of 111 events (42%), against 523 of 1473 calm windows (36%); one-sided Fisher p = 0.090. The rule needs p < 0.05 and calm firing of 15% or less.
 

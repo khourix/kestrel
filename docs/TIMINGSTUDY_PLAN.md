@@ -1,6 +1,6 @@
 # Timing study: test plan (fixed before any result)
 
-Written 2026-10-11, before any candidate below was run. The study code is `warwatch/studies/timingstudy.py`; the results go to `docs/TIMINGSTUDY.md`. Nothing here changes the live page, `model_weights.json` or `events.csv`.
+Written 2026-10-11, before any candidate below was run. The study code is `kestrel/studies/timingstudy.py`; the results go to `docs/TIMINGSTUDY.md`. Nothing here changes the live page, `model_weights.json` or `events.csv`.
 
 ## Question
 
@@ -24,7 +24,7 @@ Each is the baseline plus one change. Settings are fixed here, not tuned. Every 
 
 | Id | Change | Detail |
 |---|---|---|
-| D1 | Archive feeds | Aircraft by class, US advisories (scored as steps since PR #20), fires, navigation warnings, vessel presence and the strike-package index from `backfill/data`, as families, with the count and share scale floors from phase A. This is `WARWATCH_BACKFILL_FIT=1`. They were last tried on 2026-10-08, before those floors existed. |
+| D1 | Archive feeds | Aircraft by class, US advisories (scored as steps since PR #20), fires, navigation warnings, vessel presence and the strike-package index from `backfill/data`, as families, with the count and share scale floors from phase A. This is `KESTREL_BACKFILL_FIT=1`. They were last tried on 2026-10-08, before those floors existed. |
 | D2 | Newly held series | Wikipedia page views (`wiki_*`, `wikiloc_*`), the wider GDELT families (`gw_*`, eight of them), ConflictForecast's 3-month armed-conflict and any-violence probabilities and VIEWS, each scored point in time as the live build scores a series of its kind, one family each. Missing before a source starts. |
 | D3 | Sub-theatre rows in training | Iraq's and the GCC's rows (their own events from `site_theatre`) join the training set with their own offsets, sharing every weight, so the weights see more positive days. They are not scored: the gates stay on the 13 theatres. |
 

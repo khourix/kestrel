@@ -6,7 +6,7 @@ Paid AIS (MarineTraffic, Spire, Kpler) is ruled out. Scraping MarineTraffic is r
 
 A proposal to widen coverage with a free source, Open Waters AIS, is in `docs/AIS_PLAN.md`, with the measurements and the one open licence question. It is not built yet.
 
-Code: `warwatch/aiswatch.py` (live AIS), `warwatch/gfw.py` (Global Fishing Watch). Workflows: `.github/workflows/ais.yml`, `.github/workflows/slow.yml`.
+Code: `kestrel/aiswatch.py` (live AIS), `kestrel/gfw.py` (Global Fishing Watch). Workflows: `.github/workflows/ais.yml`, `.github/workflows/slow.yml`.
 
 ## Live AIS (aisstream.io)
 

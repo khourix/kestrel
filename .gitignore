@@ -5,6 +5,6 @@ __pycache__/
 backtest/cache/
 .verify-evidence/
 .firms_archive/
-warwatch/data/raw/
+kestrel/data/raw/
 chips/
 .DS_Store

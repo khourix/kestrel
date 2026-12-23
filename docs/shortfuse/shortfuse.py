@@ -4,7 +4,7 @@
 Reads the WarWatch repo read-only (loaders from leadstudy, basestudy, tells, sourcestudy's fire mapping) and writes
 results.json next to this file. RESULTS.md is written by hand from results.json.
 
-    python3 docs/shortfuse/shortfuse.py [/path/to/warwatch]
+    python3 docs/shortfuse/shortfuse.py [/path/to/kestrel]
 """
 import csv
 import datetime as dt
@@ -16,7 +16,7 @@ import sys
 from collections import defaultdict
 
 REPO = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(REPO, "warwatch"))
+sys.path.insert(0, os.path.join(REPO, "kestrel"))
 import leadstudy as L  # noqa: E402
 import basestudy as BS  # noqa: E402
 import basewatch as BW  # noqa: E402
@@ -24,7 +24,7 @@ import tells as T  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BF = os.path.join(REPO, "backfill", "data")
-DATA = os.path.join(REPO, "warwatch", "data")
+DATA = os.path.join(REPO, "kestrel", "data")
 THEATRES = L.THEATRES
 ALIAS = {"iran": ["iran", "iraq", "gulf"], "israel": ["israel", "lebanon", "syria"]}
 FIRE_BOX = {"ukraine": "ukraine", "europe_east": "europe_east", "iran": "iran", "yemen": "yemen", "israel": "israel", "korea": "korea", "libya": "libya"}

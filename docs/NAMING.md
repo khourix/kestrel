@@ -40,7 +40,7 @@ count comes from `share.signals_phrase` and its app twin `signalsPhrase`. Never 
 
 Version 2 (21 December 2026, K10) renamed the app Kestrel. The old name is said once, in the Guide ("Kestrel was called
 WarWatch until December 2026"), and nowhere else a reader sees: `brand-literal` in `tools/check-agent-text.py` fails on it in
-the app and the engine. The repos, the Python package, the schema id `warwatch/v1`, the `warwatch-bot` account, workflow names,
+the app and the engine. The repos, the Python package, the schema id `kestrel/v1`, the `warwatch-bot` account, workflow names,
 the lake's names and the `ww-` localStorage keys keep the old name (KESTREL_SPEC.md 11.6).
 
 Browser notifications (the follow switch in settings) are the browser's own feature and keep that

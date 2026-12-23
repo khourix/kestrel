@@ -140,7 +140,7 @@ Every ship layer and series carries its source, its coverage grade and its lag. 
 
 Email to `hello@openwaters.io`, for you to send or for me to send from a project address:
 
-> I run WarWatch, a free public dashboard that shows conflict risk from public data, with no advertising and no revenue. I would like to show live ship positions in the Gulf on it, with the attribution string your API returns. Is that inside your free personal tier, or do you want it treated as commercial? The site is khourix.github.io/warwatch.
+> I run WarWatch, a free public dashboard that shows conflict risk from public data, with no advertising and no revenue. I would like to show live ship positions in the Gulf on it, with the attribution string your API returns. Is that inside your free personal tier, or do you want it treated as commercial? The site is khourix.github.io/kestrel.
 
 ## 9. Decisions I need from you
 

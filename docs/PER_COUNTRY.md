@@ -40,14 +40,14 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
 
 ## The phases
 
-1. **Daily signals from the lake (this change).** `warwatch/countrysignals.py` reads each new GDELT,
+1. **Daily signals from the lake (this change).** `kestrel/countrysignals.py` reads each new GDELT,
    FIRMS, GPSJam and OONI file once and appends one value per country and day to
-   `warwatch/history/country/<metric>.csv`: news events, material conflict, threats and shows of
+   `kestrel/history/country/<metric>.csv`: news events, material conflict, threats and shows of
    force, fire detections, aircraft heard, the share of aircraft with bad GPS, internet tests, and the share
    of web tests interfered with. Every country page shows them with the last 30 days and, from two weeks
    kept, the usual. Aircraft heard and internet tests now count in "How well WarWatch sees here", so a
    country is graded on three ways of noticing trouble, not on the news alone.
-2. **The whole record (this change too).** `warwatch/countrybackfill.py` reads each source's own archive a
+2. **The whole record (this change too).** `kestrel/countrybackfill.py` reads each source's own archive a
    day at a time, newest first, through the lake's own parsers: GDELT's daily files from 1 April 2013,
    OONI's aggregate counts from December 2012 (a month per request), GPSJam's daily files from 14 February
    2022, and FIRMS's world days for NOAA-20 from April 2018 and NOAA-21 from January 2024 (the
@@ -91,7 +91,7 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
    international NOTAM load, which the news job already pulls once a day for the theatres (the FAA allows one
    bulk call a day), is counted for every country too (`sources.nms_country_day`). Each NOTAM goes to the
    country of its ICAO location, or of its flight region when the location has no ICAO code
-   (`warwatch/icao.py`, the nationality letters of ICAO Doc 7910), and the daily signal "Airspace warnings"
+   (`kestrel/icao.py`, the nationality letters of ICAO Doc 7910), and the daily signal "Airspace warnings"
    counts the ones the theatre series counts: issued in the last 30 days and restricting or warning. The FAA's
    archive is not public, so that record starts on the first pull after the change. The conflict and unrest
    family came next: ACLED's events through HDX HAPI, which the theatre series read a country at a time, are
@@ -101,7 +101,7 @@ base imagery, the Pentagon pizza index. These cannot widen; each stays on its ow
 4. **Class C on a rotation.** IODA's signals for every country once a day (about 250 calls), Cloudflare
    Radar by location, Google News per country on a rotation, Global Fishing Watch by exclusive economic
    zone. Each feed's budget is set before it is turned on. IODA came first, on 16 December: the
-   `country-rotate` job (`warwatch/countryrotate.py`) reads every country, one call each for up to 60 days,
+   `country-rotate` job (`kestrel/countryrotate.py`) reads every country, one call each for up to 60 days,
    within 600 calls and 65 minutes a run. A run first brings the record up to yesterday (about 250 calls), then
    goes back with what is left, to 1 January 2024; a window where more than a tenth of the countries failed is
    not written. Country pages show routing and probing as two daily readings, and the build's 30 IODA series

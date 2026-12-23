@@ -158,7 +158,7 @@ One PR per stage. Each stage in the plans lists its files, data formats, thresho
 1. Read [BASES_REVIEW.md](BASES_REVIEW.md) for the 120 sites and mark the rows that look right.
 2. Optional: Global Energy Monitor's oil and gas, steel and coal trackers ask for an email on a form, so they were not
    downloaded. OpenStreetMap through QLever now covers plants and depots. If you want them, download them into
-   `warwatch/data/raw/` and run `python3 warwatch/fireref.py sites`.
+   `kestrel/data/raw/` and run `python3 kestrel/fireref.py sites`.
 3. Precision audit: label 50 random "unusual" fires, as in FIREANOM_PLAN.md.
 
 ## 5. Follow-ups done (2026-10-16)
@@ -166,7 +166,7 @@ One PR per stage. Each stage in the plans lists its files, data formats, thresho
 - **OpenStreetMap fixed.** Overpass servers only admit a query when the memory and time it declares are free, and ours
   declared 1 GB and 600 s, so they were refused all day. One server also cuts cloud connections and the mirrors were down.
   OSM now comes from QLever (University of Freiburg's SPARQL copy of the planet), with small Overpass queries as the
-  fallback (`warwatch/osmsource.py`). The fire site list has 51,676 sites, and every base box answers.
+  fallback (`kestrel/osmsource.py`). The fire site list has 51,676 sites, and every base box answers.
 - **Missing aprons**: four of the six now come from OSM. Shaykovka was drawn by hand. Semnan is a launch site and has no
   aprons. Souda and Bandar Abbas now find their naval piers, and Hodeidah has a port outline.
 - **Strike cases** have source links in `fire_cases.csv`.

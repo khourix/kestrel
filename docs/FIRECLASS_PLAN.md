@@ -49,16 +49,16 @@ map, faded, and a layer filter hides them (owner's choice, 2026-10-15).
 
 ## Ground rules (from this repo)
 
-- The dashboard build (`warwatch/run.py`, workflow `warwatch.yml`) is **standard-library Python only**. Anything
+- The dashboard build (`kestrel/run.py`, workflow `kestrel.yml`) is **standard-library Python only**. Anything
   that needs numpy, rasterio or Pillow runs in its own workflow and writes small cache files that the build reads.
-  `warwatch/sar.py` + `.github/workflows/sar.yml` is the pattern to copy.
+  `kestrel/sar.py` + `.github/workflows/sar.yml` is the pattern to copy.
 - Public data only. Never commit a key. The FIRMS key is the secret `FIRMS_MAP_KEY`.
-- `warwatch/history/*.csv` merges with `merge=union` (append-only). Whole-file caches go in `warwatch/history/cache/`.
-  Static reference tables go in `warwatch/data/`.
+- `kestrel/history/*.csv` merges with `merge=union` (append-only). Whole-file caches go in `kestrel/history/cache/`.
+  Static reference tables go in `kestrel/data/`.
 - Page text is plain words and short sentences, like the existing strings in `page.html`.
 - A new series is shown but carries **zero weight** in the model (`ZERO_WEIGHT` in `catalog.py`) until it passes a
   test plan written **before** its results are read (see `docs/SENKAKU_PLAN.md` for the format).
-- Before each commit run `.agents/skills/verify-warwatch/verify.sh quick`. Before each PR run `full` and paste the
+- Before each commit run `.agents/skills/verify-kestrel/verify.sh quick`. Before each PR run `full` and paste the
   output into the PR body.
 
 ## Facts the design relies on (checked 2026-10-15)
@@ -83,13 +83,13 @@ normal" test at known sites.
 
 ## F1. Reference tables (one-off build, refreshed monthly)
 
-New script `warwatch/fireref.py`. It uses only the standard library, but it is too slow for the dashboard build.
+New script `kestrel/fireref.py`. It uses only the standard library, but it is too slow for the dashboard build.
 It runs in the new workflow `.github/workflows/fireref.yml` (dispatch plus monthly cron `20 3 2 * *`) and commits
-its outputs to `warwatch/data/`.
+its outputs to `kestrel/data/`.
 
 ### F1.0 Live checks (do first, 15 minutes)
 
-`python3 warwatch/fireref.py probe` fetches and reports:
+`python3 kestrel/fireref.py probe` fetches and reports:
 1. The HTTP status and the header row of `viirs-snpp_2023_Ukraine.csv`. It must have `latitude, longitude, acq_date, acq_time, frp, daynight, type`.
 2. The same for every country name in `FIRE_COUNTRIES` (below), for one year. Fix names that 404. NASA uses
    underscores, e.g. `Saudi_Arabia`, `United_Arab_Emirates`. Try the spelling the FIRMS country page uses.
@@ -122,7 +122,7 @@ wars.
 
 ### F1.2 Download and reduce
 
-`python3 warwatch/fireref.py build --box iran [--years 2012-2025]`
+`python3 kestrel/fireref.py build --box iran [--years 2012-2025]`
 
 For each year and country, stream the CSV (do not hold it all in memory) and keep rows inside `C.FIRMS_BOX[box]`.
 Keep low-confidence rows too, as the backfill does. Then reduce to two grids. Do not store raw detections.
@@ -135,7 +135,7 @@ Keep low-confidence rows too, as the backfill does. Then reduce to two grids. Do
 - `last`: the last date seen.
 Only cells with at least 2 detection days in total are kept.
 
-File: `warwatch/data/fire_cells_{box}.csv.gz` (gzip CSV). Header:
+File: `kestrel/data/fire_cells_{box}.csv.gz` (gzip CSV). Header:
 `i,j,t1,t2,t3,frp95,frpmax,n95,last,d2012,d2013,...,d{last}`.
 Write integers for counts and one decimal for FRP.
 
@@ -143,14 +143,14 @@ Write integers for counts and one decimal for FRP.
 12-bit month mask: bit `m-1` is set if any detection fell in month `m`. **Leave out detections whose fine cell is
 static** (rule below), so flares do not make a district look "seasonal".
 
-File: `warwatch/data/fire_coarse_{box}.csv.gz`. Header: `I,J,m2012,...,m{last}` (integers 0 to 4095).
+File: `kestrel/data/fire_coarse_{box}.csv.gz`. Header: `I,J,m2012,...,m{last}` (integers 0 to 4095).
 
 Size check: print row counts and file sizes. If one box's files together exceed 8 MB gzipped, raise the fine-cell
 keep threshold to 3 days and say so in the PR.
 
 ### F1.3 Site gazetteer
 
-`python3 warwatch/fireref.py sites` writes `warwatch/data/fire_sites.csv` with columns
+`python3 kestrel/fireref.py sites` writes `kestrel/data/fire_sites.csv` with columns
 `id,name,kind,lat,lon,src`. `kind` is one of:
 
 - Industrial (heat expected): `flare`, `oilgas` (refinery, gas plant, petrochemical, terminal), `steel`, `power`, `cement`.
@@ -174,8 +174,8 @@ Sources:
 2. **World Bank GGFR flare list** (the xlsx above). Parse it with `zipfile` + XML. The build stays stdlib-only, so do
    not add openpyxl. Keep flares inside the box as `flare`, with `src=ggfr`.
 3. **Global Energy Monitor** (optional; it needs the free request form, so the owner downloads it by hand). If
-   `warwatch/data/raw/gem_*.xlsx` or `.csv` exists, add oil and gas plants, steel plants and coal plants. Add
-   `warwatch/data/raw/` to `.gitignore`; only the merged `fire_sites.csv` is committed.
+   `kestrel/data/raw/gem_*.xlsx` or `.csv` exists, add oil and gas plants, steel plants and coal plants. Add
+   `kestrel/data/raw/` to `.gitignore`; only the merged `fire_sites.csv` is committed.
 4. **WRI power plants** (CSV from GitHub, CC BY 4.0): gas, oil and coal plants of 50 MW or more → power.
 
 Store a site index for fast lookups: bucket sites by `(round(lat/0.05), round(lon/0.05))`.
@@ -184,7 +184,7 @@ Licence note: `fire_sites.csv` is built from OSM, so it falls under ODbL. Add a 
 `# Contains data © OpenStreetMap contributors (ODbL), GGFR (World Bank), WRI, GEM (CC BY 4.0)` and add the same to
 the dashboard source list (`dashboard.py`, the tuple list near line 42).
 
-### F1 tests (add to `warwatch/tests/test_warwatch.py`, class `TestFireRef`)
+### F1 tests (add to `kestrel/tests/test_kestrel.py`, class `TestFireRef`)
 
 - `reduce` on a 20-row synthetic CSV gives the expected fine cells, `d{YYYY}` counts, `t2` and month masks.
 - Detections in a static fine cell leave the coarse mask untouched.
@@ -192,7 +192,7 @@ the dashboard source list (`dashboard.py`, the tuple list near line 42).
 
 **Done when:** all seven boxes have both grids committed; `fire_sites.csv` has a site count per box per kind printed
 in the PR; and the spot checks below come out as expected. Write them as a printed table from
-`python3 warwatch/fireref.py check`:
+`python3 kestrel/fireref.py check`:
 - The Baba Gurgur flame (Kirkuk), Rumaila field flares (Basra) and South Pars / Assaluyeh flares are static cells
   with `t2 > 0` or the persistence rule.
 - Isfahan city centre and central Kyiv are not static.
@@ -201,7 +201,7 @@ in the PR; and the spot checks below come out as expected. Write them as a print
 
 ## F2. Live classifier
 
-New module `warwatch/firecls.py`, standard library only.
+New module `kestrel/firecls.py`, standard library only.
 
 ```python
 def load(box) -> Ref          # reads fire_cells_{box}.csv.gz, fire_coarse_{box}.csv.gz and the box's sites; cached per process
@@ -262,13 +262,13 @@ F4 reads 2022–2026. Record the frozen values in `docs/FIRECLASS_PLAN.md` under
 - `dashboard.py` fires payload: add `c=p["c"]`, `a=p["a"]`, `why=p["why"]`, `site=p.get("site","")`,
   `ll=[round(lat,3), round(lon,3)]`, `dn=p.get("daynight","")`. Keep `r=1` for explained classes
   (`seas, ind, volc, off`), so old page code paths keep working.
-- Every run, write the anomalies to `warwatch/history/cache/fire_anoms.csv`. F5 reads this file. Columns:
+- Every run, write the anomalies to `kestrel/history/cache/fire_anoms.csv`. F5 reads this file. Columns:
   `cid,th,lat,lon,first_ts,last_ts,max_frp,score,c`, where `cid` = `{box}_{i}_{j}_{first date}` of the
   highest-scoring detection in a 2 km cluster. Keep 21 days of rows.
 - `demo.py`: add about 12 synthetic fires covering every class, with `ll`, `why` and `a`, so the `full` verify
   screenshots show the layer.
 
-### Page (`warwatch/page.html`)
+### Page (`kestrel/page.html`)
 
 Names below are current identifiers. Line numbers drift, so search for them.
 - `FIRE_BANDS`, `fireR` and the fire drawing block (search `const gf = L('fires')`):
@@ -325,10 +325,10 @@ no machine-readable output exists.
 ### F4.1 The series
 
 `firms_anom_{box}`: the daily count of S-NPP detections classed `anom` or `hot`.
-- **History**: `python3 warwatch/fireref.py replay --box iran` re-runs `classify` over the archive, day by day,
+- **History**: `python3 kestrel/fireref.py replay --box iran` re-runs `classify` over the archive, day by day,
   using **only reference data from years before each day's year**. The `d{YYYY}` columns and month masks exist for
   exactly this. It writes `backfill/data/firms_anom_{box}.csv`. To replay, the build step must keep a per-box
-  detection archive. Keep a compact `warwatch/data/raw/fires_{box}_{YYYY}.csv.gz` (lat, lon, date, time, frp,
+  detection archive. Keep a compact `kestrel/data/raw/fires_{box}_{YYYY}.csv.gz` (lat, lon, date, time, frp,
   daynight, type, bright_ti4) out of git: build it in the workflow, use it, discard it. Classification needs
   clusters and passes, so the replay groups by `acq_date` + `acq_time`.
 - **Live**: in `catalog.py`, beside `_fires(th)`, add `firms_anom_{th}`. It is the daily count of `anom`+`hot` from
@@ -346,7 +346,7 @@ Copy the Senkaku format. Fix in advance:
 - **Pass rule per box**: the hit rate at z ≥ 2 beats the calm false-alarm rate with p < 0.05 / 7 (Bonferroni over
   seven boxes), and AUC > 0.55 on both event sets. A series that passes is put forward for the feature study; one
   that fails is recorded as failed and not tuned.
-- **Case checks** (recorded, not part of the pass rule). Build `warwatch/data/fire_cases.csv` with `date, lat, lon,
+- **Case checks** (recorded, not part of the pass rule). Build `kestrel/data/fire_cases.csv` with `date, lat, lon,
   name, expect (anom|hot|ind), source` and a source link for each, as `events.csv` does. Verify every date and place
   from a published report before adding it. Candidates to verify:
   - Abqaiq and Khurais (Saudi Arabia), 14 Sep 2019 → `hot`
@@ -363,10 +363,10 @@ Copy the Senkaku format. Fix in advance:
 ## F5. Satellite image check for anomalies (needs the shared imagery plumbing)
 
 Build `S0` in [BASEWATCH_PLAN.md](BASEWATCH_PLAN.md#s0-shared-imagery-plumbing-also-used-by-fireclass-f5) first. It sets up the
-`imagery.yml` workflow, the `imagery` branch and the chip writer. Then add `warwatch/firereview.py`
+`imagery.yml` workflow, the `imagery` branch and the chip writer. Then add `kestrel/firereview.py`
 (numpy, rasterio, Pillow), which runs as the first step of `imagery.yml`:
 
-1. Read `warwatch/history/cache/fire_anoms.csv`. Take clusters with score ≥ 60, younger than 21 days, with no final
+1. Read `kestrel/history/cache/fire_anoms.csv`. Take clusters with score ≥ 60, younger than 21 days, with no final
    verdict in `fire_review.csv`. Take at most 25 per run, highest score first.
 2. Build an area of 2.56 km × 2.56 km around the point. Search STAC `sentinel-2-l2a` (Planetary Computer, the same
    signing as `sar.py`) for the window `first_ts − 60 d … now`.
@@ -386,7 +386,7 @@ Build `S0` in [BASEWATCH_PLAN.md](BASEWATCH_PLAN.md#s0-shared-imagery-plumbing-a
    `cropland`, `built`, `bare`, `tree`, `grass`, `shrub`, `water`, `other`.
 6. Chips via the S0 writer: `fires/{cid}_b.jpg` (before, true colour B04/B03/B02), `fires/{cid}_a.jpg` (after, true
    colour) and `fires/{cid}_s.jpg` (after, SWIR B12/B8A/B04). Each is 256 × 256 px covering 2.56 km.
-7. Append to `warwatch/history/cache/fire_review.csv`:
+7. Append to `kestrel/history/cache/fire_review.csv`:
    `cid,verdict,burn_ha,landcover,before_date,after_date,before_id,after_id,checked_at`.
 
 Back in the build, `firecls` reads `fire_review.csv` and adjusts the class:

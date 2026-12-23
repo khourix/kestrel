@@ -1493,7 +1493,7 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
         Read further:{' '}
         <a
           className="lnk"
-          href="https://github.com/khourix/warwatch/blob/main/docs/METHODOLOGY.md"
+          href="https://github.com/khourix/kestrel/blob/main/docs/METHODOLOGY.md"
           target="_blank"
           rel="noreferrer"
         >
@@ -1502,7 +1502,7 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
         ,{' '}
         <a
           className="lnk"
-          href="https://github.com/khourix/warwatch/blob/main/docs/MODEL.md"
+          href="https://github.com/khourix/kestrel/blob/main/docs/MODEL.md"
           target="_blank"
           rel="noreferrer"
         >
@@ -1511,7 +1511,7 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
         and{' '}
         <a
           className="lnk"
-          href="https://github.com/khourix/warwatch/blob/main/docs/BACKTEST_SUMMARY.md"
+          href="https://github.com/khourix/kestrel/blob/main/docs/BACKTEST_SUMMARY.md"
           target="_blank"
           rel="noreferrer"
         >

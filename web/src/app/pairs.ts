@@ -1,5 +1,5 @@
 /* One place, one page (makeover step 4). Thirteen theatres carry their own country's name: Iran the theatre and Iran the country are
-   one place, so they share one page, at the theatre's address. The engine says which (warwatch/theatres.py, pairs) and the brief
+   one place, so they share one page, at the theatre's address. The engine says which (kestrel/theatres.py, pairs) and the brief
    carries them, so they are known before anything is drawn. No DOM here (tests/pairs.test.ts). */
 import type { Route } from './address'
 

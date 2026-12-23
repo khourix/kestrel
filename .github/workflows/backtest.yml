@@ -15,7 +15,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: warwatch-backtest
+  group: kestrel-backtest
   cancel-in-progress: false
 jobs:
   backtest:
@@ -29,11 +29,11 @@ jobs:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
-        run: python3 warwatch/backtest.py fetch ${{ github.event.inputs.only }}
+        run: python3 kestrel/backtest.py fetch ${{ github.event.inputs.only }}
       - name: Replay and report
         run: |
-          python3 warwatch/backtest.py run
-          python3 warwatch/backtest.py weights
+          python3 kestrel/backtest.py run
+          python3 kestrel/backtest.py weights
       - uses: actions/upload-artifact@v7
         with:
           name: backtest

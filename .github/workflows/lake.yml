@@ -1,10 +1,10 @@
 name: lake
-# Dated snapshots of public feeds that keep no history of their own (warwatch/lake.py, docs/LAKE.md): disaster alerts, quakes,
+# Dated snapshots of public feeds that keep no history of their own (kestrel/lake.py, docs/LAKE.md): disaster alerts, quakes,
 # internet outages, WHO outbreak news, travel advice, forecasts, and whole-world daily grids of fires, news events,
 # GNSS jamming and web blocking. Each new snapshot becomes an asset of a GitHub release
 # (lake-<source>-<YYYY-MM>, a prerelease); lake/ keeps the manifest of every stored file and the health of every source.
 # On a pull request that changes the collector, every source is fetched once and nothing is stored or committed.
-# GitHub fires this repo's crons hours late or not at all (no lake cron ran in its first five slots), so the warwatch.yml chain,
+# GitHub fires this repo's crons hours late or not at all (no lake cron ran in its first five slots), so the kestrel.yml chain,
 # which runs every 30 minutes, starts this workflow, and `collect due` fetches each group once its slot has passed:
 #   fast  every 3 hours from 00:37 UTC: GDACS, USGS, IODA, Cloudflare Radar
 #   slow  daily from 06:07: WHO outbreak news, travel advice from four governments, HDX Signals, VIEWS, UCDP, ReliefWeb
@@ -22,14 +22,14 @@ on:
         required: false
         default: "due"
   pull_request:
-    paths: ["warwatch/lake.py", ".github/workflows/lake.yml"]
+    paths: ["kestrel/lake.py", ".github/workflows/lake.yml"]
 permissions:
   contents: read
 concurrency:
   group: lake-${{ github.event_name == 'pull_request' && github.ref || 'store' }}
   cancel-in-progress: false
 env:
-  WW: warwatch
+  WW: kestrel
   PYTHONUNBUFFERED: "1"   # each source's line shows as it finishes, so a run cut off still says how far it got
 jobs:
   collect:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How many countries usually stand at each level: warwatch/data/country_usual.json, for the headline ("24 countries read
+"""How many countries usually stand at each level: kestrel/data/country_usual.json, for the headline ("24 countries read
 Critical, about as many as usual").
 
 The levels are the escalation chance's (theatrelife.CHANCE_LINES) from chances made out of sample, week by week, by models
@@ -17,10 +17,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "warwatch"))
+sys.path.insert(0, os.path.join(ROOT, "kestrel"))
 import theatrelife as TL  # noqa: E402
 
-OUT = os.path.join(ROOT, "warwatch", "data", "country_usual.json")
+OUT = os.path.join(ROOT, "kestrel", "data", "country_usual.json")
 
 
 def usual(ch):

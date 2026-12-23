@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: warwatch-forward-score
+  group: kestrel-forward-score
   cancel-in-progress: false
 jobs:
   score:
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Verify and score
-        run: python3 warwatch/forward_score.py
+        run: python3 kestrel/forward_score.py
       - name: Commit the report
         run: |
           git config user.name "warwatch-bot"

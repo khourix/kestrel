@@ -1,7 +1,7 @@
 # Watched sites
 
-December 2026. `warwatch/data/bases.json` lists the sites the satellite base watch reads (BASEWATCH_PLAN.md):
-155 military sites, built from `warwatch/data/bases_seed.csv` by `warwatch/studies/basesites.py`. With the
+December 2026. `kestrel/data/bases.json` lists the sites the satellite base watch reads (BASEWATCH_PLAN.md):
+155 military sites, built from `kestrel/data/bases_seed.csv` by `kestrel/studies/basesites.py`. With the
 scope now global, the list grows to strategic, military and other sites in every country that matters. This
 file sets the rules for each site's country and for how the list grows.
 
@@ -71,7 +71,7 @@ Each new site gets a `tier`, a source id and the date it was added.
 
 ## The candidate list
 
-`warwatch/data/site_candidates.csv` holds the candidates, built by `warwatch/sitecandidates.py` on the monthly
+`kestrel/data/site_candidates.csv` holds the candidates, built by `kestrel/sitecandidates.py` on the monthly
 `sites` job (the day after `fireref`, which refreshes the fire site list). Every candidate is in tier 3. Nothing
 reads the list yet: the tier-3 checks come next, and tiers 1 and 2 grow from it in phase 5 under the rules above.
 
