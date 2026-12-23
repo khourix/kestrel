@@ -627,11 +627,12 @@ export function FollowButton({ id, name }: { id: string; name: string }) {
       title={
         on ? 'Following, in this browser' : 'Follow it in this browser: be notified when it changes, or start on it'
       }
-      className={`tap inline-flex h-7 shrink-0 items-center gap-2 rounded-r2 border px-3 text-2xs transition-colors duration-hover ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
+      /* in World's panel it is the bookmark alone, so the way back beside it keeps to one line */
+      className={`tap inline-flex h-7 shrink-0 items-center gap-2 rounded-r2 border px-3 text-2xs transition-colors duration-hover [[data-panel]_&]:h-8 [[data-panel]_&]:w-8 [[data-panel]_&]:justify-center [[data-panel]_&]:px-0 ${on ? 'border-fg3 bg-s3 text-fg' : 'border-edge text-fg2 hover:border-fg3 hover:text-fg'}`}
     >
       <Bookmark size={12} aria-hidden fill={on ? 'currentColor' : 'none'} />
       {/* one width either way, so the crumbs beside it never move when it is pressed */}
-      <span className="grid justify-items-center">
+      <span className="grid justify-items-center [[data-panel]_&]:hidden">
         <span className="invisible col-start-1 row-start-1" aria-hidden>
           Following
         </span>

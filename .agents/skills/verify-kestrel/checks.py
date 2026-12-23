@@ -286,8 +286,7 @@ def c_app_unit(r):
     assert fmt.returncode == 0, "files not in Prettier's style; run npm run format in web/ (see app-prettier.log)"
     es = sh([os.path.join(bin_, "eslint"), "."], log=os.path.join(r.ev, "app-eslint.log"), cwd=WEB)
     assert es.returncode == 0, "ESLint found problems; see app-eslint.log"
-    p = sh(["node", "--experimental-strip-types", "--test", *sorted(glob.glob(os.path.join(WEB, "tests", "*.test.ts")))],
-           log=os.path.join(r.ev, "app-unit.log"), cwd=WEB)
+    p = sh(["npm", "run", "--silent", "test:unit"], log=os.path.join(r.ev, "app-unit.log"), cwd=WEB)
     passed = re.findall(r"^# pass (\d+)", p.stdout, re.M)
     assert p.returncode == 0, f"exit {p.returncode}; see app-unit.log"
     return f"token lint, Prettier and ESLint clean; {passed[-1] if passed else '?'} app unit tests OK"

@@ -422,9 +422,12 @@ export function Lnk({
   children,
   label,
   style,
+  current,
 }: {
   to: Route
   go: (r: Route) => void
+  /* the page this leads to is the one that is open */
+  current?: boolean
   className?: string
   children: ReactNode
   label?: string
@@ -434,6 +437,7 @@ export function Lnk({
     <a
       href={routeHref(to)}
       aria-label={label}
+      aria-current={current ? 'page' : undefined}
       className={className}
       style={style}
       onClick={e => {

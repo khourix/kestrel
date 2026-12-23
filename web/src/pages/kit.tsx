@@ -39,6 +39,7 @@ import {
 } from '../components/pane'
 import type { BriefTheatre, Level, Tell, WarnState } from '../data/data'
 import { BoardRow, PlaceLine } from './board'
+import { DetailBar, HideButton, ListBar, LOOK, PanelHide } from '../components/panelbar'
 import { NAME } from '../data/brand'
 import { PlaceKit } from '../place/kit'
 
@@ -586,10 +587,51 @@ export default function Kit() {
               <PlaceLine
                 p={{ k: 'c', id: 'ssd', n: 'South Sudan', now: 'strikes', lv: 'Critical', ch: 0.31, sc: 66 }}
                 by="danger"
+                on={false}
                 at={false}
                 go={() => {}}
                 flow={false}
               />
+            </div>
+          </section>
+          <section className={`${part} max-[899px]:hidden`} aria-label="World's panels">
+            <h2 className={h}>19 · World's panels</h2>
+            <span className="text-2xs text-fg3">
+              an open panel's head, then the bars closed panels leave: the list, the details on World's front, with a
+              place open, and in a narrow window
+            </span>
+            <div className="-mx-4 bg-bg">
+              <div className="p-3">
+                <div className={`flex items-center justify-between rounded-r3 px-4 py-2 text-sm font-medium ${LOOK}`}>
+                  What changed
+                  <PanelHide.Provider value={{ side: 'detail', hide: () => {} }}>
+                    <HideButton className="-mr-2" />
+                  </PanelHide.Provider>
+                </div>
+              </div>
+              <div className="relative h-[62px]">
+                <ListBar line="1 flaring up, 3 warnings" show={() => {}} />
+              </div>
+              <div className="relative h-[62px]">
+                <DetailBar at={{ name: 'What changed', line: '17 changes today' }} width={300} show={() => {}} />
+              </div>
+              <div className="relative h-[62px]">
+                <DetailBar
+                  at={{ name: 'Afghanistan and Pakistan', line: 'Warning 19%, 1.8× usual' }}
+                  width={300}
+                  show={() => {}}
+                  back={() => {}}
+                  step={{ prev: () => {}, next: null }}
+                />
+              </div>
+              <div className="relative h-[74px]">
+                <DetailBar
+                  at={{ name: 'Afghanistan and Pakistan', line: 'Warning 19%, 1.8× usual' }}
+                  width={220}
+                  show={() => {}}
+                  back={() => {}}
+                />
+              </div>
             </div>
           </section>
         </div>

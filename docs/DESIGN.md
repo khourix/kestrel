@@ -81,6 +81,7 @@ screen) and horizontal space rounds up.
 |---|---|---|---|
 | 0 | canvas | `bg` | the page, the map |
 | 1 | surface | `s1` or `s2`, `line` border | panels, tiles, rows |
+| 1 | surface over the map | `s1` at 92%, `line2` border, 12 px corners, no shadow | World's list, details and timeline, and their bars |
 | 2 | raised | `line2` border, plus `--shadow-1` in light | a view's primary card (a theatre's Reading) |
 | 3 | overlay | `s1`, `line2` border, `--shadow` | popovers, sheets, drawers, dialogs |
 
@@ -154,8 +155,12 @@ or the app's setting, turns every move into a cut.
 - A tripwire in What changed opens its theatre at that tripwire.
 - One Copy link: in the top bar from 900 px, on the page itself below that. It copies the address as it is.
 - Not found is a plain page: what is missing, the search, World and Places.
-- Every place has the list of theatres one press away: beside it from 1200 px, and below that behind the list button at the start of
-  its crumbs. Over the map or the page, a pick closes the list on a phone or an upright tablet.
+- Every place has World's list one press away. From 900 px it is the panel at the left, with the open place marked: it stays when a
+  place opens, or waits as a bar in its corner. Below that it is behind the list button at the start of the crumbs, and a pick
+  closes it.
+- ↑ and ↓ step from the open place to the one above or below it in the list, on the same tab. A step adds nothing to Back.
+- Nothing opens by itself. With the details closed, a press on a place moves the globe there, and the bar says what is open and one
+  line about it.
 - A count that filters is a button with the word on it. A bar or a dot that shows the same count is a picture and does nothing.
 - A list longer than two screens on a phone has a sort menu, and buttons that jump to its parts when its order has parts.
 - Settings has four groups, each one screen: Display, Map, Notifications, Data.
@@ -182,10 +187,37 @@ or the app's setting, turns every move into a cut.
 ## Layout
 
 Phone under 600 px; upright tablet 600 to 899 (phone bars; World's two columns start at 720, where a name still fits half the
-page); wide from 900 (rail, board, map); roomy from 1180 (World's What changed in its own column, so an 11-inch iPad on its side
-sees it); from 1200 an open theatre or base keeps the theatre switcher beside it; from 1800 the type steps up one size. Under 960
-px tall (the `mid` variant) Signals' grid and build-up wall give up a little row height so the list beside them keeps several
+page); wide from 900 (the rail, and World's globe with its panels); from 1240 both side panels fit at once; from 1800 the type steps
+up one size. Under 960 px tall (the `mid` variant) Signals' grid and build-up wall give up a little row height so the list beside them keeps several
 rows; under 800 px tall (`short`) a page scrolls instead of cutting its last tile.
+
+### World's panels
+
+The globe fills everything right of the rail and under the top bar. The list, the details and the timeline float over it, 12 px from
+the edges and from each other. Every size is in `web/src/app/panels.ts`, and only there: the map, its tools and its key ask it for
+the space the panels leave free, so they can never disagree. `web/tests/panels.test.ts` holds the rules, and `web/scripts/smoke.mjs`
+checks that no two parts touch in any mix of open and closed.
+
+| Window | List | Details | Rail | Side panels at once |
+|---|---|---|---|---|
+| 1800 px and up | 460 | 28% of the window, at most 500 | 72 | both |
+| 1440 to 1799 | 412 | 28%, 403 to 500 | 72 | both |
+| 1340 to 1439 | 392 | 392 to 403 | 72 | both |
+| 1240 to 1339 | 364 | 392 | 72 | both |
+| 1101 to 1239 | 372 | 400 | 72 | one |
+| 900 to 1100 | 372 | 400 | 60 | one |
+
+- The timeline is 148 px, or one row of 50 px. It starts as one row in a window under 612 px tall.
+- A closed side panel leaves a bar 50 px high in its corner, which still says something and opens it again.
+- The reader's choice is kept in this browser (`ww-panels`). Only the map, the last of the zoom buttons, closes all three, and brings
+  back what was open; it is a look, not a choice, so it is not kept. The address `/map/` opens with all three closed.
+- Where one side panel fits, it is the list on World's front and the details once a place is open. Opening the other one swaps them.
+- Keys: `[` the list, `]` the details, `\` only the map. They obey Single-key shortcuts in Settings.
+- A panel slides, and its width never eases. The timeline, the tools and the zoom buttons take their new place in one step. The globe
+  follows in 400 ms: the whole globe takes the new size, and a reader who had zoomed in keeps their scale.
+- A closed panel is `inert`. The focus goes to its bar, and back to the button that closes it.
+- Where the globe is narrow, the tools stand under a bar (no room beside it), then the two colour choices move into Layers (under
+  440 px), then the folded timeline drops its 30 days (430), then the key goes (300).
 
 ## Stability
 
@@ -195,7 +227,7 @@ December 2026, which measured every view, tab, pager and popup at laptop and tab
 - A view arrives in its final shape. Loading holds the space of what will land (`.ww-hold`); a dossier's header (the name, its
   two answers, the question's two lines and the tabs) is drawn from the brief on the first frame, and a theatre's file is asked
   for as the pointer comes onto its row.
-- Columns switch in one step. A width never eases: an eased width re-wraps every line of text on each frame.
+- Panels and columns take a new width in one step. A width never eases: an eased width re-wraps every line of text on each frame.
 - What appears takes a slot that was already there: the replay line lives in the top bar, Today sits to the left of the day so
   the arrows keep their place, a pager keeps its height with or without its arrows, Follow and Following are one width.
 - A list or grid that pages keeps the height of its tallest page while it shows the same theatre; World's dispatch only grows

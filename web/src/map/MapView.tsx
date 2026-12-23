@@ -84,7 +84,7 @@ import { hoverTheatre, useHoveredTheatre, Tabs } from '../components/ui'
 // the map's own styles load with the map, not with the first paint
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { EASE, T } from '../app/motion'
-import { goBack } from '../app/from'
+import type { Free, Layout } from '../app/panels'
 import { NAME } from '../data/brand'
 
 /* The globe: MapLibre with the Natural Earth countries as a GeoJSON source, so it needs no tile server. Theatres are
@@ -251,6 +251,7 @@ function worldZoom(w: number, h: number, strip = false) {
   const R = Math.max(80, Math.min(w * 0.56, h * 0.5)) // globe radius in px: the globe spans the map, as in the prototype; never NaN on a zero-size first layout
   return Math.max(0, Math.log2((2 * Math.PI * R) / 512))
 }
+const cosd = (deg: number) => Math.cos((deg * Math.PI) / 180)
 const dist = (a: LonLat, b: LonLat) => {
   // great-circle angle in degrees
   const r = Math.PI / 180,
@@ -265,7 +266,11 @@ type Props = {
   route: Route
   theme: string
   wide: boolean
-  padBottom: number
+  /* what World's panels leave of the map, in px from its edges (app/panels.ts): the camera, the names and the map's own tools keep to
+     it. room: what the tools give up where that is little. only: the button that closes every panel. */
+  free: Pick<Free, 'left' | 'right' | 'bottom'>
+  room?: Pick<Layout, 'tools' | 'free' | 'keyShort' | 'shadesInLayers' | 'key'>
+  only?: { on: boolean; toggle: () => void }
   onPick: (r: Route) => void
   flat?: boolean
   onFlat?: (flat: boolean) => void
@@ -377,7 +382,9 @@ export function MapView({
   route,
   theme,
   wide,
-  padBottom,
+  free,
+  room,
+  only,
   onPick,
   flat = false,
   onFlat,
@@ -590,11 +597,21 @@ export function MapView({
   const [dockH, setDockH] = useState(0)
   /* what the camera keeps clear at the top: the chips on wide screens, the header on a phone. Read through a ref, so a chip
      switched on or off (and the chips rewrapping) never moves the camera. */
-  const top = wide ? dockH + 28 : strip ? 0 : 60 + (dockH ? dockH + 8 : 0)
+  const tools = room?.tools ?? { left: 0, right: 0, top: 14 }
+  const top = wide ? tools.top + dockH + 14 : strip ? 0 : 60 + (dockH ? dockH + 8 : 0)
   const topRef = useRef(top)
   topRef.current = top
-  const padRef = useRef(padBottom)
-  padRef.current = padBottom
+  /* the free part of the map, read through a ref as well: a panel that opens moves the camera in its own way, below */
+  const freeRef = useRef(free)
+  freeRef.current = free
+  const padded = (more = 0) => ({
+    top: topRef.current + more,
+    bottom: freeRef.current.bottom + more + (strip ? LIP : 0),
+    left: freeRef.current.left + more,
+    right: freeRef.current.right + more,
+  })
+  const wholeZoom = (m: maplibregl.Map, f = freeRef.current) =>
+    worldZoom(m.getContainer().clientWidth - f.left - f.right, m.getContainer().clientHeight - f.bottom, strip)
 
   /* satellite pictures laid on the map: the open fire's (Sentinel-2 close-ups, that day's VIIRS pass). An open site's are on its page
      alone, where they can be compared; the map beside it shows what is around it */
@@ -616,7 +633,7 @@ export function MapView({
   const [big, setBig] = useState<SatImage | null>(null)
   /* the card sits bottom left, above the timeline; on a phone, just above the lowered sheet (the shell lowers it when a card opens) */
   const card = useRef<HTMLDivElement>(null)
-  const cardBottom = wide ? padBottom + 12 : 208
+  const cardBottom = wide ? 24 : 208
   useEffect(() => {
     if (peek && !wide) dispatchEvent(new Event('ww-peek'))
   }, [peek])
@@ -631,7 +648,11 @@ export function MapView({
       maxPitch: 0,
       dragRotate: false,
       center: HOME,
-      zoom: worldZoom(box.current!.clientWidth, box.current!.clientHeight - padBottom, strip),
+      zoom: worldZoom(
+        box.current!.clientWidth - free.left - free.right,
+        box.current!.clientHeight - free.bottom,
+        strip,
+      ),
       minZoom: strip ? -2 : 0.6, // the strip's locator globe is smaller than the full map's smallest
       maxZoom: 16, // 16: a base's or a fire's satellite picture fills the screen
       style: {
@@ -1063,14 +1084,20 @@ export function MapView({
     if (!m || !ready || !fire) return
     const b = fireImages(fire)[0].bounds
     const padding = wide
-      ? { top: topRef.current + 52, bottom: padBottom + 20, left: 400, right: 60 }
+      ? {
+          top: topRef.current + 52,
+          bottom: free.bottom + 20,
+          /* beside the open card, where there is room beside it */
+          left: free.left + ((room?.free.w ?? 0) > 700 ? 400 : 60),
+          right: free.right + 60,
+        }
       : { top: 116, bottom: cardBottom + (card.current?.offsetHeight || 260) + 12, left: 24, right: 24 }
     m.fitBounds(
       [
         [b[0], b[1]],
         [b[2], b[3]],
       ],
-      { padding, maxZoom: 15, duration: reduced() ? 0 : 1200, essential: true },
+      { padding, absolutePadding: true, maxZoom: 15, duration: reduced() ? 0 : 1200, essential: true },
     )
   }, [focusKey, ready])
 
@@ -1084,7 +1111,7 @@ export function MapView({
         map.current?.flyTo({
           center: d.ll,
           zoom: d.zoom,
-          padding: { top: topRef.current, bottom: padRef.current, left: 0, right: 0 },
+          padding: padded(),
           duration: reduced() ? 0 : 1200,
           essential: true,
         })
@@ -1167,31 +1194,42 @@ export function MapView({
   }, [sel, hovered, ready, themeTick])
 
   /* camera */
+  /* whole: the whole globe is in view, so it grows and shrinks with the space the panels leave. The reader's own zoom ends that, until
+     they are back out. */
+  const whole = useRef(true)
+  /* what this render has the camera do: a page that opened frames its place, and a panel that opened at the same time adds nothing */
+  const framed = useRef(false)
   const home = () => {
     const m = map.current
     if (!m) return
-    const w = m.getContainer().clientWidth,
-      h = m.getContainer().clientHeight - padBottom
+    whole.current = true
     m.flyTo({
       center: HOME,
-      zoom: worldZoom(w, h, strip),
-      padding: { top: topRef.current, left: 0, bottom: padBottom + (strip ? LIP : 0), right: 0 },
+      zoom: wholeZoom(m),
+      padding: padded(),
       duration: reduced() ? 0 : 1200,
       essential: true,
     })
   }
-  useEffect(() => {
+  const frame = () => {
     const m = map.current
     if (!m || !ready) return
-    const pad = strip ? 8 : 40 // the strip is short: the theatre fills it, above the page's lip
-    const padding = { top: topRef.current + pad, bottom: padBottom + pad + (strip ? LIP : 0), left: pad, right: pad }
+    whole.current = false
+    const padding = padded(strip ? 8 : 40) // the strip is short: the theatre fills it, above the page's lip
     const duration = reduced() ? 0 : wall ? 3000 : undefined // the wall: a short move, then still (wall.tsx)
     const focus = route.v === 'theatre' ? route.id : route.v === 'signals' ? route.th : undefined // Signals filtered to a theatre shows that theatre
     const b = route.v === 'site' ? live?.bases.find(x => x.id === route.id) : undefined
     /* a site in its surroundings: the coast, the borders and the other sites near it, not the picture its page already shows */
     if (b) m.flyTo({ center: b.ll, zoom: strip ? 5.5 : 7, padding, duration: duration ?? 1400, essential: true })
     else if (laneId) {
-      if (laneBox) m.fitBounds(laneBox, { padding, maxZoom: 7, duration: duration ?? 1100, essential: true })
+      if (laneBox)
+        m.fitBounds(laneBox, {
+          padding,
+          absolutePadding: true,
+          maxZoom: 7,
+          duration: duration ?? 1100,
+          essential: true,
+        })
     } else if (countryId) {
       if (countryBox)
         m.fitBounds(
@@ -1200,17 +1238,59 @@ export function MapView({
             [countryBox[2], countryBox[3]],
           ],
           /* a small country fills the view too: Malta needs zoom 9, and only the basemap has a coastline worth it past 8 */
-          { padding, maxZoom: basemap ? 10.5 : 8, duration: duration ?? 1100, essential: true },
+          { padding, absolutePadding: true, maxZoom: basemap ? 10.5 : 8, duration: duration ?? 1100, essential: true },
         )
     } else if (focus) {
       /* a newer theatre has no view of its own in live.json yet: it is framed from its member countries' outline */
       const shape = outlines.features.find(f => f.properties!.id === focus)
       const v = live?.theatres[focus]?.view ?? (shape && bboxOf(shape.geometry)),
         c = th[focus]?.center ?? brief.newer?.find(t => t.id === focus)?.center
-      if (v) m.fitBounds([v[0], v[1]], { padding, maxZoom: 6, duration: duration ?? 1100, essential: true })
+      if (v)
+        m.fitBounds([v[0], v[1]], {
+          padding,
+          absolutePadding: true,
+          maxZoom: 6,
+          duration: duration ?? 1100,
+          essential: true,
+        })
       else if (c) m.flyTo({ center: c, zoom: 4, padding, duration, essential: true })
     } else if (route.v !== 'site') home()
-  }, [route, ready, padBottom, live, outlines, tiny && basemap, countryBox, laneBox])
+  }
+  useEffect(() => {
+    framed.current = true
+    frame()
+  }, [route, ready, live, outlines, tiny && basemap, countryBox, laneBox])
+  /* a panel opened or closed, or the window changed: the middle of the view moves to the middle of what is free. The whole globe also
+     takes the new size; a reader who had zoomed in keeps their scale. A flight under way starts again towards the new middle. */
+  useEffect(() => {
+    const m = map.current,
+      also = framed.current
+    framed.current = false
+    if (!m || !ready || also) return
+    if (!whole.current && m.isMoving()) return frame()
+    const c = m.getCenter()
+    m.easeTo({
+      center: c,
+      /* the globe is one size at every latitude; its zoom is not */
+      zoom: whole.current && !flat ? wholeZoom(m) + Math.log2(cosd(c.lat) / cosd(HOME[1])) : m.getZoom(),
+      padding: padded(),
+      duration: reduced() ? 0 : 400,
+      essential: true,
+    })
+  }, [free.left, free.right, free.bottom, room?.free.w, room?.free.h])
+  useEffect(() => {
+    const m = map.current
+    if (!m || !ready) return
+    const f = (e: { originalEvent?: unknown; reader?: boolean }) => {
+      if (!e.originalEvent && !e.reader) return
+      const at = m.getZoom() - (flat ? 0 : Math.log2(cosd(m.getCenter().lat) / cosd(HOME[1])))
+      whole.current = at <= wholeZoom(m) + 0.05
+    }
+    m.on('zoomend', f)
+    return () => {
+      m.off('zoomend', f)
+    }
+  }, [ready, flat])
 
   /* labels: positioned every frame the camera moves */
   useEffect(() => {
@@ -1223,9 +1303,10 @@ export function MapView({
         z = m.getZoom(),
         globe = !flat
       const placed: number[][] = [],
-        W = m.getContainer().clientWidth,
-        Ht = wide ? dockH + 20 : strip ? 2 : 64,
-        Hb = m.getContainer().clientHeight - padBottom - (strip ? 14 : 0)
+        L = free.left,
+        R = m.getContainer().clientWidth - free.right,
+        Ht = wide ? tools.top + dockH + 6 : strip ? 2 : 64,
+        Hb = m.getContainer().clientHeight - free.bottom - (strip ? 14 : 0)
       /* the strip is too short for more than its theatre's own name: a city there ran under it */
       const own = strip && !!sel
       els
@@ -1258,7 +1339,7 @@ export function MapView({
             y0 = p.y - h / 2,
             r = [x0 - 3, y0 - 2, x0 + w + 3, y0 + h + 2]
           const first = kind === 'country' || kind === 'peek' || el.dataset.id === sel
-          const cut = (r[0] < 0 || r[2] > W || r[1] < Ht || r[3] > Hb) && !first // a label running off the edge or under the chips reads as broken; the board lists it anyway
+          const cut = (r[0] < L || r[2] > R || r[1] < Ht || r[3] > Hb) && !first // a label running off the edge or under the chips reads as broken; the board lists it anyway
           if (cut || placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return hide()
           if (kind !== 'peek') placed.push(r)
           el.inert = false
@@ -1274,7 +1355,24 @@ export function MapView({
       m.off('move', place)
       m.off('resize', place)
     }
-  }, [ready, sel, brief, live, flat, padBottom, dockH, wide, labels, strip, countryId, countryLabel, peek])
+  }, [
+    ready,
+    sel,
+    brief,
+    live,
+    flat,
+    free.left,
+    free.right,
+    free.bottom,
+    dockH,
+    tools.top,
+    wide,
+    labels,
+    strip,
+    countryId,
+    countryLabel,
+    peek,
+  ])
 
   /* the count on each cluster of quiet bases, laid over the map (the map has no font of its own); redrawn when the camera rests */
   const [counts, setCounts] = useState<{ k: number; x: number; y: number; n: number }[]>([])
@@ -1302,7 +1400,8 @@ export function MapView({
       m.off('idle', draw)
     }
   }, [ready, layers.quiet])
-  const zoom = (d: number) => map.current?.easeTo({ zoom: map.current.getZoom() + d, duration: reduced() ? 0 : 320 })
+  const zoom = (d: number) =>
+    map.current?.easeTo({ zoom: map.current.getZoom() + d, duration: reduced() ? 0 : 320 }, { reader: true })
   const count: Record<Layer, number> = {
     bases: (live?.bases || []).filter(b => ['out', 'in', 'changed'].includes(b.state)).length,
     quiet: (live?.bases || []).filter(b => !['out', 'in', 'changed'].includes(b.state)).length,
@@ -1317,7 +1416,7 @@ export function MapView({
     blind: blind.length,
   }
   const ctl =
-    'grid h-[30px] w-[30px] max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
+    'grid h-8 w-8 max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
 
   return (
     <div className={`absolute inset-0 select-none overflow-hidden bg-bg ${strip ? 'ww-strip' : ''}`}>
@@ -1477,166 +1576,187 @@ export function MapView({
           {tip.text}
         </div>
       )}
-      {wide && live && !wall && (
-        <div
-          ref={dock}
-          role="group"
-          aria-label="Map layers and legend"
-          className="absolute inset-x-3.5 top-3.5 z-raised flex flex-wrap content-start gap-1"
-        >
-          <LayerPanel layers={layers} toggle={toggle} count={count} />
-          {shadeSwitch && <span className={`rounded-full ${glass}`}>{shadeSwitch}</span>}
-          <MapKey land={landKey} layers={layers} count={count}>
-            {shadeRows.length > 0 && (
-              <ChartTable
-                flat
-                label={`Countries by ${shade === 'danger' ? 'standing danger' : 'early warning'} and sight`}
-                head={['Country', shade === 'danger' ? 'Standing danger' : 'Early warning', 'Sight']}
-                rows={shadeRows}
-              />
-            )}
-          </MapKey>
-        </div>
-      )}
-      {/* the phone's full map always says what its colours mean, with the switch between the two scales beside it */}
-      {!wide && live && !wall && !strip && keyed && shadeSwitch && (
-        <div
-          ref={dock}
-          role="group"
-          aria-label="What the colours show"
-          className={`absolute left-4 top-[66px] z-raised flex max-w-[calc(100%-84px)] flex-wrap items-center gap-x-3 gap-y-1 rounded-r3 px-2 py-2 text-2xs text-fg2 shadow-[var(--shadow)] ${glass}`}
-        >
-          {shadeSwitch}
-          <span className="px-1">{landKey}</span>
-        </div>
-      )}
-      {!wide && live && !wall && !strip && (
-        <button
-          onClick={() => setSheet(true)}
-          aria-label={`Map layers, ${LAYERS.filter(([k]) => layers[k] && count[k] > 0).length} of ${LAYERS.filter(([k]) => count[k] > 0).length} shown`}
-          aria-haspopup="dialog"
-          className={`absolute right-4 top-[66px] z-raised grid h-11 w-11 place-items-center rounded-full text-fg2 shadow-[var(--shadow)] ${glass}`}
-        >
-          <LayersIcon size={18} />
-        </button>
-      )}
-      {!wide && (
-        <LayerSheet
-          open={sheet}
-          onClose={() => setSheet(false)}
-          layers={layers}
-          toggle={toggle}
-          count={count}
-          land={landKey}
-          shades={shadeSwitch}
-        />
-      )}
-      {imgs.length > 0 && !strip && (
-        <div
-          role="group"
-          aria-label="Satellite picture on the map"
-          className={`absolute z-raised flex items-center gap-0.5 overflow-x-auto rounded-r2 p-1 text-2xs shadow-[var(--shadow)] ${glass}`}
-          style={{ left: wide ? 14 : 16, top: wide ? dockH + 22 : 66, maxWidth: 'calc(100% - 72px)' }}
-        >
-          <ImageIcon size={14} className="mx-2 shrink-0 text-fg3" />
-          {imgs.map(i => (
-            <button
-              key={i.key}
-              aria-pressed={shown?.key === i.key}
-              onClick={() => setImgKey(i.key)}
-              title={i.caption}
-              className={`shrink-0 whitespace-nowrap rounded-r2 px-2 py-1 ${shown?.key === i.key ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
-            >
-              {i.label}
-            </button>
-          ))}
-          <button
-            aria-pressed={!shown}
-            onClick={() => setImgKey('off')}
-            className={`shrink-0 rounded-r2 px-2 py-1 ${!shown ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
-          >
-            Off
-          </button>
-          {shown && (
-            <span className="num shrink-0 whitespace-nowrap px-2 font-mono text-2xs text-fg3">
-              {shortDate(shown.date)}
-            </span>
-          )}
-        </div>
-      )}
-      {peek && (
-        <PeekCard
-          p={peek}
-          live={live}
-          cardRef={card}
-          onClose={() => setPeek(null)}
-          onPick={r => {
-            setPeek(null)
-            onPick(r)
-          }}
-          brief={brief}
-          shown={shown}
-          onShow={setImgKey}
-          onEnlarge={setBig}
-          style={{
-            left: wide ? 14 : 8,
-            bottom: cardBottom,
-            maxWidth: wide ? 'min(360px, calc(100% - 72px))' : 'calc(100% - 16px)',
-            maxHeight: `calc(100% - ${cardBottom + (wide ? top + 12 : 116)}px)`,
-          }}
-        />
-      )}
       {big && <Lightbox img={big} onClose={() => setBig(null)} />}
-      {/* bottom right, above the timeline, so the legend chips can take the map's full width */}
-      {(wide || !peek) && !wall && !strip && (
-        <div
-          className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass.replace('border-line', 'border-edge')}`}
-          style={{ right: wide ? 14 : 16, bottom: padBottom + (wide ? 12 : 16) }}
-        >
-          <button aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1)} className={ctl}>
-            <Plus size={14} />
-          </button>
-          <button
-            aria-label="Zoom out"
-            title="Zoom out"
-            onClick={() => zoom(-1)}
-            className={`${ctl} border-t border-line`}
+      {/* everything that stands still over the map keeps to its free part */}
+      <div
+        className="pointer-events-none absolute top-0 [&>*]:pointer-events-auto"
+        style={{ left: free.left, right: free.right, bottom: free.bottom }}
+      >
+        {wide && live && !wall && (
+          <div
+            ref={dock}
+            role="group"
+            aria-label="Map layers and legend"
+            className="!pointer-events-none absolute z-raised flex flex-wrap content-start justify-center gap-1 [&>*]:pointer-events-auto"
+            style={{ left: tools.left + 14, right: tools.right + 14, top: tools.top }}
           >
-            <Minus size={14} />
+            <LayerPanel
+              layers={layers}
+              toggle={toggle}
+              count={count}
+              shades={room?.shadesInLayers ? shadeSwitch : undefined}
+            />
+            {shadeSwitch && !room?.shadesInLayers && (
+              <span data-map-part="colours" className={`rounded-full ${glass}`}>
+                {shadeSwitch}
+              </span>
+            )}
+            {(room?.key ?? true) && (
+              <MapKey land={landKey} layers={layers} count={count} most={room?.keyShort ? 1 : undefined}>
+                {shadeRows.length > 0 && (
+                  <ChartTable
+                    flat
+                    label={`Countries by ${shade === 'danger' ? 'standing danger' : 'early warning'} and sight`}
+                    head={['Country', shade === 'danger' ? 'Standing danger' : 'Early warning', 'Sight']}
+                    rows={shadeRows}
+                  />
+                )}
+              </MapKey>
+            )}
+          </div>
+        )}
+        {/* the phone's full map always says what its colours mean, with the switch between the two scales beside it */}
+        {!wide && live && !wall && !strip && keyed && shadeSwitch && (
+          <div
+            ref={dock}
+            role="group"
+            aria-label="What the colours show"
+            className={`absolute left-4 top-[66px] z-raised flex max-w-[calc(100%-84px)] flex-wrap items-center gap-x-3 gap-y-1 rounded-r3 px-2 py-2 text-2xs text-fg2 shadow-[var(--shadow)] ${glass}`}
+          >
+            {shadeSwitch}
+            <span className="px-1">{landKey}</span>
+          </div>
+        )}
+        {!wide && live && !wall && !strip && (
+          <button
+            onClick={() => setSheet(true)}
+            aria-label={`Map layers, ${LAYERS.filter(([k]) => layers[k] && count[k] > 0).length} of ${LAYERS.filter(([k]) => count[k] > 0).length} shown`}
+            aria-haspopup="dialog"
+            className={`absolute right-4 top-[66px] z-raised grid h-11 w-11 place-items-center rounded-full text-fg2 shadow-[var(--shadow)] ${glass}`}
+          >
+            <LayersIcon size={18} />
           </button>
-          {wide && (
+        )}
+        {!wide && (
+          <LayerSheet
+            open={sheet}
+            onClose={() => setSheet(false)}
+            layers={layers}
+            toggle={toggle}
+            count={count}
+            land={landKey}
+            shades={shadeSwitch}
+          />
+        )}
+        {imgs.length > 0 && !strip && (
+          <div
+            role="group"
+            aria-label="Satellite picture on the map"
+            className={`absolute z-raised flex items-center gap-0.5 overflow-x-auto rounded-r2 p-1 text-2xs shadow-[var(--shadow)] ${glass}`}
+            style={{ left: wide ? 14 : 16, top: wide ? tools.top + dockH + 8 : 66, maxWidth: 'calc(100% - 72px)' }}
+          >
+            <ImageIcon size={14} className="mx-2 shrink-0 text-fg3" />
+            {imgs.map(i => (
+              <button
+                key={i.key}
+                aria-pressed={shown?.key === i.key}
+                onClick={() => setImgKey(i.key)}
+                title={i.caption}
+                className={`shrink-0 whitespace-nowrap rounded-r2 px-2 py-1 ${shown?.key === i.key ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
+              >
+                {i.label}
+              </button>
+            ))}
             <button
-              aria-label="Whole world"
-              title="Whole world"
-              onClick={home}
+              aria-pressed={!shown}
+              onClick={() => setImgKey('off')}
+              className={`shrink-0 rounded-r2 px-2 py-1 ${!shown ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
+            >
+              Off
+            </button>
+            {shown && (
+              <span className="num shrink-0 whitespace-nowrap px-2 font-mono text-2xs text-fg3">
+                {shortDate(shown.date)}
+              </span>
+            )}
+          </div>
+        )}
+        {peek && (
+          <PeekCard
+            p={peek}
+            live={live}
+            cardRef={card}
+            onClose={() => setPeek(null)}
+            onPick={r => {
+              setPeek(null)
+              onPick(r)
+            }}
+            brief={brief}
+            shown={shown}
+            onShow={setImgKey}
+            onEnlarge={setBig}
+            style={{
+              left: wide ? 14 : 8,
+              bottom: cardBottom,
+              maxWidth: wide ? 'min(360px, calc(100% - 72px))' : 'calc(100% - 16px)',
+              maxHeight: `calc(100% - ${cardBottom + (wide ? top + 12 : 116)}px)`,
+            }}
+          />
+        )}
+        {/* bottom right, above the timeline, so the legend chips can take the map's full width */}
+        {(wide || !peek) && !wall && !strip && (
+          <div
+            data-map-part="zoom"
+            className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass.replace('border-line', 'border-edge')}`}
+            style={{ right: wide ? 14 : 16, bottom: wide ? 24 : 16 }}
+          >
+            <button aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1)} className={ctl}>
+              <Plus size={14} />
+            </button>
+            <button
+              aria-label="Zoom out"
+              title="Zoom out"
+              onClick={() => zoom(-1)}
               className={`${ctl} border-t border-line`}
             >
-              <Scan size={14} />
+              <Minus size={14} />
             </button>
-          )}
-          {wide && onFlat && (
-            <button
-              aria-label={flat ? 'Show as a globe' : 'Show as a flat map'}
-              title={flat ? 'Globe' : 'Flat map'}
-              onClick={() => onFlat(!flat)}
-              className={`${ctl} border-t border-line`}
-            >
-              {flat ? <Globe size={14} /> : <MapIcon size={14} />}
-            </button>
-          )}
-          {/* World's map alone, the width of the window (the map/ address), and the way back to the lists beside it */}
-          {wide && (route.v === 'brief' || route.v === 'map') && (
-            <button
-              aria-label={route.v === 'map' ? 'Show the lists beside the map' : 'Full-width map'}
-              title={route.v === 'map' ? 'Show the lists beside the map' : 'Full-width map'}
-              onClick={() => (route.v === 'map' ? goBack(() => onPick({ v: 'brief' })) : onPick({ v: 'map' }))}
-              className={`${ctl} border-t border-line`}
-            >
-              {route.v === 'map' ? <Shrink size={14} /> : <Expand size={14} />}
-            </button>
-          )}
-        </div>
-      )}
+            {wide && (
+              <button
+                aria-label="Whole world"
+                title="Whole world"
+                onClick={home}
+                className={`${ctl} border-t border-line`}
+              >
+                <Scan size={14} />
+              </button>
+            )}
+            {wide && onFlat && (
+              <button
+                aria-label={flat ? 'Show as a globe' : 'Show as a flat map'}
+                title={flat ? 'Globe' : 'Flat map'}
+                onClick={() => onFlat(!flat)}
+                className={`${ctl} border-t border-line`}
+              >
+                {flat ? <Globe size={14} /> : <MapIcon size={14} />}
+              </button>
+            )}
+            {/* World's map alone: every panel closes to its bar, and the same button brings back what was open */}
+            {only && (
+              <button
+                aria-label="Only the map"
+                aria-pressed={only.on}
+                aria-keyshortcuts="\\"
+                title={only.on ? 'Bring the panels back (\\)' : 'Only the map (\\)'}
+                onClick={only.toggle}
+                className={`${ctl} border-t border-line`}
+              >
+                {only.on ? <Shrink size={14} /> : <Expand size={14} />}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -1687,18 +1807,24 @@ function MapKey({
   land,
   layers,
   count,
+  most,
   children,
 }: {
   land: React.ReactNode
   layers: Layers
   count: Record<Layer, number>
+  /* how many marks it lists beside the land's colours, where the panels leave little room */
+  most?: number
   children?: React.ReactNode
 }) {
   const pop = usePopover()
   const on = LAYERS.filter(([k]) => count[k] > 0 && layers[k])
   return (
-    <div ref={pop.box} className="relative flex w-full min-w-0">
-      <span className="inline-flex min-w-0 max-w-full items-center gap-x-3 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-3 text-2xs text-fg2 backdrop-blur-[10px]">
+    <div ref={pop.box} className="!pointer-events-none relative flex w-full min-w-0 justify-center">
+      <span
+        data-map-part="key"
+        className="pointer-events-auto inline-flex min-w-0 max-w-full items-center gap-x-3 rounded-r1 bg-[color-mix(in_oklab,var(--bg)_74%,transparent)] px-3 text-2xs text-fg2 backdrop-blur-[10px]"
+      >
         {/* a mark that does not fit wraps to a second line, which is clipped */}
         <span
           className="flex h-[28px] min-w-0 flex-wrap items-center gap-x-2 overflow-hidden [&>*]:h-[28px]"
@@ -1706,7 +1832,7 @@ function MapKey({
           aria-label="Legend"
         >
           {land}
-          {on.map(([k, name]) => (
+          {on.slice(0, most).map(([k, name]) => (
             <span key={k} className="inline-flex items-center gap-1 whitespace-nowrap">
               <Swatch k={k} off={false} />
               {k === 'alerts' ? 'Alerts' : name}
@@ -1733,7 +1859,7 @@ function MapKey({
         side="left"
         width={320}
         dismiss={pop}
-        className="!top-[34px] !z-sticky p-3"
+        className="pointer-events-auto !left-1/2 !top-[34px] !z-sticky -translate-x-1/2 p-3"
       >
         <ul className="grid gap-2 text-xs leading-snug text-fg2">
           {on.map(([k, name, , says]) => (
@@ -1829,16 +1955,19 @@ function LayerPanel({
   layers,
   toggle,
   count,
+  shades,
 }: {
   layers: Layers
   toggle: (k: Layer) => void
   count: Record<Layer, number>
+  /* what the land's colours show, chosen here where there is no room for it beside the button */
+  shades?: React.ReactNode
 }) {
   const pop = usePopover()
   const avail = LAYERS.filter(([k]) => count[k] > 0),
     shownN = avail.filter(([k]) => layers[k]).length
   return (
-    <div ref={pop.box} className="relative">
+    <div ref={pop.box} data-map-part="layers" className="relative">
       <button
         ref={pop.btn}
         onClick={pop.toggle}
@@ -1860,6 +1989,7 @@ function LayerPanel({
         dismiss={pop}
         className="!top-[34px] !z-sticky !overflow-visible p-3"
       >
+        {shades && <div className="mb-3">{shades}</div>}
         <LayerList layers={layers} toggle={toggle} count={count} dense />
       </Popover>
     </div>

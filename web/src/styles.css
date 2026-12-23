@@ -417,7 +417,7 @@ button:not(:disabled) {
   outline-offset: -2px;
 }
 
-/* the 30-day timeline sits over the foot of the map on wide screens; the attribution stays above it */
+/* World's panels and its timeline float over the map on wide screens; the credits keep to the part they leave free */
 .ww-strip .maplibregl-ctrl-attrib {
   display: none;
 }
@@ -426,8 +426,9 @@ button:not(:disabled) {
   right: 72px;
 }
 .ww-wide .maplibregl-ctrl-bottom-left {
-  bottom: var(--time-h, 0px);
-  left: 6px;
+  bottom: var(--free-bottom, 0px);
+  left: calc(var(--free-left, 0px) + 6px);
+  right: calc(var(--free-right, 0px) + 60px);
 }
 
 /* a lit tripwire's lamp: a soft ring of its own colour, lit once on arrival (reduced motion keeps it still) */

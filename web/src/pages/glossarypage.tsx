@@ -523,10 +523,13 @@ function Term({ k, go }: { k: TermKey; go: Go }) {
 const KEYS: [string[], string][] = [
   [
     ['↑', '↓'],
-    'Move through the rows of the list; on a theatre, the next theatre; on a site, the next site; in a signal drawer, the next signal',
+    'Move through the rows of the list; with a place open, the one above or below it; on a site, the next site of its theatre; in a signal drawer, the next signal',
   ],
   [['←', '→'], 'Step a day in What changed and on the 30-day strip; turn a page of a list'],
   [['↵'], 'Open the highlighted row'],
+  [['['], 'On World, hide or show the list'],
+  [[']'], 'On World, hide or show the details'],
+  [['\\'], 'On World, only the map; again brings the panels back'],
   [['?'], 'Open this guide'],
   [['⌘', 'K'], 'Search theatres, countries, sites, signals and words (also /)'],
   [['F'], 'On the wall, switch full screen'],
@@ -541,7 +544,7 @@ function KeysPart() {
       </h2>
       <p className="mt-2 text-sm text-fg2">
         The same keys work on every page. Each pane names the ones it answers in a line at its foot. The single keys (/,
-        ? and F) can be turned off in Settings, for speech input.
+        ?, [, ], \ and F) can be turned off in Settings, for speech input.
       </p>
       <dl className="mt-4 rounded-r3 border border-line bg-s1 px-4">
         {KEYS.map(([ks, what]) => (

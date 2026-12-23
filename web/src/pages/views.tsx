@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react'
 import type { Brief, FeedItem, Route, Tell } from '../data/data'
 import { Lnk, CopyLink } from '../components/ui'
 import { ListButton } from '../components/listpanel'
+import { HideButton } from '../components/panelbar'
 import { cameFrom, goBack } from '../app/from'
 
 type Go = (r: Route, replace?: boolean) => void
@@ -94,6 +95,7 @@ export function Crumbs({
       {aside}
       {/* the wide layout has its one Copy link in the top bar */}
       <CopyLink className="[.ww-wide_&]:hidden" />
+      <HideButton className="-mr-2" />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
   type KeyboardEvent,
+  type PointerEvent,
 } from 'react'
 import { m } from 'motion/react'
 import NumberFlow from '@number-flow/react'
@@ -33,7 +34,18 @@ import { feedKey, type Since } from '../app/since'
 import { Lnk, Tabs } from '../components/ui'
 import { Glyph } from '../components/glyph'
 import { ChartTable } from '../components/charttable'
-import { X, ChevronLeft, ChevronRight, MonitorPlay, Play, Pause, Ship } from 'lucide-react'
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  MonitorPlay,
+  PanelBottomClose,
+  PanelBottomOpen,
+  Play,
+  Pause,
+  Ship,
+} from 'lucide-react'
+import { HideButton } from '../components/panelbar'
 import { useReplay, minusDays, WINDOW, isWave, type Replay } from '../app/replay'
 import { Keys, useArrowKeys, EASE as E2, T } from '../components/pane'
 import { EASE_CSS, EASE_X_CSS, MS } from '../app/motion'
@@ -338,7 +350,7 @@ export function Dispatch({
     >
       {/* the time of the reading is in the bar at the top; a phone has no such bar, and a replayed day or the demo must say so */}
       {(compact || rp || brief.demo) && (
-        <div className="eyebrow mb-1 flex min-h-6 flex-wrap items-center gap-x-2">
+        <div className={`eyebrow mb-1 flex flex-wrap items-center gap-x-2 ${compact ? 'min-h-6' : 'min-h-4'}`}>
           {rp ? (
             <>
               <span>Replay</span>
@@ -370,7 +382,7 @@ export function Dispatch({
               <span className="sr-only">. {note}</span>
             </>
           )
-          const cls = 'inline-flex min-h-7 items-center gap-1 whitespace-nowrap px-1 text-2xs text-fg2'
+          const cls = 'inline-flex min-h-6 items-center gap-1 whitespace-nowrap px-1 text-2xs text-fg2'
           return (
             <li key={i}>
               {open ? (
@@ -726,7 +738,7 @@ export function Feed({
   return (
     <section aria-label="What changed" id="feed" className={`@container flex flex-col ${flow ? '' : 'h-full min-h-0'}`}>
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-3">
-        <h2 className="text-sm font-semibold leading-6 tracking-tight">What changed</h2>
+        <h2 className="min-w-0 flex-1 text-sm font-semibold leading-6 tracking-tight">What changed</h2>
         <Tabs
           variant="seg"
           size="sm"
@@ -748,6 +760,7 @@ export function Feed({
             ],
           ]}
         />
+        <HideButton className="-ml-2 -mr-2" />
       </div>
       {block && since && dismiss && setNewOnly && (
         <SinceBlock
@@ -923,24 +936,25 @@ const WORD_OF: Record<string, [string, string]> = {
   fire: ['heat report', 'heat reports'],
   official: ['official step', 'official steps'],
 }
-export const TIME_H = 150 // px the timeline takes at the foot of the map, with its margin
-
 /* The timeline is also the replay: picking a day (a click or tap, a drag across the days, or the arrow keys) shows that day on the
    board, the dispatch, the tripwires and the feed (replay.tsx). Today is live. "Today" or Escape returns to it. The play
    button replays the month a day at a time, and the board re-ranks in place as it goes. th: count one theatre's changes only (a
-   theatre is open). inline: drawn in the flow of a column (the phone) instead of over the foot of the map. */
+   theatre is open). inline: drawn in the flow of a column (the phone) instead of over the foot of the map. fold: over the map it
+   folds to one row, with the days as small bars of everything logged; days false where there is no room for them. */
 export function Timeline({
   brief,
   day,
   setDay,
   inline = false,
   th = null,
+  fold,
 }: {
   brief: Brief
   day: string | null
   setDay: (d: string | null) => void
   inline?: boolean
   th?: string | null
+  fold?: { open: boolean; toggle: () => void; days: boolean }
 }) {
   const end = parseGen(brief.generated).getTime()
   const days = useMemo(() => Array.from({ length: 30 }, (_, i) => utcDay(new Date(end - (29 - i) * 864e5))), [end])
@@ -1045,33 +1059,166 @@ export function Timeline({
   )
   const step =
     'tap grid h-7 min-w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg'
+  const play = (
+    <button
+      onClick={() => setPlaying(p => !p)}
+      aria-pressed={playing}
+      aria-label={playing ? 'Stop the replay of the month' : 'Replay the month, a day at a time'}
+      title={playing ? 'Stop' : 'Replay the month'}
+      className={`tap grid shrink-0 place-items-center rounded-full bg-sel text-selink ${inline ? 'h-9 w-9' : 'h-7 w-7'}`}
+    >
+      {playing ? (
+        <Pause size={12} fill="currentColor" aria-hidden />
+      ) : (
+        <Play size={12} fill="currentColor" className="translate-x-px" aria-hidden />
+      )}
+    </button>
+  )
+  /* the arrows keep their place under the pointer (click-through audit): Today appears to the left of the day, and the day's chip
+     holds one width whether it reads "Today, 11 Dec" or "10 Dec" */
+  const when = (
+    <span className="flex shrink-0 items-center gap-2 text-2xs text-fg3">
+      {day && (
+        <button
+          onClick={() => {
+            setPlaying(false)
+            setDay(null)
+          }}
+          aria-label="Today: back to the live day"
+          className="tap min-h-7 rounded-r1 border border-sel bg-sel px-2 font-medium text-selink"
+        >
+          Today
+        </button>
+      )}
+      <span
+        className={`num inline-flex h-7 min-w-[104px] items-center justify-center rounded-full border px-3 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
+      >
+        {day ? shortDate(day) : `Today, ${shortDate(days[29])}`}
+      </span>
+      <button
+        onClick={() => {
+          setPlaying(false)
+          pick(at - 1, false)
+        }}
+        disabled={at === 0}
+        aria-label="One day earlier"
+        className={step}
+      >
+        <ChevronLeft size={13} aria-hidden />
+      </button>
+      <button
+        onClick={() => {
+          setPlaying(false)
+          pick(at + 1, false)
+        }}
+        disabled={at === 29}
+        aria-label="One day later"
+        className={step}
+      >
+        <ChevronRight size={13} aria-hidden />
+      </button>
+      {fold && (
+        <button
+          onClick={fold.toggle}
+          aria-expanded={fold.open}
+          aria-label={fold.open ? 'Fold the timeline' : 'Open the timeline'}
+          title={fold.open ? 'Fold the timeline' : 'Open the timeline'}
+          className="tap grid h-7 min-w-7 place-items-center rounded-r1 text-fg2 hover:bg-s2 hover:text-fg"
+        >
+          {fold.open ? <PanelBottomClose size={16} aria-hidden /> : <PanelBottomOpen size={16} aria-hidden />}
+        </button>
+      )}
+    </span>
+  )
+  /* one control (audit U3, U7): the strip is a single slider over the 30 days, the whole strip its hit area; the days in it are a
+     picture, not 30 small buttons */
+  const slider = {
+    ref: strip,
+    role: 'slider',
+    tabIndex: 0,
+    'aria-label': 'Day to show, last 30 days',
+    'aria-valuemin': 1,
+    'aria-valuemax': 30,
+    'aria-valuenow': at + 1,
+    'aria-valuetext': say(at),
+    onKeyDown: key,
+    /* a day is picked on a tap (lifted within 8 px of where it went down) or once a drag is clearly sideways; a swipe that starts here
+       going up or down scrolls and picks nothing */
+    onPointerDown: (e: PointerEvent) => {
+      if (e.button) return
+      setPlaying(false)
+      drag.current = { x: e.clientX, y: e.clientY, on: false }
+    },
+    onPointerMove: (e: PointerEvent) => {
+      const g = drag.current
+      if (!g) return
+      const dx = Math.abs(e.clientX - g.x),
+        dy = Math.abs(e.clientY - g.y)
+      if (!g.on) {
+        if (dy > 8 && dy >= dx) {
+          drag.current = null
+          return
+        }
+        if (dx > 8 && dx > dy * 1.5) {
+          g.on = true
+          ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+        } else return
+      }
+      const k = fromX(e.clientX)
+      if (k >= 0 && k < 30 && k !== at) pick(k)
+    },
+    onPointerUp: (e: PointerEvent) => {
+      const g = drag.current
+      drag.current = null
+      if (!g || g.on || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 8) return
+      const k = fromX(e.clientX)
+      if (k >= 0 && k < 30) pick(k, true)
+    },
+    onPointerCancel: () => {
+      drag.current = null
+    },
+    style: { gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' },
+  } as const
+  if (fold && !fold.open) {
+    const all = days.map((_, i) => LANES.reduce((n, [k]) => n + counts[k][i], 0)),
+      most = Math.max(1, ...all)
+    return (
+      <div data-tour="timeline" data-time="row" className="flex h-full items-center gap-3 px-3">
+        {play}
+        {fold.days ? (
+          <div
+            {...slider}
+            className="grid h-8 min-w-0 flex-1 cursor-pointer touch-pan-y items-end gap-0.5 rounded-r1 outline-offset-2"
+          >
+            {all.map((n, i) => (
+              <span key={days[i]} aria-hidden title={say(i)} className="group flex h-full items-end">
+                <i
+                  className={`block w-full rounded-r1 ${i === at ? 'bg-sel' : 'bg-edge group-hover:bg-fg3'}`}
+                  style={{ height: `${Math.max(8, (n / most) * 100)}%` }}
+                />
+              </span>
+            ))}
+          </div>
+        ) : (
+          <span className="flex-1" />
+        )}
+        {when}
+      </div>
+    )
+  }
   return (
     <div
       data-tour="timeline"
       className={
-        inline
-          ? '@container rounded-r3 border border-line bg-s2 px-3 pb-2 pt-2'
-          : '@container absolute inset-x-3.5 bottom-3.5 z-raised rounded-r3 border border-line bg-[color-mix(in_oklab,var(--bg)_88%,transparent)] px-4 pb-2 pt-2 backdrop-blur-[12px]'
+        inline ? '@container rounded-r3 border border-line bg-s2 px-3 pb-2 pt-2' : '@container h-full px-4 pt-2'
       }
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-3">
-          <button
-            onClick={() => setPlaying(p => !p)}
-            aria-pressed={playing}
-            aria-label={playing ? 'Stop the replay of the month' : 'Replay the month, a day at a time'}
-            title={playing ? 'Stop' : 'Replay the month'}
-            className={`tap grid shrink-0 place-items-center rounded-full bg-sel text-selink ${inline ? 'h-9 w-9' : 'h-7 w-7'}`}
-          >
-            {playing ? (
-              <Pause size={12} fill="currentColor" aria-hidden />
-            ) : (
-              <Play size={12} fill="currentColor" className="translate-x-px" aria-hidden />
-            )}
-          </button>
+          {play}
           {/* on a narrow strip the dates under it say "30 days", so the title keeps only what it covers and no name is cut */}
           <span
-            className="eyebrow min-w-0 truncate"
+            className="eyebrow min-w-0 truncate @max-[399px]:hidden"
             title={
               !th && some
                 ? `A picked day shows ${brief.theatres.length} theatres. The ${brief.newer!.length} newer ones have no record of past days yet.`
@@ -1090,49 +1237,7 @@ export function Timeline({
             )}
           </span>
         </span>
-        {/* the arrows keep their place under the pointer (click-through audit): Today appears to the left of the day, and the day's
-            chip holds one width whether it reads "Today, 11 Dec" or "10 Dec" */}
-        <span className="flex shrink-0 items-center gap-2 text-2xs text-fg3">
-          {day && (
-            <button
-              onClick={() => {
-                setPlaying(false)
-                setDay(null)
-              }}
-              aria-label="Today: back to the live day"
-              className="tap min-h-7 rounded-r1 border border-sel bg-sel px-2 font-medium text-selink"
-            >
-              Today
-            </button>
-          )}
-          <span
-            className={`num inline-flex h-7 min-w-[104px] items-center justify-center rounded-full border px-3 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
-          >
-            {day ? shortDate(day) : `Today, ${shortDate(days[29])}`}
-          </span>
-          <button
-            onClick={() => {
-              setPlaying(false)
-              pick(at - 1, false)
-            }}
-            disabled={at === 0}
-            aria-label="One day earlier"
-            className={step}
-          >
-            <ChevronLeft size={13} aria-hidden />
-          </button>
-          <button
-            onClick={() => {
-              setPlaying(false)
-              pick(at + 1, false)
-            }}
-            disabled={at === 29}
-            aria-label="One day later"
-            className={step}
-          >
-            <ChevronRight size={13} aria-hidden />
-          </button>
-        </span>
+        {when}
       </div>
       <div className="flex gap-0">
         <div className="flex w-[62px] shrink-0 flex-col gap-1 text-2xs leading-none text-fg3" aria-hidden>
@@ -1142,55 +1247,9 @@ export function Timeline({
             </span>
           ))}
         </div>
-        {/* one control (audit U3, U7): the strip is a single slider over the 30 days, the whole strip its hit area; the days in it are
-            a picture, not 30 small buttons */}
         <div
-          ref={strip}
-          role="slider"
-          tabIndex={0}
-          aria-label="Day to show, last 30 days"
-          aria-valuemin={1}
-          aria-valuemax={30}
-          aria-valuenow={at + 1}
-          aria-valuetext={say(at)}
-          onKeyDown={key}
-          /* a day is picked on a tap (lifted within 8 px of where it went down) or once a drag is clearly sideways; a swipe that
-             starts here going up or down scrolls and picks nothing */
-          onPointerDown={e => {
-            if (e.button) return
-            setPlaying(false)
-            drag.current = { x: e.clientX, y: e.clientY, on: false }
-          }}
-          onPointerMove={e => {
-            const g = drag.current
-            if (!g) return
-            const dx = Math.abs(e.clientX - g.x),
-              dy = Math.abs(e.clientY - g.y)
-            if (!g.on) {
-              if (dy > 8 && dy >= dx) {
-                drag.current = null
-                return
-              }
-              if (dx > 8 && dx > dy * 1.5) {
-                g.on = true
-                ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
-              } else return
-            }
-            const k = fromX(e.clientX)
-            if (k >= 0 && k < 30 && k !== at) pick(k)
-          }}
-          onPointerUp={e => {
-            const g = drag.current
-            drag.current = null
-            if (!g || g.on || Math.hypot(e.clientX - g.x, e.clientY - g.y) > 8) return
-            const k = fromX(e.clientX)
-            if (k >= 0 && k < 30) pick(k, true)
-          }}
-          onPointerCancel={() => {
-            drag.current = null
-          }}
+          {...slider}
           className="grid min-w-0 flex-1 cursor-pointer touch-pan-y gap-0.5 rounded-r1 py-1 outline-offset-2"
-          style={{ gridTemplateColumns: 'repeat(30, minmax(0, 1fr))' }}
         >
           {/* a hovered day gets a hairline outline; its cells keep their size, so nothing in the strip moves under the pointer */}
           {days.map((d, i) => {
@@ -1238,7 +1297,7 @@ export function Timeline({
               className={`whitespace-nowrap ${i === 29 ? 'text-right font-medium text-fg2' : ''}`}
               style={i === 29 ? { direction: 'rtl' } : undefined}
             >
-              {i === 29 ? 'today' : i % (inline ? 10 : 7) === 0 && i < 25 ? shortDate(d) : ''}
+              {i === 29 ? 'today' : i % (inline || (fold && !fold.days) ? 10 : 7) === 0 && i < 25 ? shortDate(d) : ''}
             </span>
           ))}
         </div>
