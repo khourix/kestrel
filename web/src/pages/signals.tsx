@@ -42,7 +42,7 @@ import { VList } from '../components/vlist'
 import { kindOf, zMark } from './views'
 import { useSetWalk } from '../app/walk'
 import type { SignalsShow } from '../app/address'
-import { STATUS, inSD, longDate, plural, scoring, where } from '../data/signalwords'
+import { STATUS, inSD, isStrong, longDate, plural, scoring, where } from '../data/signalwords'
 import { countryBuildup, countrySignalRows, mostUnusual, type SignalRow } from '../data/bycountry'
 
 /* Signals: the build-up wall (every theatre against the last 60 days), where the unusual readings sit (theatre by group), and
@@ -55,7 +55,6 @@ import { countryBuildup, countrySignalRows, mostUnusual, type SignalRow } from '
 type Go = (r: Route, replace?: boolean) => void
 /* a row of the list: a theatre's signal, or with a place filter a place's own, each labelled with its place */
 type LRow = SignalRow
-const isStrong = (s: Pick<Signal, 'status' | 'z'>) => scoring(s) && Math.abs(s.z!) >= 3
 const isUnusual = (s: Pick<Signal, 'status' | 'z'>) => scoring(s) && Math.abs(s.z!) >= 2
 type Only = 'all' | SignalsShow
 const ONLY: [Only, string][] = [

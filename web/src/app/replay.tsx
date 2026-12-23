@@ -9,8 +9,9 @@ import { NAME } from '../data/brand'
      record has no rows for was not kept, and says so; an empty list is a day with nothing lit;
    - what changed on that day and in the week to it: the dated feed. Heat is kept fewer days than the feed (brief.replay.heatFrom),
      so a day before that says heat was not kept, not that there was none.
-   Live, not replayed: the map's marks, the 0 to 100 readings, the context tags and the dossier's tabs. Since-you-last-looked and
-   notifications read the live brief and never this. */
+   - the globe's ships attacked and sites, from ships.json and the same week of the feed.
+   Live, not replayed: the aircraft and the other marks that only today's data has (the globe leaves them out), the context tags and the
+   rest of a place's page. Since-you-last-looked and notifications read the live brief and never this. */
 
 export const WINDOW = 7
 /* wires: the tripwire ids lit at that day's run, null when the record was not kept for that day */
@@ -104,11 +105,8 @@ export const latestWires = (fs: FeedItem[]) => {
   return [...m.values()].sort((a, b) => b.date.localeCompare(a.date))
 }
 
-/* a strike wave in the feed (contract.feed, from tells.wave_onsets): the start of a wave of alerts, an event of its own, not a tripwire */
-export const isWave = (f: FeedItem) => f.kind === 'tell' && f.title === 'Strike wave'
-
 /* the replay line: the day, and everything that stays live beside it */
 export const replayHead = (day: string) => `Replaying ${shortDate(day)}`
 export const replayLive =
-  "Levels, tripwires and the feed are that day's. Still live: the map's marks and its standing danger, the 0 to 100 signals numbers, context numbers, the rest of a place's page and data health."
+  "The list, the globe, the tripwires and what changed are that day's. Still today's: the rest of a place's page, and data health."
 export const replayWords = (day: string) => `${replayHead(day)}. ${replayLive}`

@@ -1,8 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
-/* The lists a signal can be opened from, each in the order it shows, so ↑ and ↓ on the signal step through the one it was opened from.
-   The page under it says what its lists hold; the one opened last speaks for a signal that two of them hold. In World's panel the signal
-   takes the place of that page, whose lists are gone by then, so what they held is kept until another page brings its own. */
+/* The lists a signal, a mark of the globe or a site can be opened from, each in the order it shows, so ↑ and ↓ on the page it opens step through
+   the one it was opened from. The page under it says what its lists hold; the one opened last speaks for something that two of them hold.
+   In World's panel what is opened takes the place of that page, whose lists are gone by then, so what they held is kept until another page
+   brings its own. */
 type Walk = { ids: string[] }
 let all: Walk[] = []
 let gone: Walk[] = []

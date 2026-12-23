@@ -1,4 +1,4 @@
-import { asset, type Bounds, type LonLat, type MapFire } from '../data/data'
+import { asset, dayYear, type Bounds, type LonLat, type MapFire } from '../data/data'
 
 /* Satellite pictures the map can lay on the ground, and the outside viewers that show more. A picture covers `bounds`
    (west, south, east, north), so MapLibre can draw it in place under the live layers. */
@@ -41,7 +41,7 @@ export function fireImages(f: MapFire): SatImage[] {
         url: asset(im.a),
         bounds: im.bb,
         date: im.ad,
-        caption: `Sentinel-2 after the fire, ${im.ad}`,
+        caption: `Sentinel-2 after the fire, ${dayYear(im.ad)}`,
       })
     if (im.b)
       out.push({
@@ -50,7 +50,7 @@ export function fireImages(f: MapFire): SatImage[] {
         url: asset(im.b),
         bounds: im.bb,
         date: im.bd,
-        caption: `Sentinel-2 before the fire, ${im.bd}`,
+        caption: `Sentinel-2 before the fire, ${dayYear(im.bd)}`,
       })
     if (im.s)
       out.push({
@@ -59,7 +59,7 @@ export function fireImages(f: MapFire): SatImage[] {
         url: asset(im.s),
         bounds: im.bb,
         date: im.ad,
-        caption: `Sentinel-2 infrared after the fire, ${im.ad}: burn scars dark red-brown, live fire bright orange`,
+        caption: `Sentinel-2 infrared after the fire, ${dayYear(im.ad)}: burn scars dark red-brown, live fire bright orange`,
       })
   }
   out.push({
@@ -68,11 +68,11 @@ export function fireImages(f: MapFire): SatImage[] {
     url: gibsUrl(f.ll, f.date),
     bounds: gibsBounds(f.ll),
     date: f.date,
-    caption: `NASA VIIRS, ${f.date}: red and yellow dots are every fire seen that day`,
+    caption: `NASA VIIRS, ${dayYear(f.date)}: red and yellow dots are every fire seen that day`,
   })
   return out
 }
 
-/* Lists outside the map ask it to show something: a fire row in a theatre's "On the ground" tab, a place (a chokepoint on the Ground page) */
-export type Focus = { kind: 'fire'; x: MapFire } | { kind: 'place'; ll: LonLat; zoom: number }
+/* Parts outside the map ask it to centre a place that has no page: a chokepoint on the Satellite page, a place the search found */
+export type Focus = { ll: LonLat; zoom: number }
 export const focusOnMap = (f: Focus) => dispatchEvent(new CustomEvent<Focus>('ww-focus', { detail: f }))

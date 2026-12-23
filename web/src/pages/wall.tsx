@@ -25,7 +25,8 @@ import { canMap } from '../map/can'
 import { useAge, ageWords, lateAfter } from '../app/health'
 import { sentence, byChance, byWarning } from './watch'
 import { Mark, Boundary } from '../components/ui'
-import { latestWires, isWave } from '../app/replay'
+import { latestWires } from '../app/replay'
+import { isWave } from '../data/events'
 import { NAME } from '../data/brand'
 
 /* Wall: Watch on a spare screen, read from across a room (/wall/). Any tap, key or remote button shows a bar for four seconds (proposal

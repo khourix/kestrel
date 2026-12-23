@@ -217,6 +217,9 @@
           },
           "url": {
             "type": "string"
+          },
+          "id": {
+            "type": "string"
           }
         },
         "additionalProperties": false

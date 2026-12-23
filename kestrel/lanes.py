@@ -191,6 +191,21 @@ def sea_words(place):
     return None if "VRA" in place else PLACE_WORD.get(place, "the " + place)
 
 
+def incident_ids(rows):
+    """{(day, lat, lon): "ukmto-2026-261"} from the UKMTO list, keyed the same way: the id its report has in ships.json (shipreports.ident)."""
+    import shipreports
+    out = {}
+    for r in rows:
+        n = re.match(r"UKMTO (\d+):", r[0] if r else "")
+        try:
+            key = (dt.date.fromisoformat(r[1]).isoformat(), round(float(r[2]), 3), round(float(r[3]), 3))
+        except (IndexError, ValueError):
+            continue
+        if n:
+            out[key] = shipreports.ident(n[1], key[0])
+    return out
+
+
 def incident_words(rows):
     """{(day, lat, lon): "Attack on a tanker near the Strait of Hormuz"} from the UKMTO list (attacks' rows), keyed as
     countrysignals.ukmto_incidents gives each incident. The kind, the ship and the place are UKMTO's own words, tidied; a row that
@@ -248,8 +263,8 @@ def ukmto_day(ok_last=None):
 
 
 def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents=(), tripwires=None, sources=None, ukmto_day=None, words=None,
-              nearest=None):
-    """One lane's file (section 5.6). words: incident_words(). index: countries.json rows (level and now join a shore only when the row has them).
+              ids=None, nearest=None):
+    """One lane's file (section 5.6). words, ids: incident_words(), incident_ids(). index: countries.json rows (level and now join a shore only when the row has them).
     ukmto_day: the day of the last fetch of the UKMTO list that answered (ukmto_day()); the incident count is dated by it,
     and a late or missing day keeps the count out of the lead, so a stalled feed never reads as a calm lane.
     nearest: nearest_counted()."""
@@ -293,8 +308,8 @@ def lane_file(lid, ln, geom, generated, today, tm, index, series=None, incidents
     return contract._head("lane", generated, id=lid, name=ln["name"],
                           box=({"lat": [ln["box"][0], ln["box"][1]], "lon": [ln["box"][2], ln["box"][3]]} if ln.get("box") else None),
                           shores=shores, theatres=theatres, signals=signals, tripwires=contract.place_tripwires(tripwires),
-                          incidents=[{"day": d, "ll": [lo, la], "text": (words or {}).get((d, la, lo), "Incident reported to UKMTO"), "src": "ukmto", "url": UKMTO_URL}
-                                     for d, la, lo in inc],
+                          incidents=[{"day": d, "ll": [lo, la], "text": (words or {}).get((d, la, lo), "Incident reported to UKMTO"), "src": "ukmto", "url": UKMTO_URL,
+                                      **({"id": ids[(d, la, lo)]} if (d, la, lo) in (ids or {}) else {})} for d, la, lo in inc],
                           lead=lead.lane(ln["name"], lead_inc, lead_tr, lead_norm), health=health, sources=sources or {},
                           **({"nearest": nearest} if nearest else {}))
 
@@ -312,6 +327,7 @@ def write(out_dir, data, series=None, now=None, demo=False, tripwire_rows=None, 
     ok_last: store.ok_last, or a stand-in in a test, for the day the UKMTO list last answered."""
     import contract
     import countrysignals as CS
+    import shipreports
     now = now or dt.datetime.now(dt.timezone.utc)
     generated = data.get("generated") or now.strftime("%Y-%m-%d %H:%M UTC")
     today = now.date().isoformat()
@@ -319,14 +335,16 @@ def write(out_dir, data, series=None, now=None, demo=False, tripwire_rows=None, 
     if demo:
         incidents, last_ok = demo_incidents(today), (now.date() - dt.timedelta(days=1)).isoformat()
         words = {x: "Attack on a tanker near the Bab el-Mandeb" for x in incidents[:1]}
+        ids = {x: shipreports.ident(n, x[0]) for x, n in zip(incidents, "21")}      # the numbers shipreports.demo gives them
     else:
         import store
-        incidents, words = CS.ukmto_incidents(), incident_words(store.cache_rows("ukmto_inc"))
+        rows = store.cache_rows("ukmto_inc")
+        incidents, words, ids = CS.ukmto_incidents(), incident_words(rows), incident_ids(rows)
         last_ok = ukmto_day(ok_last)
     files = {"map/lanes.json": map_file(generated, shapes, tm)}
     for lid, ln in tm["lanes"].items():
         files[f"lane/{lid}.json"] = lane_file(lid, ln, shapes.get(lid), generated, today, tm, data.get("country_index") or [],
-                                              series, incidents, (tripwire_rows or {}).get(("lane", lid)), ukmto_day=last_ok, words=words,
+                                              series, incidents, (tripwire_rows or {}).get(("lane", lid)), ukmto_day=last_ok, words=words, ids=ids,
                                               nearest=nearest_counted(lid, shapes, tm["lanes"], series))
     root = os.path.join(out_dir, "data", "v1")
     for rel, obj in files.items():
@@ -343,7 +361,7 @@ def write(out_dir, data, series=None, now=None, demo=False, tripwire_rows=None, 
 def demo_attacks(today):
     """The demo's incident in the Bab el-Mandeb as an attack, so the demo shows one in What changed."""
     d, la, lo = demo_incidents(today)[0]
-    return [{"n": "1", "day": d, "lat": la, "lon": lo}]
+    return [{"n": "2", "day": d, "lat": la, "lon": lo}]
 
 
 def demo_incidents(today):

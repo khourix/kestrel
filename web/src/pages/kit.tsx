@@ -42,6 +42,7 @@ import { BoardRow, PlaceLine } from './board'
 import { DetailBar, HideButton, ListBar, LOOK, PanelHide } from '../components/panelbar'
 import { NAME } from '../data/brand'
 import { PlaceKit } from '../place/kit'
+import { MarkKit } from '../place/markkit'
 import { PanelKit } from '../place/panelkit'
 
 /* The component kit (audit D2): every shared component, in each of its states, live. Open any page with ?kit. The switch at the
@@ -638,6 +639,7 @@ export default function Kit() {
         </div>
 
         <PanelKit part={part} h={h} />
+        <MarkKit part={part} h={h} />
         <PlaceKit part={part} h={h} />
 
         <h2 className="mb-2 mt-6 eyebrow">Small parts</h2>

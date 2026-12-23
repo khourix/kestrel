@@ -49,16 +49,6 @@ export const baseWord = (state: string, _part?: string) => baseState(state)[0]
 /* a base's state as a data mark (a dot or the end of its sparkline); the words stay ink */
 export const baseMark = (state: string) =>
   state === 'out' || state === 'in' ? 'var(--z3)' : state === 'changed' ? 'var(--z2)' : undefined
-const FIRE_WORD: Record<string, string> = {
-  anom: 'Unusual heat',
-  hot: 'Much more heat than usual',
-  unex: 'Heat with no known source',
-  ind: 'Industry or gas flare',
-  seas: 'Farm or grass burning',
-  volc: 'Volcano',
-  off: 'Offshore platform',
-}
-export const fireWord = (c: string) => FIRE_WORD[c] || 'Heat'
 export const KIND: Record<string, string> = {
   air: 'Air base',
   naval: 'Naval base',
@@ -73,12 +63,13 @@ export const rankBase = (b: MapBase) =>
   ((({ out: 5, in: 5, changed: 4, normal: 2, optical: 1, nodata: 0 }) as Record<string, number>)[b.state] || 0) * 10 +
   Math.abs(b.z || 0)
 
+/* the ones that changed first */
+export const sitesInOrder = (all: MapBase[]) =>
+  [...all].sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
 /* the sites a satellite watches among a place's own and its theatre's, the ones that changed first */
 export const watched = (live: LiveMap | undefined, sites: PlaceRef[], theatre?: string) => {
   const own = new Set(sites.map(s => s.id))
-  return (live?.bases ?? [])
-    .filter(b => own.has(b.id) || (!!theatre && b.theatres.includes(theatre)))
-    .sort((a, b) => rankBase(b) - rankBase(a) || a.name.localeCompare(b.name))
+  return sitesInOrder((live?.bases ?? []).filter(b => own.has(b.id) || (!!theatre && b.theatres.includes(theatre))))
 }
 /* the sites watched for a theatre, the ones that changed first: the order they are stepped through in */
 export const sitePeers = (live: LiveMap | undefined, theatre?: string): MapBase[] =>

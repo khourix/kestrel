@@ -22,9 +22,14 @@ export const toRoute = (to: FeedItem['to']): Route =>
             ? { v: 'glossary' }
             : { v: 'brief' }
 
-/* where an item of What changed opens: a tripwire opens its theatre at that tripwire */
+/* where an item of What changed opens: a tripwire its theatre at that tripwire, an official alert and a report from one ship the page of
+   their own (data/marks.ts names them the same way), and anything else the place it is about */
 export const feedRoute = (f: FeedItem, brief: Brief): Route => {
   const to = toRoute(f.to)
+  const alert = f.kind === 'alert' && /^alert-\d{4}-\d\d-\d\d-(.+)$/.exec(f.id ?? '')?.[1],
+    report = f.kind === 'attack' && / as incident (\d+)$/.exec(f.detail)?.[1]
+  if (alert) return { v: 'mark', id: `alert:${alert}` }
+  if (report) return { v: 'mark', id: `ship:ukmto-${f.date.slice(0, 4)}-${report}` }
   if (f.kind !== 'tell' || to.v !== 'theatre') return to
   const wire = Object.entries(brief.replay?.tripwires ?? {}).find(([, name]) => name === f.title)?.[0]
   return wire ? { v: 'theatre', id: to.id, wire } : to

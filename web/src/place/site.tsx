@@ -27,6 +27,7 @@ import { NoSuch } from '../pages/notfound'
 import { Card, CardNote, PageSection, PlacePage, useHeadFocus } from './page'
 import { Absent, FollowButton } from './parts'
 import { CountryRows, TheatreRows } from './placerows'
+import { degrees } from './rows'
 import { WiresCard } from './wires'
 
 type Go = (r: Route, replace?: boolean) => void
@@ -301,13 +302,10 @@ function RadarCard({ radar, state }: { radar: number[]; state: string }) {
 /* ---------------------------------------------------------------- where */
 function Where({ ll }: { ll?: LonLat }) {
   if (!ll) return null
-  const side = (x: number, up: string, down: string) => `${Math.abs(x).toFixed(3)}° ${x < 0 ? down : up}`
   return (
     <Card id="where" title="Where it is">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-fg2">
-        <span className="num">
-          {side(ll[1], 'N', 'S')}, {side(ll[0], 'E', 'W')}
-        </span>
+        <span className="num">{degrees(ll)}</span>
         <a
           href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${ll[1]}&lng=${ll[0]}`}
           target="_blank"

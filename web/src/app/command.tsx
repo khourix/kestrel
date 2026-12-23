@@ -320,7 +320,7 @@ export default function CommandMenu({
     setOpen(false)
     if (theatre && brief.theatres.some(t => t.id === theatre)) go({ v: 'theatre', id: theatre, tab })
     else go({ v: 'map' })
-    setTimeout(() => focusOnMap({ kind: 'place', ll, zoom: 7 }), 350)
+    setTimeout(() => focusOnMap({ ll, zoom: 7 }), 350)
   }
   /* every country (countries.json, asked for once the menu has opened): from two letters, by name, ISO code or continent */
   const cq = useCountries(open)

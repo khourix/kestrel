@@ -2,7 +2,7 @@
    emptied is a radar pass, a tripwire at the base and the theatre's tripwire. The items of one event carry one group and are one row,
    led by the one that says most. So are the ships attacked in one sea on one day, a day's heat, a tripwire that went off in several
    theatres on one day, and the same advice for several. No drawing and no page here. */
-import { feedDetail, hazardWord, isKey, type FeedItem } from './data'
+import { feedDetail, hazardWord, isKey, parseGen, type Brief, type FeedItem } from './data'
 
 export type EventRow = {
   id: string
@@ -37,6 +37,14 @@ export function eventRows(feed: FeedItem[]): EventRow[] {
       return { id, day: dayOf(lead), lead, items, key: items.some(isKey) }
     })
     .sort((a, b) => b.day.localeCompare(a.day))
+}
+
+/* how many events each theatre had on one day: the rows its own list has for it */
+export function eventsOn(feed: FeedItem[], day: string): Map<string, number> {
+  const by = new Map<string, FeedItem[]>()
+  for (const f of feed)
+    if (f.theatre && f.kind !== 'method' && dayOf(f) === day) by.set(f.theatre, [...(by.get(f.theatre) ?? []), f])
+  return new Map([...by].map(([t, items]) => [t, eventRows(items).length]))
 }
 
 /* the days a list shows, each with its rows; today is always there, since "nothing yet" is worth saying */
@@ -122,11 +130,21 @@ export function eventWords(
   }
 }
 
-/* what the tiles count: for each day, the ships attacked, the sites that changed, the tripwires that went off or the places with heat */
-export function perDay(feed: FeedItem[], kind: 'attack' | 'base' | 'tell' | 'fire', days: string[]): number[] {
+/* the 30 days the feed keeps, oldest first; the last is today */
+export const last30 = (brief: Brief): string[] => {
+  const end = parseGen(brief.generated).getTime()
+  return Array.from({ length: 30 }, (_, i) => new Date(end - (29 - i) * 864e5).toISOString().slice(0, 10))
+}
+/* the start of a wave of alerts (contract.feed): an event of its own, which its tripwire repeats and a count of tripwires leaves out */
+export const isWave = (f: FeedItem) => f.kind === 'tell' && f.title === 'Strike wave'
+/* what the tiles and the timeline count: for each day, the ships attacked, the sites that changed, the tripwires that went off, the
+   places with heat or the official alerts */
+export type Counted = 'attack' | 'base' | 'tell' | 'fire' | 'alert'
+export function perDay(feed: FeedItem[], kind: Counted, days: string[]): number[] {
   const n = new Map<string, number>(),
     counts = kind === 'attack' || kind === 'fire'
-  for (const f of feed) if (f.kind === kind) n.set(dayOf(f), (n.get(dayOf(f)) ?? 0) + (counts ? count(f) : 1))
+  for (const f of feed)
+    if (f.kind === kind && !isWave(f)) n.set(dayOf(f), (n.get(dayOf(f)) ?? 0) + (counts ? count(f) : 1))
   return days.map(d => n.get(d) ?? 0)
 }
 /* the sum of the seven days that end at index i */

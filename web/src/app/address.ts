@@ -10,6 +10,10 @@ export type Route =
   | { v: 'places'; q?: PlacesQuery }
   /* a signal opens in a drawer over the page it was opened from: over, kept in the history step, never in the address */
   | { v: 'signal'; id: string; over?: Route }
+  /* one mark of the globe (data/marks.ts names them) and one of World's lists. Each stands on a place, World itself where none is
+     named, and the place is the address's own path: /iran/?mark=ship:ukmto-261, /?list=ships&at=56.4,25.3&km=180 */
+  | { v: 'mark'; id: string; over?: Under }
+  | { v: 'list'; list: ListName; at?: [lon: number, lat: number]; km?: number; over?: Under }
   /* by: the page by country instead of by theatre */
   | { v: 'signals'; th?: string; by?: 'country'; place?: string; group?: string; show?: SignalsShow }
   | { v: 'record'; tab?: string }
@@ -19,6 +23,17 @@ export type Route =
   | { v: 'wall' }
   | { v: 'country'; id: string; tab?: string }
   | { v: 'notfound'; kind: 'page' | 'theatre' | 'site' | 'lane' | 'signal' | 'country'; id?: string }
+
+/* the pages a mark or a list can stand on: World and the places that open in its right panel */
+export type Under = Extract<Route, { v: 'brief' | 'theatre' | 'country' | 'site' | 'lane' }>
+const STANDS_ON = ['brief', 'theatre', 'country', 'site', 'lane']
+export const standsOn = (r: Route): r is Under => STANDS_ON.includes(r.v)
+export const LISTS = ['tripwires', 'sites', 'signals', 'ships', 'health'] as const
+export type ListName = (typeof LISTS)[number]
+/* the kinds of mark a name can begin with */
+export const MARKS = ['ship', 'air', 'navy', 'heat', 'alert', 'airport', 'sea', 'flight', 'dark', 'loiter'] as const
+export type MarkKind = (typeof MARKS)[number]
+const MARK_ID = new RegExp(`^(${MARKS.join('|')}):[\\w.,:/-]{1,120}$`)
 
 /* which of the signals the list shows; all of them leaves the address bare */
 export const SIGNALS_SHOW = ['unusual', 'strong', 'off', 'tripwires'] as const
@@ -141,6 +156,28 @@ export const VIEWS = [
 ]
 export function parsePath(rel: string): Route {
   const q = new URLSearchParams(rel.split('#')[0].split('?')[1] || '')
+  const r = pathOf(rel, q)
+  return standsOn(r) ? (markOrList(q, r) ?? r) : r.v === 'map' ? (markOrList(q) ?? r) : r
+}
+/* what stands on a place: a mark, or a list. A value it does not know is dropped, and the place opens without it. */
+function markOrList(q: URLSearchParams, under?: Under): Route | null {
+  const over = under && under.v !== 'brief' ? { over: under } : {}
+  const mark = q.get('mark')
+  if (mark && MARK_ID.test(mark)) return { v: 'mark', id: mark, ...over }
+  const list = LISTS.find(x => x === q.get('list'))
+  if (!list) return null
+  const at = list === 'ships' ? pointOf(q.get('at')) : null,
+    km = Number(q.get('km'))
+  return { v: 'list', list, ...(at ? { at, km: km > 0 && km <= 2000 ? Math.round(km) : NEAR_KM } : {}), ...over }
+}
+/* how far around a point a group of ships reaches when the address does not say */
+const NEAR_KM = 180
+/* "56.4,25.3": longitude first, as in every file */
+function pointOf(v: string | null): [number, number] | null {
+  const [lon, lat, more] = (v ?? '').split(',').map(x => (x.trim() ? Number(x) : NaN))
+  return more === undefined && Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? [lon, lat] : null
+}
+function pathOf(rel: string, q: URLSearchParams): Route {
   const p = rel
     .split(/[?#]/)[0]
     .split('/')
@@ -211,7 +248,22 @@ export function parsePath(rel: string): Route {
   }
   return { v: 'brief' }
 }
-export const pathFor = (r: Route, here = '') =>
+/* a query as people read it: the marks a query may hold as they are stay as they are */
+export const plainQuery = (s: string) =>
+  s.replace(/%2E/gi, '.').replace(/%3A/gi, ':').replace(/%2C/gi, ',').replace(/%2F/gi, '/')
+export const pathFor = (r: Route, here = ''): string =>
+  r.v === 'mark' || r.v === 'list' ? withQuery(pathFor(r.over ?? { v: 'brief' }), ownQuery(r)) : placePath(r, here)
+const withQuery = (path: string, q: Record<string, string>) => {
+  const [p, had] = path.split('?'),
+    u = new URLSearchParams(had)
+  for (const [k, v] of Object.entries(q)) u.set(k, v)
+  return `${p}?${plainQuery(u.toString())}`
+}
+const ownQuery = (r: Extract<Route, { v: 'mark' | 'list' }>): Record<string, string> =>
+  r.v === 'mark'
+    ? { mark: r.id }
+    : { list: r.list, ...(r.at ? { at: r.at.join(','), km: String(r.km ?? NEAR_KM) } : {}) }
+const placePath = (r: Exclude<Route, { v: 'mark' | 'list' }>, here: string) =>
   r.v === 'brief'
     ? ''
     : r.v === 'notfound'

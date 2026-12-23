@@ -55,11 +55,12 @@ def parse_nga(warnings):
             continue
         out.append({"id": f"{w.get('navArea', '')}-{w.get('msgNumber', '')}/{w.get('msgYear', '')}",
                     "lat": round(pos[0][0], 2), "lon": round(pos[0][1], 2),
-                    "text": " ".join(text.split())[:160], "issued": str(parse_issue(w.get("issueDate")) or ""),
+                    "text": " ".join(text.split())[:NGA_TEXT], "issued": str(parse_issue(w.get("issueDate")) or ""),
                     "active": w.get("status") != "CANCELED"})
     return out
 
 
+NGA_TEXT = 2000     # characters kept of a warning: its page shows it whole, and only a few run longer
 NGA_URL = "https://msi.nga.mil/api/publications/smaps?output=json&status=all"   # NGA's current warnings feed; the old broadcast-warn feed stopped on 2024-05-10
 
 
@@ -196,7 +197,7 @@ def parse_sealagom(feed, area):
         if not (m and pos and HAZARD.search(text) and re.match(r"\d{4}-\d{2}-\d{2}$", issued)):
             continue
         out.append({"id": f"{ROMAN.get(m.group(1), area)}-{m.group(2)}/{m.group(3)[-2:]}", "lat": round(pos[0][0], 2), "lon": round(pos[0][1], 2),
-                    "text": " ".join(text.split())[:160], "issued": issued, "active": True})
+                    "text": " ".join(text.split())[:NGA_TEXT], "issued": issued, "active": True})
     return out
 
 
@@ -267,7 +268,7 @@ def parse_jcg_texts(kind, text):
         pos = parse_coords(body)
         if not (HAZARD.search(body) or JCG_HAZARD.search(body)) or not pos:
             continue
-        out.append({"id": f"{kind}-{m.group(2)}/{m.group(1)}", "lat": round(pos[0][0], 2), "lon": round(pos[0][1], 2), "text": body.strip()[:160],
+        out.append({"id": f"{kind}-{m.group(2)}/{m.group(1)}", "lat": round(pos[0][0], 2), "lon": round(pos[0][1], 2), "text": body.strip()[:NGA_TEXT],
                     "issued": f"{int(m.group(3)):04d}-{int(m.group(4)):02d}-{int(m.group(5)):02d}"})
     return out
 

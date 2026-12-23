@@ -18,11 +18,13 @@ import {
 } from 'lucide-react'
 import { usePrefs, SettingsSheet, useDialogFocus } from './settings'
 import { BaseList, sitePeers } from '../pages/ground'
-import { holdsSignal, keyOf, layoutOf, mapOf, navOf, pageOf, spec } from './routes'
+import { inPanel, isOver, keyOf, layoutOf, LIST_TITLE, mapOf, navOf, pageOf, placeUnder, spec } from './routes'
 import { stepsOf } from './steps'
 import { useWalk } from './walk'
 import { countryOf, onePlace } from './pairs'
-import { Dispatch, Timeline, Status, type Kind } from '../pages/watch'
+import { last30 } from '../data/events'
+import { Timeline } from '../components/timeline'
+import { Dispatch, Status, type Kind } from '../pages/watch'
 import { Today } from '../pages/today'
 import { Board, Switcher, WorldTabs, useBoardOrder, type List } from '../pages/board'
 import { byRegion, type CountryOrder, type Order } from '../data/list'
@@ -35,13 +37,14 @@ import { useNotifier, useFollow, keyRoute, normKey } from './follow'
 import { FollowPrompt } from './settings'
 import { useSinceLastVisit } from './since'
 import { focusKey, goBack, restoreFocus, restoreScroll, scrollTop, titleWord } from './from'
-import { isTabName, PLACE_TABS } from './address'
+import { isTabName, PLACE_TABS, plainQuery } from './address'
 import { canMap } from '../map/can'
 import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline, Door } from '../components/ui'
 import { ListClose, ListPanel } from '../components/listpanel'
 import { DetailBar, ListBar, LOOK, PanelStep, SidePanel, useStepKeys, type Step } from '../components/panelbar'
 import * as P from './panels'
 import { countsLine, oneLine } from './oneline'
+import { inOrder, kindOfMark, marksOf } from '../data/marks'
 import {
   CoachMark,
   Drawer,
@@ -56,15 +59,16 @@ import {
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
 import {
+  useAlerts,
   useBrief,
   useLiveMap,
+  useShips,
   useCountries,
   usePlaces,
   currentRoute,
   legacyHash,
   hashIsLegacy,
   routeHref,
-  parseGen,
   shortDate,
   byLevel,
   ROOT,
@@ -79,6 +83,8 @@ const MapView = lazy(() => import('../map/MapView').then(m => ({ default: m.MapV
 const CommandMenu = lazy(() => import('./command'))
 const Wall = lazy(() => import('../pages/wall'))
 const SignalPage = lazy(() => import('../place/signal').then(m => ({ default: m.SignalPage })))
+const MarkPage = lazy(() => import('../place/mark').then(m => ({ default: m.MarkPage })))
+const ListPage = lazy(() => import('../place/lists').then(m => ({ default: m.ListPage })))
 const SignalDrawer = lazy(() => import('../pages/signaldrawer').then(m => ({ default: m.SignalDrawer })))
 
 /* 900 px: the phone's layout gives way to the globe with its panels, whose own sizes are app/panels.ts */
@@ -205,11 +211,8 @@ const badDay = (brief: Brief): string | null => {
 function dayFromAddress(brief: Brief): string | null {
   const d = query().get('d')
   if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return null
-  /* the timeline's own days (watch.tsx Timeline): the 29 before today; today is live */
-  const end = parseGen(brief.generated).getTime()
-  return Array.from({ length: 29 }, (_, i) => new Date(end - (29 - i) * 864e5).toISOString().slice(0, 10)).includes(d)
-    ? d
-    : null
+  /* the timeline's own days but the last, which is today and live */
+  return last30(brief).slice(0, -1).includes(d) ? d : null
 }
 
 const Kit = lazy(() => import('../pages/kit'))
@@ -275,7 +278,9 @@ function Shell({ brief }: { brief: Brief }) {
   const gone = useRef(new Set<string>())
   const fromLocation = useCallback((): Route => {
     const old = hashIsLegacy() ? legacyHash(location.hash) : null
-    let r = old || currentRoute()
+    const top = old || currentRoute(),
+      over = top.v === 'mark' || top.v === 'list' ? top : null
+    let r: Route = over ? pageOf(over) : top
     const rel = location.pathname.startsWith(new URL(ROOT).pathname)
       ? location.pathname.slice(new URL(ROOT).pathname.length)
       : location.pathname
@@ -311,16 +316,16 @@ function Shell({ brief }: { brief: Brief }) {
       history.replaceState(history.state, '', to.pathname + search + to.hash)
     if ('id' in r && r.id && gone.current.has(`${r.v}/${r.id}`))
       return { v: 'notfound', kind: r.v as Gone['kind'], id: r.id }
-    return r
+    return over ? { ...over, over: placeUnder(r) } : r
   }, [brief])
-  /* at: where the address points. route: the page that is drawn, the same page while a signal is open on it, so nothing under the
-     signal's drawer starts again. held: World shows the signal itself, in its right panel (routes.tsx). */
+  /* at: where the address points. route: the page that is drawn, the same page while a signal, a mark or a list is open on it, so
+     nothing under a signal's drawer starts again. held: World shows what is open on it itself, in its right panel (routes.tsx). */
   const [at, setAt] = useState<Route>(fromLocation)
   const drawn = useRef<Route>(at)
   if (JSON.stringify(pageOf(at)) !== JSON.stringify(drawn.current)) drawn.current = pageOf(at)
   const route = drawn.current
   const signal = at.v === 'signal' ? at.id : null,
-    held = holdsSignal(at)
+    held = inPanel(at)
   const countries = useCountries(route.v === 'country').data
   /* a site no run watches, and a sea lane, take their name and theatre from places.json */
   const places = usePlaces(route.v === 'site' || route.v === 'lane').data
@@ -416,6 +421,8 @@ function Shell({ brief }: { brief: Brief }) {
     r = onePlace(r)
     /* a signal opened from a page goes with it; opened from another signal, it takes that one's place */
     if (r.v === 'signal') r = { ...r, over: cur.v === 'signal' ? cur.over : under.v === 'notfound' ? undefined : under }
+    /* a mark or a list stands on the place that is open, unless it says another */
+    if (r.v === 'mark' || r.v === 'list') r = { ...r, over: placeUnder(r.over ?? under) }
     /* Each page writes its own query (Places' filters, Signals' place and group: routeHref). Only what outlives a page is carried
        over: the picked day and the map layers between the views of World's map. Everything else in the old address
        (?kind=country&level=critical) belongs to the page being left. */
@@ -423,7 +430,7 @@ function Shell({ brief }: { brief: Brief }) {
       u = new URL(routeHref(r)),
       keep = onWatch(r) ? ['d', 'l'] : []
     for (const k of [...keep, 'debug']) if (was.has(k)) u.searchParams.set(k, was.get(k)!)
-    u.search = u.search.replace(/%2E/g, '.')
+    u.search = plainQuery(u.search)
     const href = u.href // a glossary term stays the anchor, after the query
     if (location.href !== href) {
       const { wwo, over, top, focus, ...kept } = (history.state || {}) as Record<string, unknown>
@@ -433,7 +440,7 @@ function Shell({ brief }: { brief: Brief }) {
            opened from that one */
         const next = {
           ...kept,
-          ...(holdsSignal(r) && cur.v !== 'signal' ? { from: titleWord(document.title) } : {}),
+          ...(inPanel(r) && cur.v !== 'signal' ? { from: titleWord(document.title) } : {}),
           over: r.over,
         }
         if (cur.v === 'signal' || overlayStack().length || replace) history.replaceState(next, '', href)
@@ -448,6 +455,7 @@ function Shell({ brief }: { brief: Brief }) {
         const next = {
           ...(cur.v === 'notfound' ? {} : { from: titleWord(document.title) }),
           ...(layoutOf(r) === 'dossier' && under.v !== 'notfound' ? { nav: sectionNow.current } : {}),
+          ...(isOver(r) && kept.list ? { list: kept.list } : {}),
           ...list,
           n: depth() + 1,
         }
@@ -468,8 +476,10 @@ function Shell({ brief }: { brief: Brief }) {
     if ((history.state as { over?: unknown } | null)?.over) history.back()
     else go(pageOf(atNow.current), true)
   }, [go])
+  /* the name of the open signal or mark, once its page has read its file */
   const [named, setNamed] = useState<[string, string] | null>(null)
-  const walk = useWalk(held ? signal! : '')
+  const opened = named && 'id' in at && named[0] === at.id ? named[1] : undefined
+  const walk = useWalk('id' in at ? (at.id ?? '') : '')
   /* followed theatres: a notification when fresh data shows a level rise or a new tripwire there (follow.ts); never from a replay */
   useNotifier(brief, go)
   /* Start on (Settings): the home address, opened bare, opens a followed place instead, in the same history step */
@@ -491,16 +501,17 @@ function Shell({ brief }: { brief: Brief }) {
     if (w && !isDefault(layers)) sp.set('l', layersParam(layers))
     else sp.delete('l')
     const qs = sp.toString(),
-      next = location.pathname + (qs ? '?' + qs.replace(/%2E/g, '.') : '') + location.hash
+      next = location.pathname + (qs ? '?' + plainQuery(qs) : '') + location.hash
     if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', next)
-  }, [route, signal, day, layers, brief, replays])
+  }, [at, route, signal, day, layers, brief, replays])
   /* Copy link: the address, with the layers always named on World so the link opens the map as it is here */
   const [toast, setToast] = useState<string | null>(null)
   const copyLink = useCallback(async () => {
     const u = new URL(location.href)
     const w = onWatch(route) && !signal
     if (w) u.searchParams.set('l', layersParam(layers))
-    const href = u.href.replace(/%2E/g, '.')
+    u.search = plainQuery(u.search)
+    const href = u.href
     /* what the link keeps, said for this page: the map layers and a replayed day on World, the term in the Guide */
     const keeps = w
       ? `, with the same map layers${day && replays(route, brief) ? ` and ${shortDate(day)} replayed` : ''}`
@@ -793,8 +804,8 @@ function Shell({ brief }: { brief: Brief }) {
   useEffect(() => {
     document.title = document.documentElement.dataset.nf
       ? `Not found · ${NAME}`
-      : spec(at).title(at, { brief, live, countries, places, signal: named?.[0] === signal ? named?.[1] : undefined })
-  }, [at, signal, named, brief, live, countries, places])
+      : spec(at).title(at, { brief, live, countries, places, opened })
+  }, [at, opened, brief, live, countries, places])
 
   const toggleTheme = () => set({ theme: theme === 'dark' ? 'light' : 'dark' })
   /* World is the home (brief), the map address and an open theatre or base; Signals, Ground, Record and the Guide are pages */
@@ -811,20 +822,46 @@ function Shell({ brief }: { brief: Brief }) {
     topNow.current = 0
   }, [viewKey, wide])
   const noSignal = (id: string) => setAt({ v: 'notfound', kind: 'signal', id })
+  /* a mark that has gone, such as an aircraft that landed, leaves the place it stood on */
+  const noMark = () => {
+    go(route, true)
+    setToast(`That page is no longer here. This is ${route.v === 'brief' ? 'today' : under.name} instead.`)
+  }
+  const under = { name: oneLine(route, { brief, live, places: allPlaces, day }).name, to: route }
+  /* a day chosen on the timeline opens that day in the panel: the theatre's own where one is open or stands under what is open, else
+     the world's */
+  const chooseDay = (d: string | null) => {
+    setDay(d)
+    if (d && at.v !== 'theatre' && at.v !== 'brief' && at.v !== 'map')
+      go(route.v === 'theatre' ? { v: 'theatre', id: route.id } : { v: 'brief' })
+  }
   const content = (
     <Boundary what={route.v === 'brief' || route.v === 'map' ? 'this view' : 'this page'}>
       <Suspense fallback={<Shape kind="page" />}>
-        {held ? (
+        {held && at.v === 'signal' ? (
           <SignalPage
-            key={signal}
-            id={signal!}
+            key={at.id}
+            id={at.id}
             brief={brief}
-            under={{ name: oneLine(route, { brief, live, places: allPlaces, day }).name, to: route }}
+            under={under}
             go={go}
-            onName={name => setNamed([signal!, name])}
+            onName={name => setNamed([at.id, name])}
             onMissing={noSignal}
             phone={!wide}
           />
+        ) : at.v === 'mark' ? (
+          <MarkPage
+            key={at.id}
+            id={at.id}
+            brief={brief}
+            under={under}
+            go={go}
+            onName={name => setNamed([at.id, name])}
+            onMissing={noMark}
+            phone={!wide}
+          />
+        ) : at.v === 'list' ? (
+          <ListPage key={keyOf(at)} at={at} brief={brief} live={live} under={under} go={go} phone={!wide} />
         ) : (
           row.view(route, { brief, live, countries, go, phone: !wide, open: signal ?? undefined })
         )}
@@ -861,7 +898,7 @@ function Shell({ brief }: { brief: Brief }) {
             route={route}
             onPick={go}
             theme={theme}
-            day={null}
+            open={at.v === 'mark' || at.v === 'list' ? at : undefined}
             flat={prefs.map === 'flat'}
             onFlat={f => set({ map: f ? 'flat' : 'globe' })}
             shade={prefs.shade}
@@ -945,6 +982,14 @@ function Shell({ brief }: { brief: Brief }) {
         allPlaces?.places.find(p => p.k === 's' && p.id === route.id)?.in?.[0])
       : undefined
   const peers = useMemo(() => sitePeers(live, siteTheatre).map(b => b.id), [live, siteTheatre])
+  /* every mark of the open one's kind */
+  const kindOpen = wide && at.v === 'mark' ? kindOfMark(at.id) : null
+  const reports = useShips(kindOpen === 'ship').data?.reports,
+    alerts = useAlerts(kindOpen === 'alert').data?.alerts
+  const marks = useMemo(
+    () => (kindOpen ? inOrder(kindOpen, marksOf(kindOpen, { live, ships: reports, alerts }) ?? []).map(m => m.id) : []),
+    [kindOpen, live, reports, alerts],
+  )
   const around =
     wide && dossier
       ? stepsOf(held ? at : route, {
@@ -955,6 +1000,7 @@ function Shell({ brief }: { brief: Brief }) {
           places: allPlaces?.places ?? [],
           sites: peers,
           walk,
+          marks,
         })
       : null
   const stepTo = (k: number) => {
@@ -1004,7 +1050,6 @@ function Shell({ brief }: { brief: Brief }) {
         dismiss={dismiss}
         newOnly={newOnly}
         setNewOnly={setNewOnly}
-        keys={wide && !dossier && !page && !alone}
         flow={!wide}
       />
     </Boundary>
@@ -1349,7 +1394,6 @@ function Shell({ brief }: { brief: Brief }) {
   const { free, open: shown } = lay
   const icon =
     'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
-  const thName = sel ? (brief.theatres.find(t => t.id === sel)?.id ?? null) : null
   const up = held ? route : spec(route).back(route, { brief, live, places: allPlaces })
   return (
     <MotionConfig reducedMotion={mc}>
@@ -1443,8 +1487,8 @@ function Shell({ brief }: { brief: Brief }) {
                     <Timeline
                       brief={brief}
                       day={day}
-                      setDay={setDay}
-                      th={dossier ? thName : null}
+                      setDay={chooseDay}
+                      th={route.v === 'theatre' ? route.id : null}
                       fold={{ open: shown.time, toggle: () => pressPanel('time'), days: lay.timeDays }}
                     />
                   </Boundary>
@@ -1481,8 +1525,9 @@ function Shell({ brief }: { brief: Brief }) {
                       at={
                         held
                           ? {
-                              name: (named?.[0] === signal && named?.[1]) || 'Signal',
-                              line: oneLine(route, { brief, live, places: allPlaces, day: null }).name,
+                              name:
+                                at.v === 'list' ? LIST_TITLE[at.list] : (opened ?? (signal ? 'Signal' : 'On the map')),
+                              line: under.name,
                             }
                           : oneLine(route, { brief, live, places: allPlaces, day: replaying ? day : null })
                       }

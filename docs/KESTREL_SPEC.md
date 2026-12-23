@@ -145,6 +145,9 @@ then `/`. The builder never writes the root by hand: `brand.SITE` (today `share.
 | `/signals/?place=irq&group=news` | Signals filtered to a place and a group | `{ v: 'signals', place, group }` | yes |
 | `/ground/`, `/record/`, `/guide/`, `/map/`, `/wall/` | as today; from 22 December 2026 `/map/` is World's map over the whole window, and anything after one of these names is Not found | | |
 | `/<theatre>/?wire=<id>`, `/signals/?show=strong`, `/places/?sort=-name`, `/record/?tab=wires`, `/ground/?show=changed`, `/site/<id>/?tab=history` | that page at that tripwire, list, order or tab | the route's `wire`, `show`, `q.sort`, `tab` | 22 December 2026 |
+| `/?mark=<kind>:<name>`, and after a place's address, `/iran/?mark=ship:ukmto-2026-261` | the page of a mark of the globe, on World or on that place. The kinds are `ship`, `air`, `navy`, `heat`, `alert`, `airport`, `sea`, `flight`, `dark` and `loiter`; `web/src/data/marks.ts` gives the names. One that is no longer there opens the page under it and says so | `{ v: 'mark', id, over }` | 23 December 2026 |
+| `/?list=ships`, `sites`, `tripwires`, `signals` or `health`; `/?list=ships&at=56.4,25.3&km=180` | one of World's lists, or only what lies within that many km of a point | `{ v: 'list', list, at, km, over }` | 23 December 2026 |
+| `/?d=2026-12-19`, `/<theatre>/?d=2026-12-19` | World or a theatre on a day of the last 30 | the app's `day` | |
 | `/watchlist/` | Watchlist (later) | `{ v: 'watchlist' }` | later |
 
 Ids: a country is its ISO3 code in lower case; a lane and a site keep their data ids; a signal id for a place is the family,
@@ -602,6 +605,9 @@ scroll, with a row that jumps to its sections where it has more than three (DESI
 | `web/src/place/lane.tsx` | a sea lane's page | K8, step 6 |
 | `web/src/place/signal.tsx`, with `data/onesignal.ts` | a signal's page in the right panel (8.7) | step 6 |
 | `web/src/place/wires.tsx`, `web/src/place/placerows.tsx` | the tripwires card, and the rows that lead to another place | step 6 |
+| `web/src/data/marks.ts`, `web/src/place/mark.tsx`, with `rows.tsx` and `markrows.tsx` | the names of the globe's marks, and a page for each | step 7 |
+| `web/src/place/lists.tsx` | World's five lists | step 7 |
+| `web/src/components/timeline.tsx` | the 30 days along the globe's foot | step 7 |
 | `web/src/app/steps.ts` | what the arrow keys and the two arrows in the head go through (8.4) | step 6 |
 | `web/src/components/passes.tsx`, `web/src/components/weeks.tsx` | the chart of radar passes, and the chart of a count by week | step 6 |
 | `web/src/data/data.ts` | the types of section 5 and the hooks of 7.4 | K6 onward |
@@ -668,6 +674,10 @@ Sizes below are the laptop at 1440 × 900 and the phone at 390 × 844. Every pag
   tripwires on, and signals far from usual by kind, `counts.strongKinds`), each opening the list it counts; the theatre furthest above its
   usual with its 25 months; what is new since the last visit; and **What changed**, which reads `brief.feed`, one row to an event, seven
   days and then the month. A past day has its own four counts and its own list.
+- **The marks and the lists** (step 7 of World's redesign, 23 December 2026): a press on a mark opens its page in the panel, in place of
+  the old card over the map, and a ring with a number opens the list of what it holds. What each says is in DESIGN.md, "The right panel".
+- **The timeline** (`components/timeline.tsx`): the last 30 days in five rows (ships attacked, sites changed, tripwires, unusual heat,
+  official alerts), of the world or of the open theatre. A day chosen there is in the address (`?d=`). DESIGN.md, "The timeline".
 - The health readout (8.12) sits in the header with the live dot.
 
 ### 8.2 Places (`/places/`)
@@ -817,8 +827,8 @@ gets an anchor in `data/glossary.ts`.
 - **Settings** (`app/settings.tsx`): four groups, Display, Map, Notifications and Data; Display has a "Start on" choice: World
   (default), or any followed place.
 - **Health** (`app/health.tsx`): the header readout, "Updated 22:31", carries the live dot (moved from the mark, 11.2).
-  The dot lights once, for 400 ms, when a new run arrives, and does not loop. Opening it lists the open place's late
-  families (6.8) above today's list.
+  The dot lights once, for 400 ms, when a new run arrives, and does not loop. Opening it counts the
+  signals that score, collect and failed, and leads to the list Data health (`?list=health`), which gives each source's problem.
 - **Since** and **Replay**: as today. Replay covers countries once the country reading has 30 days of forward record.
 
 ### 8.13 Watchlist (later, step 4)

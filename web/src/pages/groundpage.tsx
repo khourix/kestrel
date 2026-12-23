@@ -19,7 +19,8 @@ import {
 import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening, Spark } from '../components/ui'
 import { siteCounts, siteWords } from '../data/facts'
 import { usePrefs, fmtDist } from '../app/settings'
-import { rankBase, plainDates, fireWord, Compare, BasePeek, BaseCell, SitePic, KIND } from './ground'
+import { fireWord, marksOf, milesBetween } from '../data/marks'
+import { rankBase, plainDates, Compare, BasePeek, BaseCell, SitePic, KIND } from './ground'
 import { useParam } from '../app/param'
 import { StatusFilter, Pager, usePager, useArrowKeys } from '../components/pane'
 import { VList } from '../components/vlist'
@@ -484,9 +485,11 @@ const VERDICT: Record<string, [string, string]> = {
   unclear: ['Unclear', 'between 0.2 and 1 hectare burnt, or no clear picture from before'],
   none: ['No burn scar', 'under 0.2 hectares burnt'],
 }
-const openFire = (f: MapFire, go: Go) => {
-  go({ v: 'map' })
-  setTimeout(() => focusOnMap({ kind: 'fire', x: f }), 80)
+
+/* the page of one hot spot, which is beside the map with the hot spot in the middle */
+const heatPage = (f: MapFire, live: LiveMap): Route => {
+  const mark = marksOf('heat', { live })?.find(m => m.x === f)
+  return mark ? { v: 'mark', id: mark.id } : { v: 'map' }
 }
 
 /* one card per check: VIIRS sees a fire as several hot spots over days, and the review checks a cluster once, so the hot spots that
@@ -593,17 +596,9 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
                       <span className="text-fg2">: {means}.</span>
                     </p>
                     {f.why && <p className="mt-1 line-clamp-3 text-2xs leading-normal text-fg3">{plainDates(f.why)}</p>}
-                    <a
-                      href={routeHref({ v: 'map' })}
-                      onClick={e => {
-                        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-                        e.preventDefault()
-                        openFire(f, go)
-                      }}
-                      className="lnk mt-1 inline-block text-2xs"
-                    >
+                    <Lnk to={heatPage(f, live)} go={go} className="lnk mt-1 inline-block text-2xs">
                       Show it on the map
-                    </a>
+                    </Lnk>
                   </div>
                 </li>
               )
@@ -623,17 +618,9 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
 /* counts of what the map data holds near each strait, within NM nautical miles: the hubs' sampling circles are 120 to 250 nm
    (config.HUBS), and 150 nm reaches the approaches without taking in the next strait */
 const NM = 150
-const nmBetween = (a: LonLat, b: LonLat) => {
-  const R = 3440.065,
-    r = Math.PI / 180,
-    dLat = (b[1] - a[1]) * r,
-    dLon = (b[0] - a[0]) * r
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)))
-}
 const openPlace = (ll: LonLat, go: Go) => {
   go({ v: 'map' })
-  setTimeout(() => focusOnMap({ kind: 'place', ll, zoom: 5.6 }), 80)
+  setTimeout(() => focusOnMap({ ll, zoom: 5.6 }), 80)
 }
 
 function Chokepoints({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go; phone: boolean }) {
@@ -641,7 +628,7 @@ function Chokepoints({ live, brief, go, phone }: { live: LiveMap; brief: Brief; 
     () =>
       (live.chokepoints || []).map(c => {
         const near = <T extends { ll: LonLat | null }>(xs: T[] | undefined) =>
-          (xs || []).filter(x => x.ll && nmBetween(c.ll, x.ll) <= NM)
+          (xs || []).filter(x => x.ll && milesBetween(c.ll, x.ll) <= NM)
         const dark = near(live.darkShips)
         /* dark ships and loitering come only from Global Fishing Watch's waters boxes: outside them a 0 would read as calm, so those
        rows are left out and a line says they are not covered (data without the flag: not covered) */

@@ -6,7 +6,8 @@
 // <site> is a folder written by run.py --demo and then pages.py (the verify skill builds one). The script serves it at /kestrel/ on a
 // local port, with 404.html for an address it does not hold, as GitHub Pages does. Chrome comes from $CHROME, the Playwright cache
 // or the PATH. --out keeps a screenshot of each route and smoke.json. --quick opens the laptop dark set only; --set
-// opens one of the four (laptop-dark, laptop-light, phone-dark, phone-light), so the four can run side by side.
+// opens one of the four (laptop-dark, laptop-light, phone-dark, phone-light) and writes smoke-<name>.json, so that the four
+// can run side by side, as the verify skill runs them.
 // Exit 0 when nothing failed. Needs the devDependencies playwright-core and axe-core; no browser download.
 import http from 'node:http'
 import fs from 'node:fs'
@@ -116,6 +117,29 @@ function serve() {
     res.end(body)
   })
   return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)))
+}
+
+const read = f => JSON.parse(fs.readFileSync(path.join(site, 'data/v1', f), 'utf8'))
+const daysAgo = n =>
+  new Date(Date.parse(read('brief.json').generated.slice(0, 10)) - n * 864e5).toISOString().slice(0, 10)
+/* the first mark of each kind this run has, by the name its address must keep from one run to the next. Written out here and not taken
+   from data/marks.ts, so that a changed name fails. */
+function marks() {
+  const live = read('map/live.json'),
+    word = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    name = {
+      ship: [read('ships.json').reports, x => x.id],
+      alert: [read('alerts.json').alerts, x => x.id],
+      air: [live.aircraft, x => x.hex],
+      navy: [live.ships, x => word((/\(([A-Z]{2,4}-\d+)\)/.exec(x.name) || [0, x.name])[1])],
+      heat: [live.fires, x => `${x.ll},${x.time}`],
+      airport: [live.airports, x => x.icao.toLowerCase()],
+      sea: [live.warnings, x => x.id],
+      flight: [live.diversions, x => `${word(x.call)}-${x.time}`],
+      dark: [live.darkShips, x => `${x.ll},${x.date}`],
+      loiter: [live.loitering, x => `${word(x.name)},${x.start}`],
+    }
+  return Object.entries(name).flatMap(([k, [all, of]]) => (all?.length ? [[k, of(all[0])]] : []))
 }
 
 /* every route the app has, by kind; a base and a signal are taken from the data */
@@ -234,6 +258,20 @@ function routes() {
           ['country-hidden-history', 'country/sau/history/'],
         ]
       : []),
+    /* the marks and the lists of the globe, each from a cold start; the ship report also over the page of a theatre; and a past day, the
+       world's and a theatre's (docs/DESIGN.md, "The right panel") */
+    ...marks().map(([kind, name]) => [`mark-${kind}`, `?mark=${kind}:${name}`]),
+    [
+      'mark-over',
+      `${th}/?mark=${marks()
+        .find(m => m[0] === 'ship')
+        .join(':')}`,
+    ],
+    ['mark-gone', '?mark=ship:ukmto-1999-1'],
+    ...['tripwires', 'sites', 'signals', 'ships', 'health'].map(l => [`list-${l}`, `?list=${l}`]),
+    ['list-near', '?list=ships&at=56.4,25.3&km=400'],
+    ['day', `?d=${daysAgo(1)}`],
+    ['day-theatre', `${th}/?d=${daysAgo(1)}`],
     ['notfound', 'no-such-page/'],
     ['notfound-under', 'record/no-such-part/'],
     ['kit', '?kit'],
@@ -470,6 +508,87 @@ async function todayFaults(page) {
     return out
   })
 }
+/* Until the globe has come to its place and stands still. Its names come and go while it turns, and one that leaves in the middle of a
+   reading has no text. A busy machine needs seconds before the first name is there. */
+async function still(page) {
+  const names = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[data-name][data-at]')].map(e => [e.dataset.at, e.style.transform]),
+    )
+  let was = '',
+    same = 0
+  for (let i = 0; i < 40 && same < 3; i++) {
+    const all = await names()
+    if (!all.length) return
+    const is = all.join()
+    same = is === was && all.some(([at]) => at !== 'off') ? same + 1 : 0
+    was = is
+    await page.waitForTimeout(250)
+  }
+}
+/* A mark's page, a list, and a past day: its address opens it, a reload opens the same, and closing it leads to the page it stands on */
+async function lastingFaults(page, name, rel) {
+  const now = () =>
+    page.evaluate(() => ({
+      path: location.pathname + location.search,
+      title:
+        document.querySelector('[data-place] h1')?.textContent ||
+        document.querySelector('[data-today]:not([data-today="now"])')?.dataset.today,
+      mark: document.querySelector('[data-mark-open]')?.dataset.markOpen || '',
+      cards: document.querySelectorAll('[data-cards] section').length,
+    }))
+  const ask = new URLSearchParams(rel.split('?')[1])
+  const first = await now()
+  if (name === 'mark-gone') {
+    const said = await page.evaluate(() => document.body.innerText.includes('That page is no longer here'))
+    return first.path === '/kestrel/' && said
+      ? []
+      : [`a mark that is gone leaves ${JSON.stringify(first)}, said: ${said}`]
+  }
+  const want = '/kestrel/' + rel
+  if (decodeURIComponent(first.path) !== want || !first.title || !first.cards || first.mark !== (ask.get('mark') || ''))
+    return [`opens as ${JSON.stringify(first)}`]
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForSelector('[data-cards] section', { timeout: 15000 }).catch(() => null)
+  await page.waitForTimeout(800)
+  const again = await now()
+  if (JSON.stringify({ ...again, cards: 0 }) !== JSON.stringify({ ...first, cards: 0 }))
+    return [`a reload shows ${JSON.stringify(again)}, not ${JSON.stringify(first)}`]
+  if (ask.has('d')) return []
+  await page.keyboard.press('Escape')
+  /* until the page has closed: a busy machine takes its time over it */
+  let left = await now()
+  const closed = () => left.path === want.split('?')[0] && !left.mark
+  for (let i = 0; i < 25 && !closed(); i++) {
+    await page.waitForTimeout(200)
+    left = await now()
+  }
+  return closed() ? [] : [`Escape leads to ${JSON.stringify(left)}`]
+}
+/* The four counts open their lists, and the days of the timeline are one control that the arrows move */
+async function timelineFaults(page) {
+  const out = []
+  const tiles = await page.$$eval('[data-tile] a', e => e.map(a => new URL(a.href).search))
+  if (tiles.join(' ') !== '?list=ships ?list=sites ?list=tripwires ?list=signals')
+    out.push(`Today's counts open ${tiles.join(', ')}`)
+  const day = page.getByRole('slider', { name: 'Day to show, last 30 days' })
+  if ((await day.count()) !== 1) return [...out, 'the timeline has no control for its days']
+  await day.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.waitForTimeout(600)
+  const back = await page.evaluate(() => [
+    new URLSearchParams(location.search).get('d'),
+    document.querySelector('[data-today]')?.dataset.today,
+    document.querySelector('[role="slider"][aria-valuemax="30"]')?.getAttribute('aria-valuenow'),
+  ])
+  if (back[0] !== daysAgo(1) || back[1] !== daysAgo(1) || back[2] !== '29')
+    out.push(`← on the timeline shows ${JSON.stringify(back)}, not ${daysAgo(1)}`)
+  await page.keyboard.press('End')
+  await page.waitForTimeout(600)
+  if (await page.evaluate(() => location.search || document.querySelector('[data-today]')?.dataset.today !== 'now'))
+    out.push('End on the timeline does not go back to today')
+  return out
+}
 async function checkPanels(page, id) {
   const go = rel =>
     page.evaluate(to => {
@@ -683,6 +802,14 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         const json = { ...own, signals, reading: { ...irn.reading, shown: false } }
         await rt.fulfill({ response: res, json })
       })
+    /* the pictures of a heat are NASA's; the check is of the page, so they are answered here */
+    if (name === 'mark-heat')
+      await page.route('https://gibs.earthdata.nasa.gov/**', rt =>
+        rt.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>',
+        }),
+      )
     let tintStyle = 'fill'
     if (name === 'map-danger')
       await page.route('**/data/v1/map/live.json', async rt => {
@@ -778,6 +905,8 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         await page.waitForSelector('[cmdk-input]', { state: 'detached', timeout: 5000 }).catch(() => null)
       }
       /* the phone's bottom bar: four pages and More, whose sheet holds Record, the Guide and Settings */
+      if (/^(mark|list|day)(-|$)/.test(name))
+        failures.push(...(await lastingFaults(page, name, rel)).map(f => `${id}: ${f}`))
       if (name === 'world' && set.mobile) {
         const more = page.getByRole('button', { name: 'More', exact: true })
         if (!(await more.count())) failures.push(`${id}: the bottom bar has no More`)
@@ -804,6 +933,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
          danger moved, under its own name; DR Congo's page lists its travel advice change, place first */
       if (name === 'world' && !set.mobile) {
         failures.push(...(await todayFaults(page)).map(f => `${id}: ${f}`))
+        failures.push(...(await timelineFaults(page)).map(f => `${id}: ${f}`))
         const place = await page.evaluate(
           () => document.querySelector('[data-changed] [data-event="place"]')?.textContent || '',
         )
@@ -1183,6 +1313,7 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         for (const x of small.slice(0, 5)) failures.push(`${id}: a control under ${min} px: ${x}`)
       }
       if (name !== 'kit') {
+        await still(page)
         await page.evaluate(AXE)
         const v = await page.evaluate(async () =>
           (await window.axe.run(document, { resultTypes: ['violations'] })).violations.map(x => ({
@@ -1208,7 +1339,11 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
 }
 await browser.close()
 srv.close()
-if (out) fs.writeFileSync(path.join(out, 'smoke.json'), JSON.stringify({ failures, ...report }, null, 1))
+if (out)
+  fs.writeFileSync(
+    path.join(out, one ? `smoke-${one}.json` : 'smoke.json'),
+    JSON.stringify({ failures, ...report }, null, 1),
+  )
 for (const f of failures) console.log('FAIL ' + f)
 console.log(failures.length ? `smoke: ${failures.length} failure(s)` : 'smoke: PASS')
 process.exit(failures.length ? 1 : 0)

@@ -1,82 +1,60 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useBackCloses } from '../components/pane'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import { Protocol, PMTiles } from 'pmtiles'
-import {
-  X,
-  Layers as LayersIcon,
-  Flame,
-  Plane,
-  Ship,
-  TriangleAlert,
-  Satellite,
-  ExternalLink,
-  ImageIcon,
-  Expand,
-  Maximize2,
-  Shrink,
-  PlaneLanding,
-  Radar,
-  Anchor,
-  Plus,
-  Minus,
-  Scan,
-  Map as MapIcon,
-  Globe,
-} from 'lucide-react'
-import { Glyph } from '../components/glyph'
+import { Layers as LayersIcon, Expand, Shrink, Plus, Minus, Scan, Map as MapIcon, Globe } from 'lucide-react'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { feature, mesh } from 'topojson-client'
 import type { FeatureCollection } from 'geojson'
 import coarse from 'world-atlas/countries-110m.json'
 import { FRAMES, labelPoint } from './frames'
 import { warningByCountry } from '../data/facts'
-import { useReplay } from '../app/replay'
+import { useReplay, WINDOW } from '../app/replay'
 import {
   levelWord,
   short,
   asset,
-  baseState,
-  shortDate,
   emergency,
-  heatColour,
   NATURAL,
   type Brief,
   type LiveMap,
   type LonLat,
   type Route,
   type MapBase,
-  type MapFire,
-  type MapAircraft,
-  type MapShip,
-  type MapWarning,
-  type MapAirport,
-  type MapDiversion,
-  type MapDark,
-  type MapLoiter,
   type BriefTheatre,
-  type ShipReport,
   usePlaces,
   useShips,
-  type MapAlert,
   useAlerts,
   useCountries,
   type CountryRow,
-  dayYear,
   useCountry,
   useLane,
   useLaneShapes,
   boardTheatres,
   levelSay,
+  shortDate,
 } from '../data/data'
-import { fireImages, copernicusUrl, worldviewUrl, type SatImage, type Focus } from './sat'
-import { baseWord, fireWord } from '../pages/ground'
-import { reducedMotion as reduced, usePrefs, fmtAlt, fmtSpeed } from '../app/settings'
+import {
+  airportState,
+  findMark,
+  kindOfMark,
+  KM_PER_MILE,
+  markLine,
+  markName,
+  marksOf,
+  milesBetween,
+  type Mark,
+  type MarkFiles,
+} from '../data/marks'
+import { eventsOn } from '../data/events'
+import type { MarkKind } from '../app/address'
+import type { Focus } from './sat'
+import { baseWord } from '../pages/ground'
+import { reducedMotion as reduced } from '../app/settings'
 import { ChartTable } from '../components/charttable'
-import { LAYERS, type Layers } from './layers'
-import { figure, usualByCountry, usualStep, SHADES, type Shade } from './land'
+import { LAYERS, type Layer, type Layers } from './layers'
+import { byCore, eventStep, figure, usualStep, SHADES, type Shade, type Tint } from './land'
 import { MapBar, MapKey, LandKey, LayerSheet, STEPS, stepWord, glass } from './layerpanel'
-import { addHatch, addIcons, addLiveLayers, css, EMPTY, paintLive, RING, ringOf, steady } from './marks'
+import { addHatch, addIcons, addLiveLayers, css, paintLive, RING, ringOf, steady } from './marks'
 import { earthLayer, globeRadius, type Earth } from './earth'
 import { fit, type Bounds } from './fit'
 import { facing, place, towards, words, type Box, type Name, type Word } from './names'
@@ -183,7 +161,7 @@ function landPaint(open: boolean): any {
     lit = css('--lit')
   const at = (weight: number) => {
     const steps = (to: string, w: number) => [
-      ...(Object.keys(STEPS) as Shade[]).flatMap(s =>
+      ...(Object.keys(STEPS) as Tint[]).flatMap(s =>
         STEPS[s].flatMap(({ step, token, share }) => [
           ['==', ['feature-state', s], step],
           mix(to, mix(css(token), land, share * weight), w),
@@ -260,7 +238,8 @@ type Props = {
   onFlat?: (flat: boolean) => void
   shade?: Shade
   onShade?: (s: Shade) => void
-  day?: string | null
+  /* the mark or the list of ships that is open in the right panel, over the route */
+  open?: Extract<Route, { v: 'mark' | 'list' }>
   labels?: number
   layers: Layers
   onLayers?: (patch: Partial<Layers>) => void
@@ -269,18 +248,35 @@ type Props = {
   /* strip: the phone's strip of map above World or a theatre (audit V1): no controls, the theatre's name on it, and the whole strip opens the full map (App lays a button over it) */
   strip?: boolean
 }
-type Peek =
-  | { kind: 'base'; x: MapBase }
-  | { kind: 'fire'; x: MapFire }
-  | { kind: 'air'; x: MapAircraft }
-  | { kind: 'ship'; x: MapShip }
-  | { kind: 'warn'; x: MapWarning }
-  | { kind: 'airport'; x: MapAirport }
-  | { kind: 'divert'; x: MapDiversion }
-  | { kind: 'dark'; x: MapDark }
-  | { kind: 'loiter'; x: MapLoiter }
-  | { kind: 'news'; x: ShipReport }
-  | { kind: 'alert'; x: MapAlert }
+/* how near the globe comes to an open mark: until a coast shows round one at sea or in the air, and the towns round one on land */
+const MARK_ZOOM: Record<MarkKind, number> = {
+  air: 4.5,
+  navy: 4.5,
+  sea: 4.5,
+  alert: 5,
+  flight: 5,
+  ship: 6,
+  dark: 6.5,
+  loiter: 6.5,
+  heat: 7,
+  airport: 7,
+}
+/* what the Layers panel says of a mark that only today's data has */
+const PAST = 'Not kept for past days',
+  TODAY_ONLY: Layer[] = ['war', 'aircraft', 'ships', 'dark', 'airports', 'warnings']
+/* the layer that draws each kind of mark (layers.ts) */
+const LAYER_OF: Record<MarkKind, Layer> = {
+  ship: 'incidents',
+  air: 'aircraft',
+  navy: 'ships',
+  heat: 'fires',
+  alert: 'alerts',
+  airport: 'airports',
+  sea: 'warnings',
+  flight: 'aircraft',
+  dark: 'dark',
+  loiter: 'dark',
+}
 const PICKABLE = [
   'incidents-n',
   'aircraft-cluster',
@@ -298,19 +294,6 @@ const PICKABLE = [
   'dark',
   'alerts',
 ] as const
-const PEEK_KIND: Record<string, Peek['kind']> = {
-  bases: 'base',
-  fires: 'fire',
-  aircraft: 'air',
-  ships: 'ship',
-  warnings: 'warn',
-  incidents: 'news',
-  airports: 'airport',
-  diversions: 'divert',
-  dark: 'dark',
-  loitering: 'loiter',
-  alerts: 'alert',
-}
 /* how far from its middle each mark still answers, in px; a site or a report wins over a passing aircraft by being larger */
 const SIZE: Record<string, number> = {
   bases: 11,
@@ -321,43 +304,7 @@ const SIZE: Record<string, number> = {
   dark: 4,
   aircraft: 7,
 }
-/* what each class of military aircraft does, in a line a reader without aviation knowledge can follow */
-const ROLE: Record<string, [string, string]> = {
-  tanker: [
-    'Air-to-air refuelling',
-    'A tanker: it refuels other aircraft in flight, so fighters and bombers can reach further. Tankers moving forward often come before air operations.',
-  ],
-  isr: [
-    'Surveillance',
-    'A surveillance aircraft: it watches, listens to radio and radar signals, or maps the ground from a distance. Where it flies shows where attention is.',
-  ],
-  fighter: [
-    'Fighter or strike',
-    'A fighter or strike jet. Most fly with their transponder off, so the few seen here are a small part of what is flying.',
-  ],
-  lift: [
-    'Military transport',
-    'A military transport: it carries troops, vehicles and supplies. A run of transports into a region is how forces are moved in.',
-  ],
-  bomber: [
-    'Bomber',
-    'A bomber: it carries long-range weapons. Bomber flights near a theatre are often a deliberate show of force.',
-  ],
-  uav: [
-    'Drone',
-    'A large military drone, flown remotely, for surveillance or strike. It can stay up for a day or more.',
-  ],
-  heli: ['Helicopter', 'A military helicopter: transport, rescue, anti-submarine patrol or attack.'],
-  other: [
-    'Military or government',
-    'A military or government aircraft broadcasting its position: a trainer, VIP transport, utility or special-mission aircraft.',
-  ],
-}
 const SHIFT: Record<string, number> = { diversions: 11 } // px a layer's icon sits up and right of its point (icon-offset × icon-size)
-/* a theatre airport stands out when its departures fell well below usual, or flights were diverted away from it this week */
-const airportState = (a: MapAirport) =>
-  a.usual >= 10 && a.departures <= 0.6 * a.usual ? 2 : a.divertedAway > 0 || a.turnbacks > 0 ? 1 : 0
-const utcTime = (t: number) => new Date(t * 1000).toISOString().slice(11, 16) + ' UTC'
 const coarsePointer = () => matchMedia('(pointer: coarse)').matches
 
 export function MapView({
@@ -374,7 +321,7 @@ export function MapView({
   onFlat,
   shade: picked = 'warning',
   onShade,
-  day = null,
+  open,
   labels = 1,
   layers,
   onLayers,
@@ -388,9 +335,9 @@ export function MapView({
   const earth = useRef<Earth>(null!)
   const [ready, setReady] = useState(false)
   const [back, setBack] = useState(0) // how often the browser gave the graphics card back
-  /* a replayed day shows that day's levels and tripwires, as the board beside it does; the newer theatres' are not kept by the day,
-     so they go plain */
-  const rp = useReplay()
+  /* a past day: the land shows where something happened on it, and the names go plain, without a status or a figure */
+  const rp = useReplay(),
+    day = rp?.day ?? null
   const brief = useMemo<Brief>(
     () =>
       rp
@@ -430,8 +377,32 @@ export function MapView({
   }, [brief, rp])
   const pick = useRef(onPick)
   pick.current = onPick
-  const [peek, setPeek] = useState<Peek | null>(null)
-  const alerts = useAlerts(!strip && !wall).data
+  /* how much happened in each theatre on a past day, as the timeline counts it */
+  const happened = useMemo(() => (day ? eventsOn(today.feed, day) : null), [today.feed, day])
+  /* the sites as they were: on a past day the ones that changed in the week up to it, orange where two passes said so */
+  const bases = useMemo(() => {
+    const all = live?.bases ?? []
+    if (!rp) return all
+    const then = new Map(
+      rp.week.filter(f => f.kind === 'base').map(f => [f.to.id, /two passes/.test(f.detail) ? 'out' : 'changed']),
+    )
+    return all.map(b => ({ ...b, state: then.get(b.id) ?? 'normal' }))
+  }, [live, rp])
+  /* the marks, each under the name its page has (data/marks.ts), and the one whose page is open */
+  const kind = open?.v === 'mark' ? kindOfMark(open.id) : open?.list === 'ships' ? 'ship' : null
+  const alerts = useAlerts((!strip && !wall) || kind === 'alert').data,
+    ships = useShips(!strip || kind === 'ship').data
+  const files = useMemo<MarkFiles>(
+    () => ({ live, ships: ships?.reports, alerts: alerts?.alerts }),
+    [live, ships, alerts],
+  )
+  const filesRef = useRef(files)
+  filesRef.current = files
+  const mark = open?.v === 'mark' ? (findMark(open.id, files) ?? null) : null
+  /* what is open away from the place under it: a mark at its point, or the ships in one spot */
+  const spot = open?.v === 'list' && open.at ? open : null
+  /* its page says what else is near it, so its own layer shows while it is open */
+  const showing = useMemo<Layers>(() => (kind ? { ...layers, [LAYER_OF[kind]]: true } : layers), [layers, kind])
   /* every country by the name the map's outlines carry: a click outside the theatres opens its page, and Sees little hatches it */
   const countries = useCountries().data,
     small = strip || wall // the phone's strip and the wall tint countries by level, and neither open nor hatch them
@@ -461,8 +432,12 @@ export function MapView({
   /* what is happening in each country now, and its standing danger */
   const places = usePlaces(!small).data?.places
   const atWar = useMemo(
-    () => (places ?? []).filter(x => x.k === 'c' && x.now === 'war').flatMap(x => byIso[x.id.toUpperCase()]?.map ?? []),
-    [places, byIso],
+    () =>
+      /* where war was under way on a past day is not kept */
+      day
+        ? []
+        : (places ?? []).filter(x => x.k === 'c' && x.now === 'war').flatMap(x => byIso[x.id.toUpperCase()]?.map ?? []),
+    [places, byIso, day],
   )
   /* Sees little (KESTREL_SPEC.md 9, layer 3): the countries live.json says Kestrel sees poorly or not at all; data from before
      K7 has no sight, and then the countries' own word, poor, as before */
@@ -477,13 +452,11 @@ export function MapView({
           : Object.values(byMap).filter(c => c.sees === 'poor'),
     [byMap, byIso, live, small],
   )
-  /* the land's colour (layer 2), as map name to 1, 2 or 3, in one of three scales (land.ts): the early warning or the attacks against
-     their usual, on every core country of a theatre, or each country's own standing danger (live.json's tint), which is not kept by
-     the day and stays today's */
+  /* the land's colour (layer 2), as map name to 1, 2 or 3, in one scale at a time (land.ts): the early warning, or the attacks against
+     their usual, on every core country of a theatre, or each country's own standing danger (live.json's tint). A past day has a scale
+     of its own, how much happened there on it: none of the three is kept by the day. */
   const byCountry = !!live?.tint
-  /* standing danger can be shown only once live.json carries it, and a past day kept no attack counts: until then, and on that day,
-     the land shows the warning, whatever was picked */
-  const shade: Shade = byCountry && !(rp && picked === 'usual') ? picked : 'warning'
+  const shade: Tint = rp ? 'day' : byCountry ? picked : 'warning'
   const tintBy = useMemo(() => {
     const o: Record<string, number> = {}
     if (!live) return o
@@ -492,12 +465,14 @@ export function MapView({
     const iso =
       shade === 'danger'
         ? (live.tint ?? {})
-        : shade === 'usual'
-          ? usualByCountry(of, row)
-          : warningByCountry(of, id => row(id)?.level)
+        : shade === 'day'
+          ? byCore(of, id => eventStep(happened?.get(id) ?? 0))
+          : shade === 'usual'
+            ? byCore(of, id => usualStep(row(id)))
+            : warningByCountry(of, id => row(id)?.level)
     for (const [i, lv] of Object.entries(iso)) if (byIso[i]?.map) o[byIso[i].map!] = lv
     return o
-  }, [rows, live, byIso, shade])
+  }, [rows, live, byIso, shade, happened])
   /* the open country's own shape, outlined and named: the coarse one at once, the detailed one (243 KB) as soon as it is there. A
      few territories (Gibraltar, Tuvalu) are in neither file, and are named at their capital. */
   const openName = countryId ? (byIso[countryId.toUpperCase()]?.map ?? '') : ''
@@ -539,6 +514,7 @@ export function MapView({
       (box ? ([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2] as LonLat) : null)
     return name && at ? { name, at } : null
   }, [countryId, countryFile, countryBox, countryShape, byIso])
+  const point = mark ? mark.x.ll : tiny && countryLabel ? countryLabel.at : null
   /* each theatre's outline, by theatre id */
   const outlines = useMemo(() => {
     const fs: GeoJSON.Feature[] = []
@@ -567,8 +543,8 @@ export function MapView({
   }, [byMap, blind, tintBy, shade])
   const rim = shade === 'danger' && live?.tintStyle === 'outline'
   const landKey = <LandKey shade={shade} rim={rim} />
-  const layersRef = useRef(layers)
-  layersRef.current = layers
+  const showingRef = useRef(showing)
+  showingRef.current = showing
   const blindRef = useRef(new Set<CountryRow>())
   blindRef.current = new Set(blind)
   /* the land of the open place, by the names the outlines carry */
@@ -576,7 +552,6 @@ export function MapView({
   const placeOpen = openLand.length > 0
   const byMapRef = useRef(byMap)
   byMapRef.current = byMap
-  useBackCloses(!!peek, () => setPeek(null)) // Back closes a map card first (proposal 26)
   const [basemap, setBasemap] = useState(false)
   /* below tablet width the legend chips give way to a Layers button and a sheet of the same switches */
   const [sheet, setSheet] = useState(false)
@@ -586,10 +561,19 @@ export function MapView({
   const listed = route.v === 'theatre' ? route.id : null
   const coreRef = useRef(core)
   coreRef.current = core
+  /* a theatre under the pointer: its status now, or what happened there on a past day */
+  const tipOf = (t: BriefTheatre) => {
+    if (!happened) return theatreTip(t)
+    const n = happened.get(t.id) ?? 0
+    return [
+      short(t.name),
+      n ? `${n} ${n === 1 ? 'event' : 'events'} on ${shortDate(day!)}` : 'Nothing recorded that day',
+    ]
+  }
+  const tipRef = useRef(tipOf)
+  tipRef.current = tipOf
   const membersRef = useRef(membersOf)
   membersRef.current = membersOf
-  const peekRef = useRef(peek)
-  peekRef.current = peek
   const selRef = useRef(sel)
   selRef.current = sel
   const countryRef = useRef(countryId)
@@ -638,11 +622,6 @@ export function MapView({
   const wholeZoom = (m: maplibregl.Map, f = freeRef.current) =>
     worldZoom(m.getContainer().clientWidth - f.left - f.right, m.getContainer().clientHeight - f.bottom, strip)
 
-  /* satellite pictures laid on the map: the open fire's (Sentinel-2 close-ups, that day's VIIRS pass). An open site's are on its page
-     alone, where they can be compared; the map beside it shows what is around it */
-  const fire = peek?.kind === 'fire' ? peek.x : null
-  const focusKey = fire ? `fire:${fire.ll.join()}:${fire.time || fire.date}` : ''
-  const imgs = useMemo<SatImage[]>(() => (fire ? fireImages(fire) : []), [focusKey])
   useEffect(() => {
     const el = dock.current
     if (!el) return setDockH(0)
@@ -650,16 +629,6 @@ export function MapView({
     o.observe(el)
     return () => o.disconnect()
   }, [wide, live, strip])
-  const [imgKey, setImgKey] = useState('') // '' the first picture, 'off' none
-  useEffect(() => setImgKey(''), [focusKey])
-  const shown = imgKey === 'off' ? null : imgs.find(i => i.key === imgKey) || imgs[0] || null
-  const [big, setBig] = useState<SatImage | null>(null)
-  /* the card sits bottom left, above the timeline; on a phone, just above the lowered sheet (the shell lowers it when a card opens) */
-  const card = useRef<HTMLDivElement>(null)
-  const cardBottom = wide ? 24 : 208
-  useEffect(() => {
-    if (peek && !wide) dispatchEvent(new Event('ww-peek'))
-  }, [peek])
 
   /* create once */
   useEffect(() => {
@@ -678,7 +647,7 @@ export function MapView({
         strip,
       ),
       minZoom: strip ? -2 : 0.6, // the strip's locator globe is smaller than the full map's smallest
-      maxZoom: 16, // 16: a base's or a fire's satellite picture fills the screen
+      maxZoom: 16,
       style: {
         version: 8,
         projection: { type: flat ? 'mercator' : 'globe' },
@@ -821,7 +790,7 @@ export function MapView({
     })
     /* One click handler, so the country under a mark never wins: the nearest mark within its own size plus 3 px (12 for a finger) opens.
        A click on land opens the theatre that country is at the core of; where that one is open already, or there is none, the country.
-       The sea does nothing. An empty click with a card open closes the card. */
+       The sea does nothing. */
     const near = (pt: maplibregl.Point) => {
       const more = coarsePointer() ? 12 : 3,
         r = more + 16
@@ -864,30 +833,24 @@ export function MapView({
       if (f) {
         const id = f.layer.id,
           c = (f.geometry as GeoJSON.Point).coordinates as [number, number]
-        if (f.properties!.cluster) {
-          /* closer in, until it comes apart; reports from one spot never do, and then the newest opens */
-          const s = m.getSource(f.source) as maplibregl.GeoJSONSource,
-            k = f.properties!.cluster_id
-          s.getClusterExpansionZoom(k).then(async z => {
-            if (id !== 'incidents-n' || z <= 10)
-              return void m.easeTo({ center: c, zoom: z + 0.2, duration: reduced() ? 0 : 500 }, { reader: true })
-            const all = (await s.getClusterLeaves(k, 90, 0)).map(l => JSON.parse(l.properties!.json) as ShipReport)
-            all.sort((a, b) => b.day.localeCompare(a.day))
-            if (all[0]) setPeek({ kind: 'news', x: all[0] })
+        if (id === 'incidents-n') {
+          /* a ring with a number opens its reports as a list, as far around its middle as the furthest of them */
+          const s = m.getSource(f.source) as maplibregl.GeoJSONSource
+          s.getClusterLeaves(f.properties!.cluster_id, 500, 0).then(all => {
+            const miles = Math.max(
+              ...all.map(l => milesBetween(c, (l.geometry as GeoJSON.Point).coordinates as LonLat)),
+            )
+            const at = c.map(x => Math.round(x * 100) / 100) as LonLat
+            pick.current({ v: 'list', list: 'ships', at, km: 10 * Math.ceil((miles * KM_PER_MILE + 2) / 10) })
           })
-          return
-        }
-        const x = JSON.parse(f.properties!.json)
-        if (id === 'bases' || id === 'bases-q') {
-          setPeek(null)
-          pick.current({ v: 'site', id: x.id })
-          return
-        }
-        setPeek({ kind: PEEK_KIND[id], x } as Peek)
-        return
-      }
-      if (peekRef.current) {
-        setPeek(null)
+        } else if (f.properties!.cluster) {
+          /* closer in, until it comes apart */
+          const s = m.getSource(f.source) as maplibregl.GeoJSONSource
+          s.getClusterExpansionZoom(f.properties!.cluster_id).then(z =>
+            m.easeTo({ center: c, zoom: z + 0.2, duration: reduced() ? 0 : 500 }, { reader: true }),
+          )
+        } else if (id === 'bases' || id === 'bases-q') pick.current({ v: 'site', id: f.properties!.id })
+        else pick.current({ v: 'mark', id: f.properties!.id })
         return
       }
       const { theatre, country } = landAt(e.point)
@@ -910,16 +873,16 @@ export function MapView({
         const f = near(e.point)
         let text: string[] = [],
           land: string[] = []
-        if (f) text = markTip(f)
-        else if (!peekRef.current) {
+        if (f) text = markTip(f, filesRef.current)
+        else {
           const { name, t, c, theatre, country } = landAt(e.point)
           if (theatre) {
-            text = theatreTip(theatre)
+            text = tipRef.current(theatre)
             land = membersRef.current(theatre.id)
           } else if (country) {
-            text = countryTip(country, blindRef.current.has(country) && layersRef.current.blind)
+            text = countryTip(country, blindRef.current.has(country) && showingRef.current.blind)
             land = [name!]
-          } else if (t) text = theatreTip(t)
+          } else if (t) text = tipRef.current(t)
           else if (c) text = [c.name]
           m.getCanvas().style.cursor = theatre || country ? 'pointer' : ''
         }
@@ -977,53 +940,42 @@ export function MapView({
     const m = map.current
     if (!m || !ready) return
     for (const [k, , ids] of LAYERS)
-      for (const id of ids) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', layers[k] ? 'visible' : 'none')
-  }, [layers, ready])
+      for (const id of ids) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', showing[k] ? 'visible' : 'none')
+  }, [showing, ready])
 
-  /* live layers. A day picked on the timeline shows that day's fires, base passes, diversions and reports only. */
+  /* live layers. A past day keeps that day's heat, diversions and alerts, and the sites and the ships of the week up to it; where the
+     aircraft, the warships and the rest were is not kept. */
   useEffect(() => {
     const m = map.current
     if (!m || !ready || !live) return
-    const pt = (ll: LonLat, x: object, extra: object = {}) => ({
+    const pt = (ll: LonLat, id: string, extra: object = {}) => ({
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: ll },
-      properties: { json: JSON.stringify(x), ...extra },
+      properties: { id, ...extra },
     })
     const fc = (f: any[]) => ({ type: 'FeatureCollection' as const, features: f })
     const set = (id: string, d: any) => (m.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData(d)
-    set(
-      'fires',
-      fc(
-        live.fires
-          .filter(f => !day || f.date === day)
-          .map(f => pt(f.ll, f, { mw: f.mw, s: NATURAL.has(f.class) ? 0 : f.score })),
-      ),
-    )
+    /* the marks of one kind that go on the map, as points with what their layer is drawn by */
+    const put = <K extends MarkKind>(
+      id: string,
+      of: K,
+      extra: (x: Mark<K>['x']) => object = () => ({}),
+      kept: (x: Mark<K>['x']) => boolean = () => !day,
+    ) => set(id, fc((marksOf(of, files) ?? []).filter(k => kept(k.x)).map(k => pt(k.x.ll, k.id, extra(k.x)))))
+    const onDay = (x: { date?: string | null }) => !day || x.date === day
+    put('fires', 'heat', f => ({ mw: f.mw, s: NATURAL.has(f.class) ? 0 : f.score }), onDay)
     /* changed bases stand alone; the quiet ones cluster into a count where they overlap (audit V6), and are off until asked for,
        except the open site and the sites of the open theatre */
-    const bs = live.bases.filter(b => !day || b.last === day),
-      hi = (b: MapBase) => ['out', 'in', 'changed'].includes(b.state),
-      own = (b: MapBase) => b.id === selBase || (listed != null && b.theatres.includes(listed))
-    set(
-      'bases',
-      fc(bs.filter(b => hi(b) || own(b)).map(b => pt(b.ll, b, { id: b.id, st: b.state, hi: hi(b) ? 1 : 0 }))),
-    )
-    set('bases-q', fc(bs.filter(b => !hi(b) && !own(b)).map(b => pt(b.ll, b, { id: b.id, st: b.state, hi: 0 }))))
-    set(
-      'aircraft',
-      fc(
-        day
-          ? []
-          : [...live.aircraft, ...live.squawks].map(a =>
-              pt(a.ll, a, {
-                trk: a.trk ?? 0,
-                em: emergency(a) ? 1 : 0,
-                key: ['tanker', 'isr', 'lift'].includes(a.class) ? 1 : 0,
-              }),
-            ),
-      ),
-    )
-    set('ships', fc(day ? [] : live.ships.map(x => pt(x.ll, x, { big: x.k && x.k !== 'navy' ? 1 : 0 }))))
+    const own = (b: MapBase) => b.id === selBase || (listed != null && b.theatres.includes(listed))
+    const site = (b: MapBase) => pt(b.ll, b.id, { st: b.state, hi: changed(b) ? 1 : 0 })
+    set('bases', fc(bases.filter(b => changed(b) || own(b)).map(site)))
+    set('bases-q', fc(bases.filter(b => !changed(b) && !own(b)).map(site)))
+    put('aircraft', 'air', a => ({
+      trk: a.trk ?? 0,
+      em: emergency(a) ? 1 : 0,
+      key: ['tanker', 'isr', 'lift'].includes(a.class) ? 1 : 0,
+    }))
+    put('ships', 'navy', x => ({ big: x.k && x.k !== 'navy' ? 1 : 0 }))
     set(
       'ship-trails',
       fc(
@@ -1034,57 +986,50 @@ export function MapView({
               .map(x => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: x.trail }, properties: {} })),
       ),
     )
-    set('warnings', fc(day ? [] : live.warnings.map(x => pt(x.ll, x))))
-    set('airports', fc(day ? [] : (live.airports || []).map(a => pt(a.ll, a, { st: airportState(a) }))))
-    set(
-      'diversions',
-      fc(
-        (live.diversions || [])
-          .filter(d => !day || d.date === day)
-          .map(d => pt(d.ll, d, { tb: d.kind === 'turnback' ? 1 : 0 })),
-      ),
-    )
-    set('dark', fc(day ? [] : (live.darkShips || []).map(c => pt(c.ll, c, { n: c.count }))))
-    set('loitering', fc(day ? [] : (live.loitering || []).map(x => pt(x.ll, x))))
-  }, [live, ready, day, selBase, listed])
+    put('warnings', 'sea')
+    put('airports', 'airport', a => ({ st: airportState(a) }))
+    put('diversions', 'flight', d => ({ tb: d.kind === 'turnback' ? 1 : 0 }), onDay)
+    put('dark', 'dark', x => ({ n: x.count }))
+    put('loitering', 'loiter')
+  }, [live, files, bases, ready, day, selBase, listed])
 
-  /* the UK Navy's reports on ships, as far back as the reader asked: age is in days before the day the file was made */
-  const ships = useShips(!strip).data
+  /* the UK Navy's reports on ships, as far back as the reader asked, or on a past day the week up to it: age is in days before the day
+     the file was made, or before that day. The one that is open always shows. */
   const reports = useMemo(() => {
-    const now = Date.parse((ships?.generated ?? '').slice(0, 10))
-    return (ships?.reports ?? [])
-      .map(x => ({ x, age: Math.max(0, Math.round((now - Date.parse(x.day)) / 864e5)) }))
-      .filter(({ x, age }) => (day ? x.day === day : age < layers.age))
-  }, [ships, day, layers.age])
+    const now = Date.parse(day ?? (ships?.generated ?? '').slice(0, 10))
+    return (marksOf('ship', files) ?? [])
+      .map(({ id, x }) => ({ id, x, age: Math.round((now - Date.parse(x.day)) / 864e5) }))
+      .filter(r => r.id === mark?.id || (day ? r.age >= 0 && r.age < WINDOW : r.age < layers.age))
+      .map(r => ({ ...r, age: Math.max(0, r.age) }))
+  }, [ships, files, day, layers.age, mark?.id])
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
     ;(m.getSource('incidents') as maplibregl.GeoJSONSource | undefined)?.setData({
       type: 'FeatureCollection',
-      features: reports.map(({ x, age }) => ({
+      features: reports.map(({ id, x, age }) => ({
         type: 'Feature' as const,
         geometry: { type: 'Point' as const, coordinates: x.ll },
-        properties: { json: JSON.stringify(x), age, on: age < 2 ? 1 : 0 },
+        properties: { id, age, on: age < 2 ? 1 : 0 },
       })),
     })
   }, [reports, ready])
 
-  /* official alerts, on today's map only: the lake keeps the agencies' past alerts, but this file holds the open ones */
+  /* official alerts: the file holds the open ones, so a past day shows those of them that began on it */
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
     ;(m.getSource('alerts') as maplibregl.GeoJSONSource | undefined)?.setData({
       type: 'FeatureCollection',
-      features:
-        day || !alerts
-          ? []
-          : alerts.alerts.map((a, i) => ({
-              type: 'Feature' as const,
-              geometry: { type: 'Point' as const, coordinates: a.ll },
-              properties: { json: JSON.stringify(a), o: -i }, // the newest drawn on top
-            })),
+      features: (marksOf('alert', files) ?? [])
+        .filter(({ x }) => !day || x.date === day)
+        .map(({ id, x }, i) => ({
+          type: 'Feature' as const,
+          geometry: { type: 'Point' as const, coordinates: x.ll },
+          properties: { id, o: -i }, // the newest drawn on top
+        })),
     })
-  }, [alerts, ready, day])
+  }, [files, ready, day])
 
   /* the open base is drawn larger */
   useEffect(() => {
@@ -1092,77 +1037,14 @@ export function MapView({
     if (!m || !ready) return
     m.setLayoutProperty('bases', 'icon-size', steady(['case', ['==', ['get', 'id'], selBase || ''], 1.5, 1]))
     m.setLayoutProperty('bases-q', 'icon-size', ['case', ['==', ['get', 'id'], selBase || ''], 1.5, 0.8])
-    if (selBase) setPeek(null)
   }, [selBase, ready])
 
-  /* the picture on the ground, under the live layers, with a thin outline of what it covers */
-  useEffect(() => {
-    const m = map.current
-    if (!m || !ready) return
-    const edge = m.getSource('drape-edge') as maplibregl.GeoJSONSource | undefined
-    if (!shown) {
-      if (m.getLayer('drape')) m.setLayoutProperty('drape', 'visibility', 'none')
-      edge?.setData(EMPTY)
-      return
-    }
-    const [w, s, e, n] = shown.bounds,
-      coordinates: [[number, number], [number, number], [number, number], [number, number]] = [
-        [w, n],
-        [e, n],
-        [e, s],
-        [w, s],
-      ]
-    const src = m.getSource('drape') as maplibregl.ImageSource | undefined
-    if (src) src.updateImage({ url: shown.url, coordinates })
-    else {
-      m.addSource('drape', { type: 'image', url: shown.url, coordinates })
-      m.addLayer({ id: 'drape', type: 'raster', source: 'drape', paint: { 'raster-fade-duration': 200 } }, 'drape-edge')
-    }
-    m.setLayoutProperty('drape', 'visibility', 'visible')
-    edge?.setData({
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          properties: {},
-          geometry: { type: 'Polygon', coordinates: [[...coordinates, coordinates[0]]] },
-        },
-      ],
-    })
-  }, [shown?.url, ready])
-
-  /* a fire opened (on the map or from a list): fly to its first picture */
-  useEffect(() => {
-    const m = map.current
-    if (!m || !ready || !fire) return
-    const b = fireImages(fire)[0].bounds
-    const padding = wide
-      ? {
-          top: topRef.current + 52,
-          bottom: free.bottom + 20,
-          /* beside the open card, where there is room beside it */
-          left: free.left + ((room?.free.w ?? 0) > 700 ? 400 : 60),
-          right: free.right + 60,
-        }
-      : { top: 116, bottom: cardBottom + (card.current?.offsetHeight || 260) + 12, left: 24, right: 24 }
-    show(b, padding, 1, 15, reduced() ? 0 : 1200)
-  }, [focusKey, ready])
-
-  /* lists outside the map open a fire here (a theatre's fires, the Ground page), or centre a place (a chokepoint) */
+  /* what is outside the map centres it on a place: a chokepoint, or a place found by the search */
   useEffect(() => {
     const f = (e: Event) => {
-      const d = (e as CustomEvent<Focus>).detail
-      if (d?.kind === 'fire') setPeek({ kind: 'fire', x: d.x })
-      else if (d?.kind === 'place') {
-        setPeek(null)
-        map.current?.flyTo({
-          center: d.ll,
-          zoom: d.zoom,
-          padding: padded(),
-          duration: reduced() ? 0 : 1200,
-          essential: true,
-        })
-      }
+      const { ll, zoom } = (e as CustomEvent<Focus>).detail
+      const duration = reduced() ? 0 : 1200
+      map.current?.flyTo({ center: ll, zoom, padding: padded(), duration, essential: true })
     }
     addEventListener('ww-focus', f)
     return () => removeEventListener('ww-focus', f)
@@ -1270,6 +1152,18 @@ export function MapView({
     const duration = reduced() ? 0 : wall ? 3000 : undefined // the wall: a short move, then still (wall.tsx)
     const focus = route.v === 'theatre' ? route.id : route.v === 'signals' ? route.th : undefined // Signals filtered to a theatre shows that theatre
     const b = route.v === 'site' ? live?.bases.find(x => x.id === route.id) : undefined
+    /* a mark where its coast can be seen, and never further out than the reader already is; the ships in one spot, all of them */
+    if (mark) {
+      const near = MARK_ZOOM[mark.kind],
+        zoom = strip ? near - 1 : Math.max(near, Math.min(m.getZoom(), 10))
+      return void m.flyTo({ center: mark.x.ll, zoom, padding, duration: duration ?? 1400, essential: true })
+    }
+    if (spot) {
+      const [lon, lat] = spot.at!,
+        up = (spot.km ?? 0) / 111,
+        side = up / Math.max(0.2, cosd(lat))
+      return show([lon - side, lat - up, lon + side, lat + up], around, strip ? 1 : 0.7, 9, duration ?? 1100)
+    }
     /* a site in its surroundings: the coast, the borders and the other sites near it, not the picture its page already shows */
     if (b) m.flyTo({ center: b.ll, zoom: strip ? 5.5 : 7, padding, duration: duration ?? 1400, essential: true })
     else if (laneId) {
@@ -1287,14 +1181,15 @@ export function MapView({
     } else if (route.v !== 'site') home()
   }
   /* the page on which the reader last turned or zoomed the globe: newer data for that page does not take it out of their hands */
-  const held = useRef<typeof route | null>(null)
-  const routeRef = useRef(route)
-  routeRef.current = route
+  const view = useMemo(() => [route, open?.v === 'mark' ? open.id : spot?.at?.join()], [route, open])
+  const held = useRef<typeof view | null>(null)
+  const viewRef = useRef(view)
+  viewRef.current = view
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
     const f = (e: { originalEvent?: unknown; reader?: boolean }) => {
-      if (e.originalEvent || e.reader) held.current = routeRef.current
+      if (e.originalEvent || e.reader) held.current = viewRef.current
     }
     m.on('movestart', f)
     return () => {
@@ -1302,10 +1197,10 @@ export function MapView({
     }
   }, [ready])
   useEffect(() => {
-    if (held.current === route) return
+    if (held.current === view) return
     framed.current = true
     frame()
-  }, [route, ready, live, outlines, tiny && basemap, countryBox, laneBox])
+  }, [view, ready, live, mark?.id, outlines, tiny && basemap, countryBox, laneBox])
   /* a panel opened or closed, or the window changed: the middle of the view moves to the middle of what is free. The whole globe also
      takes the new size; a reader who had zoomed in keeps their scale. A flight under way starts again towards the new middle. */
   useEffect(() => {
@@ -1313,7 +1208,7 @@ export function MapView({
       also = framed.current
     framed.current = false
     if (!m || !ready || also) return
-    if (!whole.current && m.isMoving()) return frame()
+    if (!whole.current && m.isMoving()) return void frame()
     const c = m.getCenter()
     m.easeTo({
       center: c,
@@ -1358,7 +1253,9 @@ export function MapView({
               ? '--risk'
               : shade === 'usual'
                 ? '--happened'
-                : { flaring: '--crit', warning: '--z3-text', watch: '--z2-text', steady: '--line2' }[s],
+                : shade === 'day'
+                  ? '--line2'
+                  : { flaring: '--crit', warning: '--z3-text', watch: '--z2-text', steady: '--line2' }[s],
           hot: shade === 'warning' ? isTall(s) : shade === 'usual' && usualStep(t) === 2,
           size: shade === 'danger' ? (d ?? 0) : shade === 'usual' ? (timesUsual(t.warning) ?? 0) : 0,
         }
@@ -1369,7 +1266,7 @@ export function MapView({
   const quiet = useMemo(() => {
     const seas = new Set((live?.seas ?? []).map(x => x.name))
     return [
-      ...(live?.bases ?? [])
+      ...bases
         .filter(b => changed(b))
         .map(b => ({
           kind: 'base' as const,
@@ -1384,7 +1281,7 @@ export function MapView({
         .map(x => ({ kind: 'choke' as const, id: 'c' + x.name, ll: x.ll, name: x.name })),
       ...(live?.cities ?? []).map(x => ({ kind: 'city' as const, id: 't' + x.name, ll: x.ll, name: x.name })),
     ]
-  }, [live])
+  }, [live, bases])
   /* the marks that no name may cover: the sites that look different, and the ship reports as they are drawn, one by one or as a ring */
   const marks = useRef<{ ll: LonLat; r: number }[]>([])
   useEffect(() => {
@@ -1393,10 +1290,10 @@ export function MapView({
     const read = () => {
       const found: typeof marks.current = []
       /* the sites as they are drawn: the ones that look different, and an open theatre's others, smaller */
-      for (const b of live?.bases ?? [])
-        if (layers.bases && (changed(b) || (listed != null && b.theatres.includes(listed))))
+      for (const b of bases)
+        if (showing.bases && (changed(b) || (listed != null && b.theatres.includes(listed))))
           found.push({ ll: b.ll, r: changed(b) ? 9 : 6 })
-      if (layers.incidents) {
+      if (showing.incidents) {
         const had = new Set<string>()
         for (const f of m.querySourceFeatures('incidents')) {
           const ll = (f.geometry as GeoJSON.Point).coordinates as LonLat,
@@ -1417,7 +1314,7 @@ export function MapView({
       m.off('sourcedata', loaded)
       m.off('moveend', read)
     }
-  }, [ready, live, layers.bases, layers.incidents, reports, listed])
+  }, [ready, bases, showing, reports, listed])
   const lay = useRef(() => {})
   const spots = useRef(new Map<string, number>())
   /* names and words are measured only when what they say changes */
@@ -1522,7 +1419,7 @@ export function MapView({
       const next: Word[] = []
       for (const q of quiet) {
         const s = size.current.get(q.id)
-        if (!s || strip || r < FROM[q.kind] || (q.kind === 'base' ? !layers.bases : !layers.names)) continue
+        if (!s || strip || r < FROM[q.kind] || (q.kind === 'base' ? !showing.bases : !showing.names)) continue
         const p = at(q.ll)
         if (p.up < 0.12) continue
         const x = q.kind === 'base' ? p.x + 13 : q.kind === 'city' ? p.x - 2 : p.x - s.w / 2,
@@ -1575,9 +1472,8 @@ export function MapView({
     labels,
     strip,
     countryLabel,
-    peek,
-    layers.names,
-    layers.bases,
+    point?.join(),
+    showing,
   ])
   /* a flight ends: every name may take the best spot again */
   useEffect(() => {
@@ -1597,27 +1493,35 @@ export function MapView({
     map.current?.easeTo({ zoom: map.current.getZoom() + d, duration: reduced() ? 0 : 320 }, { reader: true })
   /* what is on the map, said in the Layers panel */
   const n = (x: number) => x.toLocaleString('en-US')
-  const differ = (live?.bases ?? []).filter(changed).length
+  const differ = bases.filter(changed).length
   const choices = {
     layers,
     set: onLayers ?? (() => {}),
     shade,
-    onShade: byCountry ? onShade : undefined,
+    onShade: byCountry && !rp ? onShade : undefined,
     says: !live
       ? {}
       : {
-          incidents: ships ? `${n(reports.length)} reports to the UK Navy in ${layers.age} days` : undefined,
-          bases: `${n(differ)} of ${n(live.bases.length)}, from radar satellites`,
-          quiet: `${n(live.bases.length - differ)} that look as usual`,
-          war: `${n(atWar.length)} countries, whatever the next four weeks say`,
-          aircraft: `${n(live.aircraft.length + live.squawks.length)} heard in the last hour`,
-          ships: `${n(live.ships.length)}, from the weekly fleet tracker`,
-          dark: `${n((live.darkShips ?? []).reduce((a, x) => a + (x.count || 1), 0))} seen on radar with no transponder`,
-          fires: `${n(live.fires.length)} places, from NASA`,
-          alerts: alerts ? `${n(alerts.alerts.length)}: earthquakes, outbreaks, internet outages` : undefined,
-          airports: `${n((live.airports ?? []).length)}, orange where departures fell`,
-          warnings: `${n(live.warnings.length)} areas that ships are told to avoid`,
+          incidents: ships
+            ? `${n(reports.length)} reports to the UK Navy in ${day ? `the week to ${shortDate(day)}` : `${layers.age} days`}`
+            : undefined,
+          bases: `${n(differ)} of ${n(bases.length)}, from radar satellites`,
+          quiet: `${n(bases.length - differ)} that look as usual`,
+          fires: `${n(live.fires.filter(x => !day || x.date === day).length)} places, from NASA`,
+          alerts: alerts
+            ? `${n(alerts.alerts.filter(x => !day || x.date === day).length)}: earthquakes, outbreaks, internet outages`
+            : undefined,
           blind: `${n(blind.length)} countries, hatched in grey`,
+          ...(day
+            ? Object.fromEntries(TODAY_ONLY.map(k => [k, PAST]))
+            : {
+                war: `${n(atWar.length)} countries, whatever the next four weeks say`,
+                aircraft: `${n(live.aircraft.length + live.squawks.length)} heard in the last hour`,
+                ships: `${n(live.ships.length)}, from the weekly fleet tracker`,
+                dark: `${n((live.darkShips ?? []).reduce((a, x) => a + (x.count || 1), 0))} seen on radar with no transponder`,
+                airports: `${n((live.airports ?? []).length)}, orange where departures fell`,
+                warnings: `${n(live.warnings.length)} areas that ships are told to avoid`,
+              }),
         },
     table: shadeRows.length > 0 && (
       <ChartTable
@@ -1630,7 +1534,10 @@ export function MapView({
   /* what the key lists: the marks that are on the map now */
   const marksOn = LAYERS.filter(
     ([k]) =>
-      k !== 'names' && layers[k] && (k === 'incidents' ? reports.length > 0 : k === 'war' ? atWar.length > 0 : true),
+      k !== 'names' &&
+      showing[k] &&
+      !(day && TODAY_ONLY.includes(k)) &&
+      (k === 'incidents' ? reports.length > 0 : k === 'war' ? atWar.length > 0 : true),
   ).map(l => l[0])
   const ctl =
     'grid h-8 w-8 max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
@@ -1649,13 +1556,13 @@ export function MapView({
         className="pointer-events-none absolute inset-0"
         style={{ ['--lbl' as string]: labels, clipPath: wide || strip ? undefined : 'inset(60px 0 0 0)' }}
       >
-        {/* a ring round what the open card is about: a list can open a fire or a ship whose layer is off */}
-        {(peek || (tiny && countryLabel)) && (
+        {/* a ring round the open mark, or round a country too small to see */}
+        {point && (
           <span
             data-ring
             data-at="off"
-            data-lon={peek ? peek.x.ll[0] : countryLabel!.at[0]}
-            data-lat={peek ? peek.x.ll[1] : countryLabel!.at[1]}
+            data-lon={point[0]}
+            data-lat={point[1]}
             className="absolute left-0 top-0 data-[at=off]:invisible"
           >
             <i
@@ -1769,7 +1676,6 @@ export function MapView({
           ))}
         </div>
       )}
-      {big && <Lightbox img={big} onClose={() => setBig(null)} />}
       {/* everything that stands still over the map keeps to its free part */}
       <div
         className="pointer-events-none absolute top-0 [&>*]:pointer-events-auto"
@@ -1788,7 +1694,7 @@ export function MapView({
           </div>
         )}
         {/* the phone's full map always says what its colours mean; they are chosen under Layers, with everything else */}
-        {!wide && live && !wall && !strip && !imgs.length && (
+        {!wide && live && !wall && !strip && (
           <div
             ref={dock}
             className={`absolute left-4 top-[66px] z-raised max-w-[calc(100%-84px)] rounded-r3 px-3 py-2 text-2xs text-fg2 shadow-[var(--shadow)] ${glass}`}
@@ -1808,62 +1714,8 @@ export function MapView({
           </button>
         )}
         {!wide && <LayerSheet {...choices} open={sheet} onClose={() => setSheet(false)} />}
-        {imgs.length > 0 && !strip && (
-          <div
-            role="group"
-            aria-label="Satellite picture on the map"
-            className={`absolute z-raised flex items-center gap-0.5 overflow-x-auto rounded-r2 p-1 text-2xs shadow-[var(--shadow)] ${glass}`}
-            style={{ left: wide ? 14 : 16, top: wide ? tools.top + dockH + 8 : 66, maxWidth: 'calc(100% - 72px)' }}
-          >
-            <ImageIcon size={14} className="mx-2 shrink-0 text-fg3" />
-            {imgs.map(i => (
-              <button
-                key={i.key}
-                aria-pressed={shown?.key === i.key}
-                onClick={() => setImgKey(i.key)}
-                title={i.caption}
-                className={`shrink-0 whitespace-nowrap rounded-r2 px-2 py-1 ${shown?.key === i.key ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
-              >
-                {i.label}
-              </button>
-            ))}
-            <button
-              aria-pressed={!shown}
-              onClick={() => setImgKey('off')}
-              className={`shrink-0 rounded-r2 px-2 py-1 ${!shown ? 'bg-sel text-selink' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
-            >
-              Off
-            </button>
-            {shown && (
-              <span className="num shrink-0 whitespace-nowrap px-2 font-mono text-2xs text-fg3">
-                {shortDate(shown.date)}
-              </span>
-            )}
-          </div>
-        )}
-        {peek && (
-          <PeekCard
-            p={peek}
-            cardRef={card}
-            onClose={() => setPeek(null)}
-            onPick={r => {
-              setPeek(null)
-              onPick(r)
-            }}
-            brief={brief}
-            shown={shown}
-            onShow={setImgKey}
-            onEnlarge={setBig}
-            style={{
-              left: wide ? 14 : 8,
-              bottom: cardBottom,
-              maxWidth: wide ? 'min(360px, calc(100% - 72px))' : 'calc(100% - 16px)',
-              maxHeight: `calc(100% - ${cardBottom + (wide ? top + 12 : 116)}px)`,
-            }}
-          />
-        )}
         {/* bottom right, above the timeline, so the legend chips can take the map's full width */}
-        {(wide || !peek) && !wall && !strip && (
+        {!wall && !strip && (
           <div
             data-map-part="zoom"
             className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass.replace('border-line', 'border-edge')}`}
@@ -1995,7 +1847,7 @@ function paintBasemap(m: maplibregl.Map) {
   m.setPaintProperty('bm-roads', 'line-width', ['interpolate', ['linear'], ['zoom'], 5, 0.3, 10, 1.2])
 }
 
-/* ---------------------------------------------------------------- peek cards */
+/* ---------------------------------------------------------------- what a pointer says */
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1)
 /* a country under the pointer: its name, what is happening there, its level where that is shown, and a word where the map hatches it */
 function countryTip(c: CountryRow, hatched: boolean): string[] {
@@ -2018,443 +1870,16 @@ function theatreTip(t: BriefTheatre): string[] {
   return [short(t.name), cap(levelSay(t)), ...(count ? [count] : [])]
 }
 /* any mark: what it is, then one line about it */
-function markTip(f: maplibregl.MapGeoJSONFeature): string[] {
-  const id = f.layer.id,
-    n = f.properties!.point_count as number | undefined
-  if (id === 'aircraft-cluster') return [`${n} aircraft`, 'Press to go closer']
-  if (id === 'bases-q-cluster') return [`${n} sites, none changed`, 'Press to go closer']
-  if (id === 'incidents-n') return [`${n} ship reports`, 'Press to go closer']
-  const x = JSON.parse(f.properties!.json)
-  switch (id) {
-    case 'bases':
-    case 'bases-q':
-      return [x.name.split(',')[0], baseWord(x.state, x.part)]
-    case 'fires':
-      return [x.site ? 'Heat near ' + x.site : fireWord(x.class), `${Math.round(x.mw)} megawatts, ${shortDate(x.date)}`]
-    case 'aircraft':
-      return [x.call || x.hex || 'Military aircraft', (x.d || '').replace(/\s*\(.*\)$/, '') || x.t || ''].filter(
-        Boolean,
-      )
-    case 'ships':
-      return [x.name, x.loc || ''].filter(Boolean)
-    case 'airports':
-      return [x.name, `${x.departures} departures, usually ${Math.round(x.usual)}`]
-    case 'diversions':
-      return [x.call, `${x.kind === 'turnback' ? 'Turned back' : 'Diverted to ' + x.landed}, ${shortDate(x.date)}`]
-    case 'dark':
-      return [
-        `${x.count} ${x.count === 1 ? 'ship' : 'ships'} with no transponder`,
-        `Seen on radar, ${shortDate(x.date)}`,
-      ]
-    case 'loitering':
-      return [x.name || 'A carrier vessel', `Loitering for ${x.hours} hours`]
-    case 'incidents':
-      return [x.what, `${x.where}, ${shortDate(x.day)}`]
-    case 'alerts':
-      return alertTip(x)
-    default:
-      return [`Sea warning ${x.id}`]
+function markTip(f: maplibregl.MapGeoJSONFeature, files: MarkFiles): string[] {
+  const layer = f.layer.id,
+    { id, point_count: n } = f.properties!
+  if (layer === 'aircraft-cluster') return [`${n} aircraft`, 'Press to go closer']
+  if (layer === 'bases-q-cluster') return [`${n} sites, none changed`, 'Press to go closer']
+  if (layer === 'incidents-n') return [`${n} ship reports`, 'Press to list them']
+  if (layer === 'bases' || layer === 'bases-q') {
+    const b = files.live?.bases.find(b => b.id === id)
+    return b ? [b.name.split(',')[0], baseWord(f.properties!.st, b.part)] : []
   }
-}
-/* an official alert: its kind, then the agency with its own level, and where */
-function alertTip(a: MapAlert): string[] {
-  const where = a.countries.length > 1 ? `${a.countries.length} countries` : a.countries[0]?.name
-  return [cap(a.kind), [[a.source, a.level].filter(Boolean).join(' '), where].filter(Boolean).join(', ')]
-}
-function PeekCard({
-  p,
-  cardRef,
-  onClose,
-  onPick,
-  brief,
-  style,
-  shown,
-  onShow,
-  onEnlarge,
-}: {
-  p: Peek
-  cardRef: React.RefObject<HTMLDivElement | null>
-  onClose: () => void
-  onPick: (r: Route) => void
-  brief: Brief
-  style: React.CSSProperties
-  shown: SatImage | null
-  onShow: (key: string) => void
-  onEnlarge: (i: SatImage) => void
-}) {
-  const name = (id?: string) => brief.theatres.find(t => t.id === id)?.name || ''
-  const { units } = usePrefs().prefs
-  const row = 'mt-1 text-xs leading-snug text-fg2'
-  let icon,
-    title: string,
-    sub: string,
-    body: React.ReactNode,
-    action: [string, Route] | null = null
-  if (p.kind === 'base') {
-    const b = p.x,
-      [, col] = baseState(b.state)
-    icon = <Satellite size={15} style={{ color: col }} />
-    title = b.name
-    sub = `${baseWord(b.state, b.part)}${b.last ? ` · last pass ${shortDate(b.last)}` : ''}`
-    body = (
-      <div className="mt-2 flex gap-3">
-        {b.thumb && <img src={asset(b.thumb)} alt="" className="h-16 w-16 shrink-0 rounded-r3 object-cover" />}
-        <p className={row}>{b.why}</p>
-      </div>
-    )
-    action = ['Open site', { v: 'site', id: b.id }]
-  } else if (p.kind === 'fire') {
-    const f = p.x,
-      imgs = fireImages(f),
-      v = f.images?.v
-    icon = <Flame size={15} style={{ color: heatColour(f.score, f.class) }} />
-    title = f.site ? `Heat near ${f.site}` : fireWord(f.class)
-    sub = `${Math.round(f.mw)} MW · ${shortDate(f.date)}${f.time ? ' ' + f.time.slice(11, 16) + ' UTC' : ''}${f.night ? ', night' : ''} · NASA VIIRS`
-    const link =
-      'inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg'
-    body = (
-      <>
-        <p className={`${row} line-clamp-3`}>{f.why || fireWord(f.class)}</p>
-        <div className="mt-2 text-2xs text-fg3">
-          {f.images
-            ? `Sentinel-2 close-up${v === 'scar' ? ': burn scar seen' : v === 'none' ? ': no burn scar seen' : ''}, and that day's VIIRS pass`
-            : "That day's satellite pass"}
-        </div>
-        <div className="mt-1 grid grid-cols-4 gap-2">
-          {imgs.map(i => (
-            <SatThumb
-              key={i.key}
-              i={i}
-              on={shown?.key === i.key}
-              onShow={() => (shown?.key === i.key ? onEnlarge(i) : onShow(i.key))}
-              ring={i.key === 'viirs' ? 6 : 12}
-            />
-          ))}
-        </div>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <a className={link} href={copernicusUrl(f.ll, f.date)} target="_blank" rel="noreferrer">
-            Sentinel-2 <ExternalLink size={11} />
-          </a>
-          <a className={link} href={copernicusUrl(f.ll, f.date, '6-SWIR')} target="_blank" rel="noreferrer">
-            Infrared <ExternalLink size={11} />
-          </a>
-          <a className={link} href={worldviewUrl(f.ll, f.date)} target="_blank" rel="noreferrer">
-            NASA Worldview <ExternalLink size={11} />
-          </a>
-        </div>
-        <p className="mt-1 text-2xs leading-snug text-fg3">
-          Tap a picture to lay it on the map, again to enlarge. {f.images ? 'Close-ups 2.5 km across; ' : ''}VIIRS 26 km
-          across, NASA GIBS.{f.images ? ' Contains modified Copernicus Sentinel data.' : ''}
-        </p>
-      </>
-    )
-    if (f.theatre) action = [`Open ${name(f.theatre)}`, { v: 'theatre', id: f.theatre, tab: 'ground' }]
-  } else if (p.kind === 'air') {
-    const a = p.x,
-      model = (a.d || '').replace(/\s*\(.*\)$/, ''),
-      role = ROLE[a.class] || ROLE.other
-    icon = <Plane size={15} className="text-cool" />
-    title = a.call || a.hex || 'Military aircraft'
-    sub = [model || a.t, a.o || a.ct].filter(Boolean).join(' · ')
-    const alt = typeof a.alt === 'number' ? fmtAlt(a.alt, units) : ''
-    const facts: [string, string][] = (
-      [
-        ['Role', role[0]],
-        ['Type', [model, a.t && `(${a.t})`].filter(Boolean).join(' ')],
-        ['Operator', a.o || ''],
-        ['Registered in', a.ct || ''],
-        ['Tail number', a.r || ''],
-        [
-          'Flying',
-          [alt, a.gs != null && fmtSpeed(a.gs, units), a.trk != null && `track ${Math.round(a.trk)}°`]
-            .filter(Boolean)
-            .join(', '),
-        ],
-        ['Squawk', a.sq ? a.sq + (emergency(a) ? ' (emergency)' : '') : ''],
-      ] as [string, string][]
-    ).filter(f => f[1])
-    const link =
-      'inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg'
-    body = (
-      <>
-        <p className={row}>{role[1]}</p>
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-2xs leading-snug">
-          {facts.map(([k, v]) => (
-            <Fragment key={k}>
-              <dt className="text-fg3">{k}</dt>
-              <dd className="min-w-0 text-fg2">{v}</dd>
-            </Fragment>
-          ))}
-        </dl>
-        {a.rt && <p className="mt-1 text-2xs leading-snug text-fg3">{a.rt[0].toUpperCase() + a.rt.slice(1)}.</p>}
-        {a.hex && (
-          <div className="mt-2 flex flex-wrap gap-2">
-            <a className={link} href={`https://globe.adsb.lol/?icao=${a.hex}`} target="_blank" rel="noreferrer">
-              Track on adsb.lol <ExternalLink size={11} />
-            </a>
-          </div>
-        )}
-      </>
-    )
-    if (a.th && name(a.th)) action = [`Open ${name(a.th)}`, { v: 'theatre', id: a.th, tab: 'ground' }]
-  } else if (p.kind === 'ship') {
-    const x = p.x
-    icon = <Ship size={15} className="text-cool" />
-    title = x.name
-    sub = [x.k, x.flag, x.loc].filter(Boolean).join(' · ')
-    body = <p className={row}>{x.note || x.tx || (x.dest ? `Bound for ${x.dest}` : '')}</p>
-    if (x.th && name(x.th)) action = [`Open ${name(x.th)}`, { v: 'theatre', id: x.th, tab: 'ground' }]
-  } else if (p.kind === 'airport') {
-    const a = p.x,
-      low = airportState(a) === 2
-    icon = (
-      <PlaneLanding size={15} style={{ color: low ? 'var(--z3)' : airportState(a) ? 'var(--z2)' : 'var(--fg3)' }} />
-    )
-    title = a.name
-    sub = `${a.icao} · airline flights, ${shortDate(a.date)} · adsb.lol archive`
-    const week = [
-      a.divertedAway && `${a.divertedAway} diverted away`,
-      a.divertedIn && `${a.divertedIn} diverted in`,
-      a.turnbacks && `${a.turnbacks} turned back`,
-      a.holds && `${a.holds} held before landing`,
-      a.bizjets && `${a.bizjets} business-jet departures${a.bizjetsOut ? `, ${a.bizjetsOut} abroad` : ''}`,
-    ].filter(Boolean)
-    body = (
-      <>
-        <p className={row}>
-          <span className="num font-medium" style={{ color: low ? 'var(--z3-text)' : undefined }}>
-            {a.departures}
-          </span>{' '}
-          departures, against a usual {Math.round(a.usual)} a day over the four weeks before.
-        </p>
-        <p className={row}>Last 7 days: {week.length ? week.join(', ') : 'no diversions, turnbacks or holds'}.</p>
-        <p className="mt-1 text-2xs leading-snug text-fg3">
-          Not tested yet: shown on the map and in the tripwires, kept out of the score until a test on past events
-          passes.
-        </p>
-      </>
-    )
-    if (a.theatre && name(a.theatre))
-      action = [`Open ${name(a.theatre)}`, { v: 'theatre', id: a.theatre, tab: 'ground' }]
-  } else if (p.kind === 'divert') {
-    const d = p.x,
-      tb = d.kind === 'turnback'
-    icon = <Plane size={15} style={{ color: 'var(--z2)' }} />
-    title = tb ? `${d.call} turned back` : `${d.call} diverted to ${d.landed}`
-    sub = [d.type, `${shortDate(d.date)} ${utcTime(d.time)}`].filter(Boolean).join(' · ')
-    body = (
-      <p className={row}>
-        {tb
-          ? `Took off from ${d.from} and landed back there.`
-          : `Flying ${d.from} to ${d.planned}, it came down towards ${d.planned} and landed at ${d.landed} instead.`}{' '}
-        Airline flights seen in the adsb.lol archive, a day behind.
-      </p>
-    )
-    if (d.theatre && name(d.theatre))
-      action = [`Open ${name(d.theatre)}`, { v: 'theatre', id: d.theatre, tab: 'ground' }]
-  } else if (p.kind === 'dark') {
-    const c = p.x
-    icon = <Radar size={15} className="text-fg2" />
-    title = `${c.count} ${c.count === 1 ? 'ship' : 'ships'} with no AIS`
-    sub = `Sentinel-1 radar, ${shortDate(c.date)} · Global Fishing Watch`
-    body = (
-      <p className={row}>
-        Radar saw {c.count === 1 ? 'a vessel' : 'vessels'} in this 10 km square that sent no AIS signal: a ship hiding
-        where it goes, or one too small to carry AIS. The latest pass, about five days behind.
-      </p>
-    )
-    if (c.theatre && name(c.theatre))
-      action = [`Open ${name(c.theatre)}`, { v: 'theatre', id: c.theatre, tab: 'ground' }]
-  } else if (p.kind === 'loiter') {
-    const x = p.x
-    icon = <Anchor size={15} className="text-fg2" />
-    title = x.name || 'A carrier vessel loitering'
-    sub = [x.type.replace(/_/g, ' '), x.flag, `from ${shortDate(x.start.slice(0, 10))}`].filter(Boolean).join(' · ')
-    body = (
-      <p className={row}>
-        Slowed or drifted at sea for {x.hours} {x.hours === 1 ? 'hour' : 'hours'}: how ship-to-ship transfers, and
-        waiting out a threat, look on AIS. Global Fishing Watch, about five days behind.
-      </p>
-    )
-    if (x.theatre && name(x.theatre))
-      action = [`Open ${name(x.theatre)}`, { v: 'theatre', id: x.theatre, tab: 'ground' }]
-  } else if (p.kind === 'news') {
-    const x = p.x
-    icon = <Ship size={15} className="text-happened" />
-    title = x.what
-    sub = [x.where, shortDate(x.day)].join(' · ')
-    body = (
-      <>
-        <p className={row}>{x.text}</p>
-        <p className={row}>
-          Reported by the UK Navy (UKMTO).
-          {x.approx ? ' Its position did not fit its words, so it is placed by the words: approximate.' : ''}
-        </p>
-        <a
-          className="mt-2 inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg"
-          href={x.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Read the report <ExternalLink size={11} />
-        </a>
-      </>
-    )
-    if (x.theatre && name(x.theatre))
-      action = [`Open ${name(x.theatre)}`, { v: 'theatre', id: x.theatre, tab: 'ground' }]
-  } else if (p.kind === 'alert') {
-    const a = p.x
-    icon = <Glyph kind={a.kind} />
-    title = a.title
-    sub = [
-      cap(a.kind),
-      [a.source, a.level].filter(Boolean).join(' '),
-      a.date && dayYear(a.date) + (a.until && a.until !== a.date ? ` to ${dayYear(a.until)}` : ''),
-    ]
-      .filter(Boolean)
-      .join(' · ')
-    body = (
-      <>
-        {a.source === 'IODA' &&
-          a.lines.map((l, i) => (
-            <p key={i} className={row}>
-              {l}
-            </p>
-          ))}
-        <p className={row}>
-          {a.at === 'country'
-            ? `${a.source} names the country, not a place, so the mark sits on its capital.`
-            : `Marked where ${a.source} places it.`}{' '}
-          The agency's own report, not a {NAME} judgement.
-        </p>
-        {a.countries.length > 1 && (
-          <p className={`${row} flex flex-wrap gap-x-2 gap-y-1`}>
-            {a.countries.map(c => (
-              <button key={c.id} className="tap lnk" onClick={() => onPick({ v: 'country', id: c.id })}>
-                {c.name}
-              </button>
-            ))}
-          </p>
-        )}
-        <a
-          className="mt-2 inline-flex items-center gap-1 rounded-r1 border border-line px-2 py-1 text-2xs text-fg2 hover:bg-s2 hover:text-fg"
-          href={a.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Read {a.source}'s report <ExternalLink size={11} />
-        </a>
-      </>
-    )
-    if (a.countries.length === 1) action = [`Open ${a.countries[0].name}`, { v: 'country', id: a.countries[0].id }]
-  } else {
-    const w = p.x
-    icon = <TriangleAlert size={15} className="text-happened" />
-    title = `Navigational warning ${w.id}`
-    sub = w.issued ? `Issued ${w.issued}` : 'NGA'
-    body = <p className={`${row} line-clamp-5`}>{w.text}</p>
-    if (w.theatre && name(w.theatre))
-      action = [`Open ${name(w.theatre)}`, { v: 'theatre', id: w.theatre, tab: 'ground' }]
-  }
-  return (
-    <div
-      ref={cardRef}
-      role="dialog"
-      aria-label={title}
-      className="scroll-thin absolute z-raised w-[360px] overflow-y-auto rounded-r3 border border-line2 bg-[color-mix(in_oklab,var(--s1)_95%,transparent)] p-3 shadow-[var(--shadow)] backdrop-blur-[14px]"
-      style={style}
-    >
-      <div className="flex items-start gap-2">
-        <span className="mt-0.5">{icon}</span>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium">{title}</div>
-          <div className="truncate text-2xs text-fg3">{sub}</div>
-        </div>
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="-mr-1 -mt-1 grid h-7 w-7 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg"
-        >
-          <X size={14} />
-        </button>
-      </div>
-      {body}
-      {action && (
-        <button
-          onClick={() => onPick(action![1])}
-          className="mt-2 rounded-r2 bg-sel px-3 py-1 text-xs font-medium text-selink"
-        >
-          {action[0]}
-        </button>
-      )}
-    </div>
-  )
-}
-
-/* a picture in a card: the one on the map is ringed; tapping it again opens it full size */
-function SatThumb({ i, on, onShow, ring }: { i: SatImage; on: boolean; onShow: () => void; ring: number }) {
-  const [bad, setBad] = useState(false)
-  return (
-    <button
-      onClick={onShow}
-      title={on ? `${i.caption}. Tap again to enlarge` : i.caption}
-      aria-pressed={on}
-      className={`group relative overflow-hidden rounded-r3 border text-left ${on ? 'border-sel ring-1 ring-sel' : 'border-line hover:border-line2'}`}
-    >
-      <span className="relative block aspect-square bg-raised">
-        {bad ? (
-          <span className="grid h-full place-items-center px-1 text-center text-2xs text-fg3">No image</span>
-        ) : (
-          <img
-            src={i.url}
-            alt={i.caption}
-            loading="lazy"
-            onError={() => setBad(true)}
-            className="h-full w-full object-cover"
-          />
-        )}
-        {!bad && (
-          <span
-            className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/80 shadow-[0_0_0_1px_rgba(0,0,0,.35)]"
-            style={{ width: `${ring * 2}%`, height: `${ring * 2}%` }}
-          />
-        )}
-        {on && <Maximize2 size={11} className="absolute right-1 top-1 text-white drop-shadow" />}
-      </span>
-      <span className="block truncate px-1 py-0.5 text-2xs text-fg2">{i.label}</span>
-    </button>
-  )
-}
-
-function Lightbox({ img, onClose }: { img: SatImage; onClose: () => void }) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        onClose()
-      }
-    }
-    addEventListener('keydown', k, true)
-    return () => removeEventListener('keydown', k, true)
-  }, [onClose])
-  return (
-    <div
-      role="dialog"
-      aria-label={img.caption}
-      onClick={onClose}
-      className="fixed inset-0 z-overlay grid place-items-center bg-black/75 p-4 backdrop-blur-[2px]"
-    >
-      <figure onClick={e => e.stopPropagation()} className="relative max-h-full max-w-[min(92vw,900px)]">
-        <img src={img.url} alt={img.caption} className="max-h-[80vh] w-auto rounded-r3" />
-        <figcaption className="mt-2 text-center text-xs text-white/85">{img.caption}</figcaption>
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full bg-white text-black shadow"
-        >
-          <X size={15} />
-        </button>
-      </figure>
-    </div>
-  )
+  const m = findMark(id, files)
+  return m ? [markName(m), markLine(m)] : []
 }

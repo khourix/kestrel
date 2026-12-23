@@ -8,7 +8,7 @@ import { LanePage } from '../place/lane'
 import { NotFound } from '../pages/notfound'
 import type { Brief, CountryIndex, LiveMap, PlacesFile, Route } from '../data/data'
 import { NAME } from '../data/brand'
-import { placesWords, TAB_WORD } from './address'
+import { placesWords, standsOn, TAB_WORD, type ListName, type Under } from './address'
 import { onePlace } from './pairs'
 
 const SignalsView = lazy(() => import('../pages/signals').then(m => ({ default: m.SignalsView })))
@@ -28,9 +28,9 @@ export type RouteData = {
   live?: LiveMap
   countries?: CountryIndex
   places?: PlacesFile
-  signal?: string // the open signal's name, once its file is there
+  opened?: string // the name of the open signal or mark, once its file is there
 }
-export type ViewProps = Omit<RouteData, 'signal'> & {
+export type ViewProps = Omit<RouteData, 'opened'> & {
   go: (r: Route, replace?: boolean) => void
   phone: boolean
   open?: string // the signal in the drawer over this page
@@ -186,17 +186,42 @@ export const ROUTES: Table = {
       />
     ),
   },
-  /* a signal opens in World's panel or in a drawer over another page (holdsSignal); App draws both, so only the title is its own */
+  /* a signal opens in World's panel or in a drawer over another page (inPanel); App draws both, so only the title is its own */
   signal: {
     layout: 'page',
     map: false,
     live: false,
     watch: false,
     nav: 'signals',
-    title: (_, d) => `${d.signal ?? 'Signal'} · ${NAME}`,
+    title: (_, d) => `${d.opened ?? 'Signal'} · ${NAME}`,
     back: r => pageOf(r),
     mark: none,
     key: () => 'signals',
+    view: () => null,
+  },
+  /* a mark of the globe and one of World's lists, in the same panel, each over the place it stands on; App draws them too */
+  mark: {
+    layout: 'dossier',
+    map: true,
+    live: true,
+    watch: true,
+    nav: 'brief',
+    title: (_, d) => `${d.opened ?? 'On the map'} · ${NAME}`,
+    back: r => pageOf(r),
+    mark: none,
+    key: same,
+    view: () => null,
+  },
+  list: {
+    layout: 'dossier',
+    map: true,
+    live: true,
+    watch: true,
+    nav: 'brief',
+    title: r => `${LIST_TITLE[r.list]} · ${NAME}`,
+    back: r => pageOf(r),
+    mark: none,
+    key: same,
     view: () => null,
   },
   ground: {
@@ -282,25 +307,46 @@ export const layoutOf = (r: Route) => per(spec(r).layout, r)
 export const mapOf = (r: Route) => per(spec(r).map, r)
 export const navOf = (r: Route) => per(spec(r).nav, r)
 
-/* the page that is drawn for a route: its own, or for a signal the page it was opened from. A signal opened by a link has none, and
+export const LIST_TITLE: Record<ListName, string> = {
+  tripwires: 'Tripwires',
+  sites: 'Sites that look different',
+  signals: 'Signals far from usual',
+  ships: 'Reports from ships',
+  health: 'Data health',
+}
+
+/* what is opened on top of a page: a signal, a mark of the globe or one of World's lists */
+type Over = Extract<Route, { v: 'signal' | 'mark' | 'list' }>
+export const isOver = (r: Route): r is Over => r.v === 'signal' || r.v === 'mark' || r.v === 'list'
+/* the page that is drawn for a route: its own, or for what is opened on a page that page. A signal opened by a link has none, and
    goes with the page it belongs to: its country's signals, its sea lane, or Signals. The map on its own has no room for one, so there
    it is World's. */
-export const pageOf = (r: Route): Exclude<Route, { v: 'signal' }> => {
+export const pageOf = (r: Route): Exclude<Route, Over> => {
+  if (r.v === 'mark' || r.v === 'list') return r.over ?? { v: 'brief' }
   if (r.v !== 'signal') return r
-  if (r.over && r.over.v !== 'signal') return r.over.v === 'map' ? { v: 'brief' } : r.over
+  if (r.over && !isOver(r.over)) return r.over.v === 'map' ? { v: 'brief' } : r.over
   const pl = r.id.includes('.') ? r.id.slice(r.id.indexOf('.') + 1) : ''
   const at: Route = !pl
     ? { v: 'signals' }
     : pl.length === 3
       ? { v: 'country', id: pl, tab: 'signals' }
       : { v: 'lane', id: pl }
-  return onePlace(at) as Exclude<Route, { v: 'signal' }>
+  return onePlace(at) as Exclude<Route, Over>
 }
-/* a signal opened on World, or on a page in its right panel, is a page in that panel itself; on any other page it is a drawer */
-export const holdsSignal = (r: Route) => {
-  if (r.v !== 'signal') return false
+/* the place a mark or a list stands on when it is opened over a page: World, which has no name of its own, over any page that is no
+   place in World's panel */
+export const placeUnder = (r: Route): Under | undefined => (standsOn(r) && r.v !== 'brief' ? r : undefined)
+/* World's right panel holds a mark, a list, and a signal opened on World or on a page in that panel; on any other page a signal is a
+   drawer */
+export const inPanel = (r: Route) => {
+  if (r.v !== 'signal') return isOver(r)
   const under = pageOf(r)
   return under.v === 'brief' || layoutOf(under) === 'dossier'
 }
 /* which page a route draws, so that the same one is not drawn anew */
-export const keyOf = (r: Route) => (holdsSignal(r) && 'id' in r ? 'signal/' + r.id : spec(pageOf(r)).key(pageOf(r)))
+export const keyOf = (r: Route) =>
+  !inPanel(r)
+    ? spec(pageOf(r)).key(pageOf(r))
+    : r.v === 'list'
+      ? `list/${r.list}/${r.at?.join() ?? ''}`
+      : `${r.v}/${'id' in r ? r.id : ''}`

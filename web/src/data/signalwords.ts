@@ -6,6 +6,7 @@ import { short, shortDate, type Brief, type Signal } from './data'
    sums) reads 3 per level it moved in 14 days, a rating series ("event", CrisisWatch) 2.5 per point of its rating (stats.STEP_Z,
    stats.EVENT_Z), so those are not in SD */
 export const scoring = (s: Pick<Signal, 'status' | 'z'>) => s.status === 'ok' && s.z != null
+export const isStrong = (s: Pick<Signal, 'status' | 'z'>) => scoring(s) && Math.abs(s.z!) >= 3
 export const inSD = (s: Pick<Signal, 'event'>) => s.event !== 'step' && s.event !== 'event'
 export const STATUS: Record<string, string> = {
   ok: 'scoring',
@@ -37,6 +38,8 @@ export const basisWords = (s: Signal) =>
     : s.replacedBy
       ? "Counted over the theatre's area. The theatre is now scored on its countries added up, so this one is kept out of the score."
       : "Counted over the theatre's area: none of its countries has this signal on its own yet."
+/* "every 6 hours" at the start of a line */
+export const capital = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 /* a signal's name inside a sentence: "port calls", but "Wikipedia views" and "GPS" */
 export const lowerFirst = (s: string) =>
   /^[A-Z][a-z]/.test(s) && !s.startsWith('Wikipedia') ? s[0].toLowerCase() + s.slice(1) : s

@@ -160,7 +160,31 @@ screen itself. Every part and state of it is on `?kit`.
 - The place's name in the head, where it is a step on the way back, returns to it; Escape and Back do the same.
 - ↑ and ↓ go through the list a page was opened from: the panel at the left, a country's signals, a theatre's sites. They do so with the
   focus in the list, on the page's name or nowhere, and scroll the page everywhere else.
-- A past day replaces the first card with that day's level and its tripwires, and says that the rest is today's.
+- Everything the globe marks has a page: a ship report, an aircraft, a warship, a heat, an alert, an airport, a sea warning, a flight
+  that landed elsewhere, a ship gone dark, one that waited at sea. It says first in a sentence what the thing is, then what is known of
+  it, then the others near it, then its source. A source's own words are given whole and named as its own. `web/src/place/mark.tsx`.
+- A mark's name in its address is one that does not change from one run to the next (`web/src/data/marks.ts`): the report's number, the
+  aircraft's code, the hull number, the agency's own number. A mark that has left the data says so and opens the page it stood on.
+- The layer of an open mark is on the globe while its page is open, whatever Layers says, and the globe comes as near as that kind of
+  mark needs. Several marks in one ring open as a list of what is there.
+- Five lists: reports from ships, sites that look different, tripwires, signals far from usual, and data health
+  (`web/src/place/lists.tsx`). Each has the address its count or its button leads to, and what is opened from it steps through it.
+- A past day, chosen on the timeline, is a page too: the world's, with its own four counts and events, or an open theatre's, whose first
+  card gives that day's level, tripwires and events and says that the rest is today's. Any other page gives way to the world's day.
+
+## The timeline
+
+The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`; what counts as an event is in `web/src/data/events.ts`).
+
+- Five rows of dots, one colour to a row as on the globe: ships attacked, sites changed, tripwires, unusual heat, official alerts. A
+  bigger dot is a bigger day; a faint point is a day with nothing. Where a source keeps fewer days, the older ones have no point.
+- It is one control, a slider over the days, so it takes one Tab stop. A press or a drag picks a day; ← and → step through them from
+  anywhere on World. The pointer gets the day in words, and "Table" gives every number.
+- With a theatre open it counts that theatre's events only, and says whose they are.
+- Play goes through the days at 900 ms each and stops at today. Escape stops it, and Escape again goes back to today.
+- Folded, it is one row: the days as bars of everything together, or "Nothing recorded here".
+- On a past day the globe shows what that day had: the land's colour where that day's levels are kept, its ship reports, sites, heat and
+  alerts. What has no history (aircraft, warships, airports, warnings) is off, and Layers says "Not kept for past days".
 
 ## A place's page
 

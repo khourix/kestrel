@@ -35,6 +35,8 @@ import {
 } from '../data/data'
 import { Explain, Lnk, NowMark, Shape, Spark } from '../components/ui'
 import { ChartTable } from '../components/charttable'
+import { EventList } from '../components/eventlist'
+import { eventRows } from '../data/events'
 import { DANGER_FULL, Meter } from '../components/meter'
 import { useTravel } from '../components/pane'
 import { NoSuch } from '../pages/notfound'
@@ -198,6 +200,8 @@ export function TheatreView({
                 t={t}
                 day={{ day: rp.day, level: day?.level ?? null, wires: day?.wires ?? null }}
                 brief={brief}
+                live={live}
+                go={go}
               />
             ) : t.warning ? (
               <NextFourWeeks w={t.warning} why={t.why} />
@@ -322,22 +326,37 @@ function NowLine({
 }
 
 /* ---------------------------------------------------------------- Now */
-/* a replayed day keeps the level and the tripwires alone: the day in a sentence, and which cards are its own */
+/* a past day keeps the level, the tripwires and what was recorded: the day in a sentence, its events, and which cards are its own */
 function DayCard({
   t,
   day,
   brief,
+  live,
+  go,
 }: {
   t: Theatre
   day: { day: string; level: string | null; wires: string[] | null }
   brief: Brief
+  live?: LiveMap
+  go: Go
 }) {
   const lit = wiresOn(t, day.wires)
+  const rows = useMemo(
+    () => eventRows(brief.feed.filter(f => f.theatre === t.id)).filter(r => r.day === day.day),
+    [brief.feed, t.id, day.day],
+  )
   return (
     <Card id="now" title={`On ${shortDate(day.day)}`}>
       <p data-lead className="font-serif text-md leading-snug text-fg [text-wrap:pretty]">
         {daySummary(t.name, day.day, day.level, lit && lit.map(wireName), brief.warningSince)}
       </p>
+      <div className="mt-3 border-t border-line pt-2">
+        {rows.length ? (
+          <EventList rows={rows} brief={brief} live={live} name={() => ''} here go={go} />
+        ) : (
+          <p className="text-xs text-fg2">Nothing was recorded here that day.</p>
+        )}
+      </div>
       <CardNote>
         {!!day.level &&
           !!brief.warningSince &&
@@ -345,6 +364,9 @@ function DayCard({
           `The early warning began on ${shortDate(brief.warningSince)}. Until then a theatre's level was that of its countries. `}
         The tripwires below are that day's. Everything else on this page is today's.
       </CardNote>
+      <Lnk to={{ v: 'brief' }} go={go} className="tap lnk mt-3 inline-block text-xs">
+        The whole world on {shortDate(day.day)}
+      </Lnk>
     </Card>
   )
 }
