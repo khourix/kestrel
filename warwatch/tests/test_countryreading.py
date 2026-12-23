@@ -58,6 +58,23 @@ class JoinRule(unittest.TestCase):
             self.assertNotIn(f, joins)
 
 
+class ShownLevels(unittest.TestCase):
+    """A level outside the reading has a floor; the same level in the reading is scored as its test scored it."""
+
+    def _ping(self, passes):
+        ds = [(dt.date(2026, 12, 11) - dt.timedelta(days=459 - i)).isoformat() for i in range(460)]
+        rec = ({"net_ping": {"AI": {d: 6.0 if i >= 453 else 7.0 for i, d in enumerate(ds)}}}, {"ioda": ds})
+        rs, roles = CR.rows(rec, "AIA", "NA", {"net_ping": {"world": {"pass": passes}}}, iso2="AI", today="2026-12-12")
+        r = next(r for r in rs if r["family"] == "net_ping")
+        return roles["net_ping"], r["scored"], r["score"]["z"]
+
+    def test_one_block_of_seven_is_not_strong_beside_a_reading(self):
+        self.assertEqual(self._ping(False), ("context", False, -1.0))
+
+    def test_a_level_in_the_reading_keeps_the_scale_of_its_test(self):
+        self.assertEqual(self._ping(True), ("reading", True, -5.0))
+
+
 class Reading(unittest.TestCase):
     def test_one_domain_gives_no_reading_and_says_why(self):
         tests = {"news_conflict": {"world": {"pass": True}}}

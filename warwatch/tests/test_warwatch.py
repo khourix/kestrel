@@ -102,6 +102,17 @@ class TestStats(unittest.TestCase):
         big = [(day(i), 1000.0 + (i * 37 % 101) * 3) for i in range(420)]
         self.assertEqual(stats.score_series(big, "daily", scale="count"), stats.score_series(big, "daily"))   # no effect at volume
 
+    def test_noise_floor_on_a_level_that_hardly_ever_moves(self):
+        """One network block of seven (Anguilla), or half a percent of Taiwan's, read as maximal over a year that never moved."""
+        day = lambda i: (dt.date(2025, 1, 1) + dt.timedelta(days=i)).isoformat()
+        z = lambda usual, now, scale: stats.score_series([(day(i), usual) for i in range(413)] + [(day(413 + i), now) for i in range(7)], "daily", scale=scale)["z"]
+        self.assertEqual(z(7.0, 6.0, None), -5.0)
+        self.assertEqual(z(7.0, 6.0, ("level", 0.01, 1.0)), -1.0)
+        self.assertEqual(z(135726.0, 136370.0, None), 5.0)
+        self.assertLess(z(135726.0, 136370.0, ("level", 0.01, 1.0)), 0.5)
+        self.assertEqual(z(10000.0, 9000.0, ("level", 0.01, 1.0)), -5.0)   # a tenth of a country's network gone still reaches the cap
+        self.assertAlmostEqual(stats.noise_floor(("level", 0.01, 0.0), 0.97), 0.0097)
+
     def test_every_daily_count_family_has_a_floor(self):
         for s in catalog.SERIES:
             if s["kind"] == "daily" and s["id"].startswith(("adsb_", "package_", "gpsjam_", "notam_", "nga_", "tzeva_")):

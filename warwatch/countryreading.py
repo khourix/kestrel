@@ -120,8 +120,8 @@ def role(tests, family, continent):
 
 def rows(record, iso3, continent, tests, iso2=None, today=None, end=None, asof=None):
     """-> (engine rows, roles). One row per family with a domain: id '<family>.<iso3 lower>', theatre iso3, domain,
-    direction, lag, kind 'daily', points and score (stats.score_series with the family's scale), and scored False for a
-    context number so the engine skips it. A family whose newest point is older than STALE_DAYS before `today` gets no score.
+    direction, lag, kind 'daily', points and score (stats.score_series with the family's scale; a context number's level has a
+    floor, countryfamilies.shown_scale), and scored False for a context number so the engine skips it. A family whose newest point is older than STALE_DAYS before `today` gets no score.
     end: score as of this day (the points up to it), for the trend. asof: score as the build would have on this day, each
     family from its points on or before asof minus its usual delay (validate_country.points_of's rule), for the checks."""
     iso2 = iso2 or _iso2(iso3)
@@ -136,7 +136,8 @@ def rows(record, iso3, continent, tests, iso2=None, today=None, end=None, asof=N
         # review of K2b: live freshness is judged against today minus the family's delay, the rule the checks use, so a family
         # that runs late by design (port calls, 8 days) reads live in the build as it did in check 1
         ref = stop if asof else (dt.date.fromisoformat(today) - dt.timedelta(days=CF.delay(f))).isoformat()
-        score = (stats.score_series(pts, "daily", scale=CF.SCALE[CF.kind(f)])
+        scale = CF.SCALE[CF.kind(f)] if roles[f] == "reading" else CF.shown_scale(f)
+        score = (stats.score_series(pts, "daily", scale=scale)
                  if pts and _fresh(pts, ref) and not flat(pts) else None)
         out.append({"id": f"{f}.{iso3.lower()}", "family": f, "theatre": iso3, "domain": CF.domain(f), "direction": CF.direction(f),
                     "lag": CF.lagging(f), "kind": "daily", "points": pts, "score": score, "scored": roles[f] == "reading"})

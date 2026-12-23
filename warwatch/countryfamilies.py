@@ -48,6 +48,11 @@ FAMILIES = {
     "net_tests": (("ooni",), "count", "up", 1, None, False),
 }
 SCALE = {"count": "count", "share": ("share", 1.0), "level": None}   # the scale stats.score_series reads for each kind
+# A level outside a reading is shown with a floor: one SD is at least 1% of its usual, and at least one address block for the two
+# network counts. Without it a tiny place that went from 7 blocks to 6, or Taiwan's 135,726 to 136,370, read the maximum
+# (22 December 2026: 51 of the 233 strong country signals). A level that joins a reading keeps SCALE, the scale its test was run on.
+LEVEL_PART = 0.01
+LEVEL_STEP = {"net_bgp": 1.0, "net_ping": 1.0}
 GROUP = {"logistics": "Logistics", "financial": "Markets", "behavioral": "People", "geospatial": "Physical", "information": "News"}
 ALWAYS_CONTEXT = ("deaths",)
 
@@ -63,6 +68,11 @@ def sources(f):
 
 def kind(f):
     return FAMILIES[f][1]
+
+
+def shown_scale(f):
+    """The scale of a family that is shown but is not in the reading: SCALE, with a floor for a level (LEVEL_PART, LEVEL_STEP)."""
+    return ("level", LEVEL_PART, LEVEL_STEP.get(f, 0.0)) if kind(f) == "level" else SCALE[kind(f)]
 
 
 def direction(f):

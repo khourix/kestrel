@@ -103,6 +103,7 @@ class Build(unittest.TestCase):
         by = {s["id"]: s for s in series}
         self.assertNotIn("replaced_by", by["cfr_http_israel"])
         self.assertEqual((by["sum_web_traffic_israel"]["scored"], by["sum_web_traffic_israel"]["context"]), (False, True))
+        self.assertEqual(by["sum_web_traffic_israel"]["scale"], ("level", 0.01, 0.0))   # as the country's own page scores it
         self.assertEqual(engine.theatre_items(series, "israel"), before)
 
     def test_ukraine_keeps_its_military_aircraft_box(self):

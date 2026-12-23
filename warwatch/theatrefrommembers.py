@@ -283,6 +283,8 @@ def apply(series, summed, where=None):
                         n += 1
             else:
                 s["scored"], s["context"] = False, True
+                if CF.kind(s["family"]) == "level":
+                    s["scale"] = CF.shown_scale(s["family"])   # as the country's own page scores it
             series.append(s)
     for s in series:
         s.setdefault("basis", "box")
