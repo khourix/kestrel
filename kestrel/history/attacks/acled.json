@@ -18,108 +18,108 @@
  },
  "theatres": {
   "afpak": {
-   "last4": 357,
-   "p": 0.001,
-   "usual4": 501
+   "last4": 359,
+   "p": 0.0013,
+   "usual4": 505
   },
   "car": {
-   "last4": 21,
-   "p": 0.025,
-   "usual4": 42
+   "last4": 13,
+   "p": 0.0231,
+   "usual4": 35
   },
   "drc": {
-   "last4": 226,
-   "p": 0.0028,
-   "usual4": 212
+   "last4": 206,
+   "p": 0.0021,
+   "usual4": 224
   },
   "europe_east": {
-   "flaring": true,
+   "flaring": false,
    "jump": "2026-11-16",
-   "last4": 6,
+   "last4": 1,
    "p": 0.0,
    "usual4": 2
   },
   "gulf": {
    "flaring": true,
    "jump": "2026-11-23",
-   "last4": 47,
+   "last4": 50,
    "p": 0.0,
-   "usual4": 33
+   "usual4": 31
   },
   "horn": {
-   "last4": 211,
-   "p": 0.017,
-   "usual4": 172
+   "last4": 201,
+   "p": 0.0161,
+   "usual4": 184
   },
   "iran": {
-   "last4": 47,
-   "p": 0.191,
-   "usual4": 60
+   "last4": 29,
+   "p": 0.1315,
+   "usual4": 58
   },
   "iraq": {
-   "last4": 36,
-   "p": 0.0346,
+   "last4": 34,
+   "p": 0.0307,
    "usual4": 58
   },
   "israel": {
-   "last4": 486,
-   "p": 0.0053,
-   "usual4": 511
+   "last4": 429,
+   "p": 0.0048,
+   "usual4": 528
   },
   "korea": {
    "last4": 1,
-   "p": 0.0067,
+   "p": 0.0063,
    "usual4": 0
   },
   "lake_chad": {
-   "last4": 818,
-   "p": 0.0006,
-   "usual4": 928
+   "last4": 717,
+   "p": 0.0004,
+   "usual4": 940
   },
   "lebanon": {
-   "last4": 571,
-   "p": 0.0113,
-   "usual4": 696
+   "last4": 532,
+   "p": 0.0075,
+   "usual4": 727
   },
   "libya": {
-   "last4": 6,
-   "p": 0.0388,
-   "usual4": 24
+   "last4": 16,
+   "p": 0.0638,
+   "usual4": 25
   },
   "mozambique": {
-   "last4": 43,
-   "p": 0.1622,
-   "usual4": 22
+   "last4": 41,
+   "p": 0.1222,
+   "usual4": 25
   },
   "myanmar": {
-   "last4": 551,
-   "p": 0.0009,
-   "usual4": 768
+   "last4": 559,
+   "p": 0.001,
+   "usual4": 769
   },
   "sahel": {
-   "last4": 323,
-   "p": 0.0038,
-   "usual4": 295
+   "last4": 327,
+   "p": 0.0035,
+   "usual4": 277
   },
   "scs": {
-   "last4": 28,
-   "p": 0.0256,
-   "usual4": 33
+   "last4": 39,
+   "p": 0.0405,
+   "usual4": 34
   },
   "southasia": {
-   "last4": 361,
-   "p": 0.0014,
-   "usual4": 447
+   "last4": 355,
+   "p": 0.0017,
+   "usual4": 474
   },
   "sudan": {
-   "last4": 391,
-   "p": 0.0028,
-   "usual4": 343
+   "last4": 352,
+   "p": 0.0023,
+   "usual4": 339
   },
   "syria": {
-   "last4": 210,
-   "p": 0.0015,
-   "usual4": 227
+   "last4": 197,
+   "p": 0.0017,
+   "usual4": 218
   },
   "taiwan": {
    "last4": 0,
@@ -127,27 +127,27 @@
    "usual4": 0
   },
   "thai_cambodia": {
-   "last4": 8,
-   "p": 0.2224,
-   "usual4": 15
+   "last4": 9,
+   "p": 0.2327,
+   "usual4": 13
   },
   "ukraine": {
-   "last4": 6861,
+   "last4": 6659,
    "p": 0.0002,
-   "usual4": 7229
+   "usual4": 7218
   },
   "venezuela": {
-   "last4": 17,
-   "p": 0.0291,
-   "usual4": 28
+   "last4": 23,
+   "p": 0.0266,
+   "usual4": 24
   },
   "yemen": {
    "flaring": true,
-   "jump": "2026-12-07",
-   "last4": 1899,
+   "jump": "2026-12-14",
+   "last4": 2281,
    "p": 0.0,
-   "usual4": 221
+   "usual4": 232
   }
  },
- "to": "2026-12-13"
+ "to": "2026-12-20"
 }
