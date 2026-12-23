@@ -22,7 +22,7 @@
 "UKMTO 14: Attack, Other near Northern Arabian Gulf 2026-03-05",2026-03-05,29.55,48.833333333333336
 "UKMTO 15: Attack, Tug Tug near Strait of Hormuz 2026-03-06",2026-03-06,26.45,56.416666666666664
 "UKMTO 15: Attack, Tug near Strait of Hormuz 2026-03-06",2026-03-06,26.45,56.416666666666664
-"UKMTO 16: Attack, Other Merchant near Arabian Sea 2026-03-07",2026-03-07,27.216666666666665,49.71666666666667
+"UKMTO 16: Attack, Other Merchant near Arabian Sea 2026-03-07",2026-03-07,27.217,49.67
 "UKMTO 17: Suspicious Activity, Cargo GH  KAHLO near Southern Arabian Gulf 2026-03-10",2026-03-10,25.083333333333332,54.266666666666666
 "UKMTO 17: Suspicious Activity, Cargo GH KAHLO near Southern Arabian Gulf 2026-03-10",2026-03-10,25.083333333333332,54.266666666666666
 "UKMTO 18: Attack, Other Merchant vessel near Southern Arabian Gulf 2026-03-11",2026-03-11,25.95,55.5
@@ -49,7 +49,7 @@
 "UKMTO 32: Attack, Cargo near Central Arabian Gulf 2026-04-07",2026-04-07,26.209722222222222,53.709722222222226
 "UKMTO 36: Attack, Cargo GOLD AUTUMN near Indian Ocean Basin 2026-04-07",2026-04-07,21.78972222222222,61.797222222222224
 "UKMTO 34: Suspicious Activity, Pleasure craft Sailing Vessel near Southern Red Sea 2026-04-12",2026-04-12,13.99638888888889,42.82333333333333
-"UKMTO 37: Attack, Tanker near Strait of Hormuz 2026-04-18",2026-04-18,24.283333333333335,52.63333333333333
+"UKMTO 37: Attack, Tanker near Strait of Hormuz 2026-04-18",2026-04-18,26.55,56.45
 "UKMTO 38: Attack, Merchant near Strait of Hormuz 2026-04-18",2026-04-18,26.733333333333334,56.68333333333333
 "UKMTO 39: Suspicious Activity, Merchant near Strait of Hormuz 2026-04-18",2026-04-18,26.366666666666667,56.56666666666667
 "UKMTO 41: Attack, Other - near Strait of Hormuz 2026-04-22",2026-04-22,26.516666666666666,56.78333333333333
@@ -60,7 +60,7 @@
 "UKMTO 45: Hijack, Merchant near Somali Basin 2026-04-26",2026-04-26,8.933333333333334,50.53333333333333
 "UKMTO 46: Hijack, Merchant Cargo near Somali Basin 2026-04-26",2026-04-26,7.05,49.45
 "UKMTO 46: Hijack, Merchant near Somali Basin 2026-04-26",2026-04-26,7.05,49.45
-"UKMTO 47: Suspicious Activity, Tanker near Indian Ocean Basin 2026-04-28",2026-04-28,3.25,56.4
+"UKMTO 47: Suspicious Activity, Tanker near Indian Ocean Basin 2026-04-28",2026-04-28,2.04,53.679
 "UKMTO 48: Suspicious Activity, Cargo Merchant Vessel near Gulf of Aden 2026-05-01",2026-05-01,12.75,47.934444444444445
 "UKMTO 48: Suspicious Activity, Cargo near Gulf of Aden 2026-05-01",2026-05-01,12.75,47.934444444444445
 "UKMTO 49: Suspicious Activity, Cargo Merchant Vessel near Gulf of Aden 2026-05-02",2026-05-02,13.583333333333334,50.2025
@@ -88,8 +88,8 @@
 "UKMTO 67: Suspicious Activity, Tanker near Gulf of Oman 2026-06-11",2026-06-11,24.866666666666667,56.766666666666666
 "UKMTO 68: Attack, Tanker near Strait of Hormuz 2026-06-12",2026-06-12,26.116666666666667,56.56666666666667
 "UKMTO 69: Attack, Cargo Merchant near Gulf of Aden 2026-06-15",2026-06-15,13.172777777777778,46.445
-"UKMTO 70: Attack, Tanker Merchant Vessel near Gulf of Aden 2026-06-15",2026-06-15,12.4,46.766666666666666
-"UKMTO 70: Attack, Tanker near Gulf of Aden 2026-06-15",2026-06-15,12.4,46.766666666666666
+"UKMTO 70: Attack, Tanker Merchant Vessel near Gulf of Aden 2026-06-15",2026-06-15,11.482,46.345
+"UKMTO 70: Attack, Tanker near Gulf of Aden 2026-06-15",2026-06-15,11.482,46.345
 "UKMTO 71: Attack, Merchant Merchant Vessel near Gulf of Aden 2026-06-17",2026-06-17,13.243333333333334,46.75333333333333
 "UKMTO 71: Attack, Merchant near Gulf of Aden 2026-06-17",2026-06-17,13.243333333333334,46.75333333333333
 "UKMTO 72: Suspicious Activity, Other near Gulf of Aden 2026-06-21",2026-06-21,14.5,50.31666666666667
@@ -159,8 +159,8 @@
 "UKMTO 129: Advisory, Merchant near UKMTO VRA 2026-09-09",2026-09-09,26.517222222222223,56.57
 "UKMTO 130: Attack, Tanker near Southern Arabian Gulf 2026-09-09",2026-09-09,25.5,54.916666666666664
 "UKMTO 130: Attack, Tanker tanker near Southern Arabian Gulf 2026-09-09",2026-09-09,25.5,54.916666666666664
-"UKMTO 131: Attack, Tanker TANKER near Northern Red Sea 2026-09-09",2026-09-09,29.583333333333332,48.75
-"UKMTO 131: Attack, Tanker near Northern Red Sea 2026-09-09",2026-09-09,29.583333333333332,48.75
+"UKMTO 131: Attack, Tanker TANKER near Northern Red Sea 2026-09-09",2026-09-09,29.64,48.85
+"UKMTO 131: Attack, Tanker near Northern Red Sea 2026-09-09",2026-09-09,29.64,48.85
 "UKMTO 132: Suspicious Activity, Cargo General cargo near Gulf of Aden 2026-09-10",2026-09-10,13.4,47.96666666666667
 "UKMTO 133: Attack, Merchant Merchant Vessel near Strait of Hormuz 2026-09-10",2026-09-10,26.261666666666667,56.185
 "UKMTO 133: Attack, Merchant near Strait of Hormuz 2026-09-10",2026-09-10,26.261666666666667,56.185
@@ -284,7 +284,7 @@
 "UKMTO 222: Suspicious Activity, Tanker near Southern Arabian Gulf 2026-11-25",2026-11-25,25.416666666666668,54.2
 "UKMTO 223: Attack, Other near Strait of Hormuz 2026-11-25",2026-11-25,26.1,56.55
 "UKMTO 224: Advisory, Cargo near Gulf of Oman 2026-11-26",2026-11-26,24.716666666666665,57.2
-"UKMTO 225: Hijack, Cargo near Gulf of Aden 2026-11-28",2026-11-28,12.933333333333334,48.766666666666666
+"UKMTO 225: Hijack, Cargo near Gulf of Aden 2026-11-28",2026-11-28,13.226,47.405
 "UKMTO 226: Attack, Tanker near Strait of Hormuz 2026-11-28",2026-11-28,26.133333333333333,56.55
 "UKMTO 227: Attack, Tug near Strait of Hormuz 2026-11-28",2026-11-28,25.683333333333334,56.45
 "UKMTO 28082035: Hijack, Cargo near Gulf of Aden 2026-11-28",2026-11-28,12.933333333333334,48.766666666666666
@@ -313,8 +313,8 @@
 "UKMTO 246: Suspicious Activity, Other near Gulf of Aden 2026-12-15",2026-12-15,14.333333333333334,52.75
 "UKMTO 247: Attack, Other near Strait of Hormuz 2026-12-15",2026-12-15,26.416666666666668,56.483333333333334
 "UKMTO 28082035: Illegal Boarding, Other near Gulf of Aden 2026-12-15",2026-12-15,14.333333333333334,52.75
-"UKMTO 248: Attack, Tanker N/A near Northern Arabian Gulf 2026-12-16",2026-12-16,28.25,5.038888888888889
-"UKMTO 248: Attack, Tanker near Northern Arabian Gulf 2026-12-16",2026-12-16,28.25,5.038888888888889
+"UKMTO 248: Attack, Tanker N/A near Northern Arabian Gulf 2026-12-16",2026-12-16,29.0,49.5
+"UKMTO 248: Attack, Tanker near Northern Arabian Gulf 2026-12-16",2026-12-16,29.0,49.5
 "UKMTO 249: Suspicious Activity, Other - near Gulf of Oman 2026-12-16",2026-12-16,25.15,56.56666666666667
 "UKMTO 250: Attack, Tanker - near Gulf of Aden 2026-12-16",2026-12-16,11.8,43.666666666666664
 "UKMTO 251: Attack, Tanker near Northern Arabian Gulf 2026-12-16",2026-12-16,29.616666666666667,48.766666666666666
@@ -330,10 +330,10 @@
 "UKMTO 260: Attack, Tanker tkr near Southern Red Sea 2026-12-20",2026-12-20,17.3,42.13333333333333
 "UKMTO 257: Attack, Tanker - near Strait of Hormuz 2026-12-21",2026-12-21,26.333333333333332,56.266666666666666
 "UKMTO 258: Attack, Tanker vsl near Gulf of Oman 2026-12-21",2026-12-21,24.55,56.7
-"UKMTO 259: Attack, Tanker near Northern Arabian Gulf 2026-12-21",2026-12-21,21.15,48.93333333333333
-"UKMTO 259: Attack, Tanker tkr near Northern Arabian Gulf 2026-12-21",2026-12-21,21.15,48.93333333333333
-"UKMTO 261: Attack, Tanker near Gulf of Oman 2026-12-22",2026-12-22,25.266666666666666,65.48333333333333
-"UKMTO 261: Attack, Tanker tkr near Gulf of Oman 2026-12-22",2026-12-22,25.266666666666666,65.48333333333333
+"UKMTO 259: Attack, Tanker near Northern Arabian Gulf 2026-12-21",2026-12-21,29.593,48.904
+"UKMTO 259: Attack, Tanker tkr near Northern Arabian Gulf 2026-12-21",2026-12-21,29.593,48.904
+"UKMTO 261: Attack, Tanker near Gulf of Oman 2026-12-22",2026-12-22,25.258,56.451
+"UKMTO 261: Attack, Tanker tkr near Gulf of Oman 2026-12-22",2026-12-22,25.258,56.451
 "UKMTO 262: Attack, Cargo cargo near Gulf of Oman 2026-12-22",2026-12-22,25.316666666666666,56.53333333333333
 "UKMTO 262: Attack, Cargo near Gulf of Oman 2026-12-22",2026-12-22,25.316666666666666,56.53333333333333
 "UKMTO 263: Advisory, Cargo near Gulf of Oman 2026-12-22",2026-12-22,25.093055555555555,57.11361111111111
