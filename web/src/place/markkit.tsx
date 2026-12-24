@@ -1,7 +1,7 @@
 /* The marks and the lists on the ?kit page: what the page of each kind of mark holds, a list's rows, and the timeline in its states. Sample
    data, and links that go nowhere. */
 import type { Brief, FeedItem, LiveMap, MapAlert, Route, ShipReport } from '../data/data'
-import { laneMarks } from '../data/lane'
+import { laneMarks } from '../data/livelane'
 import { marksOf } from '../data/marks'
 import { MARKS } from '../app/address'
 import { Timeline } from '../components/timeline'

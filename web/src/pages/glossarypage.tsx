@@ -24,7 +24,7 @@ import {
   type Now,
 } from '../data/data'
 import { NAME, FORMER } from '../data/brand'
-import { laneOn } from '../data/lane'
+import { laneOn } from '../data/livelane'
 
 /* The Guide on one screen (proposal 10): an index on the left with a search, and the part picked on the right. "How to read it"
    is a live row of World's list with five callouts (pointing at a callout lights its part in the row), the two scales with the chance each

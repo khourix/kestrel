@@ -46,7 +46,7 @@ import {
   type MarkFiles,
 } from '../data/marks'
 import { eventsOn } from '../data/events'
-import { laneOn, type LaneMark, type LaneMarks } from '../data/lane'
+import { laneOn, type LaneMark, type LaneMarks } from '../data/livelane'
 import type { MarkKind } from '../app/address'
 import type { Focus } from './sat'
 import { baseWord } from '../pages/ground'

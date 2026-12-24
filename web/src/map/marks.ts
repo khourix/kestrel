@@ -381,7 +381,7 @@ export function addLiveLayers(m: maplibregl.Map) {
     layout: { 'circle-sort-key': ['-', ['get', 'age']] },
     paint: {},
   })
-  /* the live lane's marks (data/lane.ts). Sirens lie over everything: a red point while they sound, an orange one for a new alert in
+  /* the live lane's marks (data/livelane.ts). Sirens lie over everything: a red point while they sound, an orange one for a new alert in
      Ukraine, a hollow one where an alert has stood for days */
   for (const [id, icon, size] of [
     ['hot', 'box', 0.7],

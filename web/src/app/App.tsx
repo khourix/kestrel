@@ -25,7 +25,7 @@ import { last30 } from '../data/events'
 import { Timeline } from '../components/timeline'
 import { Dispatch, Status, type Kind } from '../pages/watch'
 import { Today } from '../pages/today'
-import { mapNow, marksIn, sounding, useLane } from '../data/lane'
+import { mapNow, marksIn, sounding, useLiveLaneMap } from '../data/livelane'
 import { Board, WorldTabs, useBoardOrder, type List } from '../pages/board'
 import { byRegion, type CountryOrder, type Order } from '../data/list'
 import { NotificationBell } from './bell'
@@ -247,8 +247,8 @@ const showsMap = (r: Route) => mapOf(r)
 function Shell({ brief }: { brief: Brief }) {
   const [liveOn, setLiveOn] = useState(needsLive)
   const built = useLiveMap(liveOn).data
-  /* the live lane (data/lane.ts): the aircraft and ships where they are now, and marks of its own */
-  const lane = useLane()
+  /* the live lane (data/livelane.ts): the aircraft and ships where they are now, and marks of its own */
+  const lane = useLiveLaneMap()
   const live = mapNow(built, lane),
     laneNow = marksIn(lane)
   const loadLive = useCallback(() => setLiveOn(true), [])

@@ -1,6 +1,6 @@
 /* The live lane on the ?kit page: the Live card in each of its states, fed sample data. The lane itself is not opened here. */
 import type { Brief } from '../data/data'
-import type { FeedState, Item, Lane } from '../data/lane'
+import type { FeedState, Item, Lane } from '../data/livelane'
 import { LiveBox } from '../pages/livecard'
 
 const NOW = Date.parse('2026-12-22T11:00:00Z')

@@ -10,11 +10,11 @@ import {
   laneOn,
   mayMislead,
   split,
-  useLane,
+  useLiveLane,
   type FeedState,
   type Item,
   type Lane,
-} from '../data/lane'
+} from '../data/livelane'
 import { fmtTime, usePrefs } from '../app/settings'
 import { short, type Brief } from '../data/data'
 import { Tabs } from '../components/ui'
@@ -39,7 +39,7 @@ const TABS = [
 ] as const
 
 export function LiveCard({ brief, th }: { brief: Brief; th?: string }) {
-  const lane = useLane(),
+  const lane = useLiveLane(),
     now = Math.max(useNow(10_000), lane?.heard ?? 0)
   return laneOn ? <LiveBox lane={lane} now={now} brief={brief} th={th} /> : null
 }
@@ -241,7 +241,7 @@ function Foot({ lane, now }: { lane: Lane | null; now: number }) {
 
 /* every live feed on Data health, as a source of its own */
 export function LiveFeeds() {
-  const lane = useLane(),
+  const lane = useLiveLane(),
     now = Math.max(useNow(10_000), lane?.heard ?? 0)
   if (!laneOn) return null
   const f = lane && feedsSay(lane.live.feeds)

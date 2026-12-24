@@ -12,15 +12,16 @@ import {
   marksIn,
   sounding,
   split,
+  steady,
   take,
   withLane,
   type FeedState,
   type Item,
   type Lane,
   type Parts,
-} from '../src/data/lane.ts'
+} from '../src/data/livelane.ts'
 import { hash } from '../../live/src/util.ts'
-import { hashOf } from '../src/data/lane.ts'
+import { hashOf } from '../src/data/livelane.ts'
 import type { LiveMap } from '../src/data/data.ts'
 
 const NOW = Date.parse('2026-12-24T15:00:00Z')
@@ -90,6 +91,18 @@ test('messages join into one state', () => {
     'the newest first, and an item that changed takes its own place',
   )
   assert.equal(b.feeds[0]!.status, 'down')
+})
+
+test('the map is drawn again only when something on it changed', () => {
+  const a = lane({ sirens: [siren] }, [feed('sirens', 'live', at(1)), feed('mil', 'live', at(2))])
+  const later = { ...a, heard: NOW + 15_000, live: { ...a.live, generated: at(-1), items: [item('x', 0)] } }
+  assert.equal(steady(a, later), a, 'a beat, or a headline')
+  const read = { ...a, live: { ...a.live, feeds: [feed('sirens', 'live', at(0)), feed('mil', 'live', at(2))] } }
+  assert.equal(steady(a, read), a, 'a feed read again')
+  const down = { ...a, live: { ...a.live, feeds: [feed('sirens', 'down', at(1)), feed('mil', 'live', at(2))] } }
+  for (const next of [down, { ...a, lost: true }, { ...a, live: { ...a.live, parts: {} } }, null])
+    assert.equal(steady(a, next), next)
+  assert.equal(steady(null, a), a)
 })
 
 test('down is never quiet', () => {

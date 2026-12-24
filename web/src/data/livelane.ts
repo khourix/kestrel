@@ -44,8 +44,17 @@ export function take(was: Live | null, m: Message): Live | null {
   }
 }
 
+/* what the map stands on: the state before, unless a part of the map, a feed's state or the line itself changed. A beat every 15 seconds
+   would otherwise draw the whole page again */
+export function steady(was: Lane | null, next: Lane | null): Lane | null {
+  if (!was || !next || was.lost !== next.lost || was.live.parts !== next.live.parts) return next
+  const states = (l: Lane) => l.live.feeds.map(f => f.id + f.status).join()
+  return states(was) === states(next) ? was : next
+}
+
 /* ---------------------------------------------------------------- the line */
 let state: Lane | null = null,
+  still: Lane | null = null,
   ws: WebSocket | null = null,
   timer = 0,
   fails = 0,
@@ -53,6 +62,7 @@ let state: Lane | null = null,
   hidden = 0
 const readers = new Set<() => void>()
 const say = (next: Lane | null) => {
+  still = steady(still, next)
   state = next
   for (const f of readers) f()
 }
@@ -139,7 +149,9 @@ function read(f: () => void) {
   }
 }
 /* null: switched off, or nothing heard yet */
-export const useLane = () => useSyncExternalStore(read, () => state)
+export const useLiveLane = () => useSyncExternalStore(read, () => state)
+/* the same for the map and its marks, which need no beat */
+export const useLiveLaneMap = () => useSyncExternalStore(read, () => still)
 
 /* ---------------------------------------------------------------- what it adds to the map */
 /* a mark of the live lane: every kind has the same few facts, so one page draws them all */

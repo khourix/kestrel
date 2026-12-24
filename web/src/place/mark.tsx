@@ -33,7 +33,7 @@ import {
   type MarkFiles,
 } from '../data/marks'
 import type { MarkKind } from '../app/address'
-import { laneOn, mapNow, marksIn, useLane } from '../data/lane'
+import { laneOn, mapNow, marksIn, useLiveLaneMap } from '../data/livelane'
 import { fmtAlt, fmtSpeed, fmtTime, usePrefs } from '../app/settings'
 import { copernicusUrl, fireImages, worldviewUrl, type SatImage } from '../map/sat'
 import { NAME } from '../data/brand'
@@ -88,7 +88,7 @@ export function MarkPage({
 }) {
   const kind = kindOfMark(id)
   const onLane = isLane(kind),
-    lane = useLane()
+    lane = useLiveLaneMap()
   const live = useLiveMap(!onLane && kind !== 'ship' && kind !== 'alert'),
     ships = useShips(kind === 'ship'),
     alerts = useAlerts(kind === 'alert')

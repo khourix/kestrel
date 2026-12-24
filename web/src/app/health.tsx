@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Popover, usePopover } from '../components/popover'
 import { parseGen, type Brief, type Route } from '../data/data'
-import { feedsSay, laneOn, useLane } from '../data/lane'
+import { feedsSay, laneOn, useLiveLane } from '../data/livelane'
 import { usePrefs, fmtTime } from './settings'
 import { fmtAsOf, Lnk } from '../components/ui'
 
@@ -138,9 +138,9 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
   )
 }
 
-/* the live lane's feeds (data/lane.ts), which run beside the 30-minute data */
+/* the live lane's feeds (data/livelane.ts), which run beside the 30-minute data */
 function LiveLine() {
-  const lane = useLane(),
+  const lane = useLiveLane(),
     f = lane && feedsSay(lane.live.feeds)
   return (
     <p className="flex justify-between gap-3 py-1 text-xs">

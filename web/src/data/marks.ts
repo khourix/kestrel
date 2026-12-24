@@ -19,7 +19,7 @@ import {
   type ShipReport,
 } from './data'
 import type { MarkKind } from '../app/address'
-import { hashOf, type LaneMark, type LaneMarks } from './lane'
+import { hashOf, type LaneMark, type LaneMarks } from './livelane'
 
 type What = {
   ship: ShipReport
@@ -32,7 +32,7 @@ type What = {
   flight: MapDiversion
   dark: MapDark
   loiter: MapLoiter
-  /* the live lane's own (lane.ts): sirens and air raids, poor GPS, fresh heat, fighting in the news */
+  /* the live lane's own (livelane.ts): sirens and air raids, poor GPS, fresh heat, fighting in the news */
   siren: LaneMark
   jam: LaneMark
   hot: LaneMark

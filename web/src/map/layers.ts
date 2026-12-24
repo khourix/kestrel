@@ -2,7 +2,7 @@
    address (?l=bases.fires), so a copied link reopens the map as it was. Kept apart from MapView so the shell can hold the choice
    before the map library has loaded. */
 
-import { laneOn } from '../data/lane'
+import { laneOn } from '../data/livelane'
 
 export type Layer =
   | 'incidents'
@@ -27,7 +27,7 @@ export type Layer =
    alerts (December 2026) cover every country, not only the theatres. Sees little (KESTREL_SPEC.md 9) hatches the countries live.json's
    sight names, poor or unknown (countrydata.overall: thin news, few aircraft heard, few internet tests), so silence there does not read
    as calm. */
-/* the live lane's four (data/lane.ts), at the end so that an address from before keeps its meaning. With the lane switched off they are
+/* the live lane's four (data/livelane.ts), at the end so that an address from before keeps its meaning. With the lane switched off they are
    not in the list, and nothing on the map or in the panel tells of them. */
 const LANE_LAYERS: [Layer, string, string[], string][] = [
   [
