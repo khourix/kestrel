@@ -11,6 +11,7 @@ import re
 import time
 import urllib.parse
 
+import backoff
 import config as C
 import sources as S
 
@@ -133,12 +134,26 @@ def fetch_nga():
     return parse_nga(smaps_to_warnings(p["smaps"]))
 
 
+def _asked(key, fn):
+    """fn(), unless the source has failed build after build and is being left alone for now (backoff.py)."""
+    led = backoff.current()
+    if led.wait(key):
+        raise RuntimeError(led.wait(key))
+    try:
+        out = fn()
+    except Exception as e:
+        led.failed(key, e)
+        raise
+    led.ok(key)
+    return out
+
+
 def _nga_cached():
     """NGA's feed, fetched once per run for all theatres. A failure is kept too, so a feed that is down costs one slow
     fetch per run, not one per theatre."""
     if "nga" not in _CACHE:
         try:
-            _CACHE["nga"] = fetch_nga()
+            _CACHE["nga"] = _asked("feed:nga", fetch_nga)
         except Exception as e:
             _CACHE["nga"] = e
     if isinstance(_CACHE["nga"], Exception):
@@ -489,8 +504,8 @@ def parse_nav(payload):
 
 
 def forget_failures():
-    """Drop the failed hub fetches kept this run, so the end-of-run retry pass really asks adsb.lol again."""
-    for k in [k for k, v in _CACHE.items() if isinstance(k, tuple) and k[:1] == ("hub",) and isinstance(v, Exception)]:
+    """Drop the failed hub and PizzINT fetches kept this run, so the end-of-run retry pass really asks them again."""
+    for k in [k for k, v in _CACHE.items() if (k == "pizza" or isinstance(k, tuple) and k[:1] == ("hub",)) and isinstance(v, Exception)]:
         del _CACHE[k]
 
 
@@ -607,18 +622,18 @@ def parse_poly(payload, min_volume=50000):
 
 
 def fetch_poly(queries=("Iran war", "Iran strike", "Hormuz", "Ukraine ceasefire", "Russia NATO", "Israel Hezbollah", "Houthi", "Taiwan invasion", "nuclear", "military action", "North Korea", "India Pakistan", "Venezuela", "South China Sea", "Sudan war")):
-    seen, out = set(), []
-    for q in queries:
+    def ask(q):
         try:
-            p = S.get("https://gamma-api.polymarket.com/public-search?"
-                      + urllib.parse.urlencode({"q": q, "limit_per_type": 6}), retries=2, wait=3)
+            return S.get("https://gamma-api.polymarket.com/public-search?"
+                         + urllib.parse.urlencode({"q": q, "limit_per_type": 6}), retries=2, wait=3)
         except Exception:
-            continue
-        for m in parse_poly(p):
+            return None
+    seen, out = set(), []
+    for p in S.parallel([lambda q=q: ask(q) for q in queries]):
+        for m in parse_poly(p or {}):
             if m["q"] not in seen:
                 seen.add(m["q"])
                 out.append(m)
-        time.sleep(0.5)
     return out
 
 
@@ -710,18 +725,18 @@ def fetch_history(m):
 
 
 def fetch_markets():
+    """The 40 most traded war markets with their price history. The searches and the histories run four at a time: one after
+    another they took about 160 s of every build (December 2026). Four at once is far below both sites' published limits."""
     top = sorted(fetch_poly() + fetch_kalshi(), key=lambda m: -m["vol"])[:40]
-    for m in top:
-        h = fetch_history(m)
+    today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    for m, h in zip(top, S.parallel([lambda m=m: fetch_history(m) for m in top])):
         if h:
-            today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
             if h[-1][0] < today:
                 h.append([today, round(m["p"], 4)])   # end the line at today's price
             else:
                 h[-1] = [today, round(m["p"], 4)]
             m["h"] = h
         m.pop("tok", None), m.pop("kser", None), m.pop("ktk", None)
-        time.sleep(0.2)
     return top
 
 
@@ -744,8 +759,14 @@ def fetch_pizza():
 
 
 def pizza_now():
+    """PizzINT's reading, asked once per run for the series and the panel; a failure is kept too (forget_failures drops it)."""
     if "pizza" not in _CACHE:
-        _CACHE["pizza"] = fetch_pizza()
+        try:
+            _CACHE["pizza"] = _asked("feed:pizza", fetch_pizza)
+        except Exception as e:
+            _CACHE["pizza"] = e
+    if isinstance(_CACHE["pizza"], Exception):
+        raise RuntimeError(str(_CACHE["pizza"])[:200])
     return _CACHE["pizza"]
 
 
@@ -888,6 +909,10 @@ def collect():
         except Exception as e:
             ex["errors"].append(f"{key}: {str(e)[:80]}")
         print(f"layer {key:8} {time.monotonic() - t:5.0f}s", flush=True)
+    try:
+        backoff.current().save()     # with NGA and PizzINT asked, the build's list of failing sources is complete
+    except Exception as e:
+        print("failing list:", str(e)[:120], flush=True)
     try:      # theatre airports and diversions from the archive tables (flights.py), one day behind
         import flights
         import store

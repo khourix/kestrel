@@ -54,6 +54,7 @@ from test_shipreports import *  # noqa: E402,F401,F403  UKMTO's reports on ships
 from test_feedgroups import *  # noqa: E402,F401,F403  one name for each item of What changed, one group for each event (feedgroups.py)
 from test_shortnames import *  # noqa: E402,F401,F403  names that fit a row (shortnames.py)
 from test_flights_map import *  # noqa: E402,F401,F403  the map's airports and flight days read in part (flights.py)
+from test_trim import *  # noqa: E402,F401,F403  the shorter build: failing sources left alone, cards once per slot (backoff.py, drawcards.py)
 
 # shaped like the responses read from a GitHub runner on 2026-10-06
 COMEXT = {"id": ["freq", "reporter", "partner", "product", "flow", "indicators", "time"],

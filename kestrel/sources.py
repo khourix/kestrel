@@ -68,11 +68,38 @@ def get(url, data=None, retries=3, raw=False, wait=6, headers=None, timeout=None
             err = f"{e} {body}"
             if getattr(e, "code", 0) in (400, 401, 403, 404):
                 break
-            time.sleep(wait * (i + 1))
         except Exception as e:
             err = e
+        if i + 1 < retries:     # no wait after the last try: it used to add half the time a dead source cost
             time.sleep(wait * (i + 1))
     raise RuntimeError(f"{str(err)[:230]} @ {url.split('?')[0][:60]}")
+
+
+def parallel(fns, workers=4):
+    """Run the calls in fns side by side, at most `workers` at once. -> their results in the order of fns; a call that raises
+    gives None. For small polite batches to one API. The threads are daemons and the wait is on the main thread, so bounded()'s
+    alarm still ends it, and a server that hangs cannot keep the build from exiting; after that no further call starts."""
+    out, todo, stop = [None] * len(fns), list(enumerate(fns))[::-1], threading.Event()
+
+    def work():
+        while not stop.is_set():
+            try:
+                i, fn = todo.pop()
+            except IndexError:
+                return
+            try:
+                out[i] = fn()
+            except Exception as e:
+                print("parallel fetch:", str(e)[:120], flush=True)
+    ts = [threading.Thread(target=work, daemon=True) for _ in range(min(workers, len(fns)))]
+    try:
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join()
+    finally:
+        stop.set()
+    return out
 
 
 def month_range(n_months=36, today=None):
