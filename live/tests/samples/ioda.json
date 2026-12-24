@@ -1,0 +1,248 @@
+{
+ "type": "outages.alerts",
+ "metadata": {
+  "requestTime": "2026-12-24T14:45:09+00:00",
+  "responseTime": "2026-12-24T14:45:09+00:00"
+ },
+ "requestParameters": {
+  "from": "1798037107",
+  "until": "1798123507",
+  "datasource": null,
+  "limit": 200,
+  "page": null,
+  "relatedTo": null,
+  "entityType": "country",
+  "entityCode": null,
+  "ignoreMethods": null,
+  "extendWindow": 0
+ },
+ "error": null,
+ "perf": null,
+ "data": [
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "ZW",
+    "name": "Zimbabwe",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798043700,
+   "level": "critical",
+   "condition": "< 0.99",
+   "value": 963,
+   "historyValue": 977,
+   "method": "median"
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "VE",
+    "name": "Venezuela",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798044600,
+   "level": "critical",
+   "condition": "< 0.99",
+   "value": 24933,
+   "historyValue": 25574,
+   "method": "median"
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "VE",
+    "name": "Venezuela",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798046400,
+   "level": "normal",
+   "condition": "normal",
+   "value": 25574,
+   "historyValue": 25574,
+   "method": "median"
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "CD",
+    "name": "Democratic Republic Of The Congo",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798052700,
+   "level": "normal",
+   "condition": "normal",
+   "value": 468,
+   "historyValue": 472,
+   "method": "median"
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "CD",
+    "name": "Democratic Republic Of The Congo",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798055400,
+   "level": "critical",
+   "condition": "< 0.99",
+   "value": 464,
+   "historyValue": 472,
+   "method": "median"
+  },
+  {
+   "datasource": "merit-nt",
+   "entity": {
+    "code": "EG",
+    "name": "Egypt",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798082460,
+   "level": "critical",
+   "condition": "< 0.25",
+   "value": 8,
+   "historyValue": 42,
+   "method": "median"
+  },
+  {
+   "datasource": "merit-nt",
+   "entity": {
+    "code": "TW",
+    "name": "Taiwan Province Of China",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798082460,
+   "level": "critical",
+   "condition": "< 0.25",
+   "value": 11,
+   "historyValue": 81,
+   "method": "median"
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "ME",
+    "name": "Montenegro",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798083600,
+   "level": "critical",
+   "condition": "< 0.8",
+   "value": 224,
+   "historyValue": 335,
+   "method": "median"
+  },
+  {
+   "datasource": "merit-nt",
+   "entity": {
+    "code": "EG",
+    "name": "Egypt",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798087080,
+   "level": "normal",
+   "condition": "normal",
+   "value": 12,
+   "historyValue": 42,
+   "method": "median"
+  },
+  {
+   "datasource": "merit-nt",
+   "entity": {
+    "code": "TW",
+    "name": "Taiwan Province Of China",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798087440,
+   "level": "normal",
+   "condition": "normal",
+   "value": 23,
+   "historyValue": 81,
+   "method": "median"
+  },
+  {
+   "datasource": "ping-slash24",
+   "entity": {
+    "code": "ME",
+    "name": "Montenegro",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798087800,
+   "level": "normal",
+   "condition": "normal",
+   "value": 277,
+   "historyValue": 335,
+   "method": "median"
+  },
+  {
+   "datasource": "bgp",
+   "entity": {
+    "code": "CD",
+    "name": "Democratic Republic Of The Congo",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798089300,
+   "level": "normal",
+   "condition": "normal",
+   "value": 468,
+   "historyValue": 472,
+   "method": "median"
+  },
+  {
+   "datasource": "merit-nt",
+   "entity": {
+    "code": "EG",
+    "name": "Egypt",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798090020,
+   "level": "critical",
+   "condition": "< 0.25",
+   "value": 4,
+   "historyValue": 42,
+   "method": "median"
+  },
+  {
+   "datasource": "merit-nt",
+   "entity": {
+    "code": "TW",
+    "name": "Taiwan Province Of China",
+    "type": "country",
+    "subnames": [],
+    "attrs": {}
+   },
+   "time": 1798090080,
+   "level": "critical",
+   "condition": "< 0.25",
+   "value": 0,
+   "historyValue": 81,
+   "method": "median"
+  }
+ ],
+ "copyright": "This data is Copyright (c) 2021-2026 Georgia Tech Research Corporation. All Rights Reserved."
+}

@@ -1,0 +1,18 @@
+[
+ {
+  "symbol": "USDT_IRT",
+  "price": "291370",
+  "daily_change_price": 0.23,
+  "low": "290321",
+  "high": "293000",
+  "timestamp": 1798123503.007
+ },
+ {
+  "symbol": "BTC_IRT",
+  "price": "14128718019",
+  "daily_change_price": 4.4699,
+  "low": "13408630095",
+  "high": "14223851341",
+  "timestamp": 1798123500.797
+ }
+]

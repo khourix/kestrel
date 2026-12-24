@@ -1,0 +1,20 @@
+{
+  "name": "kestrel-live",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "check": "prettier --check . && tsc --noEmit",
+    "format": "prettier --write .",
+    "test": "npm run --silent check && npm run --silent test:unit",
+    "test:unit": "node --experimental-strip-types --test tests/*.test.ts",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/node": "22.19.3",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "wrangler": "4.177.0"
+  }
+}

@@ -1,0 +1,234 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "bbox": [
+    98.8987,
+    -2.1893,
+    98.8987,
+    -2.1893
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     98.8987,
+     -2.1893
+    ]
+   },
+   "properties": {
+    "eventtype": "EQ",
+    "eventid": 1584190,
+    "episodeid": 1754266,
+    "eventname": "",
+    "glide": "",
+    "name": "Earthquake in Indonesia",
+    "description": "Earthquake in Indonesia",
+    "htmldescription": "Green M 5.2 Earthquake in Indonesia at: 24 Dec 2026 14:22:39.",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=EQ&eventid=1584190&episodeid=1754266",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1584190&episodeid=1754266&eventtype=EQ",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=EQ&eventid=1584190"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 0.0,
+    "istemporary": "true",
+    "iscurrent": "true",
+    "country": "Indonesia",
+    "fromdate": "2026-12-24T14:22:39",
+    "todate": "2026-12-24T14:22:39",
+    "datemodified": "2026-12-24T14:44:42",
+    "iso3": "IDN",
+    "source": "NEIC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "affectedcountries": [
+     {
+      "iso2": "ID",
+      "iso3": "IDN",
+      "countryname": "Indonesia"
+     }
+    ],
+    "severitydata": {
+     "severity": 5.2,
+     "severitytext": "Magnitude 5.2M, Depth:10km",
+     "severityunit": "M"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    179.2782,
+    -25.8638,
+    179.2782,
+    -25.8638
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     179.2782,
+     -25.8638
+    ]
+   },
+   "properties": {
+    "eventtype": "EQ",
+    "eventid": 1584172,
+    "episodeid": 1754246,
+    "eventname": "",
+    "glide": "",
+    "name": "Earthquake in South Of Fiji Islands",
+    "description": "Earthquake in South Of Fiji Islands",
+    "htmldescription": "Green M 5 Earthquake in South Of Fiji Islands at: 24 Dec 2026 12:47:37.",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=EQ&eventid=1584172&episodeid=1754246",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1584172&episodeid=1754246&eventtype=EQ",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=EQ&eventid=1584172"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 0.0,
+    "istemporary": "false",
+    "iscurrent": "true",
+    "country": "South Of Fiji Islands",
+    "fromdate": "2026-12-24T12:47:37",
+    "todate": "2026-12-24T12:47:37",
+    "datemodified": "2026-12-24T13:10:22",
+    "iso3": "",
+    "source": "NEIC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "affectedcountries": [],
+    "severitydata": {
+     "severity": 5.0,
+     "severitytext": "Magnitude 5M, Depth:530.803km",
+     "severityunit": "M"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    -73.6635,
+    -10.7401,
+    -73.6635,
+    -10.7401
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -73.6635,
+     -10.7401
+    ]
+   },
+   "properties": {
+    "eventtype": "EQ",
+    "eventid": 1584152,
+    "episodeid": 1754225,
+    "eventname": "",
+    "glide": "",
+    "name": "Earthquake in Peru",
+    "description": "Earthquake in Peru",
+    "htmldescription": "Green M 4.5 Earthquake in Peru at: 24 Dec 2026 07:40:46.",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=EQ&eventid=1584152&episodeid=1754225",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1584152&episodeid=1754225&eventtype=EQ",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=EQ&eventid=1584152"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 0.0,
+    "istemporary": "false",
+    "iscurrent": "true",
+    "country": "Peru",
+    "fromdate": "2026-12-24T07:40:46",
+    "todate": "2026-12-24T07:40:46",
+    "datemodified": "2026-12-24T08:27:01",
+    "iso3": "PER",
+    "source": "NEIC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "affectedcountries": [
+     {
+      "iso2": "PE",
+      "iso3": "PER",
+      "countryname": "Peru"
+     }
+    ],
+    "severitydata": {
+     "severity": 4.5,
+     "severitytext": "Magnitude 4.5M, Depth:121.268km",
+     "severityunit": "M"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "bbox": [
+    -98.5026,
+    16.228,
+    -98.5026,
+    16.228
+   ],
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.5026,
+     16.228
+    ]
+   },
+   "properties": {
+    "eventtype": "EQ",
+    "eventid": 1584148,
+    "episodeid": 1754220,
+    "eventname": "",
+    "glide": "",
+    "name": "Earthquake in México",
+    "description": "Earthquake in México",
+    "htmldescription": "Green M 4.7 Earthquake in México at: 24 Dec 2026 07:03:57.",
+    "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+    "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/EQ.png",
+    "url": {
+     "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=EQ&eventid=1584148&episodeid=1754220",
+     "report": "https://www.gdacs.org/report.aspx?eventid=1584148&episodeid=1754220&eventtype=EQ",
+     "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=EQ&eventid=1584148"
+    },
+    "alertlevel": "Green",
+    "alertscore": 1,
+    "episodealertlevel": "Green",
+    "episodealertscore": 0.0,
+    "istemporary": "false",
+    "iscurrent": "true",
+    "country": "México",
+    "fromdate": "2026-12-24T07:03:57",
+    "todate": "2026-12-24T07:03:57",
+    "datemodified": "2026-12-24T07:44:04",
+    "iso3": "MEX",
+    "source": "NEIC",
+    "sourceid": "",
+    "polygonlabel": "Centroid",
+    "Class": "Point_Centroid",
+    "affectedcountries": [],
+    "severitydata": {
+     "severity": 4.7,
+     "severitytext": "Magnitude 4.7M, Depth:10km",
+     "severityunit": "M"
+    }
+   }
+  }
+ ],
+ "bbox": null
+}
