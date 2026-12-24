@@ -24,3 +24,6 @@ at,job,budget,what,seconds,series
 2026-12-24T00:27:05Z,build,series 180 s,www.energy-charts.info,180,power_pl
 2026-12-24T00:57:06Z,build,series 180 s,www.energy-charts.info,180,power_pl
 2026-12-24T01:27:09Z,build,series 180 s,www.energy-charts.info,180,power_pl
+2026-12-24T01:58:14Z,build,host 8 min,www.energy-charts.info,540,
+2026-12-24T01:58:14Z,build,series 180 s,www.energy-charts.info,180,power_pl
+2026-12-24T01:58:14Z,build,series 180 s,www.energy-charts.info,180,power_lt
