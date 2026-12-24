@@ -190,7 +190,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
   /* the count World gives. The list is the feed's firings, which can miss one still on from before the week */
   const fired = brief.counts.tells
   const name = (id: string) => short(brief.theatres.find(t => t.id === id)?.name || id)
-  const size = wide ? 'clamp(.8125rem, min(0.9vw, 1.6vh), 2.5rem)' : 'var(--text-md)'
+  const size = wide ? 'clamp(.8125rem, min(1vw, 1.6vh), 2.5rem)' : 'var(--text-md)'
 
   /* the bar: at the foot of the globe, right, clear of the map's credit on the left */
   const ctl = 'h-[2.6em] min-h-11 rounded-full border border-edge bg-s1 px-[1.1em] font-medium text-fg hover:border-fg3'
@@ -233,7 +233,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
   )
   return (
     <div
-      className={`bg-bg text-fg ${wide ? `grid h-full overflow-hidden ${globe ? 'grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)]' : 'grid-cols-[minmax(0,1fr)]'}` : 'h-full overflow-y-auto'}`}
+      className={`bg-bg text-fg ${wide ? `grid h-full grid-rows-[minmax(0,1fr)] overflow-hidden ${globe ? 'grid-cols-[minmax(0,.92fr)_minmax(0,1.08fr)]' : 'grid-cols-[minmax(0,1fr)]'}` : 'h-full overflow-y-auto'}`}
       style={{ fontSize: size }}
     >
       <main className={`flex min-h-0 min-w-0 flex-col ${wide ? 'overflow-hidden px-[2.4em] py-[1.8em]' : 'px-4 py-5'}`}>
@@ -260,7 +260,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
         </h1>
 
         <section aria-label="Theatres closest to Watch" className="mt-[1.3em] min-h-0">
-          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>
+          <h2 className={`mb-[.4em] ${LABEL} font-medium text-fg2`}>
             {byWarning(brief) ? 'Warnings first' : byChance(brief) ? 'Highest first' : 'Closest to Watch'}
           </h2>
           <div role="group" aria-label="Theatres closest to Watch">
@@ -285,9 +285,7 @@ export default function Wall({ brief, live, go }: { brief: Brief; live?: LiveMap
         </section>
 
         <section aria-label="Tripwires this week" className="mt-[1.2em] min-h-0 overflow-hidden">
-          <h2 className={`mb-[.4em] ${LABEL} font-medium uppercase tracking-wide text-fg2`}>
-            Tripwires this week{fired ? `, ${fired}` : ''}
-          </h2>
+          <h2 className={`mb-[.4em] ${LABEL} font-medium text-fg2`}>Tripwires this week{fired ? `, ${fired}` : ''}</h2>
           {week.length ? (
             <ul>
               {week.slice(0, nWires).map((f, i) => (
@@ -391,7 +389,7 @@ function WallRow({ t, on, open, pick }: { t: BriefTheatre; on: boolean; open: ()
           </span>
         )}
         {t.tellsOn > 0 && (
-          <span className={`inline-flex shrink-0 items-center gap-[.25em] font-mono ${SMALL} text-fg2`}>
+          <span className={`inline-flex shrink-0 items-center gap-[.25em] num ${SMALL} text-fg2`}>
             <i className="h-[.45em] w-[.45em] rounded-full bg-z2" />
             {t.tellsOn}
           </span>

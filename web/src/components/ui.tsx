@@ -98,7 +98,20 @@ export async function copyText(t: string): Promise<boolean> {
   }
 }
 /* the Copy link button on a dossier or page: the shell copies the address with the view in it (App.tsx, ww-copy-link) */
-export function CopyLink({ className = '' }: { className?: string }) {
+export function CopyLink({ className = '', icon = false }: { className?: string; icon?: boolean }) {
+  /* beside the other icons of a page's head it is one of them */
+  if (icon)
+    return (
+      <button
+        type="button"
+        onClick={() => dispatchEvent(new Event('ww-copy-link'))}
+        aria-label="Copy link"
+        title="Copy link"
+        className={`tap grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg ${className}`}
+      >
+        <Link2 size={16} strokeWidth={1.6} aria-hidden />
+      </button>
+    )
   return (
     <button
       type="button"
@@ -276,7 +289,7 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   return (
     <section className="border-t border-line px-5 py-4">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h3 className="eyebrow">{title}</h3>
+        <h3 className="cardhead">{title}</h3>
         {aside && <span className="text-2xs text-fg3">{aside}</span>}
       </div>
       {children}
@@ -318,9 +331,7 @@ export function Tabs<K extends string>({
     tid = id ?? auto
   const count = (n?: number, on?: boolean) =>
     n != null && (
-      <span className={`num ml-2 font-mono text-2xs ${on && variant !== 'line' ? 'text-selink/75' : 'text-fg3'}`}>
-        {n}
-      </span>
+      <span className={`num ml-2 text-2xs ${on && variant !== 'line' ? 'text-selink/75' : 'text-fg3'}`}>{n}</span>
     )
   if (variant !== 'line') {
     const chip = variant === 'chip'

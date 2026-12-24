@@ -1446,8 +1446,11 @@ function Shell({ brief }: { brief: Brief }) {
           <div className="grid min-h-0 min-w-0 grid-rows-[52px_minmax(0,1fr)]">
             <header className="flex min-w-0 items-center gap-3 border-b border-line px-4">
               <Wordmark mark={false} />
-              <i className="h-4 w-px shrink-0 bg-line2" aria-hidden />
-              <p className="min-w-0 flex-1 truncate text-xs text-fg2" title={replaying ? replayWords(day!) : undefined}>
+              {/* the rule stands only beside a status: with none it led nowhere */}
+              <p
+                className="min-w-0 flex-1 truncate text-xs leading-tight text-fg2 [&:not(:empty)]:border-l [&:not(:empty)]:border-line2 [&:not(:empty)]:pl-3"
+                title={replaying ? replayWords(day!) : undefined}
+              >
                 <Boundary what="the status line" quiet>
                   <Status brief={brief} />
                 </Boundary>

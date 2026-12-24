@@ -395,7 +395,7 @@ export function LightPanel({
   const first = seen.current == null
   return (
     <ul
-      className={`grid gap-2 ${className}`}
+      className={`grid ${small ? 'gap-1' : 'gap-2'} ${className}`}
       style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
       aria-label="Tripwires"
     >

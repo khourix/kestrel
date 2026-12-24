@@ -62,8 +62,9 @@ at least 3:1 on every surface. Hairlines (`line`, `line2`) are decoration and ne
 ## Type
 
 Three faces, one job each. Switzer: every interface word and every number (its figures are tabular by default, so columns line up).
-Sentient: the voice, one lead sentence per view, Guide definitions, the wall, water names on the map. JetBrains Mono: ids, dates,
-eyebrows and keys. Seven steps: `text-2xs` 12, `text-xs` 13, `text-sm` 14, `text-md` 16, `text-lg` 20, `text-xl` 27, `text-2xl`
+Sentient: the voice, one lead sentence per view, a place's name at the head of its page, Guide definitions, the wall, water names on
+the map. JetBrains Mono: ids, keys and the stamps on satellite pictures; dates and counts are Switzer. Labels are in sentence case,
+never in capitals: `.eyebrow` over a title, `.cardhead` for the title of a card. Seven steps: `text-2xs` 12, `text-xs` 13, `text-sm` 14, `text-md` 16, `text-lg` 20, `text-xl` 27, `text-2xl`
 40 px on a laptop (the three small steps one size up on phones, and every step up above 1800 px). Three weights: 400, 500, 600 (a bare `<b>` is 600). Four
 line heights: none, tight, snug, normal. The wall sizes everything in `em` from one root size, so it scales with the screen; it is
 the one exception. The wordmark is drawn at its own size.
@@ -191,7 +192,8 @@ same page with more room, and never holds anything the panel does not.
 The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`; what counts as an event is in `web/src/data/events.ts`).
 
 - Five rows of dots, one colour to a row as on the globe: ships attacked, sites changed, tripwires, unusual heat, official alerts. A
-  bigger dot is a bigger day; a faint point is a day with nothing. Where a source keeps fewer days, the older ones have no point.
+  bigger dot is a bigger day; a faint point is a day with nothing. The last seven days are at full strength and the earlier ones at
+  66%, which keeps every colour at 3:1. Where a source keeps fewer days, the older ones have no point.
 - It is one control, a slider over the days, so it takes one Tab stop. A press or a drag picks a day; ← and → step through them from
   anywhere on World. The pointer gets the day in words, and "Table" gives every number.
 - With a theatre open it counts that theatre's events only, and says whose they are.
@@ -251,6 +253,7 @@ The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`;
   (the last four weeks' attacks over the usual four, ivory from 1.2 times and strong from twice) or Standing danger (violet). A
   country takes the highest value among the theatres it is at the core of; standing danger is its own. `web/src/map/land.ts` holds
   the lines, and the figure beside a name, which always follows the land's colour.
+- The land's colour weakens from zoom 5 to 7, so close in the places stand out and not the tint. No stars are drawn round the globe.
 - Countries at war carry a thin ivory hatch, whatever the scale. Beside an open place every other country is darker.
 - Names are placed by one rule (`web/src/map/names.ts`), the most important first: the open place, then Flaring up, Warning, Watch
   and Steady. A theatre with a figure has a pill, and a line to its place where it had to move; the others have plain text right at

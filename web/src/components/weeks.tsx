@@ -83,7 +83,7 @@ export function WeekBars({
       </div>
       <figcaption
         aria-hidden
-        className="mt-1 flex justify-between border-t border-line pt-1 font-mono text-2xs leading-tight text-fg3"
+        className="mt-1 flex justify-between border-t border-line pt-1 num text-2xs leading-tight text-fg3"
       >
         <span>{shortDate(from(0))}</span>
         <span>{shortDate(to)}</span>

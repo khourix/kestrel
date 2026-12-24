@@ -302,7 +302,7 @@ export function PlacePage<K extends string>({
             headRef?.(el)
           }}
           tabIndex={-1}
-          className={`mt-1 leading-tight tracking-tight outline-none [text-wrap:balance] ${full ? 'max-w-[14em] font-serif text-2xl' : 'text-xl font-medium'}`}
+          className={`mt-1 leading-tight tracking-tight outline-none [text-wrap:balance] ${full ? 'max-w-[14em] font-serif text-2xl' : 'font-serif text-xl'}`}
         >
           {name}
         </h1>
@@ -429,7 +429,7 @@ export function PageHead({
       {back && step && <StepButtons step={step} />}
       {aside}
       {/* from 900 px the one Copy link is in the bar at the top */}
-      {phone && <CopyLink />}
+      {phone && <CopyLink icon />}
       <FullButton />
       <HideButton />
     </div>

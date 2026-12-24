@@ -93,7 +93,7 @@ export function MonthsChart({
         )}
       </div>
       <figcaption
-        className="mt-1 flex justify-between border-t border-line pt-1 font-mono text-2xs leading-tight text-fg3"
+        className="mt-1 flex justify-between border-t border-line pt-1 num text-2xs leading-tight text-fg3"
         aria-hidden
       >
         {[n - 1, Math.floor((n - 1) / 2), 0].map(b => (

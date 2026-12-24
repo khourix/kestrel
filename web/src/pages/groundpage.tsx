@@ -240,12 +240,12 @@ export function GroundView({
   const restTitle =
     f && f !== 'changed' ? STATES.find(s => s.k === f)!.title : cards.length ? 'Every other site' : 'Every site'
   const cardsHead = (
-    <h2 className="eyebrow mb-2">
+    <h2 className="cardhead mb-2">
       Changed at the last pass <b className="ml-1 text-fg">{cards.length}</b>
     </h2>
   )
   const restHead = (
-    <h2 className="eyebrow min-w-0">
+    <h2 className="cardhead min-w-0">
       {restTitle} <b className="ml-1 text-fg">{rest.length}</b>
     </h2>
   )

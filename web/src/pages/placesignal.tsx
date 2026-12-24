@@ -295,7 +295,7 @@ export function PlaceChart({ s, place, on = 'var(--s1)' }: { s: CountrySignal; p
               y={y}
               style={{ fontSize: 'var(--text-2xs)' }}
               fill="var(--fg3)"
-              fontFamily="var(--font-mono)"
+
               stroke={on}
               strokeWidth={3}
               paintOrder="stroke"
@@ -303,7 +303,7 @@ export function PlaceChart({ s, place, on = 'var(--s1)' }: { s: CountrySignal; p
               {fmt(v)}
             </text>
           ))}
-          <text x={2} y={H - 3} style={{ fontSize: 'var(--text-2xs)' }} fill="var(--fg3)" fontFamily="var(--font-mono)">
+          <text x={2} y={H - 3} style={{ fontSize: 'var(--text-2xs)' }} fill="var(--fg3)">
             {shortDate(pts[0][0])}
           </text>
           <text
@@ -311,7 +311,7 @@ export function PlaceChart({ s, place, on = 'var(--s1)' }: { s: CountrySignal; p
             y={H - 3}
             style={{ fontSize: 'var(--text-2xs)' }}
             fill="var(--fg3)"
-            fontFamily="var(--font-mono)"
+
             textAnchor="end"
           >
             {shortDate(last[0])}

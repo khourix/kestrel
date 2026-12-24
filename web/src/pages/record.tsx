@@ -139,7 +139,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
             wiresIn ? (
               <>
                 {hits}
-                <span className="text-md font-normal text-fg3"> of {eps}</span>
+                <span className="ml-0.5 text-md font-normal tracking-normal text-fg3"> of {eps}</span>
               </>
             ) : (
               hold('w-[4ch]')
@@ -177,8 +177,11 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           q="Is the data holding up today?"
           figure={
             <>
-              {st.ok || 0}
-              <span className="text-md font-normal text-fg3"> of {total} scored</span>
+              {(st.ok || 0).toLocaleString('en-US')}
+              <span className="ml-0.5 text-md font-normal tracking-normal text-fg3">
+                {' '}
+                of {total.toLocaleString('en-US')} scored
+              </span>
             </>
           }
           scale={total ? <StatusBar st={st} /> : undefined}
@@ -311,10 +314,10 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
     <Unseen brief={brief} rec={rq.data} go={go} />
   )
   return (
-    <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1280px] px-5 pt-4'}`}>
-      <div className="flex shrink-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+    <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1368px] px-5 pt-4'}`}>
+      <div className="shrink-0">
         <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Record</h1>
-        {!phone && <Opening sentence={opening} how={how} />}
+        {!phone && <Opening sentence={opening} how={how} className="mt-2" />}
       </div>
       {phone && (
         <Tabs
@@ -341,6 +344,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
               value={tab}
               onChange={k => setTab(k as RTab)}
               panel
+              className="!px-0"
               tabs={[
                 ['levels', 'Standing danger'],
                 ['past', 'Before past events', rq.data?.past?.length],
@@ -446,7 +450,7 @@ function GateLine({
         <span className="absolute inset-x-0 top-[22px] h-px bg-line2" />
         <span className="absolute top-[12px] h-[21px] w-px bg-fg2" style={{ left: `${X(at)}%` }} />
         <span
-          className="absolute top-0 whitespace-nowrap font-mono text-2xs leading-none text-fg2"
+          className="absolute top-0 whitespace-nowrap num text-2xs leading-none text-fg2"
           style={{
             left: `${X(at)}%`,
             transform: X(at) > 70 ? 'translateX(-100%)' : X(at) < 15 ? 'none' : 'translateX(-50%)',
@@ -465,7 +469,7 @@ function GateLine({
           style={{ left: `${X(v)}%` }}
         />
       </div>
-      <div className="flex justify-between font-mono text-2xs text-fg2" aria-hidden>
+      <div className="flex justify-between num text-2xs text-fg2" aria-hidden>
         <span>{fmt(lo)}</span>
         <span>{fmt(hi)}</span>
       </div>
@@ -715,7 +719,7 @@ function ForwardRow({ f }: { f: Forward }) {
         )}
       </div>
       {f.read && f.read > f.need && (
-        <div className="relative mt-1 h-3 font-mono text-2xs text-fg2" aria-hidden>
+        <div className="relative mt-1 h-3 num text-2xs text-fg2" aria-hidden>
           <span className="absolute -translate-x-1/2" style={{ left: `${pct(f.need)}%` }}>
             {f.need}
           </span>
@@ -850,7 +854,7 @@ function PastRow({ e, name, site, go }: { e: PastEvent; name: string; site: stri
   const top = held.length ? held.reduce((a, b) => (e.groups[b]! > e.groups[a]! ? b : a)) : null
   return (
     <div className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 py-2 max-[420px]:grid-cols-1 max-[420px]:gap-1">
-      <span className="num font-mono text-2xs leading-normal text-fg2">
+      <span className="num text-2xs leading-normal text-fg2">
         {shortDate(e.date)}
         {e.date.slice(0, 4) !== String(new Date().getUTCFullYear()) ? ` ${e.date.slice(0, 4)}` : ''}
       </span>
@@ -1460,7 +1464,7 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
         <ol className={`${card} px-4 py-1`}>
           {steps.map(([a, b], i) => (
             <li key={i} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2 border-t border-line py-2 first:border-0">
-              <span className="num font-mono text-2xs leading-normal text-fg2">{i + 1}</span>
+              <span className="num text-2xs leading-normal text-fg2">{i + 1}</span>
               <span>
                 <b className="block text-xs font-medium text-fg">{a}</b>
                 <span className="mt-0.5 block text-xs leading-normal text-fg2">{b}</span>

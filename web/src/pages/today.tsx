@@ -124,7 +124,7 @@ export function Today({
           </button>
         }
       >
-        <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-medium tracking-tight">
+        <h2 className="min-w-0 flex-1 truncate px-3 text-sm font-medium tracking-tight">
           {day ? fullDay(day) : `Today, ${fullDay(today)}`}
         </h2>
       </PageHead>
@@ -258,7 +258,7 @@ export function Tiles({
   go: Go
 }) {
   const tiles = useMemo(() => tilesOf(brief, days, at, rp), [brief, days, at, rp])
-  const box = 'grid h-full grid-rows-[auto_1fr_auto] gap-2 rounded-r3 border border-line bg-s2 px-3 py-3'
+  const box = 'grid h-full grid-rows-[auto_auto_1fr] gap-1 rounded-r3 border border-line bg-s2 px-3 py-3'
   return (
     <ul aria-label={rp ? 'That day' : 'This week'} className="grid grid-cols-2 gap-2">
       {tiles.map(t => {
@@ -267,12 +267,12 @@ export function Tiles({
             <b data-count={t.n ?? ''} className="num text-xl font-medium leading-none tracking-tight text-fg">
               {t.n == null ? '–' : t.n.toLocaleString('en-US')}
             </b>
-            <span aria-hidden className="flex min-h-7 items-end">
-              {t.bars ? <DayBars v={t.bars} at={at} color={t.color} /> : <KindBars kinds={brief.counts.strongKinds} />}
-            </span>
             <span className="text-2xs leading-snug text-fg2">
               {t.words}
               <span className="sr-only">. {t.note}</span>
+            </span>
+            <span aria-hidden className="flex min-h-7 items-end pt-1">
+              {t.bars ? <DayBars v={t.bars} at={at} color={t.color} /> : <KindBar kinds={brief.counts.strongKinds} />}
             </span>
           </>
         )
@@ -308,18 +308,25 @@ function DayBars({ v, at, color }: { v: number[]; at: number; color: string }) {
     </span>
   )
 }
-/* how many of the signals far from usual are of each kind, the most first */
-function KindBars({ kinds }: { kinds?: Brief['counts']['strongKinds'] }) {
-  const rows = Object.entries(kinds ?? {}).sort((a, b) => b[1] - a[1]),
-    most = rows[0]?.[1] ?? 1
+/* the signals far from usual by kind, the most first: one bar in parts, and the two largest in words, as tall as a month of days */
+const SHADE = ['opacity-100', 'opacity-60', 'opacity-40', 'opacity-25']
+function KindBar({ kinds }: { kinds?: Brief['counts']['strongKinds'] }) {
+  const rows = Object.entries(kinds ?? {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1])
   return (
-    <span className="grid w-full gap-0.5">
-      {rows.slice(0, 4).map(([k, n]) => (
-        <span key={k} className="flex items-center gap-2 text-2xs leading-tight text-fg3">
-          <i className="h-1 rounded-full bg-fg3" style={{ width: `${Math.max(3, (56 * n) / most)}%` }} />
-          {k}
-        </span>
-      ))}
+    <span className="grid w-full gap-1">
+      <span className="flex h-2 w-full gap-0.5">
+        {rows.map(([k, n], i) => (
+          <i key={k} className={`min-w-0.5 rounded-r1 bg-fg ${SHADE[Math.min(i, 3)]}`} style={{ flexGrow: n }} />
+        ))}
+      </span>
+      <span className="num truncate text-2xs leading-tight text-fg3">
+        {rows
+          .slice(0, 2)
+          .map(([k, n]) => `${n} ${k.toLowerCase()}`)
+          .join(', ')}
+      </span>
     </span>
   )
 }
@@ -413,7 +420,7 @@ function Changes({
     [all, days, kind],
   )
   return (
-    <section data-changed aria-labelledby="changed-head" className="px-1 pt-2">
+    <section data-changed aria-labelledby="changed-head" className="pt-2">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="changed-head" ref={head} tabIndex={-1} className="min-w-0 text-sm font-medium leading-6 outline-none">
           {only ? 'New since your last visit' : 'What changed'}

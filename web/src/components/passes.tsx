@@ -4,7 +4,6 @@ import { useWidth } from './ui'
 
 type Pass = [day: string, seen: number, usual: number | null, low: number | null, high: number | null]
 const H = 116,
-  LEFT = 24 /* for the two figures of the scale */,
   TOP = 16 /* for the figure over a dot */,
   FOOT = 20 /* for the days */
 /* a pass counts as outside only where its own orbit has a usual range */
@@ -23,6 +22,8 @@ export function PassChart({ p }: { p: Pick<BasePart, 'part' | 'what' | 'history'
     top = Math.max(...all, 1),
     low = Math.min(...all),
     base = low < top / 3 ? 0 : low
+  /* room for the two figures of the scale, however many digits they have */
+  const LEFT = 8 + 8 * String(Math.round(top)).length
   const slot = (w - LEFT) / n,
     X = (i: number) => LEFT + slot * (i + 0.5),
     Y = (v: number) => TOP + (1 - (v - base) / (top - base || 1)) * (H - TOP - FOOT - 4)
@@ -69,7 +70,7 @@ export function PassChart({ p }: { p: Pick<BasePart, 'part' | 'what' | 'history'
               fill={outside(x) ? 'var(--z3)' : i === at ? 'var(--fg)' : 'var(--fg3)'}
             />
           ))}
-          <g style={text} fill="var(--fg3)" fontFamily="var(--font-mono)">
+          <g style={text} fill="var(--fg3)">
             <text x={LEFT - 6} y={Y(top) + 4} textAnchor="end">
               {Math.round(top)}
             </text>

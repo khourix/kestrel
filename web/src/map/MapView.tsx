@@ -182,7 +182,7 @@ function landPaint(open: boolean): any {
       ['case', ...steps(css('--ocean'), 0.4)],
     ]
   }
-  return ['interpolate', ['linear'], ['zoom'], 2.6, at(1), 5, at(0.55)]
+  return ['interpolate', ['linear'], ['zoom'], 2.6, at(1), 5, at(0.55), 7, at(0.28)]
 }
 function paints() {
   return {
