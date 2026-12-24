@@ -93,6 +93,34 @@ export function addIcons(m: maplibregl.Map) {
     path(c, [s / 2, 5], [s - 5, s - 6], [5, s - 6])
     c.stroke()
   })
+  /* poor GPS: a mast with waves on both sides */
+  make('mast', (c, s) => {
+    c.lineWidth = 3
+    c.lineCap = 'round'
+    c.beginPath()
+    c.moveTo(s / 2, s / 2)
+    c.lineTo(s / 2, s - 4)
+    c.stroke()
+    for (const r of [6, 11.5])
+      for (const [from, to] of [
+        [-0.8, 0.8],
+        [Math.PI - 0.8, Math.PI + 0.8],
+      ]) {
+        c.beginPath()
+        c.arc(s / 2, s / 2 - 3, r, from, to)
+        c.stroke()
+      }
+  })
+  make('cross', (c, s) => {
+    c.lineWidth = 3.5
+    c.lineCap = 'round'
+    c.beginPath()
+    c.moveTo(9, 9)
+    c.lineTo(s - 9, s - 9)
+    c.moveTo(s - 9, 9)
+    c.lineTo(9, s - 9)
+    c.stroke()
+  })
   /* a sea warning: a circle in dashes, as charts draw an area to avoid */
   make('avoid', (c, s) => {
     c.lineWidth = 3
@@ -167,6 +195,10 @@ export function addLiveLayers(m: maplibregl.Map) {
     'dark',
     'loitering',
     'alerts',
+    'sirens',
+    'jamming',
+    'hot',
+    'fighting',
   ])
     m.addSource(id, { type: 'geojson', data: EMPTY })
   m.addSource('aircraft', { type: 'geojson', data: EMPTY, cluster: true, clusterMaxZoom: 4, clusterRadius: 6 })
@@ -349,6 +381,22 @@ export function addLiveLayers(m: maplibregl.Map) {
     layout: { 'circle-sort-key': ['-', ['get', 'age']] },
     paint: {},
   })
+  /* the live lane's marks (data/lane.ts). Sirens lie over everything: a red point while they sound, an orange one for a new alert in
+     Ukraine, a hollow one where an alert has stood for days */
+  for (const [id, icon, size] of [
+    ['hot', 'box', 0.7],
+    ['fighting', 'cross', 0.62],
+    ['jamming', 'mast', 0.9],
+  ] as const)
+    m.addLayer({
+      id,
+      type: 'symbol',
+      source: id,
+      layout: { 'icon-image': icon, 'icon-size': zoomed(size), 'icon-allow-overlap': true },
+      paint: {},
+    })
+  m.addLayer({ id: 'sirens-glow', type: 'circle', source: 'sirens', filter: ['==', ['get', 'now'], 1], paint: {} })
+  m.addLayer({ id: 'sirens', type: 'circle', source: 'sirens', paint: {} })
   paintLive(m)
 }
 export function paintLive(m: maplibregl.Map) {
@@ -416,6 +464,23 @@ export function paintLive(m: maplibregl.Map) {
     'circle-stroke-color': happened,
     'circle-stroke-width': 1.7,
     'circle-stroke-opacity': ['case', ['==', ['get', 'on'], 1], 1, 0.75],
+  })
+  const siren: any = ['case', ['==', ['get', 'il'], 1], crit, z3],
+    now: any = ['==', ['get', 'now'], 1]
+  paint('sirens-glow', { 'circle-radius': zoomed(11), 'circle-color': siren, 'circle-opacity': 0.24 })
+  paint('sirens', {
+    'circle-radius': zoomed(['case', now, 5, 3.6]),
+    'circle-color': ['case', now, siren, bg],
+    'circle-opacity': ['case', now, 1, 0.6],
+    'circle-stroke-color': ['case', now, bg, z3],
+    'circle-stroke-width': 1.4,
+  })
+  paint('hot', { 'icon-color': z3, 'icon-halo-color': bg, 'icon-halo-width': 1 })
+  paint('fighting', { 'icon-color': happened, 'icon-halo-color': bg, 'icon-halo-width': 1 })
+  paint('jamming', {
+    'icon-color': ['case', now, z2, fg3],
+    'icon-halo-color': bg,
+    'icon-halo-width': 1.2,
   })
   paint('warnings', { 'icon-color': cool })
   paint('alerts', { 'icon-color': cool, 'icon-halo-color': bg, 'icon-halo-width': 1.2 })
