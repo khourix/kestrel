@@ -39,13 +39,13 @@ roles of one theatre, and a theatre with no core.
 
 ## Kinds of event
 
-Each event gets a kind from its three lists. Of the 165 events:
+Each event gets a kind from its three lists. Of the 170 events:
 
 | Kind | Rule | Events |
 |---|---|---:|
 | `wave` | Force hit three or more countries. | 5 |
 | `sea_air` | The event touched a lane, and hit fewer than three countries. | 40 |
-| `cross_border` | More than one country used force or was hit. | 94 |
+| `cross_border` | More than one country used force or was hit. | 99 |
 | `inside` | One country, its own ground. | 26 |
 
 ## Which theatres an event labels
@@ -64,29 +64,30 @@ A party's force used elsewhere does not count. The United States striking the Ho
 ## How this compares with the codebook's filing
 
 Until now, the model's labels came from the codebook's filing: `theatre` plus `site_theatre`. The rule above
-keeps every one of those labels except six. Each of the six is a use of force in Syria by a state that is not
+keeps every one of those labels except seven. Each of the seven is a use of force in Syria by a state that is not
 a member of the theatre it was filed under:
 
-- Five Syria events filed under `israel`: Turkey's Olive Branch (20 Jan 2018) and Peace Spring
+- Six Syria events filed under `israel`: Turkey's Olive Branch (20 Jan 2018) and Peace Spring
   (9 Oct 2019), the US, UK and French strikes on chemical sites (14 Apr 2018), the Balyun strike on Turkish
-  troops (27 Feb 2020), and the HTS offensive and fall of Assad (27 Nov 2024). All five still label `syria`.
+  troops (27 Feb 2020), the HTS offensive and fall of Assad (27 Nov 2024), and Jordan's strikes after the Karak
+  church attack (26 Oct 2026). All six still label `syria`.
 - The US strikes on Iran-backed militias in eastern Syria (25 Feb 2021), filed under `iran`. It still labels
   `syria`.
 
 They stay dropped: none had an Israeli actor, and none touched Iranian ground. The test `test_the_member_rule_keeps_every_filed_label_but_the_listed_ones`
-lists the six, so any change to the rule or the files that drops another label fails CI.
+lists the seven, so any change to the rule or the files that drops another label fails CI.
 
-The rule adds 40 labels the filing did not have:
+The rule adds 41 labels the filing did not have:
 
 | Theatre | Filed | By the rule | Mostly |
 |---|---:|---:|---|
-| `israel` | 27 | 37 | Iran and Israel's exchanges, and Israel's strikes in Iran and Yemen |
-| `gulf` | 9 | 22 | Tanker attacks and seizures in Hormuz and the Gulf of Oman (through the lanes), and Gulf states' own strikes |
-| `ukraine` | 14 | 19 | Zapad 2021 and 2025, Allied Resolve in Belarus, and events on the eastern flank |
-| `iran` | 35 | 36 | |
+| `israel` | 28 | 37 | Iran and Israel's exchanges, and Israel's strikes in Iran and Yemen |
+| `gulf` | 10 | 23 | Tanker attacks and seizures in Hormuz and the Gulf of Oman (through the lanes), and Gulf states' own strikes |
+| `ukraine` | 14 | 20 | Zapad 2021 and 2025, Allied Resolve in Belarus, events on the eastern flank, and Ukraine's strike in Benghazi |
+| `iran` | 36 | 37 | |
 | `iraq` | 9 | 11 | |
 | `yemen` | 25 | 26 | |
-| `syria` | 16 | 17 | |
+| `syria` | 17 | 18 | |
 | `southasia` | 4 | 5 | |
 
 The other nine theatres are unchanged. The parallel run in phase 5 tests whether these labels score better

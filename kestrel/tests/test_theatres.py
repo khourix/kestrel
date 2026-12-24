@@ -15,7 +15,7 @@ import theatres as T  # noqa: E402
 # by a country that is not a member of the theatre it was filed under. docs/THEATRES.md explains why they stay dropped.
 DROPPED = {
     ("2018-01-20", "israel"), ("2018-04-14", "israel"), ("2019-10-09", "israel"), ("2020-02-27", "israel"),
-    ("2021-02-25", "iran"), ("2024-11-27", "israel"),
+    ("2021-02-25", "iran"), ("2024-11-27", "israel"), ("2026-10-26", "israel"),
 }
 
 
