@@ -8,6 +8,7 @@ import {
   laneMarks,
   laneOn,
   mapNow,
+  mayMislead,
   marksIn,
   sounding,
   split,
@@ -100,6 +101,22 @@ test('down is never quiet', () => {
   assert.deepEqual(g('off'), [], 'a feed that is switched off has no row')
   assert.deepEqual(g('live', at(0), { sirens: [siren] }), [['2 places, last 10 min', true]])
   assert.equal(laneMarks(live({}, [feed('sirens', 'down'), feed('raids', 'down')])).says.sirens, 'Not being read now')
+})
+
+test('a launch near its hour and a solar storm are named, and nothing else', () => {
+  const launch = (min: number, sure = true) => ({ n: `L${min}`, t: at(-min), status: 'Go', sure })
+  const said = (p: Parts) => mayMislead(live(p), NOW)
+  assert.deepEqual(
+    said({ launches: [launch(25), launch(0), launch(-10), launch(90), launch(20, false)], kp: { t: at(0), kp: 6 } }),
+    [
+      'A rocket launch, L25, is due in 25 min. It can look like a missile.',
+      'A rocket launch, L0, is due now. It can look like a missile.',
+      'A rocket launch, L-10, was due 10 min ago. It can look like a missile.',
+      'A solar storm is under way. It alone can make GPS poor.',
+    ],
+  )
+  assert.deepEqual(said({ kp: { t: at(0), kp: 4 } }), [])
+  assert.deepEqual(said({}), [])
 })
 
 test('a closed Today says only what sounds now', () => {

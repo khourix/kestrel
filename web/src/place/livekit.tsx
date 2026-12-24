@@ -87,6 +87,7 @@ export const LIVE_SAMPLE: Lane = {
           t: at(45),
         },
       ],
+      launches: [{ n: 'Falcon 9 | Starlink', t: at(-25), status: 'Go for Launch', sure: true }],
       quotes: [{ id: 'brent', n: 'Brent oil', px: 87.8, unit: '$', day: -0.5, t: at(1) }],
     },
   },

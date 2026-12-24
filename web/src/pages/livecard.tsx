@@ -3,11 +3,23 @@
    it is, which feeds are down, and that official alert apps come first. With the lane switched off it is not drawn at all. */
 import { useEffect, useMemo, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
-import { ago, feedsSay, glance, laneOn, split, useLane, type FeedState, type Item, type Lane } from '../data/lane'
+import {
+  ago,
+  feedsSay,
+  glance,
+  laneOn,
+  mayMislead,
+  split,
+  useLane,
+  type FeedState,
+  type Item,
+  type Lane,
+} from '../data/lane'
 import { fmtTime, usePrefs } from '../app/settings'
 import { short, type Brief } from '../data/data'
 import { Tabs } from '../components/ui'
 import { Card, CardNote, Fold } from '../place/page'
+import { Outside } from '../place/rows'
 
 /* the ages on the card move while it is open */
 function useNow(every: number) {
@@ -59,6 +71,14 @@ export function LiveBox({ lane, now, brief, th }: { lane: Lane | null; now: numb
           ))}
         </dl>
       )}
+      {lane &&
+        !th &&
+        !lane.lost &&
+        mayMislead(lane.live, now).map(x => (
+          <p key={x} data-may-mislead className="mt-2 text-xs leading-snug text-fg2">
+            {x}
+          </p>
+        ))}
       {lane && (
         <div className="mt-3 border-t border-line pt-2">
           <Tabs tabs={TABS} value={tab} onChange={setTab} label="What the live list shows" variant="seg" size="sm" />
@@ -171,12 +191,19 @@ function Row({ i, now, lost, where }: { i: Item; now: number; lost: boolean; whe
     </li>
   )
 }
-/* one feed: its name, and when it was last read where it is not live */
-const FeedRow = ({ f, now }: { f: FeedState; now: number }) => {
+/* one feed: its name, when it was last read and, on Data health, who it is from */
+const FeedRow = ({ f, now, from }: { f: FeedState; now: number; from?: boolean }) => {
   const a = f.ok && ago(f.ok, now)
   return (
     <li className="flex justify-between gap-3 text-2xs text-fg2">
-      <span>{f.label}</span>
+      <span className="min-w-0">
+        {f.label}
+        {from && f.url && (
+          <span className="block">
+            <Outside href={f.url}>{f.src}</Outside>
+          </span>
+        )}
+      </span>
       <span className="num shrink-0 text-fg3">
         {f.status === 'down' && a === 'just now'
           ? 'only partly read'
@@ -231,7 +258,7 @@ export function LiveFeeds() {
           {lane.live.feeds
             .filter(x => x.status !== 'off')
             .map(x => (
-              <FeedRow key={x.id} f={x} now={now} />
+              <FeedRow key={x.id} f={x} now={now} from />
             ))}
         </ul>
       )}

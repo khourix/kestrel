@@ -377,6 +377,17 @@ export function glance(live: Live, now: number): Glance[] {
     }),
   ]
 }
+/* what can look like an attack and is not one, while it lasts: a rocket launch within the hour, and a solar storm */
+export function mayMislead({ parts: p }: Pick<Live, 'parts'>, now: number): string[] {
+  const near = (p.launches ?? []).filter(l => l.sure && Math.abs(Date.parse(l.t) - now) < 36e5)
+  return [
+    ...near.map(l => {
+      const min = Math.round((Date.parse(l.t) - now) / 6e4)
+      return `A rocket launch, ${l.n.replace(' | ', ', ')}, ${min > 0 ? `is due in ${min} min` : min ? `was due ${-min} min ago` : 'is due now'}. It can look like a missile.`
+    }),
+    ...((p.kp?.kp ?? 0) >= 5 ? ['A solar storm is under way. It alone can make GPS poor.'] : []),
+  ]
+}
 /* the one thing a closed panel's bar says of the lane: sirens that sound now */
 export function sounding(lane: Lane | null, now = Date.now()): string | undefined {
   const g = lane && !lane.lost ? glance(lane.live, now).find(g => g.id === 'sirens' && g.hot) : null
