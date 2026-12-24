@@ -8,7 +8,9 @@
     "format": "prettier --write .",
     "test": "npm run --silent check && npm run --silent test:unit",
     "test:unit": "node --experimental-strip-types --test tests/*.test.ts",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "bundle": "wrangler deploy --dry-run --outdir dist",
+    "test:worker": "npm run --silent bundle && node tests/worker.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261217.1",

@@ -52,11 +52,13 @@ export type Feed = {
 
 const json = async <X>(c: Ctx, url: string, init?: RequestInit) => (await (await c.get(url, init)).json()) as X
 const text = async (c: Ctx, url: string, init?: RequestInit) => (await c.get(url, init)).text()
-async function memo<X>(c: Ctx, key: string, ms: number, make: () => Promise<X>): Promise<X> {
+/* kept until it runs out. Two parts of a feed read side by side share the one request */
+function memo<X>(c: Ctx, key: string, ms: number, make: () => Promise<X>): Promise<X> {
   const m = c.memo.get(key)
-  if (m && m.until > c.now) return m.v as X
-  const v = await make()
+  if (m && m.until > c.now) return m.v as Promise<X>
+  const v = make()
   c.memo.set(key, { v, until: c.now + ms })
+  v.catch(() => c.memo.delete(key))
   return v
 }
 const form = (o: Record<string, string>): RequestInit => ({
@@ -113,8 +115,11 @@ export const FEEDS: Feed[] = [
     burst: 2,
     read: async (c, sub) => {
       let known = c.cities()
-      if (!known)
-        c.keepCities((known = alarms.cities(await json(c, 'https://www.tzevaadom.co.il/static/cities.json?v=10'))))
+      if (!known) {
+        const url = 'https://www.tzevaadom.co.il/static/cities.json?v=10'
+        known = await memo(c, 'cities', 60_000, async () => alarms.cities(await json(c, url)))
+        c.keepCities(known)
+      }
       if (sub === 'now') return alarms.sirens(await json(c, 'https://api.tzevaadom.co.il/notifications'), known, c.now)
       const past = alarms
         .history(await json(c, 'https://api.tzevaadom.co.il/alerts-history'))

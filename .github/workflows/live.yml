@@ -1,0 +1,92 @@
+name: live
+# The live lane (live/): one Cloudflare Worker with one object that reads the quick feeds all day. It never moves a level.
+# Tests run on every change. It is deployed when the change reaches main, and from a pull request of this repository while the lane
+# is still on trial (LANE in live/wrangler.jsonc): on trial it answers /health alone, so nothing of it is public.
+# It needs two secrets, CLOUDFLARE_WORKERS_TOKEN and CLOUDFLARE_ACCOUNT_ID; without them the deploy says so and stops.
+# CLOUDFLARE_API_TOKEN is another key (Cloudflare Radar, lake.yml) and can't deploy anything.
+on:
+  push:
+    branches: [main]
+    paths: ["live/**", ".github/workflows/live.yml"]
+  pull_request:
+    paths: ["live/**", ".github/workflows/live.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  WRANGLER_SEND_METRICS: "false"
+  WRANGLER_HIDE_BANNER: "true"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      lane: ${{ steps.lane.outputs.lane }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: live/package-lock.json
+      - name: Type check, unit tests, and the whole Worker against stand-in sources
+        working-directory: live
+        run: npm ci --no-audit --no-fund && npm test && npm run test:worker
+      - id: lane
+        run: |
+          echo "lane=$(sed -n 's/.*"LANE": "\([a-z]*\)".*/\1/p' live/wrangler.jsonc)" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: test
+    if: >-
+      github.event_name != 'pull_request' ||
+      (needs.test.outputs.lane == 'trial' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: live-deploy
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HAVE: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - name: Is there a key to deploy with
+        if: env.HAVE != 'true'
+        run: |
+          echo "::notice::Not deployed. Add the secrets CLOUDFLARE_WORKERS_TOKEN and CLOUDFLARE_ACCOUNT_ID to this repository."
+      - uses: actions/checkout@v6
+        if: env.HAVE == 'true'
+      - uses: actions/setup-node@v6
+        if: env.HAVE == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: live/package-lock.json
+      - name: Deploy, with the feeds' keys
+        id: deploy
+        if: env.HAVE == 'true'
+        working-directory: live
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_TOKEN }}   # the name wrangler reads
+          ALERTS_IN_UA_TOKEN: ${{ secrets.ALERTS_IN_UA_TOKEN }}
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
+          OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
+          FAA_CLIENT_ID: ${{ secrets.FAA_CLIENT_ID }}
+          FAA_CLIENT_SECRET: ${{ secrets.FAA_CLIENT_SECRET }}
+          AISSTREAM_API_KEY: ${{ secrets.AISSTREAM_API_KEY }}
+        run: |
+          set -o pipefail   # a failed deploy must not hide behind tee
+          npm ci --no-audit --no-fund
+          python3 -c "
+          import json, os
+          keys = 'ALERTS_IN_UA_TOKEN FIRMS_MAP_KEY OPENSKY_CLIENT_ID OPENSKY_CLIENT_SECRET FAA_CLIENT_ID FAA_CLIENT_SECRET AISSTREAM_API_KEY'.split()
+          json.dump({k: os.environ[k] for k in keys if os.environ.get(k)}, open(os.environ['RUNNER_TEMP'] + '/keys.json', 'w'))"
+          trap 'rm -f "$RUNNER_TEMP/keys.json"' EXIT
+          npx wrangler deploy --secrets-file "$RUNNER_TEMP/keys.json" | tee deploy.log
+          echo "url=$(grep -o 'https://[^ ]*workers.dev' deploy.log | head -1)" >> "$GITHUB_OUTPUT"
+      - name: The first reads
+        if: env.HAVE == 'true'
+        run: python3 live/trial.py "${{ steps.deploy.outputs.url }}" --first

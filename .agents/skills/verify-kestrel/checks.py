@@ -293,6 +293,19 @@ def c_app_unit(r):
     return f"token lint, Prettier and ESLint clean; {passed[-1] if passed else '?'} app unit tests OK"
 
 
+def c_live_lane(r):
+    "The live lane (live/): style, types, unit tests, and the whole Worker in Cloudflare's runtime with stand-in sources."
+    lane = os.path.join(ROOT, "live")
+    if not os.path.isdir(os.path.join(lane, "node_modules")):
+        return "FAIL", "live/node_modules is missing: run npm ci in live/ once (needs the network)"
+    p = sh(["npm", "test"], log=os.path.join(r.ev, "live-unit.log"), cwd=lane)
+    passed = re.findall(r"^# pass (\d+)", p.stdout, re.M)
+    assert p.returncode == 0, f"exit {p.returncode}; see live-unit.log"
+    w = sh(["npm", "run", "--silent", "test:worker"], log=os.path.join(r.ev, "live-worker.log"), cwd=lane, timeout=300)
+    assert w.returncode == 0, f"the Worker run failed (exit {w.returncode}); see live-worker.log"
+    return f"style and types clean, {passed[-1] if passed else '?'} unit tests OK, the Worker ran on stand-in sources"
+
+
 def c_app_build(r):
     "tsc --noEmit and vite build pass."
     if not os.path.isdir(os.path.join(WEB, "node_modules")):
@@ -391,7 +404,7 @@ FULL = QUICK + [("render-demo", c_render), ("outputs-parse", c_parse), ("data-co
                 ("every-area-level", c_levels),
                 ("links-data", c_links_data),
                 ("audit-model-ran", c_model_ran_key), ("model-runs", c_model_runs), ("forward-chain", c_forward_chain),
-                ("app-unit", c_app_unit), ("app-build", c_app_build), ("app-pages", c_app_pages), ("app-smoke", c_app_smoke),
+                ("live-lane", c_live_lane), ("app-unit", c_app_unit), ("app-build", c_app_build), ("app-pages", c_app_pages), ("app-smoke", c_app_smoke),
                 ("no-writes", c_no_writes)]
 LIVE_READ = [("live-fresh", c_live_fresh), ("live-model-ran", c_live_model_ran)]
 

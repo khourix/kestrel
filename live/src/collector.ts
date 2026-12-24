@@ -38,6 +38,7 @@ export class Collector extends DurableObject<Env> {
   private saved: Record<string, string> = {}
   private savedAt = 0
   private rows = 0
+  private load = { rows: 0, asked: 0, heard: 0, calls: 0 } // since the last round, for the day's record
   private born = Date.now()
   private lastRound = 0
   private ships = new Map<string, Ship>()
@@ -72,6 +73,7 @@ export class Collector extends DurableObject<Env> {
     this.ctx.storage.sql.exec('INSERT OR REPLACE INTO kept (k, v) VALUES (?, ?)', k, v)
     this.saved[k] = v
     this.rows++
+    this.load.rows++
   }
   private save(now: number, force = false) {
     if (!force && now - this.savedAt < SAVE) return
@@ -92,6 +94,8 @@ export class Collector extends DurableObject<Env> {
     /* the next round is booked first, so an error in this one can't end the day */
     await this.ctx.storage.setAlarm(began + ROUND)
     this.rows++
+    this.load.rows++
+    this.load.calls++
     clearTimeout(this.awake)
     this.awake = setTimeout(() => {}, 2 * ROUND) // keeps the memory between rounds
     this.lastRound = began
@@ -104,6 +108,8 @@ export class Collector extends DurableObject<Env> {
       this.book.s.parts['ships/'] = [...this.ships.values()]
     }
     this.book.tick(now)
+    for (const [k, v] of Object.entries(this.load)) this.book.count({ key: `load.${k}`, v, how: 'sum' }, now)
+    this.load = { rows: 0, asked: 0, heard: 0, calls: 0 }
     this.save(now)
     this.tell(before, fresh, new Set(due.map(d => d.f.id)), now)
   }
@@ -121,6 +127,7 @@ export class Collector extends DurableObject<Env> {
       },
       since: (feed, sub = '') => this.book.mark(feed, sub).ok,
       get: async (url, init) => {
+        this.load.asked++
         const r = await fetch(url, {
           ...init,
           headers: { 'User-Agent': AGENT, ...(init?.headers as Record<string, string>) },
@@ -181,11 +188,15 @@ export class Collector extends DurableObject<Env> {
       s.fails++
       s.next = Date.now() + Math.min(30 * 60_000, ROUND * 2 ** Math.min(s.fails, 7))
     }
+    /* the clock is for opening only: a signal that fires later would close the open socket */
+    const give = new AbortController(),
+      clock = setTimeout(() => give.abort(), TIMEOUT)
     try {
       const r = await fetch(url, {
         headers: { Upgrade: 'websocket', 'User-Agent': AGENT, ...headers },
-        signal: AbortSignal.timeout(TIMEOUT),
+        signal: give.signal,
       })
+      clearTimeout(clock)
       const ws = r.webSocket
       if (!ws) {
         await r.body?.cancel()
@@ -197,6 +208,7 @@ export class Collector extends DurableObject<Env> {
       delete s.err
       ws.addEventListener('message', e => {
         s.heard++
+        this.load.heard++
         s.last = Date.now()
         const text = typeof e.data === 'string' ? e.data : new TextDecoder().decode(e.data as ArrayBuffer)
         if (id === 'sirens') this.sirenHeard(text)
@@ -212,7 +224,8 @@ export class Collector extends DurableObject<Env> {
       ws.addEventListener('error', () => s.ws === ws && fell('error'))
       if (hello) ws.send(hello)
     } catch (e) {
-      fell(e instanceof Error && e.name === 'TimeoutError' ? 'no answer in 10 s' : 'could not open')
+      clearTimeout(clock)
+      fell(give.signal.aborted ? 'no answer in 10 s' : 'could not open')
     }
   }
   /* a siren goes out the moment it is heard, not at the next round */
@@ -278,6 +291,7 @@ export class Collector extends DurableObject<Env> {
   }
 
   async fetch(req: Request): Promise<Response> {
+    this.load.calls++
     await this.poke()
     const url = new URL(req.url),
       now = Date.now()
@@ -317,7 +331,10 @@ export class Collector extends DurableObject<Env> {
         .slice(-3)
         .map(d => {
           const t = this.book.totals(d)!
-          return [d, { rounds: t.rounds, live: t.live, nums: Object.keys(t.nums).length }]
+          const load = Object.fromEntries(
+            Object.entries(t.nums).flatMap(([k, x]) => (k.startsWith('load.') ? [[k.slice(5), x.sum]] : [])),
+          )
+          return [d, { rounds: t.rounds, gap: t.gap, live: t.live, load }]
         }),
     )
     const streams = Object.fromEntries(

@@ -16,6 +16,8 @@ type Mark = { ok?: number; at?: number; err?: string; fails: number; next: numbe
 type Sum = { n: number; sum: number; lo: number; hi: number }
 type Tally = {
   ticks: number
+  last?: number
+  gap?: number // the longest silence between two rounds, in seconds
   live: Record<string, number>
   seen: Record<string, number>
   nums: Record<string, Sum & { how: Count['how'] }>
@@ -270,6 +272,8 @@ export class Book {
   tick(now: number) {
     const t = this.tally(now)
     t.ticks++
+    if (t.last) t.gap = Math.max(t.gap ?? 0, Math.round((now - t.last) / 1000))
+    t.last = now
     for (const f of this.feeds) {
       const st = this.status(f, now)
       if (st === 'off') continue
@@ -364,6 +368,7 @@ export class Book {
     return {
       day: d,
       rounds: t.ticks,
+      gap: t.gap ?? 0,
       live: Object.fromEntries(Object.entries(t.seen).map(([f, n]) => [f, r((t.live[f] ?? 0) / n)])),
       nums: Object.fromEntries(
         Object.entries(t.nums).map(([k, x]) => [
