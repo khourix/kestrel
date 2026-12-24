@@ -45,6 +45,13 @@ After a change to Kestrel's tables run `python3 live/tables.py`. `kestrel/tests/
 
 The trial passes when `python3 live/trial.py <address>` says so for one whole day: at least 99% of the rounds, inside the limits.
 
+## What the build does with it
+
+With the repository variable `KESTREL_LIVE_URL` set to the lane's address, two things happen every 30 minutes. The app is built to
+open the lane (`VITE_LIVE_URL`). And `kestrel/livelane.py` reads `/health` and says on Data health what is wrong with the lane, then
+files each whole UTC day once in `kestrel/history/live_daily.csv`. Nothing that scores reads that file. Empty the variable and the
+next build has neither.
+
 ## The free plan (read 24 December 2026)
 
 | A day                                   | Allowed           | Used by design                                                              |
