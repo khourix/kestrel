@@ -1,9 +1,9 @@
 {
- "day": "2026-12-23",
+ "day": "2026-12-24",
  "hits": {
   "afpak": {
-   "day": "2026-12-08",
-   "url": "https://polymarket.com/event/pakistan-military-action-against-afghanistan-by-20261201",
+   "day": "2026-12-23",
+   "url": "https://polymarket.com/event/pakistan-military-action-against-afghanistan-by-20261208",
    "what": "Pakistan attacked Afghanistan"
   },
   "syria": {
@@ -15,39 +15,41 @@
  "theatres": {
   "afpak": [
    {
-    "by": "2026-12-31",
-    "n": 1,
-    "p": 0.0394,
-    "price": 0.045,
-    "q": "Pakistan military action against Yemen by December 31, 2026?",
-    "url": "https://polymarket.com/event/pakistan-military-action-against-yemen-by-20260909",
-    "what": "Pakistan attacks Yemen"
+    "by": "2027-01-31",
+    "n": 4,
+    "p": 0.0104,
+    "price": 0.011,
+    "q": "India military action against Pakistan by January 31, 2027?",
+    "url": "https://polymarket.com/event/india-military-action-against-pakistan-by",
+    "what": "India attacks Pakistan"
    },
    {
     "by": "2027-03-31",
+    "counts": false,
     "n": 1,
-    "p": 0.0266,
-    "price": 0.1,
+    "p": 0.0758,
+    "price": 0.285,
     "q": "Pakistan military action against India by March 31, 2027?",
     "url": "https://polymarket.com/event/pakistan-military-action-against-india-by",
     "what": "Pakistan attacks India"
    },
    {
-    "by": "2027-01-31",
-    "n": 4,
-    "p": 0.0106,
-    "price": 0.012,
-    "q": "India military action against Pakistan by January 31, 2027?",
-    "url": "https://polymarket.com/event/india-military-action-against-pakistan-by",
-    "what": "India attacks Pakistan"
+    "by": "2026-12-31",
+    "counts": false,
+    "n": 1,
+    "p": 0.026,
+    "price": 0.029,
+    "q": "Pakistan military action against Yemen by December 31, 2026?",
+    "url": "https://polymarket.com/event/pakistan-military-action-against-yemen-by-20260909",
+    "what": "Pakistan attacks Yemen"
    }
   ],
   "europe_east": [
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0252,
-    "price": 0.028,
+    "p": 0.0185,
+    "price": 0.02,
     "q": "NATO x Russia military clash by December 31, 2026?",
     "url": "https://polymarket.com/event/nato-x-russia-military-clash-in-2025",
     "what": "NATO and Russia clash"
@@ -55,8 +57,8 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0066,
-    "price": 0.006,
+    "p": 0.0057,
+    "price": 0.005,
     "q": "Will Russia invade a NATO country by December 31, 2026?",
     "url": "https://polymarket.com/event/will-russia-invade-a-nato-country-in-2025",
     "what": "Russia sends troops into NATO"
@@ -77,8 +79,8 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0235,
-    "price": 0.026,
+    "p": 0.0227,
+    "price": 0.025,
     "q": "Eritrea invades Ethiopia by December 31?",
     "url": "https://polymarket.com/event/eritrea-invades-ethiopia-byptptpt",
     "what": "Eritrea sends troops into Ethiopia"
@@ -88,7 +90,7 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.024,
+    "p": 0.0235,
     "price": 0.026,
     "q": "Will Israel launch a ground operation in Iran by December 31, 2026?",
     "url": "https://polymarket.com/event/israel-ground-operation-in-iran-confirmed-by",
@@ -97,8 +99,8 @@
    {
     "by": "2027-01-31",
     "n": 5,
-    "p": 0.0197,
-    "price": 0.032,
+    "p": 0.019,
+    "price": 0.031,
     "q": "Will the U.S. invade Iran by January 31, 2027?",
     "url": "https://polymarket.com/event/will-the-us-invade-iran-byptptpt",
     "what": "the US sends troops into Iran"
@@ -114,6 +116,7 @@
    },
    {
     "by": "2026-12-31",
+    "counts": false,
     "n": 1,
     "p": 0.0042,
     "price": 0.004,
@@ -126,8 +129,8 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.087,
-    "price": 0.107,
+    "p": 0.0563,
+    "price": 0.067,
     "q": "Israel military action against Iraq by December 31, 2026?",
     "url": "https://polymarket.com/event/israel-military-action-against-iraq-by-20261201",
     "what": "Israel attacks Iraq"
@@ -137,7 +140,7 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0159,
+    "p": 0.0155,
     "price": 0.017,
     "q": "Will there be Houthi military action against Israel by December 31, 2026?",
     "url": "https://polymarket.com/event/houthi-military-action-against-israel-byptptpt-20260714210303206",
@@ -168,8 +171,8 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0277,
-    "price": 0.031,
+    "p": 0.0215,
+    "price": 0.024,
     "q": "Israel military action against Greater Beirut by December 31?",
     "url": "https://polymarket.com/event/israel-military-action-against-beirut-byptptpt-20260708221422557",
     "what": "Israel attacks Lebanon (Beirut)"
@@ -179,8 +182,8 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0147,
-    "price": 0.015,
+    "p": 0.0129,
+    "price": 0.013,
     "q": "China x Philippines military clash before 2027?",
     "url": "https://polymarket.com/event/china-x-philippines-military-clash-before-2027-20260723214807932",
     "what": "China and the Philippines clash"
@@ -188,19 +191,10 @@
   ],
   "southasia": [
    {
-    "by": "2026-12-31",
-    "n": 1,
-    "p": 0.0394,
-    "price": 0.045,
-    "q": "Pakistan military action against Yemen by December 31, 2026?",
-    "url": "https://polymarket.com/event/pakistan-military-action-against-yemen-by-20260909",
-    "what": "Pakistan attacks Yemen"
-   },
-   {
     "by": "2027-03-31",
     "n": 1,
-    "p": 0.0266,
-    "price": 0.1,
+    "p": 0.0758,
+    "price": 0.285,
     "q": "Pakistan military action against India by March 31, 2027?",
     "url": "https://polymarket.com/event/pakistan-military-action-against-india-by",
     "what": "Pakistan attacks India"
@@ -208,8 +202,8 @@
    {
     "by": "2027-01-31",
     "n": 4,
-    "p": 0.0106,
-    "price": 0.012,
+    "p": 0.0104,
+    "price": 0.011,
     "q": "India military action against Pakistan by January 31, 2027?",
     "url": "https://polymarket.com/event/india-military-action-against-pakistan-by",
     "what": "India attacks Pakistan"
@@ -217,39 +211,50 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0103,
-    "price": 0.011,
+    "p": 0.0089,
+    "price": 0.009,
     "q": "China x India military clash by December 31, 2026?",
     "url": "https://polymarket.com/event/china-x-india-military-clash-by-december-31",
     "what": "China and India clash"
+   },
+   {
+    "by": "2026-12-31",
+    "counts": false,
+    "n": 1,
+    "p": 0.026,
+    "price": 0.029,
+    "q": "Pakistan military action against Yemen by December 31, 2026?",
+    "url": "https://polymarket.com/event/pakistan-military-action-against-yemen-by-20260909",
+    "what": "Pakistan attacks Yemen"
    }
   ],
   "syria": [
    {
-    "by": "2026-12-31",
-    "n": 1,
-    "p": 0.0418,
-    "price": 0.049,
-    "q": "Syrian troops enter Yemen by December 31, 2026?",
-    "url": "https://polymarket.com/event/syrian-troops-enter-yemen-by",
-    "what": "Syria sends troops into Yemen"
-   },
-   {
     "by": "2027-01-31",
     "n": 3,
-    "p": 0.0196,
+    "p": 0.019,
     "price": 0.025,
     "q": "Israel military action on Damascus by January 31, 2027?",
     "url": "https://polymarket.com/event/israel-military-action-against-damascus-by",
     "what": "Israel attacks Syria (Damascus)"
+   },
+   {
+    "by": "2026-12-31",
+    "counts": false,
+    "n": 1,
+    "p": 0.0223,
+    "price": 0.025,
+    "q": "Syrian troops enter Yemen by December 31, 2026?",
+    "url": "https://polymarket.com/event/syrian-troops-enter-yemen-by",
+    "what": "Syria sends troops into Yemen"
    }
   ],
   "taiwan": [
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0061,
-    "price": 0.006,
+    "p": 0.0052,
+    "price": 0.005,
     "q": "China x Taiwan military clash before 2027?",
     "url": "https://polymarket.com/event/china-x-taiwan-military-clash-before-2027",
     "what": "China and Taiwan clash"
@@ -257,27 +262,27 @@
    {
     "by": "2026-12-31",
     "n": 3,
-    "p": 0.0043,
-    "price": 0.003,
-    "q": "Will China invade Taiwan by end of 2026?",
-    "url": "https://polymarket.com/event/will-china-invade-taiwan-before-2027",
-    "what": "China sends troops into Taiwan"
+    "p": 0.0052,
+    "price": 0.004,
+    "q": "Will China blockade Taiwan by December 31, 2026??",
+    "url": "https://polymarket.com/event/will-china-blockade-taiwan-by-in-2026",
+    "what": "China blockades Taiwan"
    },
    {
     "by": "2026-12-31",
     "n": 3,
     "p": 0.0042,
     "price": 0.003,
-    "q": "Will China blockade Taiwan by December 31, 2026??",
-    "url": "https://polymarket.com/event/will-china-blockade-taiwan-by-in-2026",
-    "what": "China blockades Taiwan"
+    "q": "Will China invade Taiwan by end of 2026?",
+    "url": "https://polymarket.com/event/will-china-invade-taiwan-before-2027",
+    "what": "China sends troops into Taiwan"
    }
   ],
   "venezuela": [
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0017,
+    "p": 0.0022,
     "price": 0.002,
     "q": "Will the U.S. invade Venezuela by December 31, 2026?",
     "url": "https://polymarket.com/event/will-the-us-invade-venezuela-in-2025",
@@ -288,34 +293,7 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0461,
-    "price": 0.054,
-    "q": "Turkey military action against Yemen by December 31, 2026?",
-    "url": "https://polymarket.com/event/turkey-military-action-against-yemen-byptptpt",
-    "what": "Turkey attacks Yemen"
-   },
-   {
-    "by": "2026-12-31",
-    "n": 1,
-    "p": 0.0418,
-    "price": 0.049,
-    "q": "Syrian troops enter Yemen by December 31, 2026?",
-    "url": "https://polymarket.com/event/syrian-troops-enter-yemen-by",
-    "what": "Syria sends troops into Yemen"
-   },
-   {
-    "by": "2026-12-31",
-    "n": 1,
-    "p": 0.0394,
-    "price": 0.045,
-    "q": "Pakistan military action against Yemen by December 31, 2026?",
-    "url": "https://polymarket.com/event/pakistan-military-action-against-yemen-by-20260909",
-    "what": "Pakistan attacks Yemen"
-   },
-   {
-    "by": "2026-12-31",
-    "n": 1,
-    "p": 0.0313,
+    "p": 0.0305,
     "price": 0.035,
     "q": "Israel military action against Yemen by December 31?",
     "url": "https://polymarket.com/event/israel-military-action-against-yemen-byptptpt-20260714001321874",
@@ -324,20 +302,38 @@
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0189,
-    "price": 0.021,
-    "q": "France, UK, or Germany military action against Yemen by December 31, 2026?",
-    "url": "https://polymarket.com/event/france-uk-or-germany-military-action-against-yemen-by-20260914",
-    "what": "Britain, France or Germany attack Yemen"
+    "p": 0.026,
+    "price": 0.029,
+    "q": "Pakistan military action against Yemen by December 31, 2026?",
+    "url": "https://polymarket.com/event/pakistan-military-action-against-yemen-by-20260909",
+    "what": "Pakistan attacks Yemen"
    },
    {
     "by": "2026-12-31",
     "n": 1,
-    "p": 0.0159,
-    "price": 0.017,
-    "q": "Will there be Houthi military action against Israel by December 31, 2026?",
-    "url": "https://polymarket.com/event/houthi-military-action-against-israel-byptptpt-20260714210303206",
-    "what": "the Houthis attack Israel"
+    "p": 0.024,
+    "price": 0.026,
+    "q": "Turkey military action against Yemen by December 31, 2026?",
+    "url": "https://polymarket.com/event/turkey-military-action-against-yemen-byptptpt",
+    "what": "Turkey attacks Yemen"
+   },
+   {
+    "by": "2026-12-31",
+    "n": 1,
+    "p": 0.0223,
+    "price": 0.025,
+    "q": "Syrian troops enter Yemen by December 31, 2026?",
+    "url": "https://polymarket.com/event/syrian-troops-enter-yemen-by",
+    "what": "Syria sends troops into Yemen"
+   },
+   {
+    "by": "2026-12-31",
+    "n": 1,
+    "p": 0.0147,
+    "price": 0.015,
+    "q": "France, UK, or Germany military action against Yemen by December 31, 2026?",
+    "url": "https://polymarket.com/event/france-uk-or-germany-military-action-against-yemen-by-20260914",
+    "what": "Britain, France or Germany attack Yemen"
    },
    {
     "by": "2026-12-31",
@@ -347,6 +343,16 @@
     "q": "Turkish troops enter Yemen by December 31, 2026?",
     "url": "https://polymarket.com/event/turkish-troops-enter-yemen-by",
     "what": "Turkey sends troops into Yemen"
+   },
+   {
+    "by": "2026-12-31",
+    "counts": false,
+    "n": 1,
+    "p": 0.0155,
+    "price": 0.017,
+    "q": "Will there be Houthi military action against Israel by December 31, 2026?",
+    "url": "https://polymarket.com/event/houthi-military-action-against-israel-byptptpt-20260714210303206",
+    "what": "the Houthis attack Israel"
    }
   ]
  }
