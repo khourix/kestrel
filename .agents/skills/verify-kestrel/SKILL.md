@@ -10,7 +10,8 @@ description: "Prove a Kestrel change works. Use before a commit (quick), before 
     .agents/skills/verify-kestrel/verify.sh live-read  # the live site's audit.json
     .agents/skills/verify-kestrel/verify.sh list       # every check and what it proves
 
-`full` needs Python 3.9 or newer, Node 22 with `npm ci` run once in `web/`, and Playwright's Chromium. It needs no network.
+`full` needs Python 3.9 or newer, Node 22, Playwright's Chromium, and `npm ci && npm run fonts` run once in `web/`: the fonts are
+not committed, and the build fails without them. After that it needs no network.
 There is no server: it renders into a temp folder.
 
 A check passes on what it saw in the files, the page or the live response, never on an exit code alone. If you add one, hold it
