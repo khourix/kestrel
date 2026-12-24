@@ -1,40 +1,32 @@
 ---
 name: verify-kestrel
-description: "Prove a Kestrel change works: unit tests, an offline demo render of the data, the app built and written at every address and opened at laptop and phone size in both themes, the probability model, the forward-record chain, and the freshness of the live page. Use before a commit (quick), before a PR (full), and when asked whether the live site is healthy (live-read)."
+description: "Prove a Kestrel change works. Use before a commit (quick), before a PR (full), and when asked whether the live site is healthy (live-read)."
 ---
 
 # verify-kestrel
 
-Kestrel is a static site. `kestrel/run.py` writes `site/`, and `kestrel/pages.py` writes the app
-from `web/` at every address. There is no server: "launch" means render into a temp folder.
-
-## Run it
-
-    .agents/skills/verify-kestrel/verify.sh quick      # never-list guard, instruction files, unit tests (about 3 min)
-    .agents/skills/verify-kestrel/verify.sh full       # quick, then the demo render, the app build and smoke (about 15 min)
-    .agents/skills/verify-kestrel/verify.sh live-read  # reads the live audit.json
+    .agents/skills/verify-kestrel/verify.sh quick      # about 3 min
+    .agents/skills/verify-kestrel/verify.sh full       # quick, then the demo render, the app build and smoke; about 15 min
+    .agents/skills/verify-kestrel/verify.sh live-read  # the live site's audit.json
     .agents/skills/verify-kestrel/verify.sh list       # every check and what it proves
 
-`list` is the truth about what is proven: each check carries its one-line claim in `checks.py`.
-`full` needs no network, `python3` 3.9 or newer, Node 22 with `web/node_modules` (`npm ci` in `web/`
-once), and Playwright's Chromium.
+`full` needs Python 3.9 or newer, Node 22, Playwright's Chromium, and `npm ci && npm run fonts` run once in `web/`: the fonts are
+not committed, and the build fails without them. After that it needs no network.
+There is no server: it renders into a temp folder.
 
-Paste `summary.txt` in the PR body. Proof standard: a check passes on what it observed in the files,
-the rendered DOM or the live response, never on a command's exit code alone.
+A check passes on what it saw in the files, the page or the live response, never on an exit code alone. If you add one, hold it
+to that.
 
-## Doctor
+If `never-guard` fails, stop: the guard that keeps the other checks from doing damage is broken. When another check fails, read
+its log in `.verify-evidence/<run>/`.
 
-If `never-guard` fails, stop. The guard is broken and no other check is safe to run.
-If `unit-tests` fails, read `.verify-evidence/<run>/unit-tests.log`.
+## What not to run by hand
 
-## Never
+The script refuses these itself. They change the live records or the public repo, so do not run them yourself either.
 
-`NEVER` in `checks.py` refuses these commands in code, and `never-guard` tests that it does. Do not
-run them by hand either.
-
-- `git push` of any kind.
-- `gh workflow run`, `gh workflow enable`, `gh workflow disable`, `gh pr merge`, and any `gh api`
-  call that writes.
-- `kestrel/run.py` without `--demo`. The real run fetches live sources and appends to the records.
+- `kestrel/run.py` without `--demo`. It fetches live sources and appends to the records.
 - `kestrel/validate.py fit` and `kestrel/forward_score.py`. They rewrite committed docs and records.
-- Any edit to `forward/log.csv`, `log_armed.csv`, `log_wave.csv` or `tells.csv`.
+- `gh workflow run`, `enable` or `disable`.
+- Any edit to a file in `forward/`.
+- A push to `main`, `gh pr merge` or another `gh api` write, except what AGENTS.md section 4 asks for: pushing your branch,
+  opening and updating its PR, and merging it once Anthony has said yes.
