@@ -41,3 +41,5 @@ at,job,budget,what,seconds,series
 2026-12-24T05:23:49Z,build,host 8 min,www.energy-charts.info,540,
 2026-12-24T05:23:49Z,build,series 180 s,www.energy-charts.info,180,power_pl
 2026-12-24T05:23:49Z,build,series 180 s,www.energy-charts.info,180,power_lt
+2026-12-24T05:53:50Z,build,host 8 min,ted.europa.eu,577,
+2026-12-24T05:53:50Z,build,series 180 s,ted.europa.eu,180,eu_fencing_tenders
