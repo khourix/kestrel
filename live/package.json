@@ -8,6 +8,7 @@
     "format": "prettier --write .",
     "test": "npm run --silent check && npm run --silent test:unit",
     "test:unit": "node --experimental-strip-types --test tests/*.test.ts",
+    "standin": "node tests/standin.mjs",
     "dev": "wrangler dev",
     "bundle": "wrangler deploy --dry-run --outdir dist",
     "test:worker": "npm run --silent bundle && node tests/worker.mjs"

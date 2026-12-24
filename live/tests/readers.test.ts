@@ -284,6 +284,10 @@ test('headlines: a feed that stopped in 2018 or leads with last year gives none,
 test('Google News: the outlet comes off the title, and the same story has one name', () => {
   const r = news.search(raw('gnews.xml'), 'iran', NOW)
   assert.ok(r.items!.length >= 1 && r.items!.every(i => i.src && !i.title.endsWith(i.src)))
+  assert.ok(
+    news.search(raw('gnews.xml'), 'drc', NOW).items!.every(i => i.th !== 'drc'),
+    'the theatre its words name, whichever search found it',
+  )
   assert.equal(news.storyId('Iran strike: 3 killed'), news.storyId('Iran Strike – 3 killed'))
 })
 test('embassies: the last week, no holiday hours', () => {

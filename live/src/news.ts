@@ -96,7 +96,8 @@ export function search(xml: string, th: string, now: number): Reading {
         title: m[1]!,
         src: m[2]!,
         url: e.url,
-        th,
+        /* one story comes up in several searches: the theatre its own words name is the same in all of them */
+        th: theatreOf(m[1]!) ?? th,
       },
     ]
   })
