@@ -43,7 +43,24 @@ After a change to Kestrel's tables run `python3 live/tables.py`. `kestrel/tests/
 - `on`: the app may read it.
 - `off`: it reads nothing.
 
+A feed whose key is missing is `off`: it is not read, and the app does not speak of it. `ADSBLOL_API_KEY` is free
+(<https://www.adsb.lol/request>). Until it is there, the lane has no aircraft and the app shows the build's.
+
 The trial passes when `python3 live/trial.py <address>` says so for one whole day: at least 99% of the rounds, inside the limits.
+
+`/health` also names the parts of a feed that are not live (`not`), and how often a stream fell and how long it had stood (`falls`,
+`lasted`).
+
+## What it does not read, and why (tried from Cloudflare on 25 December 2026)
+
+| Source                             | Answer from Cloudflare                                                                       |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| adsb.lol without a key             | 429 on every request: it allows 500 a day for each address, and Cloudflare's are shared      |
+| adsb.lol near the 21 hubs, for GPS | One key's 1,000 a day are better spent on the aircraft. The build reads GPS every 30 minutes |
+| adsb.fi                            | 403                                                                                          |
+| OpenSky Network                    | None in 10 seconds. It says that it may block cloud companies                                |
+| Google News searches               | 503 on all 17                                                                                |
+| Launch Library (rocket launches)   | 429: it allows 15 an hour for each address, and Cloudflare's are shared                      |
 
 ## What the build does with it
 

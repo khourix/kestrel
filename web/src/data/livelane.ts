@@ -2,7 +2,7 @@
    30-minute data and never changes a level, a count or a chart of it. One setting turns it off: with no VITE_LIVE_URL at build time no
    line is opened and nothing of it is drawn. Down is never shown as quiet: a feed that stopped says so, and so does a line that fell. */
 import { useSyncExternalStore } from 'react'
-import type { Aircraft, FeedState, Hub, Item, Live, LonLat, Message, Parts, Raid, Siren } from '../../../live/src/types'
+import type { Aircraft, FeedState, Item, Live, LonLat, Message, Parts, Raid, Siren } from '../../../live/src/types'
 import type { LiveMap, MapShip } from './data'
 
 export type { FeedState, Item, Parts }
@@ -206,26 +206,6 @@ const raidMark = (r: Raid, now: number): LaneMark | [] =>
         facts: [['Where', r.whole ? 'The whole oblast' : list(r.places)]],
         note: OFFICIAL,
       }
-export const share = (h: Hub) => (h.n ? Math.round((100 * h.bad) / h.n) : 0)
-/* fewer than 20 aircraft say nothing about the sky they fly in */
-const jamMark = (h: Hub): LaneMark | [] =>
-  h.n < 20
-    ? []
-    : {
-        ll: h.ll,
-        id: h.id,
-        title: `GPS is poor on ${share(h)}% of aircraft`,
-        line: `${h.bad} of ${h.n} within ${h.r} nautical miles`,
-        t: h.t,
-        src: 'adsb.lol',
-        url: 'https://adsb.lol/',
-        now: share(h) >= 15,
-        facts: [
-          ['Aircraft heard', String(h.n)],
-          ['With a poor position', String(h.bad)],
-        ],
-        note: 'Aircraft report how good their own position is. Jamming makes it poor, and so can a solar storm or old equipment.',
-      }
 /* how many places the sirens of the last ten minutes named */
 const townsIn = (p: Parts) => new Set((p.sirens ?? []).flatMap(s => s.places.map(x => x.n))).size
 export function laneMarks({ parts: p, feeds }: Pick<Live, 'parts' | 'feeds'>, now = Date.now()) {
@@ -236,8 +216,7 @@ export function laneMarks({ parts: p, feeds }: Pick<Live, 'parts' | 'feeds'>, no
       : what
   const n = (k: number, one: string, many = one + 's') => `${k} ${k === 1 ? one : many}`
   const fresh = (p.raids ?? []).filter(r => !r.standing).length,
-    towns = townsIn(p),
-    poor = (p.gps ?? []).filter(h => h.n >= 20 && share(h) >= 15).length
+    towns = townsIn(p)
   return {
     mil: !!p.mil,
     says: {
@@ -245,12 +224,10 @@ export function laneMarks({ parts: p, feeds }: Pick<Live, 'parts' | 'feeds'>, no
         ['sirens', 'raids'],
         `${towns ? `Sounding in ${n(towns, 'place')} in Israel` : 'None sounding in Israel'}, ${n(fresh, 'new alert')} in Ukraine`,
       ),
-      jamming: says(['gps'], `Poor at ${poor} of ${n((p.gps ?? []).length, 'hub')} watched`),
       hot: says(['heat'], `${n((p.heat ?? []).length, 'place')}, cause unknown`),
       fighting: says(['events'], `${n((p.events ?? []).length, 'place')} that two or more articles name`),
     },
     siren: [...(p.sirens ?? []).flatMap(sirenMark), ...(p.raids ?? []).flatMap(r => raidMark(r, now))],
-    jam: (p.gps ?? []).flatMap(jamMark),
     hot: (p.heat ?? []).map((h): LaneMark => ({
       ll: h.ll,
       id: `${h.ll[0]},${h.ll[1]},${h.first}`,
@@ -389,17 +366,9 @@ export function glance(live: Live, now: number): Glance[] {
     }),
   ]
 }
-/* what can look like an attack and is not one, while it lasts: a rocket launch within the hour, and a solar storm */
-export function mayMislead({ parts: p }: Pick<Live, 'parts'>, now: number): string[] {
-  const near = (p.launches ?? []).filter(l => l.sure && Math.abs(Date.parse(l.t) - now) < 36e5)
-  return [
-    ...near.map(l => {
-      const min = Math.round((Date.parse(l.t) - now) / 6e4)
-      return `A rocket launch, ${l.n.replace(' | ', ', ')}, ${min > 0 ? `is due in ${min} min` : min ? `was due ${-min} min ago` : 'is due now'}. It can look like a missile.`
-    }),
-    ...((p.kp?.kp ?? 0) >= 5 ? ['A solar storm is under way. It alone can make GPS poor.'] : []),
-  ]
-}
+/* what makes the build's own GPS numbers mislead while it lasts */
+export const storm = ({ parts: p }: Pick<Live, 'parts'>): string | undefined =>
+  (p.kp?.kp ?? 0) >= 5 ? 'A solar storm is under way. It alone can make GPS poor.' : undefined
 /* the one thing a closed panel's bar says of the lane: sirens that sound now */
 export function sounding(lane: Lane | null, now = Date.now()): string | undefined {
   const g = lane && !lane.lost ? glance(lane.live, now).find(g => g.id === 'sirens' && g.hot) : null

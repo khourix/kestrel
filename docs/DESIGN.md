@@ -183,7 +183,7 @@ the sheet over the globe ("On a phone", below). Every part and state of it is on
   being read now". A line that fell takes every live mark off the globe, and the card says since when it is down.
 - `crit` is for a siren that sounds now, and for nothing else on the card. `z3` is serious and `fg3` is worth knowing. A ring is over,
   older than ten minutes for a siren and an hour for the rest, or from before the line fell.
-- On the globe, sirens are on from the start; poor GPS, unknown heat and fighting in the news are under Layers with the rest. The
+- On the globe, sirens are on from the start; unknown heat and fighting in the news are under Layers with the rest. The
   aircraft and warships move to where they are now. Each live mark has a page that says what it cannot tell.
 - With Today closed to its bar, sirens that sound now take the bar's line.
 - It is one setting, `VITE_LIVE_URL` at build time. Without it the app draws nothing of this and opens no connection.

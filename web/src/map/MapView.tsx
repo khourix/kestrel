@@ -265,7 +265,6 @@ const MARK_ZOOM: Record<MarkKind, number> = {
   dark: 6.5,
   loiter: 6.5,
   siren: 6,
-  jam: 5,
   hot: 7,
   fight: 7,
   heat: 7,
@@ -273,19 +272,8 @@ const MARK_ZOOM: Record<MarkKind, number> = {
 }
 /* what the Layers panel says of a mark that only today's data has */
 const PAST = 'Not kept for past days',
-  TODAY_ONLY: Layer[] = [
-    'war',
-    'aircraft',
-    'ships',
-    'dark',
-    'airports',
-    'warnings',
-    'sirens',
-    'jamming',
-    'hot',
-    'fighting',
-  ]
-const LIVE_ONLY: Layer[] = ['sirens', 'jamming', 'hot', 'fighting']
+  TODAY_ONLY: Layer[] = ['war', 'aircraft', 'ships', 'dark', 'airports', 'warnings', 'sirens', 'hot', 'fighting']
+const LIVE_ONLY: Layer[] = ['sirens', 'hot', 'fighting']
 /* the layer that draws each kind of mark (layers.ts) */
 const LAYER_OF: Record<MarkKind, Layer> = {
   ship: 'incidents',
@@ -299,7 +287,6 @@ const LAYER_OF: Record<MarkKind, Layer> = {
   dark: 'dark',
   loiter: 'dark',
   siren: 'sirens',
-  jam: 'jamming',
   hot: 'hot',
   fight: 'fighting',
 }
@@ -320,7 +307,6 @@ const PICKABLE = [
   'loitering',
   'dark',
   'alerts',
-  'jamming',
   'hot',
   'fighting',
 ] as const
@@ -1027,7 +1013,6 @@ export function MapView({
     put('loitering', 'loiter')
     const now = (x: LaneMark) => ({ now: x.now ? 1 : 0, il: x.id.startsWith('tz-') ? 1 : 0 })
     put('sirens', 'siren', now)
-    put('jamming', 'jam', now)
     put('hot', 'hot')
     put('fighting', 'fight')
   }, [live, files, bases, ready, day, selBase, listed])

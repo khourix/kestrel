@@ -32,14 +32,13 @@ type What = {
   flight: MapDiversion
   dark: MapDark
   loiter: MapLoiter
-  /* the live lane's own (livelane.ts): sirens and air raids, poor GPS, fresh heat, fighting in the news */
+  /* the live lane's own (livelane.ts): sirens and air raids, fresh heat, fighting in the news */
   siren: LaneMark
-  jam: LaneMark
   hot: LaneMark
   fight: LaneMark
 }
 export type Mark<K extends MarkKind = MarkKind> = { [P in K]: { kind: P; id: string; x: What[P] } }[K]
-export const LANE_KINDS = ['siren', 'jam', 'hot', 'fight'] as const
+export const LANE_KINDS = ['siren', 'hot', 'fight'] as const
 export type LaneKind = (typeof LANE_KINDS)[number]
 export const isLane = (k: MarkKind): k is LaneKind => (LANE_KINDS as readonly string[]).includes(k)
 /* the files the marks come from, and the live lane; one that has not been read yet is undefined */
@@ -65,7 +64,6 @@ const NAME: { [K in MarkKind]: (x: What[K]) => string } = {
   dark: x => `${at(x.ll)},${x.date}`,
   loiter: x => `${slug(x.name) || at(x.ll)},${x.start}`,
   siren: x => hashOf(x.id), // its own name can hold Hebrew
-  jam: x => x.id,
   hot: x => x.id,
   fight: x => x.id,
 }
@@ -82,7 +80,6 @@ const FROM: { [K in MarkKind]: (f: MarkFiles) => What[K][] | undefined } = {
   dark: f => f.live && (f.live.darkShips ?? []),
   loiter: f => f.live && (f.live.loitering ?? []),
   siren: f => f.lane?.siren,
-  jam: f => f.lane?.jam,
   hot: f => f.lane?.hot,
   fight: f => f.lane?.fight,
 }

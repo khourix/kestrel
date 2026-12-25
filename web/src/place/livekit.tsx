@@ -36,7 +36,7 @@ const FEEDS = [
   feed('raids', 'Air-raid alerts in Ukraine', 'live', 0),
   feed('mil', 'Military aircraft', 'down', 14),
   feed('prices', 'Oil and gold', 'live', 1),
-  feed('gps', 'GPS accuracy near the hubs', 'late', 9),
+  feed('kp', 'Space weather', 'late', 50),
 ]
 export const LIVE_SAMPLE: Lane = {
   heard: NOW - 4000,
@@ -74,7 +74,6 @@ export const LIVE_SAMPLE: Lane = {
           standing: false,
         },
       ],
-      gps: [{ id: 'g', th: 'israel', ll: [34.9, 32], r: 250, n: 214, bad: 61, t: at(2) }],
       heat: [{ ll: [48.7, 31.2], t: at(20), first: at(80), n: 5, frp: 210, sat: 'Meteosat' }],
       events: [
         {
@@ -87,7 +86,7 @@ export const LIVE_SAMPLE: Lane = {
           t: at(45),
         },
       ],
-      launches: [{ n: 'Falcon 9 | Starlink', t: at(-25), status: 'Go for Launch', sure: true }],
+      kp: { t: at(50), kp: 5.3 },
       quotes: [{ id: 'brent', n: 'Brent oil', px: 87.8, unit: '$', day: -0.5, t: at(1) }],
     },
   },

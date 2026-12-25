@@ -352,15 +352,6 @@ const SWATCH: Record<Layer, React.ReactNode> = {
       <circle cx={7} cy={7} r={3.2} fill="var(--crit)" />
     </>
   ),
-  jamming: (
-    <path
-      d="M7 8.6v3.4M3.6 9.4a4.6 4.6 0 0 1 0-6.4M10.4 9.4a4.6 4.6 0 0 0 0-6.4M5.4 7.8a2.2 2.2 0 0 1 0-3.2M8.6 7.8a2.2 2.2 0 0 0 0-3.2"
-      fill="none"
-      stroke="var(--z2)"
-      strokeWidth={1.3}
-      strokeLinecap="round"
-    />
-  ),
   hot: <rect x={4} y={4} width={6} height={6} fill="none" stroke="var(--z3)" strokeWidth={1.6} />,
   fighting: <path d="M3 3l8 8M11 3l-8 8" stroke="var(--happened)" strokeWidth={1.6} strokeLinecap="round" />,
   names: (

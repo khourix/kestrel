@@ -93,24 +93,6 @@ export function addIcons(m: maplibregl.Map) {
     path(c, [s / 2, 5], [s - 5, s - 6], [5, s - 6])
     c.stroke()
   })
-  /* poor GPS: a mast with waves on both sides */
-  make('mast', (c, s) => {
-    c.lineWidth = 3
-    c.lineCap = 'round'
-    c.beginPath()
-    c.moveTo(s / 2, s / 2)
-    c.lineTo(s / 2, s - 4)
-    c.stroke()
-    for (const r of [6, 11.5])
-      for (const [from, to] of [
-        [-0.8, 0.8],
-        [Math.PI - 0.8, Math.PI + 0.8],
-      ]) {
-        c.beginPath()
-        c.arc(s / 2, s / 2 - 3, r, from, to)
-        c.stroke()
-      }
-  })
   make('cross', (c, s) => {
     c.lineWidth = 3.5
     c.lineCap = 'round'
@@ -196,7 +178,6 @@ export function addLiveLayers(m: maplibregl.Map) {
     'loitering',
     'alerts',
     'sirens',
-    'jamming',
     'hot',
     'fighting',
   ])
@@ -386,7 +367,6 @@ export function addLiveLayers(m: maplibregl.Map) {
   for (const [id, icon, size] of [
     ['hot', 'box', 0.7],
     ['fighting', 'cross', 0.62],
-    ['jamming', 'mast', 0.9],
   ] as const)
     m.addLayer({
       id,
@@ -477,11 +457,6 @@ export function paintLive(m: maplibregl.Map) {
   })
   paint('hot', { 'icon-color': z3, 'icon-halo-color': bg, 'icon-halo-width': 1 })
   paint('fighting', { 'icon-color': happened, 'icon-halo-color': bg, 'icon-halo-width': 1 })
-  paint('jamming', {
-    'icon-color': ['case', now, z2, fg3],
-    'icon-halo-color': bg,
-    'icon-halo-width': 1.2,
-  })
   paint('warnings', { 'icon-color': cool })
   paint('alerts', { 'icon-color': cool, 'icon-halo-color': bg, 'icon-halo-width': 1.2 })
   paint('loitering', { 'icon-color': cool })

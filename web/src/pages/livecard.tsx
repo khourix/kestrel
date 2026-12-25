@@ -8,8 +8,8 @@ import {
   feedsSay,
   glance,
   laneOn,
-  mayMislead,
   split,
+  storm,
   useLiveLane,
   type FeedState,
   type Item,
@@ -71,14 +71,11 @@ export function LiveBox({ lane, now, brief, th }: { lane: Lane | null; now: numb
           ))}
         </dl>
       )}
-      {lane &&
-        !th &&
-        !lane.lost &&
-        mayMislead(lane.live, now).map(x => (
-          <p key={x} data-may-mislead className="mt-2 text-xs leading-snug text-fg2">
-            {x}
-          </p>
-        ))}
+      {lane && !th && !lane.lost && storm(lane.live) && (
+        <p data-storm className="mt-2 text-xs leading-snug text-fg2">
+          {storm(lane.live)}
+        </p>
+      )}
       {lane && (
         <div className="mt-3 border-t border-line pt-2">
           <Tabs tabs={TABS} value={tab} onChange={setTab} label="What the live list shows" variant="seg" size="sm" />

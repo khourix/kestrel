@@ -19,7 +19,6 @@ export type Layer =
   | 'blind'
   | 'names'
   | 'sirens'
-  | 'jamming'
   | 'hot'
   | 'fighting'
 /* key, name, the map layers it switches, what its mark is, in the order the Layers panel lists them (layerpanel.tsx). Aircraft carry
@@ -27,7 +26,7 @@ export type Layer =
    alerts (December 2026) cover every country, not only the theatres. Sees little (KESTREL_SPEC.md 9) hatches the countries live.json's
    sight names, poor or unknown (countrydata.overall: thin news, few aircraft heard, few internet tests), so silence there does not read
    as calm. */
-/* the live lane's four (data/livelane.ts), at the end so that an address from before keeps its meaning. With the lane switched off they are
+/* the live lane's three (data/livelane.ts), at the end so that an address from before keeps its meaning. With the lane switched off they are
    not in the list, and nothing on the map or in the panel tells of them. */
 const LANE_LAYERS: [Layer, string, string[], string][] = [
   [
@@ -36,7 +35,6 @@ const LANE_LAYERS: [Layer, string, string[], string][] = [
     ['sirens', 'sirens-glow'],
     'Live: red while sirens sound in Israel, orange for a new alert in Ukraine, hollow for one that has stood for days',
   ],
-  ['jamming', 'Poor GPS', ['jamming'], 'Live: the share of aircraft with a poor position, near the hubs watched'],
   ['hot', 'Heat in the last 6 hours', ['hot'], 'Live: seen from space every 10 minutes, cause unknown'],
   ['fighting', 'Fighting in the news', ['fighting'], 'Live: places that two or more articles name, read by a machine'],
 ]
@@ -118,7 +116,6 @@ export const DEFAULT_LAYERS: Layers = {
   blind: false,
   names: true,
   sirens: true,
-  jamming: false,
   hot: false,
   fighting: false,
   age: 30,

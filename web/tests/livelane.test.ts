@@ -8,11 +8,11 @@ import {
   laneMarks,
   laneOn,
   mapNow,
-  mayMislead,
   marksIn,
   sounding,
   split,
   steady,
+  storm,
   take,
   withLane,
   type FeedState,
@@ -116,20 +116,11 @@ test('down is never quiet', () => {
   assert.equal(laneMarks(live({}, [feed('sirens', 'down'), feed('raids', 'down')])).says.sirens, 'Not being read now')
 })
 
-test('a launch near its hour and a solar storm are named, and nothing else', () => {
-  const launch = (min: number, sure = true) => ({ n: `L${min}`, t: at(-min), status: 'Go', sure })
-  const said = (p: Parts) => mayMislead(live(p), NOW)
-  assert.deepEqual(
-    said({ launches: [launch(25), launch(0), launch(-10), launch(90), launch(20, false)], kp: { t: at(0), kp: 6 } }),
-    [
-      'A rocket launch, L25, is due in 25 min. It can look like a missile.',
-      'A rocket launch, L0, is due now. It can look like a missile.',
-      'A rocket launch, L-10, was due 10 min ago. It can look like a missile.',
-      'A solar storm is under way. It alone can make GPS poor.',
-    ],
-  )
-  assert.deepEqual(said({ kp: { t: at(0), kp: 4 } }), [])
-  assert.deepEqual(said({}), [])
+test('a solar storm is named while it lasts', () => {
+  const said = (p: Parts) => storm(live(p))
+  assert.equal(said({ kp: { t: at(0), kp: 6 } }), 'A solar storm is under way. It alone can make GPS poor.')
+  assert.equal(said({ kp: { t: at(0), kp: 4 } }), undefined)
+  assert.equal(said({}), undefined)
 })
 
 test('a closed Today says only what sounds now', () => {
@@ -198,12 +189,8 @@ test('marks say what they are and where they come from', () => {
             standing: true,
           },
         ],
-        gps: [
-          { id: 'h1', th: 'israel', ll: [35, 32], r: 250, n: 100, bad: 30, t: at(1) },
-          { id: 'h2', th: 'iran', ll: [51, 35], r: 250, n: 8, bad: 8, t: at(1) },
-        ],
       },
-      [feed('sirens', 'live', at(0)), feed('raids', 'live', at(0)), feed('gps', 'live', at(0))],
+      [feed('sirens', 'live', at(0)), feed('raids', 'live', at(0))],
     ),
     NOW,
   )
@@ -217,11 +204,6 @@ test('marks say what they are and where they come from', () => {
     'one with no place is not put anywhere, and one that stands for years is not new',
   )
   assert.equal(m.siren[2]!.line, 'Standing for 900 days')
-  assert.deepEqual(
-    m.jam.map(j => j.title),
-    ['GPS is poor on 30% of aircraft'],
-    'eight aircraft say nothing',
-  )
   assert.equal(m.says.sirens, 'Sounding in 2 places in Israel, 1 new alert in Ukraine')
   assert.ok(m.siren.every(s => s.src && s.note?.includes('official alert app')))
 })

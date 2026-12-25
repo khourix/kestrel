@@ -48,7 +48,6 @@ export const MARKS = [
   'dark',
   'loiter',
   'siren',
-  'jam',
   'hot',
   'fight',
 ] as const

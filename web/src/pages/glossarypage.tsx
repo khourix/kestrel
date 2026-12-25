@@ -578,12 +578,16 @@ function KeysPart() {
 /* source, what Kestrel takes from it, its terms as Kestrel uses them, and where to read more */
 /* what only the live lane reads */
 const LIVE_SOURCES: [string, string, string, string][] = [
-  ['OpenSky Network', 'Aircraft over every country, live', 'OpenSky terms of use', 'https://opensky-network.org'],
   ['aisstream.io', 'Navy and coastguard ships, live', 'aisstream.io terms of use', 'https://aisstream.io'],
   ['FAA NOTAM service', 'Airspace notices, live', 'US government work', 'https://notams.aim.faa.gov/notamSearch/'],
   ['EMSC', 'Earthquakes, live', 'CC BY 4.0', 'https://www.seismicportal.eu'],
   ['US embassies', 'Security alerts to US citizens, live', 'US government work', 'https://travel.state.gov'],
-  ['Newsrooms', 'Titles from public feeds, each with its outlet', 'Linked, not copied', 'https://news.google.com'],
+  [
+    'Newsrooms',
+    'Titles from public feeds, each with its outlet',
+    'Linked, not copied',
+    'https://github.com/khourix/kestrel/blob/main/live/src/news.ts',
+  ],
   ['NetBlocks', 'Posts on internet outages, live', 'Linked, with credit', 'https://mastodon.social/@netblocks'],
   ['ReliefWeb', 'Titles of humanitarian reports, live', 'Linked, not copied', 'https://reliefweb.int'],
   [
@@ -593,7 +597,6 @@ const LIVE_SOURCES: [string, string, string, string][] = [
     'https://polymarket.com',
   ],
   ['NOAA', 'Solar storms, which also make GPS poor', 'US government work', 'https://www.swpc.noaa.gov'],
-  ['The Space Devs', 'Rocket launches, which can look like missiles', 'Terms of use', 'https://thespacedevs.com/llapi'],
 ]
 const SOURCES: [string, string, string, string][] = [
   [

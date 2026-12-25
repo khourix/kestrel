@@ -56,7 +56,6 @@ const KIND_WORD: { [K in MarkKind]: string } = {
   dark: 'Ships gone dark',
   loiter: 'Ship waiting at sea',
   siren: 'Siren or air raid, live',
-  jam: 'Poor GPS, live',
   hot: 'Fresh heat, live',
   fight: 'Fighting in the news, live',
 }

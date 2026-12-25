@@ -39,7 +39,6 @@ const STEP_WORD: Record<MarkKind, string> = {
   dark: 'place',
   loiter: 'ship',
   siren: 'alert',
-  jam: 'place',
   hot: 'place with heat',
   fight: 'place',
 }
