@@ -92,6 +92,7 @@ jobs:
           KESTREL_AIS_STATE: ${{ runner.temp }}/ais_state.json
           OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
           OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}   # eight lookups an evening, never more (pizza.py)
           KESTREL_LIVE_URL: ${{ vars.KESTREL_LIVE_URL }}   # the live lane, asked how it is; empty = not asked (livelane.py)
         run: python3 $WW/run.py --only "${{ github.event.inputs.only }}" --out site/index.html
       - uses: actions/upload-artifact@v7

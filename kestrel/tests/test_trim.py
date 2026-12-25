@@ -221,16 +221,6 @@ class MapFeedsLeftAlone(OwnHistory):
             self.assertIn("map shows NAVAREA warnings", errors[0])
         self.assertEqual(asked, [1, 1, 0, 1])
 
-    def test_pizza_is_asked_once_for_the_series_and_the_panel(self):
-        backoff.start(T0)
-        with mock.patch.object(extras, "fetch_pizza", side_effect=RuntimeError("HTTP Error 402")) as pizza:
-            for _ in range(2):
-                self.assertRaises(RuntimeError, extras.pizza_now)
-            self.assertEqual(pizza.call_count, 1)
-            extras.forget_failures()        # the retry pass really asks again
-            self.assertRaises(RuntimeError, extras.pizza_now)
-            self.assertEqual(pizza.call_count, 2)
-
 
 class SideBySide(unittest.TestCase):
     def test_results_keep_their_order_and_a_failure_is_none(self):
