@@ -1,12 +1,3 @@
-2026-11-24,2026-11-24,-0.1954,-51.5215,fire,Wildfire in Brazil 1034163,NASA EONET
-2026-11-24,2026-11-24,10.0393,31.3973,fire,"Wildfire in Sudan, South Sudan 1034095",NASA EONET
-2026-11-24,2026-11-24,34.4789,-89.4053,fire,"Wildfire Bagley, Lafayette, Mississippi",NASA EONET
-2026-11-24,2026-11-24,42.8928,-88.5082,fire,"Prescribed Fire rx-Scuppernong South, Waukesha, Wisconsin",NASA EONET
-2026-11-24,2026-11-24,6.8996,27.3541,fire,Wildfire in South Sudan 1034117,NASA EONET
-2026-11-24,2026-11-24,8.2567,28.7906,fire,Wildfire in South Sudan 1034204,NASA EONET
-2026-11-24,2026-11-24,8.6649,33.6753,fire,"Wildfire in Ethiopia, South Sudan 1034134",NASA EONET
-2026-11-24,2026-11-24,9.0636,32.0734,fire,Wildfire in South Sudan 1034118,NASA EONET
-2026-11-24,2026-11-24,9.0853,21.4861,fire,Wildfire in Central African Republic 1034154,NASA EONET
 2026-11-25,2026-11-25,-0.0972,-50.8032,fire,Wildfire in Brazil 1034228,NASA EONET
 2026-11-25,2026-11-25,-15.6126,143.6601,fire,Wildfire in Australia 1034132,NASA EONET
 2026-11-25,2026-11-25,-19.9140,142.4328,fire,Wildfire in Australia 1034264,NASA EONET
@@ -315,6 +306,7 @@
 2026-12-07,2026-12-07,29.1543,-95.2637,fire,"Prescribed Fire BRR FY 27 Butterfly RX, Brazoria, Texas",NASA EONET
 2026-12-07,2026-12-07,4.0937,31.7884,fire,"Wildfire in Uganda, South Sudan 1034583",NASA EONET
 2026-12-07,2026-12-07,4.3887,31.7768,fire,Wildfire in South Sudan 1034464,NASA EONET
+2026-12-07,2026-12-07,4.9858,30.1560,fire,Wildfire in South Sudan 1034728,NASA EONET
 2026-12-07,2026-12-07,44.1403,-116.1914,fire,"Prescribed Fire RX UPPER SHIRTS, Boise, Idaho",NASA EONET
 2026-12-07,2026-12-07,5.7191,29.2197,fire,Wildfire in South Sudan 1034353,NASA EONET
 2026-12-07,2026-12-07,6.1249,23.3082,fire,Wildfire in Central African Republic 1034322,NASA EONET
@@ -504,6 +496,7 @@
 2026-12-12,2026-12-12,9.5025,18.6479,fire,Wildfire in Chad 1034539,NASA EONET
 2026-12-12,2026-12-12,9.6490,33.7681,fire,"Wildfire in South Sudan, Sudan 1034535",NASA EONET
 2026-12-13,2026-12-13,-14.5434,143.7428,fire,Wildfire in Australia 1034602,NASA EONET
+2026-12-13,2026-12-13,10.9892,5.7864,fire,Wildfire in Nigeria 1034732,NASA EONET
 2026-12-13,2026-12-13,13.1287,-12.5349,fire,Wildfire in Senegal 1034712,NASA EONET
 2026-12-13,2026-12-13,13.2439,-14.8763,fire,"Wildfire in Senegal, Gambia 1034560",NASA EONET
 2026-12-13,2026-12-13,13.4516,-14.0361,fire,"Wildfire in Senegal, Gambia 1034588",NASA EONET
@@ -521,6 +514,7 @@
 2026-12-14,2026-12-14,10.0117,-1.1353,fire,Wildfire in Ghana 1034635,NASA EONET
 2026-12-14,2026-12-14,10.9941,1.4957,fire,Wildfire in Benin 1034627,NASA EONET
 2026-12-14,2026-12-14,13.1016,-13.4329,fire,Wildfire in Senegal 1034628,NASA EONET
+2026-12-14,2026-12-14,38.0322,-106.3719,fire,"Prescribed Fire RX - Spruce Stewardship Sub 1, Saguache, Colorado",NASA EONET
 2026-12-14,2026-12-14,5.7092,31.8781,fire,Wildfire in South Sudan 1034617,NASA EONET
 2026-12-14,2026-12-14,5.7275,28.2048,fire,Wildfire in South Sudan 1034601,NASA EONET
 2026-12-14,2026-12-14,5.8638,28.4223,fire,Wildfire in South Sudan 1034614,NASA EONET
@@ -538,6 +532,7 @@
 2026-12-14,2026-12-14,8.7095,21.6274,fire,Wildfire in Central African Republic 1034629,NASA EONET
 2026-12-14,2026-12-14,8.7645,21.9253,fire,Wildfire in Central African Republic 1034701,NASA EONET
 2026-12-14,2026-12-14,8.9171,23.3180,fire,"Wildfire in Central African Republic, Sudan 1034696",NASA EONET
+2026-12-14,2026-12-14,9.1862,-4.0663,fire,Wildfire in Côte d&#039;Ivoire 1034733,NASA EONET
 2026-12-15,2026-12-15,-15.9806,142.9533,fire,Wildfire in Australia 1034559,NASA EONET
 2026-12-15,2026-12-15,-16.1171,143.0504,fire,Wildfire in Australia 1034528,NASA EONET
 2026-12-15,2026-12-15,-16.1414,142.8903,fire,Wildfire in Australia 1034558,NASA EONET
@@ -550,6 +545,7 @@
 2026-12-15,2026-12-15,29.0985,-95.2711,fire,"Prescribed Fire BRR Middle Bayou RX, Brazoria, Texas",NASA EONET
 2026-12-15,2026-12-15,29.6921,-93.9398,fire,"Prescribed Fire TPR Texas Point RX, Jefferson, Texas",NASA EONET
 2026-12-15,2026-12-15,31.3598,-97.7210,fire,"Prescribed Fire LF-81 Ft. Hood RX, Coryell, Texas",NASA EONET
+2026-12-15,2026-12-15,38.0020,-106.5240,fire,"Prescribed Fire RX - Spruce 2, Saguache, Colorado",NASA EONET
 2026-12-15,2026-12-15,5.5325,28.5688,fire,Wildfire in South Sudan 1034670,NASA EONET
 2026-12-15,2026-12-15,6.2110,27.4108,fire,Wildfire in South Sudan 1034709,NASA EONET
 2026-12-15,2026-12-15,7.2212,34.3871,fire,"Wildfire in Ethiopia, South Sudan 1034598",NASA EONET
@@ -564,6 +560,7 @@
 2026-12-15,2026-12-15,9.0834,22.2726,fire,Wildfire in Central African Republic 1034694,NASA EONET
 2026-12-15,2026-12-15,9.0979,0.8981,fire,Wildfire in Togo 1034708,NASA EONET
 2026-12-15,2026-12-15,9.7357,18.0541,fire,Wildfire in Chad 1034677,NASA EONET
+2026-12-16,2026-12-16,10.3032,36.6270,fire,Wildfire in Ethiopia 1034727,NASA EONET
 2026-12-16,2026-12-16,13.2266,-12.8568,fire,Wildfire in Senegal 1034626,NASA EONET
 2026-12-16,2026-12-16,5.0128,31.3721,fire,Wildfire in South Sudan 1034665,NASA EONET
 2026-12-16,2026-12-16,5.1767,28.7154,fire,Wildfire in South Sudan 1034668,NASA EONET
@@ -584,6 +581,9 @@
 2026-12-17,2026-12-17,6.7398,26.0771,fire,"Wildfire in South Sudan, Central African Republic 1034690",NASA EONET
 2026-12-17,2026-12-17,7.0132,26.3960,fire,Wildfire in South Sudan 1034689,NASA EONET
 2026-12-17,2026-12-17,7.1844,34.3068,fire,"Wildfire in Ethiopia, South Sudan 1034609",NASA EONET
+2026-12-17,2026-12-17,7.2234,-0.5232,fire,Wildfire in Ghana 1034729,NASA EONET
+2026-12-17,2026-12-17,7.5135,24.4276,fire,Wildfire in Central African Republic 1034731,NASA EONET
+2026-12-17,2026-12-17,7.5851,17.1824,fire,"Wildfire in Central African Republic, Chad 1034730",NASA EONET
 2026-12-18,2026-12-18,-29.6516,126.2323,fire,Wildfire in Australia 1034682,NASA EONET
 2026-12-18,2026-12-18,-29.7342,126.1454,fire,Wildfire in Australia 1034640,NASA EONET
 2026-12-18,2026-12-18,5.6788,28.6543,fire,Wildfire in South Sudan 1034667,NASA EONET
@@ -593,6 +593,9 @@
 2026-12-18,2026-12-18,8.2987,22.9737,fire,Wildfire in Central African Republic 1034688,NASA EONET
 2026-12-19,2026-12-19,31.1242,-93.7917,fire,"Prescribed Fire Rx Newton 0510, Newton, Texas",NASA EONET
 2026-12-19,2026-12-19,5.5763,29.2235,fire,Wildfire in South Sudan 1034681,NASA EONET
+2026-12-19,2026-12-19,6.5990,26.0379,fire,"Wildfire in South Sudan, Central African Republic 1034724",NASA EONET
+2026-12-19,2026-12-19,6.9027,24.9110,fire,Wildfire in Central African Republic 1034725,NASA EONET
 2026-12-19,2026-12-19,7.5309,24.4144,fire,Wildfire in Central African Republic 1034703,NASA EONET
+2026-12-19,2026-12-19,8.7147,23.1281,fire,Wildfire in Central African Republic 1034726,NASA EONET
 2026-12-19,2026-12-19,9.5883,32.6343,fire,Wildfire in South Sudan 1034687,NASA EONET
 2026-12-21,2026-12-21,-40.4782,-63.4327,fire,Wildfire in Argentina 1034721,NASA EONET
