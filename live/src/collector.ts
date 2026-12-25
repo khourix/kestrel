@@ -16,8 +16,7 @@ export type Env = Keys & {
 }
 const ROUND = 15_000,
   TIMEOUT = 10_000,
-  SAVE = 60_000,
-  KEEP_ALIVE = 25_000
+  SAVE = 60_000
 const AGENT = 'Mozilla/5.0 (compatible; live-map-collector/1.0)'
 const MB = 1_000_000
 
@@ -27,7 +26,6 @@ type Stream = {
   next: number
   fails: number
   opened?: number
-  said?: number // when it was last told what to send
   heard: number
   last?: number
   err?: string
@@ -185,15 +183,7 @@ export class Collector extends DurableObject<Env> {
   private async open(id: 'sirens' | 'ships', url: string, headers: Record<string, string>, hello?: string) {
     const s = this.streams[id],
       now = Date.now()
-    if (s.ws) {
-      /* fifty ships can be silent for minutes, and a line on which nothing passes is cut. The same list, sent again, keeps it open */
-      if (hello && now - (s.said ?? 0) > KEEP_ALIVE) {
-        s.said = now
-        s.ws.send(hello)
-      }
-      return
-    }
-    if (now < s.next) return
+    if (s.ws || now < s.next) return
     const fell = (why: string) => {
       if (s.ws) {
         s.falls++
@@ -219,6 +209,7 @@ export class Collector extends DurableObject<Env> {
         await r.body?.cancel()
         return fell(`HTTP ${r.status}`)
       }
+      ws.binaryType = 'arraybuffer' // or a binary message, as aisstream sends, comes as a Blob that can't be read at once
       ws.accept()
       s.ws = ws
       s.opened = now
@@ -239,10 +230,7 @@ export class Collector extends DurableObject<Env> {
       })
       ws.addEventListener('close', e => s.ws === ws && fell(`closed (${e.code})`))
       ws.addEventListener('error', () => s.ws === ws && fell('error'))
-      if (hello) {
-        s.said = now
-        ws.send(hello)
-      }
+      if (hello) ws.send(hello)
     } catch (e) {
       clearTimeout(clock)
       fell(give.signal.aborted ? 'no answer in 10 s' : 'could not open')

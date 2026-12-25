@@ -93,11 +93,23 @@ function answer(url, req) {
       return rss(['Local bakery wins a prize - The Paper'])
   }
 }
+/* the ship moves as soon as it is asked for. aisstream sends its JSON as binary messages */
+const moved = () =>
+  new TextEncoder().encode(
+    JSON.stringify({
+      MessageType: 'PositionReport',
+      MetaData: { MMSI: 338000001, latitude: 26.5, longitude: 56.5, time_utc: '' },
+      Message: { PositionReport: { Sog: 12 } },
+    }),
+  )
 function stream(name) {
   const { 0: theirs, 1: ours } = new WebSocketPair()
   ours.accept()
   sockets[name] = { ws: ours, said: [] }
-  ours.addEventListener('message', e => sockets[name].said.push(e.data))
+  ours.addEventListener('message', e => {
+    sockets[name].said.push(e.data)
+    if (name === 'stream.aisstream.io') ours.send(moved())
+  })
   return new Response(null, { status: 101, webSocket: theirs })
 }
 
