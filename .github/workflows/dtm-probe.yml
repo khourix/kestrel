@@ -1,0 +1,18 @@
+name: dtm-probe
+# One-off: how the DTM API answers different ways of asking (tools/probe/dtm.py). Removed after its run.
+on:
+  push:
+    branches: [claude/project-thread-hatpst]
+    paths: ["tools/probe/dtm.py"]
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m pip install --quiet --break-system-packages dtmapi==0.2.1
+      - run: python3 tools/probe/dtm.py
+        env:
+          DTM_API_KEY: ${{ secrets.DTM_API_KEY }}
