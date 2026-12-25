@@ -43,8 +43,11 @@ After a change to Kestrel's tables run `python3 live/tables.py`. `kestrel/tests/
 - `on`: the app may read it.
 - `off`: it reads nothing.
 
-A feed whose key is missing is `off`: it is not read, and the app does not speak of it. `ADSBLOL_API_KEY` is free
-(<https://www.adsb.lol/request>). Until it is there, the lane has no aircraft and the app shows the build's.
+A feed whose key is missing is `off`: it is not read, and the app does not speak of it. A new key reaches the lane with the next
+deploy. `ADSBLOL_API_KEY` is free (<https://www.adsb.lol/request>); without it the lane has no aircraft and the app shows the build's.
+
+The siren stream hangs up every two to three minutes. The lane calls it back in the next round, and the check every 15 seconds covers
+the gap.
 
 The trial passes when `python3 live/trial.py <address>` says so for one whole day: at least 99% of the rounds, inside the limits.
 

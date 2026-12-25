@@ -188,7 +188,7 @@ export class Collector extends DurableObject<Env> {
       if (s.ws) {
         s.falls++
         s.lasted = Math.round((Date.now() - s.opened!) / 1000)
-        if (s.lasted > 60) s.fails = 0 // it worked: a source that hangs up every few minutes is called back at once
+        if (s.lasted > 60) s.fails = -1 // it worked, so it is called back in the next round
       }
       delete s.ws
       s.err = why
