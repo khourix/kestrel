@@ -1,0 +1,14 @@
+/* Kestrel's live lane: one Worker and one object, on Cloudflare's free plan. README.md says how it is deployed and turned off. */
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kestrel-live",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Collector" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Collector"] }],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": { "LANE": "trial", "APP_ORIGINS": "https://khourix.github.io" },
+}

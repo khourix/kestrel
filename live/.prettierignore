@@ -1,0 +1,4 @@
+src/tables.json
+tests/samples
+package-lock.json
+.wrangler

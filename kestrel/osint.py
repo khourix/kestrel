@@ -82,10 +82,13 @@ def hex_country(hx):
     return ""
 
 
+CALL_ANY = ("REACH", "ASCOT", "NAVY", "FORTE", "COBRA", "KING", "DOOM", "HOMER", "ETHYL", "PACK", "SHELL", "JAKE", "MOOSE", "TOPCAT", "QUID", "LAGR")   # these mean the operator whatever follows them
+
+
 def call_operator(call):
     c = (call or "").strip().upper()
     for p, name in CALL_OPS:
-        if c.startswith(p) and (len(c) == len(p) or c[len(p)].isdigit() or p in ("REACH", "ASCOT", "NAVY", "FORTE", "COBRA", "KING", "DOOM", "HOMER", "ETHYL", "PACK", "SHELL", "JAKE", "MOOSE", "TOPCAT", "QUID", "LAGR")):
+        if c.startswith(p) and (len(c) == len(p) or c[len(p)].isdigit() or p in CALL_ANY):
             return name
     return ""
 

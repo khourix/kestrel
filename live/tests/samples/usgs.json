@@ -1,0 +1,181 @@
+{
+ "type": "FeatureCollection",
+ "metadata": {
+  "generated": 1798123460000,
+  "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson",
+  "title": "USGS All Earthquakes, Past Day",
+  "status": 200,
+  "api": "2.8.2",
+  "count": 233
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 2.6,
+    "place": "29 km N of Chickaloon, Alaska",
+    "time": 1798122914716,
+    "updated": 1798123053238,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/aka2026zkmzcl",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/aka2026zkmzcl.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "automatic",
+    "tsunami": 0,
+    "sig": 104,
+    "net": "ak",
+    "code": "a2026zkmzcl",
+    "ids": ",aka2026zkmzcl,",
+    "sources": ",ak,",
+    "types": ",origin,phase-data,",
+    "nst": 84,
+    "dmin": 0.3,
+    "rms": 0.8,
+    "gap": 41,
+    "magType": "ml",
+    "type": "earthquake",
+    "title": "M 2.6 - 29 km N of Chickaloon, Alaska"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -148.428,
+     62.063,
+     21.2
+    ]
+   },
+   "id": "aka2026zkmzcl"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 5.2,
+    "place": "78 km WSW of Tuapejat, Indonesia",
+    "time": 1798122159831,
+    "updated": 1798123354040,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u8bi",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/us7000u8bi.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "reviewed",
+    "tsunami": 0,
+    "sig": 416,
+    "net": "us",
+    "code": "7000u8bi",
+    "ids": ",us7000u8bi,",
+    "sources": ",us,",
+    "types": ",origin,phase-data,",
+    "nst": 67,
+    "dmin": 6.336,
+    "rms": 0.91,
+    "gap": 61,
+    "magType": "mww",
+    "type": "earthquake",
+    "title": "M 5.2 - 78 km WSW of Tuapejat, Indonesia"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     98.8987,
+     -2.1893,
+     10
+    ]
+   },
+   "id": "us7000u8bi"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.66,
+    "place": "10 km NW of Pinnacles, CA",
+    "time": 1798121752590,
+    "updated": 1798121850089,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75483546",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/nc75483546.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "automatic",
+    "tsunami": 0,
+    "sig": 42,
+    "net": "nc",
+    "code": "75483546",
+    "ids": ",nc75483546,",
+    "sources": ",nc,",
+    "types": ",nearby-cities,origin,phase-data,",
+    "nst": 15,
+    "dmin": 0.03398,
+    "rms": 0.11,
+    "gap": 147,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 1.7 - 10 km NW of Pinnacles, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -121.203834533691,
+     36.6023330688477,
+     2.13000011444092
+    ]
+   },
+   "id": "nc75483546"
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "mag": 1.63,
+    "place": "2 km NE of San Ramon, CA",
+    "time": 1798121584870,
+    "updated": 1798121679796,
+    "tz": null,
+    "url": "https://earthquake.usgs.gov/earthquakes/eventpage/nc75483541",
+    "detail": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/detail/nc75483541.geojson",
+    "felt": null,
+    "cdi": null,
+    "mmi": null,
+    "alert": null,
+    "status": "automatic",
+    "tsunami": 0,
+    "sig": 41,
+    "net": "nc",
+    "code": "75483541",
+    "ids": ",nc75483541,",
+    "sources": ",nc,",
+    "types": ",nearby-cities,origin,phase-data,",
+    "nst": 11,
+    "dmin": 0.02178,
+    "rms": 0.07,
+    "gap": 87,
+    "magType": "md",
+    "type": "earthquake",
+    "title": "M 1.6 - 2 km NE of San Ramon, CA"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -121.956497192383,
+     37.7943344116211,
+     7.11999988555908
+    ]
+   },
+   "id": "nc75483541"
+  }
+ ],
+ "bbox": [
+  -178.4209,
+  -57.7781,
+  -0.78,
+  179.2782,
+  65.01,
+  530.803
+ ]
+}

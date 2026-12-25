@@ -1,0 +1,64 @@
+{
+ "events": [
+  {
+   "slug": "will-the-us-invade-iran-before-2027",
+   "markets": [
+    {
+     "question": "Will the U.S. invade Iran before 2027?",
+     "outcomes": "[\"Yes\", \"No\"]",
+     "outcomePrices": "[\"0.0055\", \"0.9945\"]",
+     "volume": "85040705.796639",
+     "volumeNum": 85040705.796639,
+     "oneHourPriceChange": null,
+     "closed": false,
+     "active": true
+    }
+   ]
+  },
+  {
+   "slug": "us-iran-effective-ceasefire-continues-throughptptpt-20261130",
+   "markets": [
+    {
+     "question": "US x Iran effective ceasefire continues through December 15, 2026?",
+     "outcomes": "[\"Yes\", \"No\"]",
+     "outcomePrices": "[\"1\", \"0\"]",
+     "volume": "481143.943914",
+     "volumeNum": 481143.943914,
+     "oneHourPriceChange": null,
+     "closed": true,
+     "active": true
+    },
+    {
+     "question": "US x Iran effective ceasefire continues through December 31, 2026?",
+     "outcomes": "[\"Yes\", \"No\"]",
+     "outcomePrices": "[\"0.845\", \"0.155\"]",
+     "volume": "513017.678836",
+     "volumeNum": 513017.678836,
+     "oneHourPriceChange": null,
+     "closed": false,
+     "active": true
+    },
+    {
+     "question": "US x Iran effective ceasefire continues through January 31, 2027?",
+     "outcomes": "[\"Yes\", \"No\"]",
+     "outcomePrices": "[\"0.4\", \"0.6\"]",
+     "volume": "198229.962079",
+     "volumeNum": 198229.962079,
+     "oneHourPriceChange": null,
+     "closed": false,
+     "active": true
+    },
+    {
+     "question": "US x Iran effective ceasefire continues through December 7, 2026?",
+     "outcomes": "[\"Yes\", \"No\"]",
+     "outcomePrices": "[\"1\", \"0\"]",
+     "volume": "310122.52145",
+     "volumeNum": 310122.52145,
+     "oneHourPriceChange": 0.0225,
+     "closed": true,
+     "active": true
+    }
+   ]
+  }
+ ]
+}
