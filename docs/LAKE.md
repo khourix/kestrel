@@ -91,7 +91,10 @@ dry-run:
   more than one operation, each surveying its own areas, so the country page shows each operation's newest
   round on its own and never adds them together. The field names are those of IOM's `dtmapi` package; if
   the rows lack `numPresentIdpInd`, the collector prints the fields it got. The first dry-run read 54
-  listed countries, 34 with rounds (5,101 rows), in 93 seconds, with the fields as expected.
+  listed countries, 34 with rounds (5,101 rows), in 93 seconds, with the fields as expected. From
+  21 December 2026 version 3's national table came back empty for every country, also in IOM's own client. So a
+  country without rows there is asked for in version 2, which has one row for each round. On 25 December
+  its totals equalled the last good copy's for every round that copy had, in all 34 countries.
 
 Checked and left out on 18 December 2026: the US Maritime Administration's MSCI advisories. Its page
 (maritime.dot.gov/msci-advisories) answers GitHub's runners with "Access Denied" from its content network, a block on

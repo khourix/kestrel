@@ -604,6 +604,25 @@ class LakeFourthWave(unittest.TestCase):
         with self.assertRaises(L.NoKey):
             L.fetch_dtm(get, NOW, key="")
 
+    def test_dtm_asks_version_2_for_a_country_that_version_3_has_no_rows_for(self):
+        """From 21 December 2026 version 3 answered "No matching data found" for every country, and version 2 had the rounds."""
+        asked = []
+        none = {"isSuccess": True, "statusCode": 204, "errorMessages": ["No matching data found."], "result": []}
+
+        def get(url, **k):
+            asked.append(url)
+            if url.endswith("country-list"):
+                return {"isSuccess": True, "result": [{"admin0Pcode": c} for c in ("HTI", "SDN", "ATG")]}
+            code = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))["Admin0Pcode"]
+            if (code == "HTI") == url.startswith(L.DTM) and code != "ATG":
+                return {"isSuccess": True, "result": [{"operation": code, "numPresentIdpInd": 7, "reportingDate": "2026-10-31"}]}
+            return none
+        payload, n = L.fetch_dtm(get, NOW, key="dtm-key-5678", pause=0)
+        self.assertEqual((n, sorted(payload["countries"]), payload["v2"], payload["faults"]), (2, ["HTI", "SDN"], ["SDN"], {}))
+        q = "?Admin0Pcode=%s&FromReportingDate=2023-12-12"
+        self.assertEqual(asked[1:], [L.DTM + "admin0" + q % "HTI", L.DTM + "admin0" + q % "SDN", L.DTM_V2 + q % "SDN",
+                                     L.DTM + "admin0" + q % "ATG", L.DTM_V2 + q % "ATG"])
+
     def test_acled_asks_a_month_of_every_country_at_a_time_and_keeps_only_sums(self):
         asked = []
 
