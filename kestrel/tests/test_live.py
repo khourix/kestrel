@@ -55,6 +55,15 @@ class TestLiveTrial(unittest.TestCase):
         self.assertIn("  news: live 50% of the day", out)
         self.assertTrue(any("HTTP 403" in x for x in out))
 
+    def test_after_a_deploy_it_waits_for_the_first_round(self):
+        new, ran = dict(_health(), ok=False), _health()
+        ran["feeds"].append({"id": "raids", "status": "off"})
+        with mock.patch.object(self.T, "health", side_effect=[OSError(), new, ran]) as asked, mock.patch.object(self.T.time, "sleep"), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(self.T.main(["https://x.example", "--first"]), 0)
+        self.assertEqual(asked.call_count, 3)
+        self.assertIn("1 of 2 feeds live now", out.getvalue(), "one without its key is not counted")
+
     def test_99_percent_is_the_line(self):
         self.assertTrue(self.T.report(_health(rounds=5703))[1])
         out, ok = self.T.report(_health(rounds=5701))

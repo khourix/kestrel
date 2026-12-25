@@ -57,6 +57,8 @@ test('live, late, down: and down takes its part off the map', () => {
 test('a feed without its key is off, and is not read', () => {
   const b = book({ ...KEYS, FAA_CLIENT_SECRET: '' })
   assert.equal(b.status(feed('airspace'), T0), 'off')
+  b.failed(feed('airspace'), '', 'HTTP 403', T0)
+  assert.equal(b.state(feed('airspace'), T0).err, undefined, 'an old error of a feed that is off says nothing')
   assert.ok(!b.due(T0, 999).some(d => d.f.id === 'airspace'))
 })
 test('a source that answers with old data is late, not live', () => {

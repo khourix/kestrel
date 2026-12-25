@@ -232,7 +232,7 @@ export class Book {
     }
     if (ok) x.ok = iso(ok)
     if (at) x.at = iso(at)
-    const bad = ms.filter(m => m.err)
+    const bad = x.status === 'off' ? [] : ms.filter(m => m.err)
     if (bad.length) x.err = ms.length > 1 ? `${bad.length} of ${ms.length}: ${bad[0]!.err}` : bad[0]!.err
     return x
   }
