@@ -825,11 +825,12 @@ def fetch_entsoe(get, now, token=None, pause=0.3, spend=ENTSOE_SPEND, at_once=EN
 
 
 DTM = "https://dtmapi.iom.int/v3/displacement/"
+DTM_V2 = "https://dtmapi.iom.int/v2/IdpAdmin0Data"   # the same national rounds, one row each instead of one per origin and reason
 DTM_YEARS = 3             # the rounds of the last three years: a country's newest figure and how it got there
 
 
-def _dtm(get, key, path):
-    p = get(DTM + path, retries=2, timeout=120, headers={"Ocp-Apim-Subscription-Key": key}) or {}
+def _dtm(get, key, url):
+    p = get(url, retries=2, timeout=120, headers={"Ocp-Apim-Subscription-Key": key}) or {}
     if not p.get("isSuccess"):
         raise RuntimeError("DTM: " + str((p.get("errorMessages") or ["no isSuccess in the answer"])[0])[:120])
     return p.get("result") or []
@@ -846,12 +847,14 @@ def _field(row, *names):
 
 def fetch_dtm(get, now, key=None, pause=0.3):
     """IOM's Displacement Tracking Matrix (API v3): internally displaced people by country, each survey round of the last
-    three years as IOM published it, for every country it lists. Needs DTM_API_KEY (a free personal key)."""
+    three years as IOM published it, for every country it lists. A country without rows there is asked for in version 2: from
+    21 December 2026 version 3's national table was empty for every country, and on 25 December version 2 gave the same total
+    for each of the rounds in the last good copy. `v2` lists those countries. Needs DTM_API_KEY (a free personal key)."""
     key = _key("DTM_API_KEY", key)
     since = (now.date() - dt.timedelta(days=365 * DTM_YEARS)).isoformat()
     t0 = time.monotonic()
-    listed = _dtm(get, key, "country-list")
-    out, faults = {}, {}
+    listed = _dtm(get, key, DTM + "country-list")
+    out, faults, v2 = {}, {}, []
     for c in listed:
         code = _field(c, "admin0Pcode", "iso3", "countryCode")
         name = _field(c, "admin0Name", "countryName", "name")
@@ -860,7 +863,11 @@ def fetch_dtm(get, now, key=None, pause=0.3):
         q = {"Admin0Pcode": code} if code else {"CountryName": name}
         q["FromReportingDate"] = since
         try:
-            rows = _dtm(get, key, "admin0?" + urllib.parse.urlencode(q))
+            rows = _dtm(get, key, DTM + "admin0?" + urllib.parse.urlencode(q))
+            if not rows:
+                rows = _dtm(get, key, DTM_V2 + "?" + urllib.parse.urlencode(q))
+                if rows:
+                    v2.append(code or name)
         except Exception as e:
             faults[code or name] = scrub(str(e), [key])[:120]
             continue
@@ -872,10 +879,11 @@ def fetch_dtm(get, now, key=None, pause=0.3):
         raise RuntimeError("DTM: every country failed: " + next(iter(faults.values())))
     first = next(iter(out.values()), [{}])[0]
     if len(listed) >= 10:   # in the log: how long a run takes, against its limit
-        print(f"dtm: {len(listed)} countries listed, {len(out)} with rounds, in {time.monotonic() - t0:.0f} s", flush=True)
+        print(f"dtm: {len(listed)} countries listed, {len(out)} with rounds ({len(v2)} from version 2), in "
+              f"{time.monotonic() - t0:.0f} s", flush=True)
     if out and _field(first, "numPresentIdpInd") is None:
         print("dtm: rows lack numPresentIdpInd; their fields are", ", ".join(sorted(first))[:300], flush=True)
-    return {"since": since, "countries": out, "faults": faults}, sum(len(v) for v in out.values())
+    return {"since": since, "countries": out, "v2": v2, "faults": faults}, sum(len(v) for v in out.values())
 
 
 HAPI = "https://hapi.humdata.org/api/v2/"

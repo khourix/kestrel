@@ -111,8 +111,10 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -qm "history: $(date -u +%FT%H:%MZ)"
           # cache files are rewritten whole from the full history in this checkout, so on a clash this run's copy wins (-X theirs = the commit being replayed)
+          # the branch is named: a bare "git pull" fetches every branch, and in this one-commit checkout that is most of the
+          # repository's past (95 s of every build until Dec 2026, against about 2)
           for i in 1 2 3 4; do
-            git pull --rebase -X theirs -q && git push -q && exit 0
+            git pull --rebase -X theirs -q origin "$GITHUB_REF_NAME" && git push -q && exit 0
             git rebase --abort 2>/dev/null || true
             sleep $((i * 5))
           done
@@ -130,18 +132,18 @@ jobs:
           google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --allow-file-access-from-files --force-device-scale-factor=1 \
             --window-size=1200,630 --screenshot="$PWD/site/og-new.jpg" "file://$PWD/site/og-card.html" \
             && [ -s site/og-new.jpg ] && mv site/og-new.jpg site/og.jpg || echo "share card render failed; keeping the static og.jpg"
+      # Every card is drawn at the first build of each six-hour slot; in between, only a card whose words changed (drawcards.py).
+      # The drawn cards sit in the cache under the slot's name, so each slot saves them once.
+      - id: slot
+        run: echo "s=$(date -u +%Y-%m-%d)-$(( 10#$(date -u +%H) / 6 ))" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v5
+        continue-on-error: true
+        with:
+          path: og-drawn
+          key: og-cards-${{ steps.slot.outputs.s }}
       - name: Theatre and place share cards (og/<theatre>.jpg, og/country-<id>.jpg, og/lane-<id>.jpg; one without shares og.jpg)
         continue-on-error: true
-        run: |
-          mkdir -p site/og
-          for f in site/og-card-*.html; do
-            [ -e "$f" ] || continue
-            t=$(basename "$f" .html); t=${t#og-card-}
-            timeout 60 google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars --allow-file-access-from-files --force-device-scale-factor=1 \
-              --window-size=1200,630 --screenshot="$PWD/site/og/$t.jpg" "file://$PWD/$f" >/dev/null 2>&1 \
-              || { rm -f "site/og/$t.jpg"; echo "card for $t failed"; }
-          done
-          ls site/og | wc -l
+        run: python3 $WW/drawcards.py site og-drawn "${{ steps.slot.outputs.s }}"
       # Basemap for the new app: OpenStreetMap water, roads and towns cut from the Protomaps world build (zoom 0 to 6),
       # refreshed once a month through the cache. Optional: without it the app draws Natural Earth countries only.
       - id: month

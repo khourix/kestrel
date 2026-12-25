@@ -18,6 +18,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import activity  # noqa: E402
+import backoff  # noqa: E402
 import catalog  # noqa: E402
 import contract  # noqa: E402
 import config as C  # noqa: E402
@@ -52,6 +53,7 @@ def _fetch(s, rec):
 
 DOWN_AFTER = 3          # a source whose series fail this many times in a row is skipped for the rest of the run
 FETCH_BUDGET = 30 * 60  # seconds; once collecting has taken this long, failed series go straight to their last good copy
+RETRY_BUDGET_S = 4 * 60  # seconds the build's retry pass may take, its first wait included; series left over use their last good copy
 SERIES_LIMIT_S = 180    # one series' fetch, all its requests together; past it the series fails like any other (S.bounded)
 HOST_BUDGET_S = 8 * 60  # seconds one host may take this run, slow answers and failures alike; its later series use their last copy
 FIRST_BUDGET_S = 40 * 60  # seconds for the first pass; past it, series that call out use their last copy, so the page still deploys
@@ -109,7 +111,7 @@ def log_budgets(rows, now, root=None):
 
 def budget_rows(job, over_why, spent, slow, retry_skipped, elapsed):
     """The budgets a run ran out of, one row each: a host past HOST_BUDGET_S (with the series it left unfetched), the first
-    pass past FIRST_BUDGET_S, a series past SERIES_LIMIT_S, and retries left because FETCH_BUDGET was spent."""
+    pass past FIRST_BUDGET_S, a series past SERIES_LIMIT_S, and retries left because FETCH_BUDGET or RETRY_BUDGET_S was spent."""
     rows = []
     for h, secs in sorted(spent.items()):
         if secs > HOST_BUDGET_S and job == "build":
@@ -120,8 +122,8 @@ def budget_rows(job, over_why, spent, slow, retry_skipped, elapsed):
         rows.append((job, f"first pass {FIRST_BUDGET_S // 60} min", "", round(elapsed), " ".join(first)))
     for sid, host in slow:      # (id, host) of the series that ran past SERIES_LIMIT_S in the first pass
         rows.append((job, f"series {SERIES_LIMIT_S} s", host or sid, SERIES_LIMIT_S, sid))
-    if retry_skipped:
-        rows.append((job, f"fetch {FETCH_BUDGET // 60} min", "", round(elapsed), " ".join(sorted(retry_skipped))))
+    for name, ids in sorted((retry_skipped or {}).items()):     # {budget: ids left out of the retry pass}
+        rows.append((job, name, "", round(elapsed), " ".join(sorted(ids))))
     return rows
 
 
@@ -140,6 +142,8 @@ def collect(only=None):
     16:48 UTC on 13 December 2026 and no build deployed for a day. So each host also has HOST_BUDGET_S for the run, and the
     first pass FIRST_BUDGET_S; a series past either goes straight to its last good copy and is not retried. The news and
     slow jobs (KESTREL_LIVE) fetch the slow sources on purpose and have no such budget.
+    A source that failed in the builds before this one is asked once, without a retry, and from its second failed build is left
+    alone for one to three hours (backoff.py); the retry pass has RETRY_BUDGET_S. Both only in the build, never in a partial run.
     Series that make no network call (catalog.LOCAL, and the ones read from the country record, catalog._offline) are never
     skipped and never count toward a source being down."""
     out, failed = [], []
@@ -152,7 +156,12 @@ def collect(only=None):
     spent = {}      # host -> seconds its series have taken this run
     over = set()    # ids not fetched because their host's budget or the first pass's was spent; never retried
     over_why = {}   # id -> (why, host), for history/budget.csv
-    retry_skipped = []
+    retry_skipped = {}  # budget -> ids the retry pass left out
+    led = None if live or only else backoff.start(now)
+    left = set()    # ids left alone this run, because their source has been failing build after build
+
+    def tracked(s):     # a series filled from a cache makes no call of its own, so it is always read
+        return led is not None and gated(s) and not s.get("cached")
 
     def timed(s, rec):
         h, t = _host(s["url"]) if gated(s) else None, time.monotonic()
@@ -200,6 +209,10 @@ def collect(only=None):
         missing = [k for k in s["needs"] if not os.environ.get(k)]
         if missing:
             rec.update(status="awaiting_key", error="needs " + ", ".join(missing))
+        elif tracked(s) and led.wait(s["id"]):
+            rec.update(status="error", error=led.wait(s["id"])[:200])
+            failed.append((s, rec))
+            left.add(s["id"])
         elif gated(s) and fails.get(src, 0) >= DOWN_AFTER:
             rec.update(status="error", error=f"not fetched: {src} failed {DOWN_AFTER} times in a row this run")
             failed.append((s, rec))
@@ -212,6 +225,8 @@ def collect(only=None):
             try:
                 timed(s, rec)
                 fetched(s)
+                if tracked(s):
+                    led.ok(s["id"])
                 if gated(s):
                     fails[src] = 0
                 if s.get("cached") and not live:     # read from a cache: as fresh as the job that fills it
@@ -225,16 +240,21 @@ def collect(only=None):
                     fails[src] = fails.get(src, 0) + 1
         out.append(rec)
         print(f"{rec['status']:13} {s['id']:28} n={len(rec['points'])} {rec['error'][:80]}", flush=True)
-    retry = [(s, rec) for s, rec in failed if s["id"] not in over and not (gated(s) and fails.get(s["url"], 0) >= DOWN_AFTER)]
+    again = {s["id"] for s, _ in failed if tracked(s) and led.failing(s["id"])}    # failed in the last build too: no second try
+    retry = [(s, rec) for s, rec in failed if s["id"] not in over | again and not (gated(s) and fails.get(s["url"], 0) >= DOWN_AFTER)]
     slow = [(s["id"], _host(s.get("url") or "")) for s, rec in failed if "took longer than" in (rec.get("error") or "")]
-    print(f"collect: {len(failed)} failed, {len(retry)} to retry, {time.monotonic() - t0:.0f}s spent", flush=True)
+    print(f"collect: {len(failed)} failed ({len(left)} left alone, {len(again - left)} down since an earlier build), {len(retry)} to retry, "
+          f"{time.monotonic() - t0:.0f}s spent", flush=True)
     if retry and not os.environ.get("KESTREL_NO_RETRY"):
         extras.forget_failures()
+        t1 = time.monotonic()
         time.sleep(60)
         for s, rec in retry:
-            if time.monotonic() - t0 > FETCH_BUDGET:
-                print(f"retry skipped (fetch budget spent) {s['id']}", flush=True)
-                retry_skipped.append(s["id"])
+            spent_on = (f"fetch {FETCH_BUDGET // 60} min" if time.monotonic() - t0 > FETCH_BUDGET
+                        else f"retry {RETRY_BUDGET_S // 60} min" if not live and time.monotonic() - t1 > RETRY_BUDGET_S else "")
+            if spent_on:
+                print(f"retry skipped ({spent_on} spent) {s['id']}", flush=True)
+                retry_skipped.setdefault(spent_on, []).append(s["id"])
                 continue
             if not live and gated(s) and spent.get(_host(s["url"]), 0) > HOST_BUDGET_S:
                 print(f"retry skipped ({_host(s['url'])} budget spent) {s['id']}", flush=True)
@@ -247,6 +267,16 @@ def collect(only=None):
             except Exception as e:
                 rec["error"] = str(e)[:200]
                 time.sleep(20)
+    if led is not None:
+        for s, rec in failed:       # only what was asked and failed counts; a series left alone or out of time keeps its count
+            if tracked(s) and rec["status"] == "error" and s["id"] not in over | left:
+                led.failed(s["id"], rec["error"])
+            elif tracked(s) and rec["status"] != "error":
+                led.ok(s["id"])
+        try:
+            led.save()
+        except Exception as e:
+            print("failing list:", str(e)[:120], flush=True)
     try:     # never let the ledger break a build
         log_budgets(budget_rows("live" if live else "build", over_why, spent, slow, retry_skipped, time.monotonic() - t0), now)
     except Exception as e:

@@ -17,7 +17,7 @@ The test, written down on 19 December 2026 before the first run:
   2. Seven days inside every budget: each of the last `--days` whole UTC days, from the first day the budget ledger holds
      (kestrel/history/budget.csv, which the build writes from the day this tool merged), has
        - no row in the ledger for a build (a host past its 8 minutes, the first pass past 40 minutes, a series past 180 s,
-         retries left because the 30-minute fetch budget was spent);
+         retries left because the 30-minute fetch budget or the 4-minute retry budget was spent);
        - no run of JOBS (pull requests' trial runs left out) with a job that GitHub stopped at its time limit (it ran to
          within a minute of timeout-minutes and did not succeed);
        - no lake source that ran past its own limit (lake/health.json at any commit that day: an error "took longer than").

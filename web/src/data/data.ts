@@ -753,7 +753,7 @@ export const useLiveMap = (on = true) =>
   useQuery({
     queryKey: ['map'],
     queryFn: () => get<LiveMap>('map/live.json'),
-    refetchInterval: 30 * 60_000,
+    refetchInterval: 5 * 60_000, // a build lands about every 30 minutes; an open map shows it within five, and an unchanged file costs a 304
     enabled: on,
   })
 /* a site's file (KESTREL_SPEC.md 7.4): site/<id>.json, and its old name bases/<id>.json when that is missing, until bases/ stops */
