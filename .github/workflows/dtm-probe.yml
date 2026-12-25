@@ -1,5 +1,5 @@
 name: dtm-probe
-# One-off: how the DTM API answers different ways of asking (tools/probe/dtm.py). Removed after its run.
+# One-off: DTM's version 2 figures against the last good copy of version 3 (tools/probe/dtm.py). Removed after its run.
 on:
   push:
     branches: [claude/project-thread-hatpst]
@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - run: python3 -m pip install --quiet --break-system-packages dtmapi==0.2.1
+      - run: curl -sfLO https://github.com/khourix/kestrel/releases/download/lake-dtm-2026-12/dtm-20261221T065011Z.json.gz
       - run: python3 tools/probe/dtm.py
         env:
           DTM_API_KEY: ${{ secrets.DTM_API_KEY }}
