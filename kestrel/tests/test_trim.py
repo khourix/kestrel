@@ -375,6 +375,13 @@ class Workflows(unittest.TestCase):
                     for cmd in re.findall(r"^\s*(?!#).*?(git pull [^&|)]*)", line):
                         self.assertRegex(cmd, r" origin (main|\"\$GITHUB_REF_NAME\")", fn)
 
+    def test_a_build_that_waited_in_the_queue_starts_from_the_newest_commit(self):
+        """On 25 December 2026 a queued build began from the commit it was queued with and read the slow tender sources again."""
+        with open(os.path.join(REPO, ".github", "workflows", "kestrel.yml"), encoding="utf-8") as f:
+            build = f.read().split("\n  build:\n", 1)[1]
+        first = build[build.index("actions/checkout@"):]
+        self.assertRegex(first, r"\Aactions/checkout@v\d+\n +with:\n +ref: \$\{\{ github\.ref_name \}\}\n")
+
     def test_the_build_draws_cards_by_slot(self):
         with open(os.path.join(REPO, ".github", "workflows", "kestrel.yml"), encoding="utf-8") as f:
             wf = f.read()
