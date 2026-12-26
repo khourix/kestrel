@@ -32,12 +32,12 @@ novorossiysk,normal,2026-12-23,2026-12-23,,-2.02,harbour,,harbour:normal:-2.02:2
 longtian,normal,2026-12-18,2026-12-18,2026-12-23,0.00,apron,,apron:normal:0.00:2026-12-18:1:1:0:1;ground:normal:2.16:2026-12-18:40:26:18:45
 huian,normal,2026-12-18,2026-12-18,2026-12-23,0.00,apron,,apron:normal:0.00:2026-12-18:2:2:2:3;ground:normal:1.07:2026-12-18:72:56:39:92
 zhangzhou,normal,2026-12-23,2026-12-23,2026-12-23,0.00,apron,,apron:normal:0.00:2026-12-23:3:3:1:7;ground:normal:-0.34:2026-12-23:50:56:42:126
-shuimen,nodata,,2026-12-13,2026-12-20,0.00,apron,,apron:nodata:0.00::0:0:0:0;ground:nodata:4.53::51:28:23:43
+shuimen,normal,2026-12-25,2026-12-25,2026-12-20,0.00,apron,,apron:normal:0.00:2026-12-25:0:0:0:0;ground:normal:0.34:2026-12-25:30:28:23:51
 ningbo_zhuangqiao,changed,2026-12-20,2026-12-20,2026-12-07,2.70,apron,,apron:changed:2.70:2026-12-20:13:9:8:12;harbour:normal:-1.50:2026-12-20:8:10:7:11;ground:normal:0.74:2026-12-20:129:119:98:171
-hsinchu,normal,2026-12-21,2026-12-21,2026-12-05,0.00,apron,,apron:normal:0.00:2026-12-21:8:8:6:11;harbour:normal:2.00:2026-12-21:4:2:2:3;ground:normal:-1.12:2026-12-21:89:112:89:191
-ching_chuan_kang,normal,2026-12-21,2026-12-21,2026-12-05,0.67,apron,,apron:normal:0.67:2026-12-21:7:6:5:10;ground:normal:-0.78:2026-12-21:189:228:179:302
-chiayi,normal,2026-12-21,2026-12-21,2026-12-10,2.02,apron,,apron:normal:2.02:2026-12-21:20:17:14:24;ground:normal:-1.88:2026-12-21:87:115:90:183
-hualien,normal,2026-12-21,2026-12-21,2026-12-05,2.02,apron,,apron:normal:2.02:2026-12-21:6:3:2:7;harbour:normal:0.67:2026-12-21:21:18:13:23;ground:changed:3.23:2026-12-21:110:77:70:118
+hsinchu,normal,2026-12-25,2026-12-25,2026-12-05,-1.35,apron,,apron:normal:-1.35:2026-12-25:6:8:7:11;harbour:normal:0.50:2026-12-25:2:2:1:3;ground:normal:-0.42:2026-12-25:75:90:68:235
+ching_chuan_kang,normal,2026-12-25,2026-12-25,2026-12-05,1.35,apron,,apron:normal:1.35:2026-12-25:6:4:3:8;ground:normal:-1.68:2026-12-25:150:199:169:361
+chiayi,normal,2026-12-25,2026-12-25,2026-12-10,-1.35,apron,,apron:normal:-1.35:2026-12-25:11:14:13:23;ground:normal:-0.58:2026-12-25:81:95:80:145
+hualien,normal,2026-12-25,2026-12-25,2026-12-05,0.67,apron,,apron:normal:0.67:2026-12-25:6:5:3:7;harbour:normal:0.67:2026-12-25:21:19:15:23;ground:normal:-0.34:2026-12-25:80:86:63:142
 chihhang,normal,2026-12-21,2026-12-21,2026-12-07,-0.67,apron,,apron:normal:-0.67:2026-12-21:2:3:1:4;harbour:normal:-0.22:2026-12-21:5:6:4:8;ground:normal:-2.02:2026-12-21:71:104:77:183
 zuoying,normal,2026-12-21,2026-12-21,,1.64,harbour,,apron:normal:0.00:2026-12-21:3:3:3:4;harbour:normal:1.64:2026-12-21:55:47:41:53;ground:normal:-1.13:2026-12-21:471:516:482:681
 kadena,changed,2026-12-23,2026-12-23,2026-12-01,3.91,apron,,apron:changed:3.91:2026-12-23:43:29:26:36;harbour:normal:1.00:2026-12-23:2:1:1:2;ground:changed:3.29:2026-12-23:559:409:356:471
@@ -149,7 +149,7 @@ cn_613_brigade_shangrao,changed,2026-12-18,2026-12-18,2026-12-06,-2.64,ground,,g
 cn_614_brigade_yongan,normal,2026-12-23,2026-12-23,2026-12-21,-0.65,ground,,ground:normal:-0.65:2026-12-23:229:253:226:354
 cn_615_brigade_meizhou,normal,2026-12-23,2026-12-23,2026-11-21,-0.83,ground,,ground:normal:-0.83:2026-12-23:257:295:239:443
 cn_616_brigade_ganzhou,normal,2026-12-16,2026-12-16,2026-11-29,1.28,ground,,ground:normal:1.28:2026-12-16:396:320:267:591
-cn_617_brigade_jinhua,nodata,,2026-12-13,2026-11-30,0.89,ground,,ground:nodata:0.89::381:321:264:444
+cn_617_brigade_jinhua,normal,2026-12-25,2026-12-25,2026-11-30,-0.50,ground,,ground:normal:-0.50:2026-12-25:280:321:264:444
 pk_akro_garrison,normal,2026-12-23,2026-12-23,2026-12-23,1.01,ground,,ground:normal:1.01:2026-12-23:40:37:33:42
 pk_gujranwala_garrison,normal,2026-12-23,2026-12-23,2026-12-17,-0.12,ground,,ground:normal:-0.12:2026-12-23:83:88:64:168
 pk_sargodha_garrison,normal,2026-12-20,2026-12-20,2026-12-07,-2.36,ground,,ground:normal:-2.36:2026-12-20:71:92:76:108
