@@ -1,5 +1,30 @@
+civil_europe_east,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_gulf,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_iran,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_israel,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_korea,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_lebanon,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_libya,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_scs,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_southasia,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_syria,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_taiwan,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+civil_ukraine,2026-12-26T11:37,2026-12-26T11:37,1,HTTP Error 429: Too Many Requests @ https://api.adsb.lol/v2/point/46.8/26.5/250
+civil_venezuela,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
 feed:nga,2026-12-25T02:57,2026-12-26T11:07,13,"HTTP Error 503: Service Unavailable <!DOCTYPE html> <html lang=""en""> <head> <meta charset=""utf-8""> <meta name=""viewport"""
 feed:pizza,2026-12-25T02:57,2026-12-26T11:07,13,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::fnpqn-1798283275798-3825b647c16b @ https://w
+gnss_europe_east,2026-12-26T11:37,2026-12-26T11:37,1,HTTP Error 429: Too Many Requests @ https://api.adsb.lol/v2/point/55.0/22.5/250
+gnss_gulf,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_iran,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_israel,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_korea,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_lebanon,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_libya,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_scs,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_southasia,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_syria,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_taiwan,2026-12-26T11:37,2026-12-26T11:37,1,not fetched: https://adsb.lol/ failed 3 times in a row this run
+gnss_ukraine,2026-12-26T11:37,2026-12-26T11:37,1,HTTP Error 429: Too Many Requests @ https://api.adsb.lol/v2/point/46.8/26.5/250
 pizza_index,2026-12-25T02:57,2026-12-26T11:07,13,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::fnpqn-1798283275798-3825b647c16b @ https://w
 power_lt,2026-12-25T02:57,2026-12-26T11:07,13,HTTP Error 503: Service Unavailable <html><body><h1>503 Service Unavailable</h1> No server is available to handle this r
 power_pl,2026-12-25T02:57,2026-12-26T11:07,13,HTTP Error 503: Service Unavailable <html><body><h1>503 Service Unavailable</h1> No server is available to handle this r
