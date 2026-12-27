@@ -167,10 +167,71 @@ test('airspace: a closure in a theatre is told, a runway lamp and a cancelled no
   const r = world.notams({ data: { geojson: rows } } as never, NOW)
   assert.deepEqual(
     r.items!.map(i => [i.id, i.th]),
-    [['notam-a', 'iran']],
+    [['air-a', 'iran']],
   )
-  assert.match(r.items![0]!.title, /^Airspace notice A1\/26 \(OIIX\): TEHRAN FIR CLOSED/)
   assert.deepEqual(world.qPoint('4737N05245W'), [-52.75, 47.617])
+  /* in plain words, with the country that says it. The texts are from the lane's first days */
+  const say = (o: object) => {
+    const r = world.notams(
+      { data: { geojson: [one({ id: 'x', number: 'X1/26', location: undefined, ...o })] } } as never,
+      NOW,
+    )
+    return { said: r.items![0] && [r.items![0].title, r.items![0].th], counted: r.counts!.map(c => c.key) }
+  }
+  const night = { effectiveStart: '2026-12-27T22:00:00Z', effectiveEnd: '2026-12-28T04:00:00Z' }
+  const voronezh = {
+    affectedFir: 'UUWV',
+    selectionCode: 'QRTCA',
+    coordinates: '5126N03917E',
+    text: 'AIRSPACE CLSD WI CIRCLE RADIUS 8KM CENTRE 512659N0391726E.',
+  }
+  assert.deepEqual(say({ ...voronezh, ...night }).said, [
+    'Airspace closed, Russia, about 19 km across: 27 Dec 22:00 to 28 Dec 04:00 UTC (notice X1/26)',
+    'ukraine',
+  ])
+  const day = { effectiveStart: '2026-12-27T08:00:00Z', effectiveEnd: '2026-12-27T10:30:00Z', radius: '999' }
+  const guns = {
+    affectedFir: 'OBBB',
+    selectionCode: 'QWMLW',
+    coordinates: '2647N05051E',
+    text: 'GUN FIRING WILL TAKE PLACE WITHIN THE FOLLOWING COORDINATES: 265100N0504200E',
+  }
+  assert.deepEqual(say({ ...guns, ...day }).said, [
+    'Live firing, Bahrain: 27 Dec 08:00 to 10:30 UTC (notice X1/26)',
+    'gulf', // the point lies in Iran's box
+  ])
+  assert.equal(
+    say({ ...guns, radius: undefined, effectiveStart: '2026-12-27T08:00:00Z', effectiveEnd: 'PERM' }).said![0],
+    'Live firing, Bahrain: from 27 Dec 08:00 UTC (notice X1/26)',
+  )
+  assert.equal(
+    say({ ...voronezh, affectedFir: 'ULLL', coordinates: '6008N02809E' }).said![1],
+    'europe_east',
+    'Russia by its box',
+  )
+  /* the routine ones are counted under the country's theatre, and not told */
+  for (const [fir, code, where, text, th] of [
+    ['OEJD', 'QRALC', '2521N04814E', 'AIRSPACE RESERVATION WILL TAKE PLACE WI CIRCLE RADIUS 4NM', 'gulf'],
+    ['LRBB', 'QRTCA', '4503N02756E', 'TEMPORARY RESERVED AREA LRTRA67M ACTIVATED. MIL FLT', 'europe_east'],
+    ['LRBB', 'QWULW', '4440N02410E', 'NAVIGATION WARNING. UNMANNED ACFT FLT WILL TAKE PLACE', 'europe_east'],
+    ['RPHI', 'QWWXX', '1401N12059E', 'TAAL VOLCANO ON ALERT LVL 1. FLT OPS ARE ADZ TO AVOID', 'scs'],
+    ['OMAE', 'QWHLW', '2425N05427E', 'FIREWORKS ROCKET DISPLAY WILL TAKE PLACE FOR 05 MIN', 'gulf'],
+    ['OIIX', 'QPIXX', '3540N05120E', 'RNAV (GNSS) RWY 29 PROHIBITED, CLSD', 'iran'],
+  ] as const)
+    assert.deepEqual(
+      say({ affectedFir: fir, selectionCode: code, coordinates: where, text }),
+      { said: undefined, counted: [`airspace.${th}`] },
+      text,
+    )
+  for (const [text, what] of [
+    ['GNSS SIGNAL MAY BE UNRELIABLE WI KISHINAU FIR', 'GPS unreliable'],
+    ['ROCKET FIRING WILL TAKE PLACE', 'Missile or rocket firing'],
+    ['TEHRAN FIR CLOSED TO ALL TRAFFIC', 'Airspace closed'],
+    ['ALL FLIGHTS ARE PROHIBITED', 'Flying forbidden'],
+    ['AIRSPACE SECURITY WARNING: RISK FROM MISCALCULATION', 'Warning to airliners'],
+    ['MIL EXER WILL TAKE PLACE', 'Military exercise'],
+  ])
+    assert.equal(say({ ...guns, text }).said![0]!.split(',')[0], what)
 })
 test('heat: three looks, no known flare, no place that burns every day', () => {
   const rows = world.firms(raw('goes.csv'))

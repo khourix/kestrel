@@ -105,6 +105,14 @@ test('a feed that is no longer read leaves nothing behind', () => {
   const b = new Book(s, KEYS)
   assert.deepEqual([Object.keys(b.s.marks), Object.keys(b.s.parts)], [['mil/'], ['sirens/stream']])
 })
+test('the airspace notices that were told in code are put away, and the new ones stay', () => {
+  const said = (id: string) => ({ id, feed: 'airspace', kind: 'airspace' as const, t: iso(T0), title: id, src: 'x' })
+  const b = new Book({ ...empty(), items: [said('notam-1'), said('air-2')] }, KEYS)
+  assert.deepEqual(
+    b.s.items.map(i => i.id),
+    ['air-2'],
+  )
+})
 test('a failing source is asked less and less, and never sooner than it says', () => {
   const b = book(),
     f = feed('mil'),

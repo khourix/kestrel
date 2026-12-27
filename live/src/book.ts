@@ -59,6 +59,8 @@ export class Book {
     /* what is kept of a feed that is no longer read */
     for (const o of [s.marks, s.parts])
       for (const k of Object.keys(o)) if (!feeds.some(f => k.startsWith(`${f.id}/`))) delete o[k]
+    /* the airspace notices as they were told until 27 December 2026: in code, and the routine ones too */
+    s.items = s.items.filter(i => !i.id.startsWith('notam-'))
   }
 
   subs = (f: Feed) => f.subs ?? ['']

@@ -10,6 +10,10 @@ build is unchanged and stays the only thing that sets a level.
   part of the map; it never shows as an empty one.
 - **Titles only.** A headline is its title, source and link. No article text is read or kept.
 - **Heat is heat.** The satellites see something hot. They do not say what it is, and neither does the app.
+- **An airspace notice is told in plain words, or not at all.** Closed or forbidden airspace, firing, GPS trouble, a security
+  warning and an exercise are told, with the country that says it. Reserved training areas, gliders, small drones, volcanoes and
+  fireworks are routine, nine in ten of them, and are only counted. Until 27 December 2026 all were told, in code, and counted under
+  the theatre whose box they lie in; since then under the theatre of the country (`src/world.ts`, `notams`).
 - **It costs nothing.** It is built to stay inside Cloudflare's free plan (below).
 
 ## Files
