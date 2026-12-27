@@ -7,7 +7,7 @@ muwaffaq_salti,normal,2026-12-23,2026-12-23,2026-12-22,-0.67,apron,,apron:normal
 nsa_bahrain,normal,2026-12-21,2026-12-21,,0.67,harbour,,harbour:normal:0.67:2026-12-21:9:8:7:11;ground:normal:0.00:2026-12-21:1:1:1:2
 diego_garcia,optical,,,2026-12-03,,apron,,
 akrotiri,normal,2026-12-25,2026-12-25,2026-12-25,-0.17,apron,,apron:normal:-0.17:2026-12-25:16:17:14:21;ground:normal:0.72:2026-12-25:215:207:199:293
-incirlik,changed,2026-12-26,2026-12-26,2026-12-25,2.70,apron,,apron:changed:2.70:2026-12-26:11:7:6:12;ground:normal:-1.55:2026-12-21:257:280:267:355
+incirlik,changed,2026-12-26,2026-12-26,2026-12-25,2.70,apron,,apron:changed:2.70:2026-12-26:11:7:6:12;ground:changed:-11.86:2026-12-26:71:265:217:282
 lemonnier,normal,2026-12-22,2026-12-22,2026-12-25,0.67,apron,,apron:normal:0.67:2026-12-22:4:3:2:4;harbour:normal:0.00:2026-12-22:3:3:2:3;ground:normal:0.00:2026-12-22:29:29:25:33
 souda,normal,2026-12-22,2026-12-22,2026-12-20,-1.94,apron,,apron:normal:-1.94:2026-12-22:28:31:29:34;harbour:normal:0.00:2026-12-22:0:0:0:1;ground:normal:0.94:2026-12-22:71:65:57:87
 nevatim,normal,2026-12-26,2026-12-26,2026-12-25,0.67,apron,,apron:normal:0.67:2026-12-26:21:19:15:21;ground:normal:-0.55:2026-12-26:256:265:251:390
