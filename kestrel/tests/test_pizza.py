@@ -52,7 +52,8 @@ class Pizza(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.google = Google()
         for p in (mock.patch.object(store, "ROOT", self.tmp.name), mock.patch.object(S, "get", self.google),
-                  mock.patch.dict(os.environ, {pizza.KEY: "s3cret-key"}), mock.patch.dict(pizza._LAST, clear=True)):
+                  mock.patch.dict(os.environ, {pizza.KEY: "s3cret-key"}), mock.patch.dict(pizza._LAST, clear=True),
+                  mock.patch("builtins.print")):
             p.start()
             self.addCleanup(p.stop)
         self.addCleanup(self.tmp.cleanup)
@@ -108,6 +109,19 @@ class Pizza(unittest.TestCase):
         pizza.refresh(EARLY + dt.timedelta(minutes=30))
         self.assertEqual(len(self.google.asked), 4)
         self.assertEqual((pizza.daily(), store.cache_rows(pizza.READS)[0][3:]), ([], ["4", "1", "", "none"]))
+
+    def test_the_log_says_in_words_what_each_place_showed(self):
+        unmarked = busy(55)
+        del unmarked["place_results"]["popular_times"]["graph_results"]["monday"][1]["current"]
+        for payload, want in ((busy(55), "live"), (busy(), "no live number now"), ({}, "no busy hours listed"),
+                              (unmarked, "busy hours listed, none marked as now"), (busy(55, 0), "a live number, but usually empty at this hour")):
+            self.assertEqual(pizza.in_words(payload), want)
+        store.cache_rows_save(pizza.IDS, [[p[0], str(i) if i else "", "2026-12-28"] for i, p in enumerate(pizza.PLACES)])
+        self.google.live, self.google.fail = {"1": 61, "2": None}, {"3"}
+        with mock.patch("builtins.print") as out, self.assertRaises(RuntimeError):
+            pizza.refresh(EARLY)
+        self.assertEqual(out.call_args.args[0], "pizza, early reading: Extreme Pizza: not found at its address; District Pizza Palace: live; "
+                         "We, The Pizza: no live number now; Nighthawk Brewery & Pizza: no answer")
 
     def test_a_failure_is_said_and_the_next_build_asks_again(self):
         self.known()

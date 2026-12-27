@@ -54,15 +54,34 @@ def slot_open(now):
     return next(((w.date().isoformat(), name) for name, start in SLOTS if start <= at < start + SLOT_MIN), None)
 
 
+def _hours(payload):
+    """Every hour of the week in SerpApi's answer for one place."""
+    days = ((payload.get("place_results") or {}).get("popular_times") or {}).get("graph_results") or {}
+    return [h for hours in days.values() for h in hours or []]
+
+
 def parse_busy(payload):
     """SerpApi's answer for one place -> (busy now, usual at this hour), each 0-100, or None when Google shows no live number
     (closed, or too few phones). The live number stands on the hour marked as the current one."""
-    days = ((payload.get("place_results") or {}).get("popular_times") or {}).get("graph_results") or {}
-    for hours in days.values():
-        for h in hours or []:
-            if h.get("current") and h.get("live_busyness_score") is not None and h.get("busyness_score"):
-                return float(h["live_busyness_score"]), float(h["busyness_score"])
+    for h in _hours(payload):
+        if h.get("current") and h.get("live_busyness_score") is not None and h.get("busyness_score"):
+            return float(h["live_busyness_score"]), float(h["busyness_score"])
     return None
+
+
+def in_words(payload):
+    """What Google shows for one place now, for the build log: words only, never the place's numbers."""
+    hours = _hours(payload)
+    if parse_busy(payload):
+        return "live"
+    if not hours:
+        return "no busy hours listed"
+    now = [h for h in hours if h.get("current")]
+    if not now:
+        return "busy hours listed, none marked as now"
+    if all(h.get("live_busyness_score") is None for h in now):
+        return "no live number now"
+    return "a live number, but usually empty at this hour"
 
 
 def parse_place(payload, word, street):
@@ -115,7 +134,7 @@ def refresh(now=None):
         raise RuntimeError(f"not asked: {MONTH_CAP} lookups used in 31 days, the free plan's limit")
     ids = {r[0]: (r[1], r[2]) for r in store.cache_rows(IDS)}      # name -> (id, day it was looked up)
     old = (now - dt.timedelta(days=LOOKUP_AGAIN_DAYS)).date().isoformat()
-    got, asked, wrong = [], 0, []
+    got, asked, wrong, said = [], 0, [], []
     for name, word, street in PLACES:
         if len(wrong) > 1:      # the service is down: no point in waiting for it twice more
             break
@@ -126,10 +145,16 @@ def refresh(now=None):
                 asked += 1
                 ids[name] = (pid, now.date().isoformat())
             if pid and asked < left:
-                got.append(parse_busy(_ask({"type": "place", "place_id": pid})))
+                answer = _ask({"type": "place", "place_id": pid})
                 asked += 1
+                got.append(parse_busy(answer))
+                said.append(f"{name}: {in_words(answer)}")
+            else:
+                said.append(f"{name}: {'not asked, the month is used up' if pid else 'not found at its address'}")
         except Exception as e:
             wrong.append(str(e))
+            said.append(f"{name}: no answer")
+    print(f"pizza, {slot[1]} reading: {'; '.join(said)}", flush=True)
     v = reading(got)
     if asked:
         store.cache_rows_save(IDS, [[k, *x] for k, x in sorted(ids.items())])
