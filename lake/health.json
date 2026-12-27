@@ -60,19 +60,19 @@
   "stored": "entsoe-20261227T124352Z.json.gz"
  },
  "firms_n20": {
-  "error": "FIRMS VIIRS_NOAA20_NRT 2026-12-26: <urlopen error [Errno 101] Network is unreachable>",
-  "fails": 1,
+  "error": "",
+  "fails": 0,
   "group": "daily",
-  "gz_bytes": 327814,
-  "json_bytes": 1230337,
-  "last_ok": "2026-12-26T12:44:09Z",
-  "last_stored": "2026-12-26T12:44:09Z",
-  "last_try": "2026-12-27T12:34:35Z",
-  "rows": 30256,
+  "gz_bytes": 383586,
+  "json_bytes": 1451673,
+  "last_ok": "2026-12-27T13:35:23Z",
+  "last_stored": "2026-12-27T13:35:23Z",
+  "last_try": "2026-12-27T13:35:23Z",
+  "rows": 36217,
   "slot": "2026-12-27T12:17:00Z",
-  "slot_tries": 1,
-  "state": "down",
-  "stored": "firms_n20-20261226T124409Z.json.gz"
+  "slot_tries": 2,
+  "state": "ok",
+  "stored": "firms_n20-20261227T133523Z.json.gz"
  },
  "firms_n21": {
   "error": "FIRMS VIIRS_NOAA21_NRT 2026-12-26: <urlopen error [Errno 101] Network is unreachable>",
