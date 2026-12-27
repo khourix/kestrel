@@ -15,6 +15,7 @@ import config as C  # noqa: E402
 import countries as K  # noqa: E402
 import extras  # noqa: E402
 import firecls  # noqa: E402
+import icao  # noqa: E402
 import osint  # noqa: E402
 import sources as S  # noqa: E402
 
@@ -66,6 +67,7 @@ def tables():
         "theatre": {r["iso2"]: next(t for t, v in C.THEATRES.items() if v["countries"] and r["map_name"] in v["countries"])
                     for r in K.load() if any(v["countries"] and r["map_name"] in v["countries"] for v in C.THEATRES.values())},
         "country": {r["iso2"]: r["name"] for r in K.load()},
+        "icao": dict(icao.PREFIX),      # the longest match wins (icao.country)
     }
 
 

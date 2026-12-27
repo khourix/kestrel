@@ -7,6 +7,7 @@ import {
   country,
   day,
   hash,
+  icaoCountry,
   isWar,
   iso,
   km,
@@ -190,9 +191,23 @@ export function outages(body: { data?: IodaAlert[] }, now: number): Reading<Outa
 
 // ---- airspace notices (FAA NOTAM service, changes only) ----
 const NOTAM = new RegExp(T.notam, 'i')
-/* the notices that matter beside a war: airspace restricted, dangerous or closed, weapons, jamming. Runway and lamp notices are not */
-const HARD =
-  /AIRSPACE (?:CLOSED|CLSD|SAFETY|SECURITY|WARNING)|NOT TO ENTER|DO NOT ENTER|MISSILE|ROCKET|LIVE FIRING|GNSS|JAMM|SPOOF|FIR CLOSED|FIR CLSD|ANTI-?AIRCRAFT|WEAPON/i
+/* The notices that are told, and what each is in plain words: the first that fits. The rest is routine (a reserved training area,
+   gliders, small drones, a volcano, a firework) and is only counted: nine in ten, on the first days */
+const TOLD: [RegExp, string][] = [
+  [
+    /JAMM|SPOOF|\b(?:GNSS|GPS)\b.{0,80}(?:UNREL|INTERF|DEGRAD|DISRUPT|OUTAGE|LOSS)|INTERF.{0,80}\b(?:GNSS|GPS)\b/i,
+    'GPS unreliable',
+  ],
+  [/MISSILE|ROCKET/i, 'Missile or rocket firing'],
+  [/\bFIRING\b|ANTI-?AIRCRAFT|WEAPON|ARTILLERY/i, 'Live firing'],
+  [/\b(?:AIRSPACE|FIR|UIR|TMA|CTA|CTR|AREA|SECTOR)S?\b.{0,40}\b(?:CLOSED|CLSD)\b/i, 'Airspace closed'],
+  [/PROHIBIT|FORBIDDEN|(?:NOT TO|DO NOT) ENTER|NO.?FLY/i, 'Flying forbidden'],
+  [/AIRSPACE (?:SAFETY|SECURITY|WARNING)|SECURITY (?:WARNING|RISK)|CONFLICT ZONE|HOSTIL/i, 'Warning to airliners'],
+  [/\bEXER(?:CISE)?S?\b|MANOEUVRE|MANEUVER/i, 'Military exercise'],
+]
+const ROUTINE = /FIREWORK|HAIL|METEOROLOGICAL/i
+/* an airfield's own matters: runways, lamps, landing aids, obstacles, approach procedures */
+const FIELD = /^Q(?:[CFILMNPS]|O[BL])/
 type Notam = {
   id?: string
   number?: string
@@ -205,6 +220,8 @@ type Notam = {
   lastUpdated?: string
   coordinates?: string
   effectiveStart?: string
+  effectiveEnd?: string
+  radius?: string // nautical miles
 }
 type NotamGeo = { type?: string; coordinates?: unknown; geometries?: NotamGeo[] }
 function firstPoint(g: NotamGeo | undefined): LonLat | undefined {
@@ -221,6 +238,23 @@ export function qPoint(s: string | undefined): LonLat | undefined {
   const m = /^(\d\d)(\d\d)([NS])(\d{3})(\d\d)([EW])$/.exec(s ?? '')
   if (!m) return undefined
   return at((+m[4]! + +m[5]! / 60) * (m[6] === 'W' ? -1 : 1), (+m[1]! + +m[2]! / 60) * (m[3] === 'S' ? -1 : 1))
+}
+/* "27 Dec 22:00 to 28 Dec 04:00 UTC" */
+function span(from: number | undefined, to: number | undefined): string {
+  const f = (t: number) => {
+    const [, d, m, , hm] = new Date(t).toUTCString().split(' ')
+    return `${+d!} ${m} ${hm!.slice(0, 5)}`
+  }
+  if (from === undefined) return to === undefined ? '' : `until ${f(to)} UTC`
+  if (to === undefined) return `from ${f(from)} UTC`
+  return `${f(from)} to ${day(from) === day(to) ? f(to).slice(-5) : f(to)} UTC`
+}
+function inWords(what: string, cc: string | undefined, n: Notam): string {
+  const nm = Number(n.radius),
+    wide = nm > 0 && nm < 500 ? Number((nm * 2 * 1.852).toPrecision(nm < 3 ? 1 : 2)) : 0
+  const where = [what, cc && country(cc), wide && `about ${wide} km across`].filter(Boolean).join(', ')
+  const time = span(when(n.effectiveStart), when(n.effectiveEnd))
+  return `${where}${time && `: ${time}`} (notice ${plain(n.number, 20)})`
 }
 export function notams(
   body: { data?: { geojson?: { properties?: { coreNOTAMData?: { notam?: Notam } }; geometry?: NotamGeo }[] } },
@@ -240,20 +274,26 @@ export function notams(
       code = n.selectionCode ?? ''
     if (n.type === 'C' || t === undefined || now - t > 24 * 3600_000) continue
     const zone = /^Q[RW]/.test(code)
+    /* inside a theatre's box, and then the theatre of the country that says it: the boxes overlap, and Iran's holds a part of Saudi
+       Arabia. Russia keeps the box, as it lies beside four theatres */
+    const cc = icaoCountry(n.icaoLocation) ?? icaoCountry(n.affectedFir)
     const ll = qPoint(n.coordinates) ?? firstPoint(f.geometry),
-      th = ll && theatreAt(ll[1], ll[0])
+      box = ll && theatreAt(ll[1], ll[0]),
+      th = box && ((cc !== 'RU' && theatreIn(cc)) || box)
     if (!th || !(zone || NOTAM.test(text))) continue
     counts.set(th, (counts.get(th) ?? 0) + 1)
-    if (!(zone || HARD.test(text)) || /^Q(?:MR|LL|FA|MX|LP|ST|OB)/.test(code)) continue
+    const what = FIELD.test(code) || ROUTINE.test(text) ? undefined : TOLD.find(([re]) => re.test(text))?.[1]
+    if (!what) continue
     items.push({
-      id: `notam-${n.id}`,
+      id: `air-${n.id}`,
       feed: 'airspace',
       kind: 'airspace',
       t: iso(t),
-      title: `Airspace notice ${plain(n.number, 20)} (${plain(n.affectedFir ?? n.icaoLocation, 12)}): ${plain(text, 140)}`,
+      title: inWords(what, cc, n),
       src: 'FAA NOTAM service',
       ll,
       th,
+      cc,
       sev: 1,
     })
   }

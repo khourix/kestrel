@@ -86,6 +86,15 @@ const WAR = new RegExp(T.war, 'i'),
 export const isWar = (text: string) => WAR.test(text) && !NOT_WAR.test(text)
 export const theatreIn = (cc: string | undefined) => (cc ? (T.theatre as Record<string, string>)[cc] : undefined)
 export const country = (cc: string) => (T.country as Record<string, string>)[cc] ?? cc
+/* the country that runs an airfield or a flight region, from its four-letter code (kestrel/icao.py) */
+export function icaoCountry(code: string | undefined): string | undefined {
+  if (!/^[A-Z]{4}$/.test(code ?? '')) return undefined
+  for (let n = 4; n; n--) {
+    const cc = (T.icao as Record<string, string>)[code!.slice(0, n)]
+    if (cc) return cc
+  }
+  return undefined
+}
 
 export function km(a: LonLat, b: LonLat): number {
   const rad = Math.PI / 180
