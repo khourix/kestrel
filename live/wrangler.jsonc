@@ -14,5 +14,5 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Collector"] }],
   "triggers": { "crons": ["*/5 * * * *"] },
-  "vars": { "LANE": "trial", "APP_ORIGINS": "https://khourix.github.io" },
+  "vars": { "LANE": "on", "APP_ORIGINS": "https://khourix.github.io" },
 }

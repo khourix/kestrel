@@ -50,6 +50,8 @@ The siren stream hangs up every two to three minutes. The lane calls it back in 
 the gap.
 
 The trial passes when `python3 live/trial.py <address>` says so for one whole day: at least 99% of the rounds, inside the limits.
+It passed on 26 December 2026: 5,753 of 5,760 rounds, 9,941 rows, 5,802 calls and 23,674 requests to the sources. Every feed was live
+at least 95% of the day but one: the dollar in Tehran, 54%, because Bitpin has no new price from about 20:00 UTC until the morning.
 
 `/health` also names the parts of a feed that are not live (`not`), and how often a stream fell and how long it had stood (`falls`,
 `lasted`).
@@ -78,7 +80,7 @@ next build has neither.
 | --------------------------------------- | ----------------- | --------------------------------------------------------------------------- |
 | Requests to the object, alarms included | 100,000           | 5,760 rounds, one for each visit, one for every 20 stream messages          |
 | Time awake                              | 13,000 GB-seconds | 11,059: awake all day, whatever it does. A second such object would not fit |
-| Rows written                            | 100,000           | about 20,000                                                                |
+| Rows written                            | 100,000           | about 10,000                                                                |
 
 Past a limit Cloudflare refuses until midnight UTC; it does not charge. The ship stream asks for 50 named ships and not for whole
 seas, because every message counts.
