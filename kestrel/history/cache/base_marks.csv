@@ -23,9 +23,9 @@ ambala,apron,2026-12-22,2026-12-10,7,0,0
 ambala,ground,2026-12-22,2026-12-10,59,14,24
 andersen,apron,2026-12-16,2026-12-04,6,4,3
 andersen,ground,2026-12-16,2026-12-04,876,539,520
-assab,apron,2026-12-22,2026-12-16,1,0,0
-assab,ground,2026-12-22,2026-12-16,25,6,5
-assab,harbour,2026-12-22,2026-12-16,3,2,0
+assab,apron,2026-12-27,2026-12-21,4,0,0
+assab,ground,2026-12-27,2026-12-21,28,2,5
+assab,harbour,2026-12-27,2026-12-21,0,0,0
 baltimor,apron,2026-12-27,2026-12-21,12,4,2
 baltimor,ground,2026-12-27,2026-12-21,32,18,5
 baltiysk,ground,2026-12-24,2026-12-12,0,0,1
@@ -99,7 +99,7 @@ incirlik,apron,2026-12-27,2026-12-21,8,4,0
 incirlik,ground,2026-12-27,2026-12-21,273,71,47
 iran_hajiabad_missile,ground,2026-12-24,2026-12-12,441,98,125
 iran_isfahan_west_missile,ground,2026-12-23,2026-12-11,592,206,218
-iran_kermanshah_missile,ground,2026-12-26,2026-12-20,466,208,244
+iran_kermanshah_missile,ground,2026-12-27,2026-12-21,408,165,175
 iran_khorgu_missile,ground,2026-12-24,2026-12-12,339,66,76
 iran_khorramabad_imam_ali,ground,2026-12-26,2026-12-20,435,192,247
 iran_modarres_bid_kaneh,ground,2026-12-23,2026-12-11,13,5,4
@@ -142,9 +142,9 @@ kunsan,ground,2026-12-23,2026-12-11,224,40,59
 la_carlota,apron,2026-12-22,2026-12-16,10,6,4
 la_carlota,ground,2026-12-22,2026-12-16,43,34,39
 la_carlota,harbour,2026-12-22,2026-12-16,1,1,0
-lemonnier,apron,2026-12-22,2026-12-16,4,2,0
-lemonnier,ground,2026-12-22,2026-12-16,29,7,5
-lemonnier,harbour,2026-12-22,2026-12-16,3,2,0
+lemonnier,apron,2026-12-27,2026-12-21,4,0,0
+lemonnier,ground,2026-12-27,2026-12-21,37,7,2
+lemonnier,harbour,2026-12-27,2026-12-21,0,0,0
 libertador,apron,2026-12-16,2026-12-04,20,3,3
 libertador,ground,2026-12-16,2026-12-04,156,50,60
 lipetsk,apron,2026-12-27,2026-12-21,1,0,0
