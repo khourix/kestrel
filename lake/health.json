@@ -210,17 +210,17 @@
   "stored": "ooni-20261227T124350Z.json.gz"
  },
  "portwatch": {
-  "error": "PortWatch: every week failed: ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (11393 request units)! maximum al",
-  "fails": 2,
+  "error": "PortWatch: every week failed: ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (10479 request units)! maximum al",
+  "fails": 3,
   "group": "slow",
   "gz_bytes": 20185,
   "json_bytes": 124550,
   "last_ok": "2026-12-27T06:10:30Z",
   "last_stored": "2026-12-27T06:10:30Z",
-  "last_try": "2026-12-28T08:08:44Z",
+  "last_try": "2026-12-28T09:20:36Z",
   "rows": 5292,
   "slot": "2026-12-28T06:07:00Z",
-  "slot_tries": 2,
+  "slot_tries": 3,
   "state": "down",
   "stored": "portwatch-20261227T061030Z.json.gz"
  },
