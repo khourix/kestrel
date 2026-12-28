@@ -4,7 +4,7 @@ pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Require
 portwatch_bab,2026-12-28T07:01,2026-12-28T13:39,5,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (9423 request units)! maximum all
 portwatch_bosporus,2026-12-28T07:01,2026-12-28T13:39,5,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (9445 request units)! maximum all
 portwatch_hormuz,2026-12-28T06:01,2026-12-28T12:39,5,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (9095 request units)! maximum all
-portwatch_malacca,2026-12-28T08:01,2026-12-28T11:39,4,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (8003 request units)! maximum all
-portwatch_panama,2026-12-28T08:01,2026-12-28T11:39,4,not fetched: https://portwatch.imf.org/ failed 3 times in a row this run
-portwatch_suez,2026-12-28T08:01,2026-12-28T11:39,4,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (7947 request units)! maximum all
-portwatch_taiwan_strait,2026-12-28T08:01,2026-12-28T11:39,4,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (7970 request units)! maximum all
+portwatch_malacca,2026-12-28T08:01,2026-12-28T14:39,5,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (9644 request units)! maximum all
+portwatch_panama,2026-12-28T08:01,2026-12-28T14:39,5,not fetched: https://portwatch.imf.org/ failed 3 times in a row this run
+portwatch_suez,2026-12-28T08:01,2026-12-28T14:39,5,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (9718 request units)! maximum all
+portwatch_taiwan_strait,2026-12-28T08:01,2026-12-28T14:39,5,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (9633 request units)! maximum all
