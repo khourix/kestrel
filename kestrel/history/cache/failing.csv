@@ -15,6 +15,6 @@ fcdo_taiwan,2026-12-27T09:31,2026-12-28T01:33,8,not fetched: https://www.gov.uk/
 fcdo_ukraine,2026-12-27T09:31,2026-12-28T01:33,8,"the lake's travel_uk file could not be read: RuntimeError(""the lake's travel_uk file is from 2026-12-25T06:26:18Z"")"
 fcdo_venezuela,2026-12-27T09:31,2026-12-28T01:33,8,not fetched: https://www.gov.uk/foreign-travel-advice failed 3 times in a row this run
 fcdo_yemen,2026-12-27T09:31,2026-12-28T01:33,8,not fetched: https://www.gov.uk/foreign-travel-advice failed 3 times in a row this run
-feed:nga,2026-12-25T02:57,2026-12-28T00:03,25,"HTTP Error 503: Service Unavailable <!DOCTYPE html> <html lang=""en""> <head> <meta charset=""utf-8""> <meta name=""viewport"""
+feed:nga,2026-12-25T02:57,2026-12-28T03:13,26,"HTTP Error 503: Service Unavailable <!DOCTYPE html> <html lang=""en""> <head> <meta charset=""utf-8""> <meta name=""viewport"""
 feed:pizza,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
