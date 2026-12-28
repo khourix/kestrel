@@ -1,18 +1,18 @@
 {
  "acled": {
-  "error": "HTTP Error 503: Service Unavailable <!DOCTYPE html><title>Error 503</title><p>Error 503.\r  @ https://hapi.humdata.org/api/v2/coordination-context/conflic",
-  "fails": 1,
+  "error": "",
+  "fails": 0,
   "group": "slow",
   "gz_bytes": 43045,
   "json_bytes": 425683,
-  "last_ok": "2026-12-27T06:12:29Z",
-  "last_stored": "2026-12-27T06:12:29Z",
-  "last_try": "2026-12-28T06:53:10Z",
+  "last_ok": "2026-12-28T08:18:48Z",
+  "last_stored": "2026-12-28T08:18:48Z",
+  "last_try": "2026-12-28T08:18:48Z",
   "rows": 10164,
   "slot": "2026-12-28T06:07:00Z",
-  "slot_tries": 1,
-  "state": "down",
-  "stored": "acled-20261227T061229Z.json.gz"
+  "slot_tries": 2,
+  "state": "ok",
+  "stored": "acled-20261228T081848Z.json.gz"
  },
  "conflictforecast": {
   "error": "",
@@ -210,17 +210,17 @@
   "stored": "ooni-20261227T124350Z.json.gz"
  },
  "portwatch": {
-  "error": "PortWatch: every week failed: ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (12612 request units)! maximum al",
-  "fails": 1,
+  "error": "PortWatch: every week failed: ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (11393 request units)! maximum al",
+  "fails": 2,
   "group": "slow",
   "gz_bytes": 20185,
   "json_bytes": 124550,
   "last_ok": "2026-12-27T06:10:30Z",
   "last_stored": "2026-12-27T06:10:30Z",
-  "last_try": "2026-12-28T06:41:52Z",
+  "last_try": "2026-12-28T08:08:44Z",
   "rows": 5292,
   "slot": "2026-12-28T06:07:00Z",
-  "slot_tries": 1,
+  "slot_tries": 2,
   "state": "down",
   "stored": "portwatch-20261227T061030Z.json.gz"
  },
