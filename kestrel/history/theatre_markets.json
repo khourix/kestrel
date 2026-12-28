@@ -1,5 +1,5 @@
 {
- "day": "2026-12-27",
+ "day": "2026-12-28",
  "hits": {
   "afpak": {
    "day": "2026-12-23",
@@ -12,8 +12,8 @@
    "what": "Israel attacked Lebanon (Beirut)"
   },
   "syria": {
-   "day": "2026-12-15",
-   "url": "https://polymarket.com/event/israel-military-action-against-syria-byptptpt-21",
+   "day": "2026-12-27",
+   "url": "https://polymarket.com/event/israel-military-action-against-syria-by",
    "what": "Israel attacked Syria"
   }
  },
@@ -22,19 +22,19 @@
    {
     "by": "2027-01-31",
     "n": 4,
-    "p": 0.0123,
-    "price": 0.012,
+    "p": 0.013,
+    "price": 0.013,
     "q": "India military action against Pakistan by January 31, 2027?",
     "url": "https://polymarket.com/event/india-military-action-against-pakistan-by",
     "what": "India attacks Pakistan"
    },
    {
-    "by": "2027-03-31",
+    "by": "2027-01-31",
     "counts": false,
-    "n": 1,
-    "p": 0.0569,
-    "price": 0.21,
-    "q": "Pakistan military action against India by March 31, 2027?",
+    "n": 2,
+    "p": 0.0266,
+    "price": 0.018,
+    "q": "Pakistan military action against India by January 31, 2027?",
     "url": "https://polymarket.com/event/pakistan-military-action-against-india-by",
     "what": "Pakistan attacks India"
    }
@@ -43,8 +43,8 @@
    {
     "by": "2027-01-31",
     "n": 5,
-    "p": 0.0218,
-    "price": 0.03,
+    "p": 0.0228,
+    "price": 0.032,
     "q": "Will the U.S. invade Iran by January 31, 2027?",
     "url": "https://polymarket.com/event/will-the-us-invade-iran-byptptpt",
     "what": "the US sends troops into Iran"
@@ -52,19 +52,19 @@
   ],
   "southasia": [
    {
-    "by": "2027-03-31",
-    "n": 1,
-    "p": 0.0569,
-    "price": 0.21,
-    "q": "Pakistan military action against India by March 31, 2027?",
+    "by": "2027-01-31",
+    "n": 2,
+    "p": 0.0266,
+    "price": 0.018,
+    "q": "Pakistan military action against India by January 31, 2027?",
     "url": "https://polymarket.com/event/pakistan-military-action-against-india-by",
     "what": "Pakistan attacks India"
    },
    {
     "by": "2027-01-31",
     "n": 4,
-    "p": 0.0123,
-    "price": 0.012,
+    "p": 0.013,
+    "price": 0.013,
     "q": "India military action against Pakistan by January 31, 2027?",
     "url": "https://polymarket.com/event/india-military-action-against-pakistan-by",
     "what": "India attacks Pakistan"
@@ -74,8 +74,8 @@
    {
     "by": "2027-01-31",
     "n": 3,
-    "p": 0.0237,
-    "price": 0.026,
+    "p": 0.0427,
+    "price": 0.065,
     "q": "Israel military action on Damascus by January 31, 2027?",
     "url": "https://polymarket.com/event/israel-military-action-against-damascus-by",
     "what": "Israel attacks Syria (Damascus)"
@@ -85,20 +85,20 @@
    {
     "by": "2027-06-30",
     "n": 3,
-    "p": 0.0072,
-    "price": 0.046,
-    "q": "Will China invade Taiwan by June 30, 2027?",
-    "url": "https://polymarket.com/event/will-china-invade-taiwan-by-june-30-2027",
-    "what": "China sends troops into Taiwan"
-   },
-   {
-    "by": "2027-06-30",
-    "n": 3,
-    "p": 0.007,
+    "p": 0.0071,
     "price": 0.045,
     "q": "Will China blockade Taiwan by June 30, 2027?",
     "url": "https://polymarket.com/event/will-china-blockade-taiwan-by-in-2026",
     "what": "China blockades Taiwan"
+   },
+   {
+    "by": "2027-06-30",
+    "n": 3,
+    "p": 0.0056,
+    "price": 0.035,
+    "q": "Will China invade Taiwan by June 30, 2027?",
+    "url": "https://polymarket.com/event/will-china-invade-taiwan-by-june-30-2027",
+    "what": "China sends troops into Taiwan"
    }
   ]
  }
