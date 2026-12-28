@@ -21,30 +21,27 @@ EARLY = dt.datetime(2026, 12, 29, 0, 5, tzinfo=UTC)     # 19:05 on 28 December i
 LATE = dt.datetime(2026, 12, 29, 2, 5, tzinfo=UTC)      # 21:05 the same evening
 
 
-def busy(live=None, usual=40):
-    now = {"time": "7 PM", "info": "Usually a little busy", "busyness_score": usual, "current": True}
-    if live is not None:
-        now["live_busyness_score"] = live
-    return {"place_results": {"popular_times": {"current_day": "monday", "graph_results": {
-        "sunday": [{"time": "7 PM", "busyness_score": 90}], "monday": [{"time": "6 PM", "busyness_score": 70}, now], "tuesday": []}}}}
+def times(live=None, usual="Usually a little busy", time="7 PM"):
+    """popular_times as SerpApi documents it for a panel (serpapi.com/knowledge-graph)."""
+    return {"live": {"time": time, "info": live or "Usually as busy as it gets", "typical_time_spent": "1.5-3.5 hours"},
+            "graph_results": {"sunday": [{"time": "7 PM", "info": "Usually not too busy", "busyness_score": 20}],
+                              "monday": [{"time": "6 PM", "info": "Usually not busy", "busyness_score": 5}, {"time": "7 PM", "info": usual, "busyness_score": 51}]}}
 
 
 class Google:
-    """Stands in for sources.get: answers a search with a place and a place with its busyness."""
-    def __init__(self, live=(60, 60, 60, 60)):
-        self.live, self.asked, self.fail = dict(zip("0123", live)), [], set()
+    """Stands in for sources.get: answers a search with the panel of the place."""
+    def __init__(self, live="Busier than usual"):
+        self.live, self.asked, self.fail = dict.fromkeys("0123", live), [], set()
 
     def __call__(self, url, **kw):
         q = dict(urllib.parse.parse_qsl(url.split("?", 1)[1]))
-        what = q["type"] if q["type"] == "search" else q["place_id"]
-        if what in self.fail:
+        assert (q["engine"], q["location"], q["hl"]) == ("google", "Arlington,Virginia,United States", "en"), q
+        i = next(str(i) for i, p in enumerate(pizza.PLACES) if p[0] in q["q"])
+        if i in self.fail:
             raise RuntimeError(f"HTTP Error 503 {url}")
-        self.asked.append(what)
-        if what == "search":
-            i = next(i for i, p in enumerate(pizza.PLACES) if p[0] in q["q"])
-            return {"local_results": [{"title": "Another Pizza", "address": pizza.PLACES[i][2], "place_id": "no"},
-                                      {"title": pizza.PLACES[i][0].upper(), "address": pizza.PLACES[i][2] + ", Arlington, VA 22202", "place_id": str(i)}]}
-        return busy(self.live[what])
+        self.asked.append(i)
+        name, _, street = pizza.PLACES[int(i)]
+        return {"knowledge_graph": {"title": name.upper(), "address": street + ", Arlington, VA 22202", "popular_times": times(self.live[i])}}
 
 
 class Pizza(unittest.TestCase):
@@ -58,30 +55,32 @@ class Pizza(unittest.TestCase):
             self.addCleanup(p.stop)
         self.addCleanup(self.tmp.cleanup)
 
-    def known(self):
-        store.cache_rows_save(pizza.IDS, [[p[0], str(i), "2026-12-20"] for i, p in enumerate(pizza.PLACES)])
-
-    def test_the_live_number_is_read_from_the_current_hour_only(self):
-        self.assertEqual(pizza.parse_busy(busy(55)), (55.0, 40.0))
-        self.assertIsNone(pizza.parse_busy(busy()))             # Google shows no live number now
-        self.assertIsNone(pizza.parse_busy(busy(55, 0)))        # usually closed at this hour
-        for empty in ({}, {"place_results": {}}, {"place_results": {"popular_times": {}}}):
-            self.assertIsNone(pizza.parse_busy(empty))
+    def test_the_live_word_is_told_from_the_usual_one(self):
+        for live, want in (("Busier than usual", True), ("Live: Busier than usual", True), ("Less busy than usual", False), ("As busy as usual", False),
+                           ("As busy as it gets", True), ("A little busy", False), ("Not too busy", False), ("Quite something", None)):
+            words, busier = pizza.live({"popular_times": times(live)}, EARLY)
+            self.assertIs(busier, want, live)
+            self.assertIn(words, live.lower())
+        self.assertEqual(pizza.live({"popular_times": times()}, EARLY), ("no live word now", None))     # "Usually ...": not a look at the place
+        self.assertEqual(pizza.live({"popular_times": {"graph_results": {}}}, EARLY), ("no live word now", None))
+        self.assertEqual(pizza.live({}, EARLY), ("no busy hours listed", None))
+        for at in ("7 PM", None):               # the usual of this hour in Washington, on this weekday
+            self.assertIs(pizza.live({"popular_times": times("A little busy", "Usually not too busy", at)}, EARLY)[1], True)
+        self.assertIsNone(pizza.live({"popular_times": times("A little busy", time="8 PM")}, EARLY)[1])
 
     def test_a_reading_needs_two_places_and_is_never_a_guessed_zero(self):
-        self.assertEqual(pizza.reading([(60, 40), (20, 40), None, None]), 100.0)
-        self.assertEqual(pizza.reading([(0, 40), (0, 40)]), 0.0)        # two places really show nobody
-        for few in ([], [None] * 4, [(60, 40), None], [(30, 5), (30, 5)]):
+        self.assertEqual(pizza.reading([True, False, None, None]), 50.0)
+        self.assertEqual(pizza.reading([False, False]), 0.0)        # two places really say so
+        for few in ([], [None] * 4, [True, None]):
             self.assertIsNone(pizza.reading(few))
 
-    def test_only_the_place_at_the_address_is_taken(self):
+    def test_only_the_panel_of_the_place_at_the_address_is_taken(self):
         name, word, street = pizza.PLACES[0]
-        for r, want in (({"title": name, "address": "1419 S Fern St, Arlington, VA 22202", "place_id": "a"}, "a"),
-                        ({"title": name, "address": "3441 Fairfax Dr, Arlington, VA 22201", "place_id": "b"}, ""),
-                        ({"title": "Sushi", "address": "1419 S Fern St, Arlington, VA 22202", "place_id": "c"}, "")):
-            self.assertEqual(pizza.parse_place({"local_results": [r]}, word, street), want)
-            self.assertEqual(pizza.parse_place({"place_results": r}, word, street), want)
-        self.assertEqual(pizza.parse_place({}, word, street), "")
+        for p, want in (({"title": name, "address": "1419 S Fern St, Arlington, VA 22202"}, True),
+                        ({"title": name, "address": "3441 Fairfax Dr, Arlington, VA 22201"}, False), ({"title": name}, False),
+                        ({"title": "Sushi", "address": "1419 S Fern St, Arlington, VA 22202"}, False)):
+            self.assertEqual(bool(pizza.panel({"knowledge_graph": p}, word, street)), want)
+        self.assertIsNone(pizza.panel({"local_results": {"places": []}}, word, street))
 
     def test_the_slots_follow_washingtons_clock_in_winter_and_summer(self):
         for h, m, want in ((23, 59, None), (0, 0, ("2026-12-28", "early")), (1, 24, ("2026-12-28", "early")), (1, 25, None),
@@ -90,41 +89,38 @@ class Pizza(unittest.TestCase):
             self.assertEqual(pizza.slot_open(dt.datetime(2026, 12, day, h, m, tzinfo=UTC)), want)
         self.assertEqual(pizza.slot_open(dt.datetime(2026, 7, 1, 23, 0, tzinfo=UTC)), ("2026-07-01", "early"))
 
-    def test_each_slot_is_read_once_and_a_place_is_looked_up_once(self):
+    def test_each_slot_is_read_once(self):
         pizza.refresh(EARLY)
-        self.assertEqual(self.google.asked, ["search", "0", "search", "1", "search", "2", "search", "3"])
+        self.assertEqual(self.google.asked, ["0", "1", "2", "3"])
         pizza.refresh(EARLY + dt.timedelta(minutes=30))         # the next build finds the slot taken
         pizza.refresh(EARLY + dt.timedelta(hours=1, minutes=25))    # and no slot is open here
-        self.assertEqual(len(self.google.asked), 8)
-        self.google.live = dict.fromkeys("0123", 20)
+        self.assertEqual(len(self.google.asked), 4)
+        self.google.live = dict.fromkeys("0123", "Less busy than usual")
         pizza.refresh(LATE)
-        self.assertEqual(self.google.asked[8:], ["0", "1", "2", "3"])
-        self.assertEqual(pizza.daily(), [("2026-12-28", 100.0)])        # 150 early and 50 late, on Washington's date
-        self.assertEqual(pizza.used(store.cache_rows(pizza.READS), LATE), 12)
+        self.assertEqual(self.google.asked[4:], ["0", "1", "2", "3"])
+        self.assertEqual(pizza.daily(), [("2026-12-28", 50.0)])         # 100 early and 0 late, on Washington's date
+        self.assertEqual(pizza.used(store.cache_rows(pizza.READS), LATE), 8)
 
     def test_too_few_live_places_is_an_answer_and_is_not_asked_again(self):
-        self.known()
-        self.google.live = {"0": 60, "1": None, "2": None, "3": None}
+        self.google.live = {"0": "Busier than usual", "1": None, "2": None, "3": None}
         pizza.refresh(EARLY)
         pizza.refresh(EARLY + dt.timedelta(minutes=30))
         self.assertEqual(len(self.google.asked), 4)
         self.assertEqual((pizza.daily(), store.cache_rows(pizza.READS)[0][3:]), ([], ["4", "1", "", "none"]))
 
-    def test_the_log_says_in_words_what_each_place_showed(self):
-        unmarked = busy(55)
-        del unmarked["place_results"]["popular_times"]["graph_results"]["monday"][1]["current"]
-        for payload, want in ((busy(55), "live"), (busy(), "no live number now"), ({}, "no busy hours listed"),
-                              (unmarked, "busy hours listed, none marked as now"), (busy(55, 0), "a live number, but usually empty at this hour")):
-            self.assertEqual(pizza.in_words(payload), want)
-        store.cache_rows_save(pizza.IDS, [[p[0], str(i) if i else "", "2026-12-28"] for i, p in enumerate(pizza.PLACES)])
-        self.google.live, self.google.fail = {"1": 61, "2": None}, {"3"}
-        with mock.patch("builtins.print") as out, self.assertRaises(RuntimeError):
+    def test_the_log_says_what_each_place_showed(self):
+        self.google.live["1"], self.google.fail = None, {"3"}
+        real = self.google.__call__
+
+        def get(url, **kw):
+            out = real(url, **kw)
+            return {"knowledge_graph": {"title": "We, The People"}} if self.google.asked[-1] == "2" else out
+        with mock.patch.object(S, "get", get), mock.patch("builtins.print") as out, self.assertRaises(RuntimeError):
             pizza.refresh(EARLY)
-        self.assertEqual(out.call_args.args[0], "pizza, early reading: Extreme Pizza: not found at its address; District Pizza Palace: live; "
-                         "We, The Pizza: no live number now; Nighthawk Brewery & Pizza: no answer")
+        self.assertEqual(out.call_args.args[0], "pizza, early reading: Extreme Pizza: busier than usual; District Pizza Palace: no live word now; "
+                         "We, The Pizza: another place came up; Nighthawk Brewery & Pizza: no answer")
 
     def test_a_failure_is_said_and_the_next_build_asks_again(self):
-        self.known()
         self.google.fail = {"1", "2", "3"}
         with self.assertRaises(RuntimeError) as e:
             pizza.refresh(EARLY)
@@ -132,22 +128,18 @@ class Pizza(unittest.TestCase):
         self.assertEqual(self.google.asked, ["0"])              # and the fourth is left once two have failed
         self.google.fail = {"3"}                                # one place down does not cost the evening
         pizza.refresh(EARLY + dt.timedelta(minutes=30))
-        self.assertEqual(pizza.daily(), [("2026-12-28", 150.0)])
+        self.assertEqual(pizza.daily(), [("2026-12-28", 100.0)])
         self.assertEqual(pizza.used(store.cache_rows(pizza.READS), EARLY), 4)
-        kept = [r for name in (pizza.READS, pizza.IDS) for r in store.cache_rows(name)]
-        self.assertNotIn("s3cret-key", str(kept))
+        self.assertNotIn("s3cret-key", str(store.cache_rows(pizza.READS)))
 
     def test_an_error_inside_the_answer_is_a_failure_but_an_unknown_place_is_not(self):
         with mock.patch.object(S, "get", return_value={"error": "Your account s3cret-key has run out of searches."}):
             with self.assertRaisesRegex(RuntimeError, r"account \*\*\* has run out"):
-                pizza._ask({"type": "place"})
+                pizza._ask("a pizza place")
         with mock.patch.object(S, "get", return_value={"error": "Google hasn't returned any results for this query."}) as get:
-            with self.assertRaisesRegex(RuntimeError, "only 0 of the 4 places"):
-                pizza.refresh(EARLY)
-            self.assertEqual(get.call_count, 4)
-            with self.assertRaisesRegex(RuntimeError, "only 0 of the 4 places"):    # still said, and not asked again for a week
-                pizza.refresh(LATE)
-            self.assertEqual(get.call_count, 4)
+            pizza.refresh(EARLY)
+            pizza.refresh(EARLY + dt.timedelta(minutes=30))
+            self.assertEqual((get.call_count, store.cache_rows(pizza.READS)[0][3:]), (4, ["4", "0", "", "none"]))
 
     def test_a_month_stays_inside_the_free_plan(self):
         now, days = EARLY, 70
@@ -166,10 +158,10 @@ class Pizza(unittest.TestCase):
     def test_the_series_keeps_its_evenings_when_the_service_is_down_and_the_page_says_why(self):
         self.assertRaises(C.Pending, lambda: self._series(EARLY - dt.timedelta(hours=9)))
         self.assertIsNone(pizza.newest())
-        self.assertEqual(self._series(EARLY), [("2026-12-28", 150.0)])
-        self.assertEqual(pizza.newest(), {"d": "2026-12-28", "v": 150.0})
+        self.assertEqual(self._series(EARLY), [("2026-12-28", 100.0)])
+        self.assertEqual(pizza.newest(), {"d": "2026-12-28", "v": 100.0})
         self.google.fail = set("0123")
-        self.assertEqual(self._series(LATE), [("2026-12-28", 150.0)])
+        self.assertEqual(self._series(LATE), [("2026-12-28", 100.0)])
         self.assertRaisesRegex(RuntimeError, "503", pizza.newest)
 
     def _series(self, now):

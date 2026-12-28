@@ -50,6 +50,9 @@ After a change to Kestrel's tables run `python3 live/tables.py`. `kestrel/tests/
 A feed whose key is missing is `off`: it is not read, and the app does not speak of it. A new key reaches the lane with the next
 deploy. `ADSBLOL_API_KEY` is free (<https://www.adsb.lol/request>); without it the lane has no aircraft and the app shows the build's.
 
+IODA (internet outages) was live only 57% of 27 December 2026: asked every five minutes, it often answered 403. It is asked every
+fifteen since. Its newest data is an hour old or more, so little is lost.
+
 The siren stream hangs up every two to three minutes. The lane calls it back in the next round, and the check every 15 seconds covers
 the gap.
 

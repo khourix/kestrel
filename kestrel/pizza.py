@@ -1,20 +1,22 @@
-"""How busy the pizza places by the Pentagon are, against their usual for the same hour.
+"""How many of the pizza places by the Pentagon are busier than usual, twice an evening.
 
-Google Maps shows how busy a place is now next to how busy it usually is at that hour, and has no official way to read it.
-Until December 2026 Kestrel took an index made from it by PizzINT, whose readings stopped on 13 October 2026 and whose site
-then closed. SerpApi is a documented service that answers with the same two numbers; its free plan is 250 lookups a month. So:
-  - four places are read twice an evening, Washington time (SLOTS), by the first build that starts inside the slot. No other
+Google shows how busy a place is now against its usual for the hour, and has no official way to read it. Until October 2026
+Kestrel took an index made from it by PizzINT, whose site then closed. Since the autumn of 2026 Google Maps shows it to signed-in
+people only, so SerpApi's Maps answers hold none (serpapi/public-roadmap issue 4316). Google Search still shows it to everyone, in
+the panel of a place, and SerpApi reads that panel: the usual hours as numbers, the live state in words only ("Busier than
+usual"). Its free plan is 250 lookups a month. So:
+  - four places are looked up twice an evening, Washington time (SLOTS), by the first build that starts inside the slot. No other
     build asks anything: this series cannot be faster on the free plan;
-  - a reading is 100 x (how busy the places are now) / (how busy they usually are at this hour): 100 is a usual evening. It
-    needs MIN_PLACES places that show both numbers. With fewer there is no reading, never a zero;
+  - a reading is the share of the places with a live word that are busier than usual, 0 to 100. It needs MIN_PLACES such
+    places. With fewer there is no reading, never a zero;
   - every lookup that was answered is counted (history/cache/pizza_reads.csv), and past MONTH_CAP in 31 days nothing is asked.
-Only the reading is kept: not the places' own numbers, and never the key. A place's id is looked up once and kept, which
-Google allows (history/cache/pizza_places.csv).
+The build log says Google's words for each place. Only the reading is kept, and never the key.
 
 Untested (catalog.NOT_TESTED): on the page and in the forward record, outside the score.
 """
 import datetime as dt
 import os
+import re
 import urllib.parse
 
 import config as C
@@ -23,9 +25,10 @@ import store
 
 API = "https://serpapi.com/search.json"
 KEY = "SERPAPI_KEY"
-READS, IDS = "pizza_reads", "pizza_places"
+READS = "pizza_reads"
+WHERE = "Arlington,Virginia,United States"
 # (name, what its title must hold, street address): the independent places the public trackers read. The chains sell too little
-# at one shop for Google to show a live number.
+# at one shop for Google to show a live state.
 PLACES = (("Extreme Pizza", "extreme", "1419 S Fern St"),
           ("District Pizza Palace", "district", "2325 S Eads St"),
           ("We, The Pizza", "we, the pizza", "2100 Crystal Dr"),
@@ -33,9 +36,9 @@ PLACES = (("Extreme Pizza", "extreme", "1419 S Fern St"),
 SLOTS = (("early", 19 * 60), ("late", 21 * 60))      # minutes after midnight in Washington; most of the places close at 22:00
 SLOT_MIN = 85           # a slot is open this long, so two or three half-hourly builds can take it
 MIN_PLACES = 2
-MIN_USUAL = 20          # the places' usual numbers together (each 0-100); below it one table of guests would double the reading
 MONTH_CAP = 248         # four places twice a day for 31 days; the free plan is 250
-LOOKUP_AGAIN_DAYS = 7   # a place Google did not name is looked up again after this many days
+# Google's words for a place, from quiet to full. The live state is one of them, or says itself how it stands to the usual
+WORDS = ("not busy", "not too busy", "a little busy", "as busy as it gets")
 
 
 def washington(now):
@@ -54,61 +57,51 @@ def slot_open(now):
     return next(((w.date().isoformat(), name) for name, start in SLOTS if start <= at < start + SLOT_MIN), None)
 
 
-def _hours(payload):
-    """Every hour of the week in SerpApi's answer for one place."""
-    days = ((payload.get("place_results") or {}).get("popular_times") or {}).get("graph_results") or {}
-    return [h for hours in days.values() for h in hours or []]
+def panel(answer, word, street):
+    """The panel of the place in a search's answer, or None unless both its name and its street number and name match."""
+    p = answer.get("knowledge_graph") or {}
+    return p if word in str(p.get("title") or "").lower() and street.lower()[:9] in str(p.get("address") or "").lower() else None
 
 
-def parse_busy(payload):
-    """SerpApi's answer for one place -> (busy now, usual at this hour), each 0-100, or None when Google shows no live number
-    (closed, or too few phones). The live number stands on the hour marked as the current one."""
-    for h in _hours(payload):
-        if h.get("current") and h.get("live_busyness_score") is not None and h.get("busyness_score"):
-            return float(h["live_busyness_score"]), float(h["busyness_score"])
-    return None
+def _rank(words):
+    return next((i for i, w in enumerate(WORDS) if w in words), None)
 
 
-def in_words(payload):
-    """What Google shows for one place now, for the build log: words only, never the place's numbers."""
-    hours = _hours(payload)
-    if parse_busy(payload):
-        return "live"
-    if not hours:
-        return "no busy hours listed"
-    now = [h for h in hours if h.get("current")]
-    if not now:
-        return "busy hours listed, none marked as now"
-    if all(h.get("live_busyness_score") is None for h in now):
-        return "no live number now"
-    return "a live number, but usually empty at this hour"
-
-
-def parse_place(payload, word, street):
-    """SerpApi's answer to a search -> the place's id, or "" unless both its name and its street number and name match."""
-    one = payload.get("place_results")
-    for r in [one] if one else payload.get("local_results") or []:
-        if word in (r.get("title") or "").lower() and street.lower()[:9] in (r.get("address") or "").lower() and r.get("place_id"):
-            return r["place_id"]
-    return ""
+def live(p, now):
+    """What the panel says of the place now -> (Google's words, busier than usual: True, False, or None when it does not say)."""
+    times = p.get("popular_times") or {}
+    if not times:
+        return "no busy hours listed", None
+    state = times.get("live") or {}
+    says = re.sub(r"^live:?\s*", "", " ".join(str(state.get("info") or "").lower().split()))[:60]
+    if not says or says.startswith("usually"):      # the usual for the hour, not a look at the place
+        return "no live word now", None
+    if "usual" in says:
+        return says, "busier" in says
+    w = washington(now)
+    hour = str(state.get("time") or f"{w.hour % 12 or 12} {'AM' if w.hour < 12 else 'PM'}")
+    usual = next((str(h.get("info") or "").lower() for h in (times.get("graph_results") or {}).get(w.strftime("%A").lower()) or []
+                  if h.get("time") == hour), "")
+    a, b = _rank(says), _rank(usual)
+    return says, None if a is None or b is None else a > b
 
 
 def reading(got):
-    """[(now, usual) or None] -> 100 x now / usual over the places that show both, or None when there are too few."""
-    got = [g for g in got if g]
-    usual = sum(u for _, u in got)
-    return 100 * sum(n for n, _ in got) / usual if len(got) >= MIN_PLACES and usual >= MIN_USUAL else None
+    """[busier than usual: True, False or None] -> the share that is, 0 to 100, or None when too few places say."""
+    got = [g for g in got if g is not None]
+    return 100 * sum(got) / len(got) if len(got) >= MIN_PLACES else None
 
 
-def _ask(params):
+def _ask(q):
+    """One Google search through SerpApi -> its answer."""
     key = os.environ.get(KEY, "")
     try:
-        out = S.get(API + "?" + urllib.parse.urlencode({"engine": "google_maps", "hl": "en", "gl": "us", **params, "api_key": key}),
+        out = S.get(API + "?" + urllib.parse.urlencode({"engine": "google", "hl": "en", "gl": "us", "location": WHERE, "q": q, "api_key": key}),
                     retries=2, wait=3, timeout=40)
     except Exception as e:
         raise RuntimeError(str(e).replace(key, "***") if key else str(e)) from None
     why = str(out.get("error") or "") if isinstance(out, dict) else "an answer that could not be read"
-    if "returned any results" in why:       # Google knows no such place: an answer, not a failure
+    if "returned any results" in why:       # Google found nothing: an answer, not a failure
         return {}
     if why:
         raise RuntimeError(f"SerpApi: {why[:120]}".replace(key or "\0", "***"))
@@ -116,14 +109,14 @@ def _ask(params):
 
 
 def used(rows, now, days=31):
-    """Lookups answered in the last `days` days. rows: [UTC time, Washington date, slot, lookups, places with both numbers,
+    """Lookups answered in the last `days` days. rows: [UTC time, Washington date, slot, lookups, places with a live word,
     reading, "read" | "none" (every place answered, too few of them live) | "failed" (asked again while the slot is open)]."""
     cut = (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M")
     return sum(int(r[3]) for r in rows if r[0] >= cut)
 
 
 def refresh(now=None):
-    """Read the places if a slot is open and not taken yet. Raises when there is no reading because something failed; the next
+    """Look the places up if a slot is open and not taken yet. Raises when there is no reading because something failed; the next
     build in the slot asks again. What was answered is written down first, so the count of lookups stays right."""
     now = now or dt.datetime.now(dt.timezone.utc)
     slot, rows = slot_open(now), store.cache_rows(READS)
@@ -132,39 +125,27 @@ def refresh(now=None):
     left = MONTH_CAP - used(rows, now)
     if left <= 0:
         raise RuntimeError(f"not asked: {MONTH_CAP} lookups used in 31 days, the free plan's limit")
-    ids = {r[0]: (r[1], r[2]) for r in store.cache_rows(IDS)}      # name -> (id, day it was looked up)
-    old = (now - dt.timedelta(days=LOOKUP_AGAIN_DAYS)).date().isoformat()
     got, asked, wrong, said = [], 0, [], []
-    for name, word, street in PLACES:
+    for name, word, street in PLACES[:left]:
         if len(wrong) > 1:      # the service is down: no point in waiting for it twice more
             break
         try:
-            pid, day = ids.get(name, ("", ""))
-            if not pid and day <= old and asked < left:
-                pid = parse_place(_ask({"type": "search", "q": f"{name}, {street}, Arlington, VA"}), word, street)
-                asked += 1
-                ids[name] = (pid, now.date().isoformat())
-            if pid and asked < left:
-                answer = _ask({"type": "place", "place_id": pid})
-                asked += 1
-                got.append(parse_busy(answer))
-                said.append(f"{name}: {in_words(answer)}")
-            else:
-                said.append(f"{name}: {'not asked, the month is used up' if pid else 'not found at its address'}")
+            answer = _ask(f"{name} {street} Arlington VA")
+            asked += 1
+            p = panel(answer, word, street)
+            words, busier = live(p, now) if p else ("another place came up" if answer.get("knowledge_graph") else "no panel of its own", None)
+            got.append(busier)
+            said.append(f"{name}: {words}")
         except Exception as e:
             wrong.append(str(e))
             said.append(f"{name}: no answer")
     print(f"pizza, {slot[1]} reading: {'; '.join(said)}", flush=True)
     v = reading(got)
     if asked:
-        store.cache_rows_save(IDS, [[k, *x] for k, x in sorted(ids.items())])
-        store.cache_rows_save(READS, rows + [[now.strftime("%Y-%m-%dT%H:%M"), *slot, asked, sum(1 for g in got if g),
+        store.cache_rows_save(READS, rows + [[now.strftime("%Y-%m-%dT%H:%M"), *slot, asked, sum(1 for g in got if g is not None),
                                               "" if v is None else f"{v:.1f}", "read" if v is not None else "failed" if wrong else "none"]])
     if v is None and wrong:
         raise RuntimeError(wrong[0][:200])
-    found = sum(1 for pid, _ in ids.values() if pid)
-    if found < MIN_PLACES:
-        raise RuntimeError(f"only {found} of the {len(PLACES)} places were found on Google Maps")
 
 
 def daily(rows=None):

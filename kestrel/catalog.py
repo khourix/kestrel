@@ -211,9 +211,9 @@ for th, ccs in POP.items():
         "Construction at host-nation bases (aprons, ammunition storage, barracks) precedes a surge; it is the slowest to hide.",
         (lambda c=ccs: S.fetch_usaspending(naics=BUILD, pop=list(c), dod=True)), drop=DOD, url=USA, sub="Engineering")
 
-add("pizza_busy", "Pizza places by the Pentagon, busyness as % of their usual", "behavioral", "global", "daily", False,
-    "Crisis staffing is said to show up as late food orders around the Pentagon. Four places are read twice an evening from Google Maps' live busyness, through SerpApi. A weak signal: a game night or bad weather moves it too.",
-    _cached(pizza.series), needs=[pizza.KEY], url="https://serpapi.com/google-maps-api", sub="Behaviour")
+add("pizza_busy", "Pizza places by the Pentagon, % of them busier than usual", "behavioral", "global", "daily", False,
+    "Crisis staffing is said to show up as late food orders around the Pentagon. Four places are looked up twice an evening in Google Search, through SerpApi. A weak signal: a game night or bad weather moves it too.",
+    _cached(pizza.series), needs=[pizza.KEY], url="https://serpapi.com/knowledge-graph", sub="Behaviour")
 add("czib_global", "Airspace risk bulletins revised in last 30 days, worldwide (EASA)", "geospatial", "global", "daily", False,
     "EASA revises its conflict-zone bulletins when it sees rising danger to airliners. Snapshots start now.",
     _snap("czib_global", lambda: extras.czib_recent()),
