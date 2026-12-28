@@ -154,7 +154,7 @@ export const FEEDS: Feed[] = [
     label: 'Internet outages',
     src: 'IODA, Georgia Tech',
     url: 'https://ioda.inetintel.cc.gatech.edu/',
-    every: 300,
+    every: 900, // at 300 it often answered 403 (live 57% of 27 December 2026); its newest data is an hour old or more
     part: 'outages',
     read: async c => {
       const t = Math.floor(c.now / 1000)
