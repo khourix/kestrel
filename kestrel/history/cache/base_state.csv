@@ -84,9 +84,9 @@ starokostiantyniv,normal,2026-12-27,2026-12-27,2026-12-20,-0.67,apron,Burn scars
 myrhorod,normal,2026-12-27,2026-12-27,2026-12-11,1.35,apron,,apron:normal:1.35:2026-12-27:6:4:2:5;ground:normal:1.35:2026-12-27:14:10:7:17
 vasylkiv,normal,2026-12-26,2026-12-26,2026-11-15,1.00,apron,,apron:normal:1.00:2026-12-26:1:0:0:0;ground:normal:1.69:2026-12-26:49:34:28:52
 kulbakino,normal,2026-12-26,2026-12-26,2026-11-29,-1.35,apron,,apron:normal:-1.35:2026-12-26:9:11:10:14;ground:normal:0.47:2026-12-26:63:59:49:68
-libertador,nodata,,2026-12-16,2026-12-17,-1.57,apron,,apron:nodata:-1.57::20:24:20:28;ground:nodata:0.07::156:157:124:177
+libertador,nodata,,2026-12-16,2026-12-27,-1.57,apron,,apron:nodata:-1.57::20:24:20:28;ground:nodata:0.07::156:157:124:177
 la_carlota,normal,2026-12-22,2026-12-22,2026-12-26,0.67,apron,,apron:normal:0.67:2026-12-22:10:9:8:13;harbour:normal:0.00:2026-12-22:1:1:0:3;ground:normal:-1.48:2026-12-22:43:49:44:53
-puerto_cabello,normal,2026-12-22,2026-12-22,2026-12-22,-1.08,harbour,,harbour:normal:-1.08:2026-12-22:27:31:27:36;ground:normal:0.05:2026-12-22:72:73:58:86
+puerto_cabello,normal,2026-12-22,2026-12-22,2026-12-27,-1.08,harbour,,harbour:normal:-1.08:2026-12-22:27:31:27:36;ground:normal:0.05:2026-12-22:72:73:58:86
 roosevelt_roads,normal,2026-12-24,2026-12-24,2026-12-22,0.00,apron,,apron:normal:0.00:2026-12-24:7:7:5:10;harbour:normal:0.00:2026-12-24:0:0:0:0;ground:normal:-0.22:2026-12-24:27:29:21:47
 nur_khan,normal,2026-12-27,2026-12-27,2026-12-15,0.34,apron,,apron:normal:0.34:2026-12-27:22:21:16:23;ground:normal:1.12:2026-12-27:52:47:36:58
 sargodha,normal,2026-12-20,2026-12-20,2026-12-07,-0.67,apron,,apron:normal:-0.67:2026-12-20:3:4:3:6;ground:normal:0.00:2026-12-20:81:81:76:94
@@ -111,7 +111,7 @@ tel_nof,changed,2026-12-26,2026-12-26,2026-12-25,3.04,apron,,apron:changed:3.04:
 ramat_david,normal,2026-12-26,2026-12-26,2026-12-25,1.00,apron,,apron:normal:1.00:2026-12-26:1:0:0:1;ground:normal:1.57:2026-12-26:142:129:121:164
 palmachim,normal,2026-12-26,2026-12-26,2026-12-25,0.00,apron,,apron:normal:0.00:2026-12-26:0:0:0:0;ground:normal:-0.78:2026-12-26:198:218:197:305
 haifa_naval,normal,2026-12-26,2026-12-26,2026-12-25,-0.19,harbour,,harbour:normal:-0.19:2026-12-26:103:104:96:115;ground:normal:-1.50:2026-12-26:8:10:8:12
-sanaa_dulaimi,normal,2026-12-17,2026-12-17,2026-12-27,-0.13,apron,,apron:normal:-0.13:2026-12-17:27:28:24:31;ground:normal:1.01:2026-12-17:81:75:71:80
+sanaa_dulaimi,nodata,,2026-12-17,2026-12-27,-0.13,apron,,apron:nodata:-0.13::27:28:24:31;ground:nodata:1.01::81:75:71:80
 shiraz_7tab,normal,2026-12-22,2026-12-22,2026-12-24,-1.69,apron,,apron:normal:-1.69:2026-12-22:4:7:5:8;ground:normal:-1.28:2026-12-22:111:121:111:129
 mashhad_14tab,normal,2026-12-27,2026-12-27,2026-12-25,0.00,apron,,apron:normal:0.00:2026-12-27:16:16:11:18;ground:normal:-2.02:2026-12-27:39:45:39:53
 omidiyeh_5tab,normal,2026-12-27,2026-12-27,2026-12-27,-1.00,apron,,apron:normal:-1.00:2026-12-27:1:2:1:2;ground:normal:-0.08:2026-12-27:255:256:251:335
