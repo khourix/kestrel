@@ -7630,7 +7630,7 @@
 2025-11,LAO,political_violence,0,0
 2025-11,LBN,civilian_targeting,20,1
 2025-11,LBN,demonstration,26,0
-2025-11,LBN,political_violence,186,43
+2025-11,LBN,political_violence,187,43
 2025-11,LBR,civilian_targeting,1,4
 2025-11,LBR,demonstration,3,0
 2025-11,LBR,political_violence,3,4
@@ -7942,7 +7942,7 @@
 2025-11,UGA,political_violence,28,38
 2025-11,UKR,civilian_targeting,464,256
 2025-11,UKR,demonstration,28,0
-2025-11,UKR,political_violence,6360,6366
+2025-11,UKR,political_violence,6361,6369
 2025-11,UMI,civilian_targeting,0,0
 2025-11,UMI,demonstration,0,0
 2025-11,UMI,political_violence,0,0
@@ -8357,7 +8357,7 @@
 2025-12,LAO,political_violence,0,0
 2025-12,LBN,civilian_targeting,7,0
 2025-12,LBN,demonstration,26,0
-2025-12,LBN,political_violence,190,13
+2025-12,LBN,political_violence,192,14
 2025-12,LBR,civilian_targeting,2,2
 2025-12,LBR,demonstration,9,0
 2025-12,LBR,political_violence,2,2
@@ -8403,9 +8403,9 @@
 2025-12,MDV,civilian_targeting,0,0
 2025-12,MDV,demonstration,4,0
 2025-12,MDV,political_violence,0,0
-2025-12,MEX,civilian_targeting,453,490
+2025-12,MEX,civilian_targeting,454,491
 2025-12,MEX,demonstration,336,0
-2025-12,MEX,political_violence,545,587
+2025-12,MEX,political_violence,546,588
 2025-12,MHL,civilian_targeting,0,0
 2025-12,MHL,demonstration,0,0
 2025-12,MHL,political_violence,0,0
@@ -8669,7 +8669,7 @@
 2025-12,UGA,political_violence,27,12
 2025-12,UKR,civilian_targeting,457,177
 2025-12,UKR,demonstration,29,0
-2025-12,UKR,political_violence,6469,8602
+2025-12,UKR,political_violence,6470,8603
 2025-12,UMI,civilian_targeting,0,0
 2025-12,UMI,demonstration,0,0
 2025-12,UMI,political_violence,0,0
@@ -8677,7 +8677,7 @@
 2025-12,URY,demonstration,8,0
 2025-12,URY,political_violence,0,0
 2025-12,USA,civilian_targeting,6,2
-2025-12,USA,demonstration,634,0
+2025-12,USA,demonstration,635,0
 2025-12,USA,political_violence,7,4
 2025-12,UZB,civilian_targeting,2,1
 2025-12,UZB,demonstration,11,0
