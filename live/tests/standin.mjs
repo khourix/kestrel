@@ -44,8 +44,6 @@ function answer(url, req) {
       return json(JSON.parse(sample('ua.json')))
     case 'raw.githubusercontent.com':
       return json({ ships: { 338000001: { t: 35, la: 26, lo: 56, ts: now() / 1000 - 600, n: 'NAVY ONE' } } })
-    case 'api.ioda.inetintel.cc.gatech.edu':
-      return json(JSON.parse(sample('ioda.json')))
     case 'api-nms.aim.faa.gov':
       return json(u.pathname.endsWith('/token') ? { access_token: 'nms' } : JSON.parse(sample('notam.json')))
     case 'firms.modaps.eosdis.nasa.gov':

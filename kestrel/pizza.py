@@ -63,6 +63,13 @@ def panel(answer, word, street):
     return p if word in str(p.get("title") or "").lower() and street.lower()[:9] in str(p.get("address") or "").lower() else None
 
 
+def _words(info):
+    """Google's phrase in plain small letters. SerpApi glues the waiting time to its end ("Less busy than usualUsually up to 15 min
+    wait", 28 December 2026); it is cut off here."""
+    says = re.sub(r"^live:?\s*", "", " ".join(str(info or "").lower().split()))
+    return re.sub(r"(?<=.)(usually\b|no wait|up to \d|\d+[^a-z]*min).*$", "", says).strip()[:60]
+
+
 def _rank(words):
     return next((i for i, w in enumerate(WORDS) if w in words), None)
 
@@ -73,17 +80,17 @@ def live(p, now):
     if not times:
         return "no busy hours listed", None
     state = times.get("live") or {}
-    says = re.sub(r"^live:?\s*", "", " ".join(str(state.get("info") or "").lower().split()))[:60]
+    says = _words(state.get("info"))
     if not says or says.startswith("usually"):      # the usual for the hour, not a look at the place
         return "no live word now", None
     if "usual" in says:
         return says, "busier" in says
     w = washington(now)
-    hour = str(state.get("time") or f"{w.hour % 12 or 12} {'AM' if w.hour < 12 else 'PM'}")
-    usual = next((str(h.get("info") or "").lower() for h in (times.get("graph_results") or {}).get(w.strftime("%A").lower()) or []
-                  if h.get("time") == hour), "")
+    today = {" ".join(str(h.get("time")).upper().split()): _words(h.get("info"))
+             for h in (times.get("graph_results") or {}).get(w.strftime("%A").lower()) or []}
+    usual = today.get(" ".join(str(state.get("time")).upper().split())) or today.get(f"{w.hour % 12 or 12} {'AM' if w.hour < 12 else 'PM'}") or ""
     a, b = _rank(says), _rank(usual)
-    return says, None if a is None or b is None else a > b
+    return f"{says} ({usual or 'no usual word for this hour'})", None if a is None or b is None else a > b
 
 
 def reading(got):
@@ -133,7 +140,9 @@ def refresh(now=None):
             answer = _ask(f"{name} {street} Arlington VA")
             asked += 1
             p = panel(answer, word, street)
-            words, busier = live(p, now) if p else ("another place came up" if answer.get("knowledge_graph") else "no panel of its own", None)
+            other = answer.get("knowledge_graph") or {}
+            words, busier = live(p, now) if p else (f"another place came up ({other.get('title')}, {other.get('address')})"[:120] if other
+                                                    else "no panel of its own", None)
             got.append(busier)
             said.append(f"{name}: {words}")
         except Exception as e:

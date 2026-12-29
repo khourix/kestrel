@@ -50,9 +50,6 @@ After a change to Kestrel's tables run `python3 live/tables.py`. `kestrel/tests/
 A feed whose key is missing is `off`: it is not read, and the app does not speak of it. A new key reaches the lane with the next
 deploy. `ADSBLOL_API_KEY` is free (<https://www.adsb.lol/request>); without it the lane has no aircraft and the app shows the build's.
 
-IODA (internet outages) was live only 57% of 27 December 2026: asked every five minutes, it often answered 403. It is asked every
-fifteen since. Its newest data is an hour old or more, so little is lost.
-
 The siren stream hangs up every two to three minutes. The lane calls it back in the next round, and the check every 15 seconds covers
 the gap.
 
@@ -72,6 +69,7 @@ at least 95% of the day but one: the dollar in Tehran, 54%, because Bitpin has n
 | adsb.fi                            | 403                                                                                          |
 | OpenSky Network                    | None in 10 seconds. It says that it may block cloud companies                                |
 | Google News searches               | 503 on all 17                                                                                |
+| IODA (internet outages)            | 403 for hours at a time: live 54 to 57% of a day. The build reads it every 30 minutes        |
 | Launch Library (rocket launches)   | 429: it allows 15 an hour for each address, and Cloudflare's are shared                      |
 
 ## What the build does with it

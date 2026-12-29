@@ -59,8 +59,7 @@ export class Book {
     /* what is kept of a feed that is no longer read */
     for (const o of [s.marks, s.parts])
       for (const k of Object.keys(o)) if (!feeds.some(f => k.startsWith(`${f.id}/`))) delete o[k]
-    /* the airspace notices as they were told until 27 December 2026: in code, and the routine ones too */
-    s.items = s.items.filter(i => !i.id.startsWith('notam-'))
+    s.items = s.items.filter(i => feeds.some(f => f.id === i.feed))
   }
 
   subs = (f: Feed) => f.subs ?? ['']
@@ -106,11 +105,6 @@ export class Book {
         x.since = [x.since, ((was as Raid[]) ?? []).find(o => o.id === x.id)?.since ?? x.since].sort()[0]!
       const { began, ended } = raidNews((was as Raid[]) ?? [], r.part as Raid[])
       items.push(...began, ...this.end(ended, now))
-    }
-    if (f.id === 'outages') {
-      const is = new Set(items.map(i => i.id))
-      const over = this.s.items.filter(i => i.feed === 'outages' && !i.end && !is.has(i.id)).map(i => i.id)
-      items.push(...this.end(over, now))
     }
     for (const [d, cells] of r.cells ?? []) {
       const all = new Set([...(this.s.burn[d] ?? []), ...cells])

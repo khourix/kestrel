@@ -1,6 +1,6 @@
-/* The rest of the world's instruments: quakes and disasters, outages, airspace notices, heat from space, news events, prices,
+/* The rest of the world's instruments: quakes and disasters, airspace notices, heat from space, news events, prices,
    space weather. */
-import type { Count, Heat, Item, LonLat, NewsPlace, Odds, Outage, Quote, Reading } from './types.ts'
+import type { Heat, Item, LonLat, NewsPlace, Odds, Quote, Reading } from './types.ts'
 import {
   T,
   at,
@@ -127,66 +127,6 @@ export function gdacs(body: Geo): Reading {
     })
   }
   return { at: newest || undefined, items }
-}
-
-// ---- internet outages (IODA) ----
-/* IODA's third signal, background traffic at a telescope, is left out: on 24 Dec 2026 it "fell" for Taiwan, Egypt, Mexico, Algeria and
-   Kazakhstan in the same minute, which is the telescope's own gap. Kestrel's build reads the same two */
-const BY: Record<string, string> = { bgp: 'routing', 'ping-slash24': 'probes' }
-const DOWN_TO = 85 // percent of usual. IODA calls 98.6% of Zimbabwe's routes critical; that is no outage
-type IodaAlert = {
-  datasource?: string
-  entity?: { code?: string; type?: string }
-  time?: number
-  level?: string
-  value?: number
-  historyValue?: number
-}
-/* IODA posts an alert when a signal leaves its usual range and another when it is back: a country is out while its last word in
-   the window is critical */
-export function outages(body: { data?: IodaAlert[] }, now: number): Reading<Outage[]> {
-  if (!Array.isArray(body?.data)) throw new Error('no alerts list')
-  const last = new Map<string, IodaAlert>(),
-    began = new Map<string, number>()
-  let newest = 0
-  for (const a of [...body.data].sort((x, y) => (x.time ?? 0) - (y.time ?? 0))) {
-    const cc = a.entity?.code
-    if (!cc || !a.time || !a.datasource || !(a.datasource in BY)) continue
-    const k = `${cc}-${a.datasource}`
-    if (a.level === 'critical' && last.get(k)?.level !== 'critical') began.set(k, a.time)
-    last.set(k, a)
-    newest = Math.max(newest, a.time * 1000)
-  }
-  const part: Outage[] = []
-  for (const [k, a] of last) {
-    if (a.level !== 'critical' || !a.historyValue || a.historyValue <= 0) continue
-    const cc = a.entity!.code!,
-      pct = Math.round((100 * (a.value ?? 0)) / a.historyValue)
-    if (pct > DOWN_TO) continue
-    part.push({
-      cc,
-      n: country(cc),
-      by: BY[a.datasource!]!,
-      pct,
-      since: iso(began.get(k)! * 1000),
-      th: theatreIn(cc),
-    })
-  }
-  part.sort((a, b) => a.pct - b.pct)
-  const items: Item[] = part.map(o => ({
-    id: `ioda-${o.cc}-${o.by}-${o.since}`,
-    feed: 'outages',
-    kind: 'outage',
-    t: o.since,
-    title: `Internet in ${o.n}: ${o.by} at ${o.pct}% of usual`,
-    src: 'IODA, Georgia Tech',
-    url: `https://ioda.inetintel.cc.gatech.edu/country/${o.cc}`,
-    cc: o.cc,
-    th: o.th,
-    sev: o.th && o.pct < 50 ? 2 : 1,
-  }))
-  const counts: Count[] = [{ key: 'outages.countries', v: new Set(part.map(o => o.cc)).size, how: 'mean' }]
-  return { at: newest || now, part, items, counts }
 }
 
 // ---- airspace notices (FAA NOTAM service, changes only) ----
