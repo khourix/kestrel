@@ -1,12 +1,12 @@
 feed:nga,2026-12-25T02:57,2026-12-29T16:34,38,"HTTP Error 503: Service Unavailable <!DOCTYPE html> <html lang=""en""> <head> <meta charset=""utf-8""> <meta name=""viewport"""
 feed:pizza,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
-portwatch_bab,2026-12-28T07:01,2026-12-29T14:34,13,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (8424 request units)! maximum all
-portwatch_bosporus,2026-12-28T07:01,2026-12-29T14:34,13,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (8445 request units)! maximum all
+portwatch_bab,2026-12-28T07:01,2026-12-29T17:34,14,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (6569 request units)! maximum all
+portwatch_bosporus,2026-12-28T07:01,2026-12-29T17:34,14,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (6584 request units)! maximum all
 portwatch_hormuz,2026-12-28T06:01,2026-12-29T16:34,14,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (6482 request units)! maximum all
 portwatch_malacca,2026-12-28T08:01,2026-12-29T16:04,13,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (6079 request units)! maximum all
 portwatch_panama,2026-12-28T08:01,2026-12-29T16:04,13,not fetched: https://portwatch.imf.org/ failed 3 times in a row this run
 portwatch_suez,2026-12-28T08:01,2026-12-29T16:04,13,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (6045 request units)! maximum all
 portwatch_taiwan_strait,2026-12-28T08:01,2026-12-29T16:04,13,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (6063 request units)! maximum all
 power_lt,2026-12-29T05:39,2026-12-29T15:33,6,took longer than 180 s
-power_pl,2026-12-29T04:39,2026-12-29T14:34,6,took longer than 180 s
+power_pl,2026-12-29T04:39,2026-12-29T17:34,7,took longer than 180 s
