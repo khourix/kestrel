@@ -8,3 +8,4 @@ portwatch_malacca,2026-12-28T08:01,2026-12-29T03:25,9,ArcGIS error 429: Unable t
 portwatch_panama,2026-12-28T08:01,2026-12-29T03:25,9,not fetched: https://portwatch.imf.org/ failed 3 times in a row this run
 portwatch_suez,2026-12-28T08:01,2026-12-29T03:25,9,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (10078 request units)! maximum al
 portwatch_taiwan_strait,2026-12-28T08:01,2026-12-29T03:25,9,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (10106 request units)! maximum al
+power_pl,2026-12-29T04:39,2026-12-29T04:39,1,took longer than 180 s
