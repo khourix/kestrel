@@ -18,7 +18,7 @@ isfahan_8tab,normal,2026-12-23,2026-12-23,2026-12-27,0.00,apron,,apron:normal:0.
 hamadan_3tab,normal,2026-12-28,2026-12-28,2026-12-25,-0.34,apron,New construction or earthworks seen on 2026-12-20 and 2026-12-25 (232 ha of the base changed). Burn scars seen on 2026-12-25 (22.6 ha).,apron:normal:-0.34:2026-12-28:3:4:2:6;ground:normal:-0.92:2026-12-28:88:97:87:118
 tabriz_2tab,normal,2026-12-26,2026-12-26,2026-12-23,-0.67,apron,,apron:normal:-0.67:2026-12-26:5:6:5:9;ground:normal:-0.71:2026-12-26:83:93:83:136
 dezful_4tab,normal,2026-12-28,2026-12-28,2026-12-25,0.00,apron,,apron:normal:0.00:2026-12-28:0:0:0:1;ground:normal:-1.45:2026-12-28:29:37:31:46
-bushehr_6tab,normal,2026-12-27,2026-12-27,2026-12-27,0.00,apron,,apron:normal:0.00:2026-12-27:3:3:2:4;ground:normal:1.50:2026-12-27:293:248:228:328
+bushehr_6tab,normal,2026-12-29,2026-12-29,2026-12-27,1.35,apron,,apron:normal:1.35:2026-12-29:5:3:2:5;ground:normal:0.61:2026-12-29:165:157:129:198
 semnan_space,normal,2026-12-25,2026-12-25,2026-12-24,0.00,ground,,ground:normal:0.00:2026-12-25:0:0:0:0
 jask,normal,2026-12-27,2026-12-27,,0.00,harbour,,apron:normal:0.00:2026-12-27:1:1:0:1;harbour:normal:0.00:2026-12-27:0:0:0:0;ground:normal:-1.72:2026-12-27:21:48:27:65
 ain_al_asad,normal,2026-12-25,2026-12-25,2026-12-23,2.00,apron,,apron:normal:2.00:2026-12-25:5:3:3:4;ground:normal:-1.04:2026-12-25:396:457:395:485
@@ -48,9 +48,9 @@ woody_island,nodata,,2021-12-21,2026-12-19,,apron,,apron:nodata::::::;harbour:no
 fiery_cross,nodata,,2021-12-19,2026-12-21,,apron,,apron:nodata::::::;harbour:nodata::::::;ground:nodata::::::
 subi,optical,,,2026-12-16,,apron,,
 mischief,optical,,,2026-12-28,,apron,,
-basa,normal,2026-12-24,2026-12-24,2026-12-27,0.00,apron,,apron:normal:0.00:2026-12-24:5:5:4:7;ground:normal:-1.25:2026-12-24:18:25:20:105
+basa,normal,2026-12-28,2026-12-28,2026-12-27,-0.45,apron,,apron:normal:-0.45:2026-12-28:3:4:2:7;ground:normal:-0.55:2026-12-28:26:40:23:76
 bautista,normal,2026-12-27,2026-12-27,2026-12-27,0.00,apron,,apron:normal:0.00:2026-12-27:6:6:4:7;harbour:normal:0.67:2026-12-27:9:8:6:10;ground:normal:-0.94:2026-12-27:16:20:17:23
-cam_ranh,normal,2026-12-24,2026-12-24,2026-12-19,-0.67,apron,,apron:normal:-0.67:2026-12-24:11:12:10:14;harbour:normal:-0.34:2026-12-24:16:17:13:20;ground:normal:0.34:2026-12-24:26:25:22:32
+cam_ranh,normal,2026-12-28,2026-12-28,2026-12-19,0.45,apron,,apron:normal:0.45:2026-12-28:14:13:10:15;harbour:normal:0.22:2026-12-28:18:18:16:21;ground:normal:-0.24:2026-12-28:49:53:43:99
 sunan,nodata,,2026-10-29,2026-11-20,1.35,apron,,apron:nodata:1.35::9:7:5:9;ground:nodata:0.37::69:58:38:128
 sohae,normal,2026-12-22,2026-12-22,2026-12-28,-1.35,ground,,ground:normal:-1.35:2026-12-22:47:172:71:577
 wonsan_kalma,normal,2026-12-23,2026-12-24,2026-12-27,-0.67,apron,Burn scars seen on 2026-12-27 (98.7 ha).,apron:normal:-0.67:2026-12-23:1:2:1:4;harbour:normal:-0.27:2026-12-23:18:20:14:31;ground:normal:0.00:2026-12-23:14:14:10:20
@@ -59,15 +59,15 @@ osan,normal,2026-12-23,2026-12-23,2026-12-27,1.35,apron,,apron:normal:1.35:2026-
 kunsan,normal,2026-12-23,2026-12-23,2026-12-12,0.00,apron,,apron:normal:0.00:2026-12-23:0:0:0:0;ground:normal:-0.24:2026-12-23:224:228:208:244
 jinhae,changed,2026-12-24,2026-12-24,2026-12-21,-2.60,harbour,,harbour:changed:-2.60:2026-12-24:64:78:69:89;ground:normal:0.13:2026-12-24:395:395:311:552
 rzeszow,normal,2026-12-28,2026-12-28,2026-12-14,2.02,apron,,apron:normal:2.02:2026-12-28:12:9:8:11;ground:normal:-0.27:2026-12-28:30:31:26:34
-powidz,normal,2026-12-28,2026-12-28,2026-11-29,2.02,apron,,apron:normal:2.02:2026-12-28:15:12:10:15;ground:normal:0.28:2026-12-28:116:112:88:135
-kogalniceanu,changed,2026-12-24,2026-12-24,2026-11-12,2.70,apron,,apron:changed:2.70:2026-12-24:17:11:9:14;ground:normal:1.89:2026-12-24:84:70:61:78
+powidz,normal,2026-12-29,2026-12-29,2026-11-29,-0.34,apron,,apron:normal:-0.34:2026-12-29:12:13:9:14;ground:normal:2.25:2026-12-29:119:95:82:109
+kogalniceanu,normal,2026-12-29,2026-12-29,2026-11-12,-1.35,apron,,apron:normal:-1.35:2026-12-29:11:14:11:17;ground:normal:0.60:2026-12-29:100:92:80:106
 siauliai,normal,2026-12-24,2026-12-24,2026-12-09,0.67,apron,,apron:normal:0.67:2026-12-24:6:5:4:6;harbour:normal:0.00:2026-12-24:0:0:0:1;ground:normal:1.01:2026-12-24:35:28:22:51
 amari,normal,2026-12-24,2026-12-24,2026-12-09,0.67,apron,,apron:normal:0.67:2026-12-24:6:5:3:7;ground:normal:0.67:2026-12-24:84:76:65:150
 belbek,normal,2026-12-27,2026-12-27,2026-12-18,1.01,apron,,apron:normal:1.01:2026-12-27:12:11:9:14;ground:normal:-0.24:2026-12-27:45:48:33:55
 saky,changed,2026-12-27,2026-12-27,2026-12-19,3.37,apron,,apron:changed:3.37:2026-12-27:29:14:10:19;ground:in:11.35:2026-12-26/2026-12-27:238:45:30:63
 sevastopol,normal,2026-12-27,2026-12-27,2026-12-18,1.12,harbour,,harbour:normal:1.12:2026-12-27:57:52:44:58;ground:normal:1.00:2026-12-27:4:3:2:4
-baltiysk,normal,2026-12-28,2026-12-28,2026-12-09,-0.67,harbour,,harbour:normal:-0.67:2026-12-28:20:21:19:25;ground:normal:0.00:2026-12-28:0:0:0:1
-chkalovsk,normal,2026-12-28,2026-12-28,2026-12-09,1.35,apron,,apron:normal:1.35:2026-12-28:13:10:9:14;ground:in:4.22:2026-12-27/2026-12-28:110:49:37:99
+baltiysk,normal,2026-12-29,2026-12-29,2026-12-09,0.67,harbour,,harbour:normal:0.67:2026-12-29:23:21:19:26;ground:normal:1.00:2026-12-29:2:1:1:2
+chkalovsk,normal,2026-12-29,2026-12-29,2026-12-09,0.27,apron,,apron:normal:0.27:2026-12-29:17:16:12:19;ground:normal:1.12:2026-12-29:99:70:49:144
 soltsy,normal,2026-12-28,2026-12-28,2026-11-26,0.00,apron,,apron:normal:0.00:2026-12-28:0:0:0:1;ground:normal:0.67:2026-12-28:27:22:15:50
 severomorsk,normal,2026-12-28,2026-12-28,,0.00,harbour,,harbour:normal:0.00:2026-12-28:17:17:14:22;ground:normal:-0.90:2026-12-28:5:7:5:10
 morozovsk,normal,2026-12-25,2026-12-25,2026-12-02,0.67,apron,,apron:normal:0.67:2026-12-25:8:7:5:15;ground:normal:0.55:2026-12-25:34:30:4:64
@@ -82,7 +82,7 @@ ukrainka,normal,2026-12-21,2026-12-21,2026-12-28,0.00,apron,,apron:normal:0.00:2
 machulishchy,normal,2026-12-28,2026-12-28,2026-11-10,0.00,apron,,apron:normal:0.00:2026-12-28:0:0:0:0;ground:changed:3.04:2026-12-28:66:49:42:67
 starokostiantyniv,normal,2026-12-28,2026-12-28,2026-12-20,1.00,apron,Burn scars seen on 2026-12-20 (233.7 ha).,apron:normal:1.00:2026-12-28:1:0:0:1;ground:normal:1.80:2026-12-28:44:33:27:47
 myrhorod,normal,2026-12-28,2026-12-28,2026-12-11,2.02,apron,,apron:normal:2.02:2026-12-28:8:5:4:8;ground:normal:1.01:2026-12-28:36:24:15:39
-vasylkiv,normal,2026-12-26,2026-12-26,2026-11-15,1.00,apron,,apron:normal:1.00:2026-12-26:1:0:0:0;ground:normal:1.69:2026-12-26:49:34:28:52
+vasylkiv,normal,2026-12-29,2026-12-29,2026-11-15,0.00,apron,,apron:normal:0.00:2026-12-29:0:0:0:0;ground:normal:1.21:2026-12-29:44:29:17:54
 kulbakino,normal,2026-12-26,2026-12-26,2026-11-29,-1.35,apron,,apron:normal:-1.35:2026-12-26:9:11:10:14;ground:normal:0.47:2026-12-26:63:59:49:68
 libertador,normal,2026-12-28,2026-12-28,2026-12-27,-1.12,apron,,apron:normal:-1.12:2026-12-28:21:24:20:28;ground:normal:-0.15:2026-12-28:154:157:124:177
 la_carlota,normal,2026-12-28,2026-12-28,2026-12-26,-0.67,apron,,apron:normal:-0.67:2026-12-28:8:9:8:13;harbour:normal:-0.67:2026-12-28:0:1:0:3;ground:normal:-0.67:2026-12-28:46:48:44:53
@@ -133,7 +133,7 @@ iran_modarres_bid_kaneh,normal,2026-12-23,2026-12-23,2026-12-24,1.35,ground,,gro
 israel_sdot_micha,normal,2026-12-28,2026-12-28,2026-12-25,0.08,ground,,ground:normal:0.08:2026-12-28:65:64:55:103
 ru_luga_26_missile_brigade,normal,2026-12-28,2026-12-28,2026-11-26,0.16,ground,,ground:normal:0.16:2026-12-28:155:150:93:277
 by_asipovichy_465_missile_brigade,normal,2026-12-28,2026-12-28,2026-12-15,1.69,ground,,ground:normal:1.69:2026-12-28:174:157:147:178
-ru_yelnya_camp,normal,2026-12-28,2026-12-28,2026-10-28,-0.89,ground,Burn scars seen on 2026-10-28 (761.8 ha).,ground:normal:-0.89:2026-12-28:120:158:111:289
+ru_yelnya_camp,normal,2026-12-29,2026-12-29,2026-10-28,-0.76,ground,Burn scars seen on 2026-10-28 (761.8 ha).,ground:normal:-0.76:2026-12-29:83:136:87:298
 crimea_kurhanne_s400,normal,2026-12-27,2026-12-27,2026-12-18,0.95,ground,,ground:normal:0.95:2026-12-27:146:134:107:159
 crimea_cape_zyuk_airdef,changed,2026-12-28,2026-12-28,2026-12-08,2.70,ground,Burn scars seen on 2026-11-06 (3.8 ha).,ground:changed:2.70:2026-12-28:25:21:19:25
 ru_gelendzhik_s400,normal,2026-12-28,2026-12-28,2026-12-22,0.82,ground,,ground:normal:0.82:2026-12-28:110:99:89:120
