@@ -1,12 +1,12 @@
 feed:nga,2026-12-25T02:57,2026-12-29T13:33,37,"HTTP Error 503: Service Unavailable <!DOCTYPE html> <html lang=""en""> <head> <meta charset=""utf-8""> <meta name=""viewport"""
 feed:pizza,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
-portwatch_bab,2026-12-28T07:01,2026-12-29T11:33,12,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (19174 request units)! maximum al
-portwatch_bosporus,2026-12-28T07:01,2026-12-29T11:33,12,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (19342 request units)! maximum al
+portwatch_bab,2026-12-28T07:01,2026-12-29T14:34,13,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (8424 request units)! maximum all
+portwatch_bosporus,2026-12-28T07:01,2026-12-29T14:34,13,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (8445 request units)! maximum all
 portwatch_hormuz,2026-12-28T06:01,2026-12-29T13:33,13,ArcGIS error 499: Token Required Token Required
 portwatch_malacca,2026-12-28T08:01,2026-12-29T13:03,12,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (29167 request units)! maximum al
 portwatch_panama,2026-12-28T08:01,2026-12-29T13:03,12,not fetched: https://portwatch.imf.org/ failed 3 times in a row this run
 portwatch_suez,2026-12-28T08:01,2026-12-29T13:03,12,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (27815 request units)! maximum al
 portwatch_taiwan_strait,2026-12-28T08:01,2026-12-29T13:03,12,ArcGIS error 429: Unable to perform query. Too many requests. API calls quota exceeded (28259 request units)! maximum al
 power_lt,2026-12-29T05:39,2026-12-29T12:33,5,took longer than 180 s
-power_pl,2026-12-29T04:39,2026-12-29T11:33,5,took longer than 180 s
+power_pl,2026-12-29T04:39,2026-12-29T14:34,6,took longer than 180 s
