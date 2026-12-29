@@ -150,24 +150,6 @@ export const FEEDS: Feed[] = [
     read: async c => ({ at: c.now, part: sea.follow(await json(c, sea.STATE_URL)) satisfies Ship[] }),
   },
   {
-    id: 'outages',
-    label: 'Internet outages',
-    src: 'IODA, Georgia Tech',
-    url: 'https://ioda.inetintel.cc.gatech.edu/',
-    every: 900, // at 300 it often answered 403 (live 57% of 27 December 2026); its newest data is an hour old or more
-    part: 'outages',
-    read: async c => {
-      const t = Math.floor(c.now / 1000)
-      return world.outages(
-        await json(
-          c,
-          `https://api.ioda.inetintel.cc.gatech.edu/v2/outages/alerts?entityType=country&from=${t - 24 * 3600}&until=${t}&limit=2000`,
-        ),
-        c.now,
-      )
-    },
-  },
-  {
     id: 'airspace',
     label: 'Airspace notices',
     src: 'FAA NOTAM service',

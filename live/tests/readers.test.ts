@@ -117,25 +117,6 @@ test('quakes: small and far ones are not news; two agencies agree on one', () =>
   assert.ok(world.sameQuake(u[0]!, e[0]!))
   assert.deepEqual(world.gdacs(json('gdacs.json')).items, [], 'green alerts are left out')
 })
-test('outages: the telescope gap that dimmed five countries at once is not shown, nor routes at 98%', () => {
-  assert.deepEqual(world.outages(json('ioda.json'), NOW).part, [])
-  const a = (time: number, level: string, value: number) => ({
-    datasource: 'bgp',
-    entity: { code: 'IR' },
-    time,
-    level,
-    value,
-    historyValue: 1000,
-  })
-  const t = NOW / 1000 - 3600
-  const r = world.outages(
-    { data: [a(t + 600, 'critical', 200), a(t, 'critical', 400), a(t - 600, 'normal', 1000)] },
-    NOW,
-  )
-  assert.deepEqual([r.part![0]!.pct, r.part![0]!.since], [20, iso(t * 1000)])
-  assert.equal(r.items![0]!.title, 'Internet in Iran: routing at 20% of usual')
-  assert.deepEqual(world.outages({ data: [a(t, 'critical', 200), a(t + 60, 'normal', 1000)] }, NOW).part, [])
-})
 test('airspace: a closure in a theatre is told, a runway lamp and a cancelled notice are not', () => {
   const body = json('notam.json')
   assert.deepEqual(world.notams(body, NOW).items, [])

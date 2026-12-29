@@ -101,16 +101,20 @@ test('a feed that is no longer read leaves nothing behind', () => {
     ...empty(),
     marks: { 'gps/x': { fails: 9, next: 0 }, 'mil/': { fails: 0, next: 0 } },
     parts: { 'gps/x': 1, 'sirens/stream': [] },
+    items: ['gps', 'news'].map(feed => ({
+      id: feed,
+      feed,
+      kind: 'headline' as const,
+      t: iso(T0),
+      title: feed,
+      src: 'x',
+    })),
   }
   const b = new Book(s, KEYS)
   assert.deepEqual([Object.keys(b.s.marks), Object.keys(b.s.parts)], [['mil/'], ['sirens/stream']])
-})
-test('the airspace notices that were told in code are put away, and the new ones stay', () => {
-  const said = (id: string) => ({ id, feed: 'airspace', kind: 'airspace' as const, t: iso(T0), title: id, src: 'x' })
-  const b = new Book({ ...empty(), items: [said('notam-1'), said('air-2')] }, KEYS)
   assert.deepEqual(
-    b.s.items.map(i => i.id),
-    ['air-2'],
+    b.s.items.map(i => i.feed),
+    ['news'],
   )
 })
 test('a failing source is asked less and less, and never sooner than it says', () => {

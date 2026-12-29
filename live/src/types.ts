@@ -87,7 +87,6 @@ export type Raid = {
   since: string
   standing: boolean
 }
-export type Outage = { cc: string; n: string; by: string; pct: number; since: string; th?: string }
 export type Heat = { ll: LonLat; t: string; first: string; n: number; frp: number; th?: string; sat: string }
 export type Quote = { id: string; n: string; px: number; unit: string; day?: number; t: string }
 export type Odds = { q: string; p: number; h1?: number; vol: number; th?: string; url: string }
@@ -107,7 +106,6 @@ export type Parts = {
   ships?: Ship[]
   sirens?: Siren[]
   raids?: Raid[]
-  outages?: Outage[]
   heat?: Heat[]
   events?: NewsPlace[]
   quotes?: Quote[]
