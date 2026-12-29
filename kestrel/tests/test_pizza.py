@@ -60,13 +60,22 @@ class Pizza(unittest.TestCase):
                            ("As busy as it gets", True), ("A little busy", False), ("Not too busy", False), ("Quite something", None)):
             words, busier = pizza.live({"popular_times": times(live)}, EARLY)
             self.assertIs(busier, want, live)
-            self.assertIn(words, live.lower())
+            self.assertIn(words.split(" (")[0], live.lower())
         self.assertEqual(pizza.live({"popular_times": times()}, EARLY), ("no live word now", None))     # "Usually ...": not a look at the place
         self.assertEqual(pizza.live({"popular_times": {"graph_results": {}}}, EARLY), ("no live word now", None))
         self.assertEqual(pizza.live({}, EARLY), ("no busy hours listed", None))
         for at in ("7 PM", None):               # the usual of this hour in Washington, on this weekday
             self.assertIs(pizza.live({"popular_times": times("A little busy", "Usually not too busy", at)}, EARLY)[1], True)
-        self.assertIsNone(pizza.live({"popular_times": times("A little busy", time="8 PM")}, EARLY)[1])
+        self.assertIs(pizza.live({"popular_times": times("A little busy", "Usually not too busy", "Now")}, EARLY)[1], True)
+        self.assertIsNone(pizza.live({"popular_times": times("A little busy", time="8 PM")}, LATE)[1])
+
+    def test_the_waiting_time_is_cut_off_googles_words(self):
+        """As SerpApi sent them on 28 December 2026."""
+        for sent, said, busier in (("Less busy than usualUsually up to 15 min wait", "less busy than usual", False),
+                                   ("Busier than usualUp to 15 min wait", "busier than usual", True),
+                                   ("Not too busyUsually no wait", "not too busy (usually not busy)", True)):
+            self.assertEqual(pizza.live({"popular_times": times(sent, "Usually not busyUsually no wait")}, EARLY), (said, busier))
+        self.assertEqual(pizza.live({"popular_times": times("Usually a little busyUsually no wait")}, EARLY), ("no live word now", None))
 
     def test_a_reading_needs_two_places_and_is_never_a_guessed_zero(self):
         self.assertEqual(pizza.reading([True, False, None, None]), 50.0)
@@ -114,11 +123,11 @@ class Pizza(unittest.TestCase):
 
         def get(url, **kw):
             out = real(url, **kw)
-            return {"knowledge_graph": {"title": "We, The People"}} if self.google.asked[-1] == "2" else out
+            return {"knowledge_graph": {"title": "We, The People", "address": "1 Main St"}} if self.google.asked[-1] == "2" else out
         with mock.patch.object(S, "get", get), mock.patch("builtins.print") as out, self.assertRaises(RuntimeError):
             pizza.refresh(EARLY)
         self.assertEqual(out.call_args.args[0], "pizza, early reading: Extreme Pizza: busier than usual; District Pizza Palace: no live word now; "
-                         "We, The Pizza: another place came up; Nighthawk Brewery & Pizza: no answer")
+                         "We, The Pizza: another place came up (We, The People, 1 Main St); Nighthawk Brewery & Pizza: no answer")
 
     def test_a_failure_is_said_and_the_next_build_asks_again(self):
         self.google.fail = {"1", "2", "3"}
