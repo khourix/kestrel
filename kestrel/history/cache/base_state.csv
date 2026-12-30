@@ -26,7 +26,7 @@ hmeimim,normal,2026-12-28,2026-12-28,2026-12-22,2.02,apron,,apron:normal:2.02:20
 hodeidah,normal,2026-12-22,2026-12-22,2026-12-27,1.00,harbour,,harbour:normal:1.00:2026-12-22:1:0:0:1;ground:normal:1.69:2026-12-22:26:21:17:26
 engels,normal,2026-12-24,2026-12-24,2026-12-12,-0.34,apron,Burn scars seen on 2026-12-12 (1.1 ha).,apron:normal:-0.34:2026-12-24:8:9:4:11;ground:normal:1.23:2026-12-24:64:49:40:93
 olenya,normal,2026-12-28,2026-12-28,2026-10-23,0.22,apron,,apron:normal:0.22:2026-12-28:6:6:4:9;ground:normal:-1.05:2026-12-28:22:37:26:52
-shaykovka,normal,2026-12-28,2026-12-28,2026-10-28,0.00,apron,Burn scars seen on 2026-10-28 (114.8 ha).,apron:normal:0.00:2026-12-28:1:1:0:3;ground:normal:-0.17:2026-12-28:13:14:10:23
+shaykovka,normal,2026-12-29,2026-12-29,2026-10-28,1.35,apron,Burn scars seen on 2026-10-28 (114.8 ha).,apron:normal:1.35:2026-12-29:3:1:0:3;ground:normal:0.90:2026-12-29:18:14:11:24
 mozdok,normal,2026-12-25,2026-12-25,2026-12-09,-1.35,apron,,apron:normal:-1.35:2026-12-25:0:2:0:3;ground:changed:3.52:2026-12-25:91:68:60:110
 novorossiysk,changed,2026-12-29,2026-12-29,,-3.37,harbour,,harbour:changed:-3.37:2026-12-29:21:26:20:31;ground:normal:0.00:2026-12-29:0:0:0:1
 longtian,nodata,,2026-12-18,2026-12-28,0.00,apron,,apron:nodata:0.00::1:1:0:1;ground:nodata:2.16::40:26:18:45
@@ -117,7 +117,7 @@ mashhad_14tab,normal,2026-12-27,2026-12-27,2026-12-28,0.00,apron,,apron:normal:0
 omidiyeh_5tab,normal,2026-12-27,2026-12-27,2026-12-27,-1.00,apron,,apron:normal:-1.00:2026-12-27:1:2:1:2;ground:normal:-0.08:2026-12-27:255:256:251:335
 konarak,normal,2026-12-22,2026-12-22,2026-12-27,-0.22,harbour,,harbour:normal:-0.22:2026-12-22:11:12:9:16;ground:normal:0.67:2026-12-22:24:22:18:26
 duqm,normal,2026-12-24,2026-12-24,2026-12-15,-0.40,harbour,,harbour:normal:-0.40:2026-12-24:21:23:19:29;ground:normal:0.67:2026-12-24:20:19:16:21
-berbera,normal,2026-12-28,2026-12-28,2026-12-27,0.67,apron,,apron:normal:0.67:2026-12-28:5:4:3:5;harbour:normal:1.35:2026-12-28:7:5:4:7;ground:normal:-0.50:2026-12-28:3:4:3:5
+berbera,normal,2026-12-29,2026-12-29,2026-12-27,0.50,apron,,apron:normal:0.50:2026-12-29:7:7:5:8;harbour:normal:0.00:2026-12-29:5:5:4:6;ground:normal:0.00:2026-12-29:3:3:2:3
 assab,normal,2026-12-28,2026-12-28,2026-12-27,0.00,apron,,apron:normal:0.00:2026-12-28:1:1:1:1;harbour:normal:2.00:2026-12-28:4:2:2:4;ground:normal:-1.35:2026-12-28:23:25:23:28
 iran_tabriz_north_missile,normal,2026-12-26,2026-12-26,2026-12-21,-1.92,ground,Burn scars seen on 2026-11-13 (192.1 ha).,ground:normal:-1.92:2026-12-26:255:364:269:407
 iran_tabriz_south_missile,normal,2026-12-26,2026-12-26,2026-12-20,-1.69,ground,,ground:normal:-1.69:2026-12-26:15:25:20:79
