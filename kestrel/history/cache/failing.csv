@@ -2,4 +2,4 @@ feed:nga,2026-12-25T02:57,2026-12-30T20:13,47,"HTTP Error 503: Service Unavailab
 feed:pizza,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 power_lt,2026-12-29T05:39,2026-12-30T18:53,15,HTTP Error 503: Service Unavailable <html><body><h1>503 Service Unavailable</h1> No server is available to handle this r
-power_pl,2026-12-29T04:39,2026-12-30T17:53,15,HTTP Error 503: Service Unavailable <html><body><h1>503 Service Unavailable</h1> No server is available to handle this r
+power_pl,2026-12-29T04:39,2026-12-30T21:13,16,HTTP Error 504: Gateway Time-out <html><body><h1>504 Gateway Time-out</h1> The server didn't respond in time. </body></h
