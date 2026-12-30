@@ -31,7 +31,7 @@ WHERE = "Arlington,Virginia,United States"
 # at one shop for Google to show a live state.
 PLACES = (("Extreme Pizza", "extreme", "1419 S Fern St"),
           ("District Pizza Palace", "district", "2325 S Eads St"),
-          ("We, The Pizza", "we, the pizza", "2100 Crystal Dr"),
+          ("We, The Pizza", "we, the pizza", "2110 Crystal Dr"),
           ("Nighthawk Brewery & Pizza", "nighthawk", "1201 S Joyce St"))
 SLOTS = (("early", 19 * 60), ("late", 21 * 60))      # minutes after midnight in Washington; most of the places close at 22:00
 SLOT_MIN = 85           # a slot is open this long, so two or three half-hourly builds can take it
