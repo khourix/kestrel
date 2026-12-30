@@ -1,5 +1,5 @@
 feed:nga,2026-12-25T02:57,2026-12-30T10:45,44,"HTTP Error 503: Service Unavailable <!DOCTYPE html> <html lang=""en""> <head> <meta charset=""utf-8""> <meta name=""viewport"""
 feed:pizza,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
-power_lt,2026-12-29T05:39,2026-12-30T09:45,12,HTTP Error 503: Service Unavailable <html><body><h1>503 Service Unavailable</h1> No server is available to handle this r
+power_lt,2026-12-29T05:39,2026-12-30T12:52,13,HTTP Error 503: Service Unavailable <html><body><h1>503 Service Unavailable</h1> No server is available to handle this r
 power_pl,2026-12-29T04:39,2026-12-30T11:45,13,HTTP Error 503: Service Unavailable <html><body><h1>503 Service Unavailable</h1> No server is available to handle this r
