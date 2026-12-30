@@ -2,4 +2,4 @@ feed:nga,2026-12-25T02:57,2026-12-30T07:44,43,"HTTP Error 503: Service Unavailab
 feed:pizza,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 power_lt,2026-12-29T05:39,2026-12-30T06:45,11,took longer than 180 s
-power_pl,2026-12-29T04:39,2026-12-30T05:44,11,took longer than 180 s
+power_pl,2026-12-29T04:39,2026-12-30T08:45,12,took longer than 180 s
