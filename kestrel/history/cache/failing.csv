@@ -16,5 +16,5 @@ navwarn_ukraine,2026-12-31T11:25,2026-12-31T20:56,6,"NAVAREA feeds failed earlie
 navwarn_venezuela,2026-12-31T11:25,2026-12-31T20:56,6,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
 navwarn_yemen,2026-12-31T11:25,2026-12-31T20:56,6,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
 pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
-power_lt,2026-12-29T05:39,2026-12-31T19:26,23,HTTP Error 503: Service Unavailable <html><body><h1>503 Service Unavailable</h1> No server is available to handle this r
+power_lt,2026-12-29T05:39,2026-12-31T22:25,24,HTTP Error 504: Gateway Time-out <html><body><h1>504 Gateway Time-out</h1> The server didn't respond in time. </body></h
 power_pl,2026-12-29T04:39,2026-12-31T21:55,24,HTTP Error 502: Bad Gateway <html><body><h1>502 Bad Gateway</h1> The server returned an invalid or incomplete response. 
