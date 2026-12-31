@@ -81,7 +81,7 @@ belaya,normal,2026-12-21,2026-12-21,2026-12-28,0.00,apron,,apron:normal:0.00:202
 ukrainka,normal,2026-12-21,2026-12-21,2026-12-30,0.00,apron,,apron:normal:0.00:2026-12-21:6:6:4:11;ground:normal:-0.80:2026-12-21:50:70:49:109
 machulishchy,normal,2026-12-30,2026-12-30,2026-11-10,0.00,apron,,apron:normal:0.00:2026-12-30:0:0:0:1;ground:normal:0.62:2026-12-30:61:56:48:68
 starokostiantyniv,normal,2026-12-30,2026-12-30,2026-12-20,0.00,apron,Burn scars seen on 2026-12-20 (233.7 ha).,apron:normal:0.00:2026-12-30:0:0:0:1;ground:normal:1.69:2026-12-30:44:32:28:48
-myrhorod,normal,2026-12-31,2026-12-31,2026-12-11,0.00,apron,,apron:normal:0.00:2026-12-31:3:3:2:5;ground:normal:-0.34:2026-12-31:9:10:7:23
+myrhorod,normal,2026-12-31,2026-12-31,2026-12-31,0.00,apron,Burn scars seen on 2026-12-31 (381.9 ha).,apron:normal:0.00:2026-12-31:3:3:2:5;ground:normal:-0.34:2026-12-31:9:10:7:23
 vasylkiv,normal,2026-12-29,2026-12-29,2026-11-15,0.00,apron,,apron:normal:0.00:2026-12-29:0:0:0:0;ground:normal:1.21:2026-12-29:44:29:17:54
 kulbakino,normal,2026-12-31,2026-12-31,2026-11-29,0.67,apron,,apron:normal:0.67:2026-12-31:12:11:10:15;ground:normal:0.84:2026-12-31:55:51:45:68
 libertador,normal,2026-12-28,2026-12-28,2026-12-29,-1.12,apron,,apron:normal:-1.12:2026-12-28:21:24:20:28;ground:normal:-0.15:2026-12-28:154:157:124:177
@@ -97,7 +97,7 @@ adampur,normal,2026-12-23,2026-12-23,2026-12-22,0.67,apron,,apron:normal:0.67:20
 pathankot,normal,2026-12-23,2026-12-23,2026-12-22,1.35,apron,,apron:normal:1.35:2026-12-23:7:5:4:7;ground:normal:-0.91:2026-12-23:98:125:106:169
 bhuj,normal,2026-12-21,2026-12-21,2026-12-30,-0.67,apron,,apron:normal:-0.67:2026-12-21:0:1:0:2;ground:normal:-0.37:2026-12-21:52:55:49:68
 al_khadim,normal,2026-12-27,2026-12-27,2026-12-28,-0.67,apron,,apron:normal:-0.67:2026-12-27:5:6:4:7;ground:in:6.07:2026-12-25/2026-12-27:71:53:50:58
-al_jufra,normal,2026-12-31,2026-12-31,2026-12-26,-0.17,apron,,apron:normal:-0.17:2026-12-31:27:28:23:34;ground:normal:0.67:2026-12-31:2:1:0:3
+al_jufra,normal,2026-12-31,2026-12-31,2026-12-31,-0.17,apron,,apron:normal:-0.17:2026-12-31:27:28:23:34;ground:normal:0.67:2026-12-31:2:1:0:3
 al_watiya,normal,2026-12-28,2026-12-28,2026-12-27,0.00,apron,,apron:normal:0.00:2026-12-28:1:1:1:3;ground:changed:4.72:2026-12-28:69:52:48:75
 misrata,normal,2026-12-30,2026-12-30,2026-12-29,0.00,apron,New construction or earthworks seen on 2026-12-14 and 2026-12-19 (32 ha of the base changed).,apron:normal:0.00:2026-12-30:1:1:0:2;ground:changed:8.22:2026-12-30:131:64:59:90
 wadi_seidna,normal,2026-12-28,2026-12-28,2026-12-27,2.02,apron,,apron:normal:2.02:2026-12-28:6:3:2:6;ground:normal:0.27:2026-12-28:64:63:57:74
@@ -153,4 +153,4 @@ cn_617_brigade_jinhua,normal,2026-12-25,2026-12-25,2026-12-28,-0.50,ground,,grou
 pk_akro_garrison,normal,2026-12-26,2026-12-26,2026-12-28,1.85,ground,,ground:normal:1.85:2026-12-26:57:52:49:59
 pk_gujranwala_garrison,normal,2026-12-28,2026-12-28,2026-12-17,1.26,ground,,ground:normal:1.26:2026-12-28:124:88:57:196
 pk_sargodha_garrison,normal,2026-12-28,2026-12-28,2026-12-07,-0.80,ground,,ground:normal:-0.80:2026-12-28:60:71:61:106
-pk_khuzdar_garrison,normal,2026-12-31,2026-12-31,2026-12-21,1.12,ground,,ground:normal:1.12:2026-12-31:239:191:130:239
+pk_khuzdar_garrison,normal,2026-12-31,2026-12-31,2026-12-31,1.12,ground,,ground:normal:1.12:2026-12-31:239:191:130:239
