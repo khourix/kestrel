@@ -1,20 +1,20 @@
-feed:nga,2026-12-25T02:57,2026-12-31T08:55,51,"HTTP Error 503: Service Unavailable <!DOCTYPE html> <html lang=""en""> <head> <meta charset=""utf-8""> <meta name=""viewport"""
+feed:nga,2026-12-25T02:57,2026-12-31T11:55,52,"HTTP Error 503: Service Unavailable <!DOCTYPE html> <html lang=""en""> <head> <meta charset=""utf-8""> <meta name=""viewport"""
 feed:pizza,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
-navwarn_europe_east,2026-12-31T11:25,2026-12-31T11:25,1,"NAVAREA feeds failed earlier this run: HTTP Error 401: Unauthorized {""detail"": ""This feed needs a SeaLagom account. An a"
-navwarn_gulf,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_iran,2026-12-31T11:25,2026-12-31T11:25,1,"NAVAREA feeds failed earlier this run: HTTP Error 401: Unauthorized {""detail"": ""This feed needs a SeaLagom account. An a"
-navwarn_iraq,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_israel,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_korea,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_lebanon,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_libya,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_scs,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_southasia,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_syria,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_taiwan,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_ukraine,2026-12-31T11:25,2026-12-31T11:25,1,"NAVAREA feeds failed earlier this run: HTTP Error 401: Unauthorized {""detail"": ""This feed needs a SeaLagom account. An a"
-navwarn_venezuela,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
-navwarn_yemen,2026-12-31T11:25,2026-12-31T11:25,1,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_europe_east,2026-12-31T11:25,2026-12-31T11:55,2,"NAVAREA feeds failed earlier this run: HTTP Error 401: Unauthorized {""detail"": ""This feed needs a SeaLagom account. An a"
+navwarn_gulf,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_iran,2026-12-31T11:25,2026-12-31T11:55,2,"NAVAREA feeds failed earlier this run: HTTP Error 401: Unauthorized {""detail"": ""This feed needs a SeaLagom account. An a"
+navwarn_iraq,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_israel,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_korea,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_lebanon,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_libya,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_scs,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_southasia,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_syria,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_taiwan,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_ukraine,2026-12-31T11:25,2026-12-31T11:55,2,"NAVAREA feeds failed earlier this run: HTTP Error 401: Unauthorized {""detail"": ""This feed needs a SeaLagom account. An a"
+navwarn_venezuela,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
+navwarn_yemen,2026-12-31T11:25,2026-12-31T11:55,2,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
 pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 power_lt,2026-12-29T05:39,2026-12-31T10:25,20,HTTP Error 504: Gateway Time-out <html><body><h1>504 Gateway Time-out</h1> The server didn't respond in time. </body></h
 power_pl,2026-12-29T04:39,2026-12-31T09:55,20,HTTP Error 504: Gateway Time-out <html><body><h1>504 Gateway Time-out</h1> The server didn't respond in time. </body></h
