@@ -829,6 +829,56 @@ async function tourFaults(page) {
   }
   return [...out, 'the tour does not end']
 }
+/* What moves (DESIGN.md, "Motion"). Every other check runs with less motion, which cuts each move, so one that never runs would go unseen, as
+   World's rows and its side panels did. Each is asked to move, and nothing of a move may stay behind. */
+async function motionFaults(page) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  /* a row keeps the setting it was made with */
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForSelector('[data-list="theatres"] [data-row]')
+  await page.waitForTimeout(1500)
+  await page.evaluate(() => {
+    const seen = (window.__moves = new Set())
+    addEventListener(
+      'transitionrun',
+      e => {
+        const on = e.target.dataset ?? {}
+        if (on.panel === 'list' && e.propertyName === 'translate') seen.add('the list panel')
+        if (on.glide && e.propertyName === '--glide-from') seen.add('the mark of the chosen order')
+        if ('dayFrame' in on && e.propertyName === 'transform') seen.add("the timeline's day")
+      },
+      true,
+    )
+    new MutationObserver(() => document.querySelector('[data-sliding]') && seen.add("World's rows")).observe(
+      document.querySelector('[data-list="theatres"]'),
+      { attributeFilter: ['data-sliding'], subtree: true },
+    )
+  })
+  const order = page.getByRole('group', { name: 'Order of the theatres' })
+  await order.getByRole('button', { name: 'Region' }).click()
+  await page.waitForTimeout(700)
+  await order.getByRole('button', { name: 'Status' }).click()
+  await page.getByRole('slider', { name: 'Day to show, last 30 days' }).press('ArrowLeft')
+  await page.waitForTimeout(300)
+  await page.keyboard.press('End')
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('[')
+    await page.waitForTimeout(500)
+  }
+  await page.waitForTimeout(700)
+  const { seen, left } = await page.evaluate(() => ({
+    seen: [...window.__moves],
+    left: document.querySelectorAll('[data-sliding],[data-gliding],.ww-glide > span').length,
+  }))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  return [
+    ...['the list panel', 'the mark of the chosen order', "the timeline's day", "World's rows"]
+      .filter(x => !seen.includes(x))
+      .map(x => `no move is seen of ${x}`),
+    ...(left ? [`${left} parts of a move stay behind`] : []),
+  ]
+}
+
 async function checkPanels(page, id) {
   const go = rel =>
     page.evaluate(to => {
@@ -1220,7 +1270,11 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
         await page.setViewportSize(set.vp)
       }
       /* a panel stands in the same place in either theme, so one set is enough */
-      if (name === 'world' && set.name === 'laptop-dark') await checkPanels(page, id)
+      if (name === 'world' && set.name === 'laptop-dark') {
+        await page.getByRole('tab', { name: /^Theatres/ }).click()
+        for (const x of await motionFaults(page)) failures.push(`${id}: ${x}`)
+        await checkPanels(page, id)
+      }
       if (name === 'country') {
         const ch = await page.evaluate(() =>
           [...document.querySelectorAll('[data-changes] li')].map(e => [
@@ -1423,6 +1477,17 @@ for (const set of one ? SETS.filter(s => s.name === one) : quick ? SETS.slice(0,
             )
         } else if (!st.shown.includes(`"${th0}"`))
           failures.push(`${id}: the open theatre's outline is not drawn (${st.shown})`)
+        /* the middle of the globe is the middle of what the panels leave free, from the first panel that closes */
+        if (name === 'map-warning') {
+          const had = await page.evaluate(() => window.__map.getPadding().left)
+          await page.keyboard.press('[')
+          const went = await page
+            .waitForFunction(x => window.__map.getPadding().left < x, had, { timeout: 5000 })
+            .catch(() => null)
+          if (!went) failures.push(`${id}: the globe does not follow when the list closes`)
+          await page.keyboard.press('[')
+          await page.waitForTimeout(300)
+        }
       }
       if (name === 'pair-facts') {
         const h = await page.evaluate(() => {

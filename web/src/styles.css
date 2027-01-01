@@ -149,9 +149,9 @@
   --radius-r1: 4px;
   --radius-r2: 8px;
   --radius-r3: 12px;
-  /* Motion (audit D1; docs/DESIGN.md): Carbon's productive curve is the default for every transition; the durations and the three
-     curves come from motion.ts, which writes --t-hover, --t-leave, --t-arrive, --t-travel, --ease, --ease-exit and --ease-x on the root
-     before the first render */
+  /* Motion (audit D1; docs/DESIGN.md): Carbon's productive curve is the default for every transition; the durations and the four
+     curves come from motion.ts, which writes --t-hover, --t-leave, --t-arrive, --t-travel, --ease, --ease-land, --ease-exit and --ease-x
+     on the root before the first render */
   --ease-*: initial;
   --default-transition-timing-function: var(--ease);
   --default-transition-duration: var(--t-hover);
@@ -296,6 +296,11 @@ button:not(:disabled) {
    small it is drawn (.tap; proposal 33, audit U7). web/scripts/smoke.mjs measures every control against these sizes. */
 /* in the components layer, so a control's own position utility (absolute, fixed) wins over .tap's relative */
 @layer components {
+  /* a row on its way to a new rank passes over the others, not through them; lit or open, it keeps the ground it has */
+  [data-sliding] {
+    background-color: var(--s1);
+    transition: none !important;
+  }
   .tap {
     position: relative;
   }
@@ -366,6 +371,9 @@ button:not(:disabled) {
 /* a plain fade in, in CSS, for marks that only appear (audit P6: the motion library is kept for what moves and leaves) */
 .ww-fade {
   animation: ww-fade var(--t-arrive) var(--ease) both;
+}
+.ww-fade-late {
+  animation: ww-fade var(--t-arrive) var(--ease) var(--t-leave) both;
 }
 @keyframes ww-fade {
   from {
@@ -497,9 +505,9 @@ button:not(:disabled) {
 }
 
 /* ---------------------------------------------------------------- motion system (proposal 16) */
-/* Four durations and three curves (Carbon). 120 ms: hover, a switch. 180 ms: a tab's underline, chips, anything leaving (--ease-exit).
-   240 ms: a pane, a drawer or a sheet arriving (--ease). 400 ms: anything that travels, a line drawing on, a lamp lighting (--ease-x,
-   expressive, no overshoot). Nothing loops. With reduced motion every move becomes a cut. */
+/* Four durations and four curves (Carbon). 120 ms: hover, a colour. 180 ms: a switch, chips, anything leaving (--ease-exit). 240 ms: a
+   pane, a drawer or a sheet arriving (--ease-land), a mark gliding to the next choice. 400 ms: anything that travels, digits rolling, a
+   line drawing on, a lamp lighting (--ease-x, expressive, no overshoot). Nothing loops. With reduced motion every move becomes a cut. */
 /* (the tokens themselves are in motion.ts) */
 /* a tripwire that lights grows in once, with no overshoot, and sends out one ring, then rests as a steady light */
 @keyframes lamp-pop {
@@ -548,6 +556,121 @@ button:not(:disabled) {
 :root[data-motion='reduced'] .lamp-pop,
 :root[data-motion='reduced'] .ww-draw {
   animation: none !important;
+}
+/* The mark of what is chosen (components/glide.tsx): a clip over an element as long as its row, whose two ends move apart. Each end is
+   a registered length, so it eases. Both take as long; the one that leads starts at full speed and the other from rest. */
+@property --glide-from {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --glide-to {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.ww-glide {
+  clip-path: inset(
+    var(--pad, 0px) var(--glide-to) var(--pad, 0px) var(--glide-from) round var(--round, var(--radius-r2))
+  );
+  transition:
+    --glide-from var(--t-arrive) var(--ease-x),
+    --glide-to var(--t-arrive) var(--ease-land),
+    opacity var(--t-leave) var(--ease);
+}
+.ww-glide[data-way='back'] {
+  transition-timing-function: var(--ease-land), var(--ease-x), var(--ease);
+}
+/* a pill is drawn only on its way, over the options, whose own ground and ink wait until it has landed */
+.ww-glide[data-pill] {
+  visibility: hidden;
+}
+[data-gliding] > .ww-glide[data-pill] {
+  visibility: visible;
+  z-index: var(--z-raised);
+}
+.ww-glide[data-pill] > span {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  padding: 0;
+}
+.ww-glide[data-pill] > span * {
+  color: inherit;
+}
+[data-gliding] > :not(.ww-glide) {
+  background: none !important;
+  color: var(--fg2) !important;
+  transition: none !important;
+}
+.ww-glide[data-glide='y'] {
+  clip-path: inset(
+    var(--glide-from) var(--pad, 0px) var(--glide-to) var(--pad, 0px) round var(--round, var(--radius-r2))
+  );
+}
+/* a switch: its thumb is that mark. long: the track inside its border; thumb: across; gap: between the two. */
+.ww-switch {
+  --long: 46px;
+  --thumb: 20px;
+  --gap: 3px;
+  width: calc(var(--long) + 2px);
+  height: calc(var(--thumb) + 2 * var(--gap) + 2px);
+}
+.ww-switch[data-size='sm'] {
+  --long: 32px;
+  --thumb: 14px;
+  --gap: 2px;
+}
+.ww-switch > .ww-glide {
+  --round: 999px;
+  --pad: var(--gap);
+  --lean: 0px;
+  --glide-from: var(--gap);
+  --glide-to: calc(var(--long) - var(--thumb) - var(--gap) - var(--lean));
+  transition-duration: var(--t-leave);
+}
+.ww-switch[data-on] > .ww-glide {
+  --glide-from: calc(var(--long) - var(--thumb) - var(--gap) - var(--lean));
+  --glide-to: var(--gap);
+}
+[role='switch']:active:not(:disabled) .ww-switch > .ww-glide {
+  --lean: 4px;
+}
+/* a place that is followed: its bookmark fills from the foot */
+.ww-fill {
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path var(--t-leave) var(--ease-x);
+}
+.ww-fill[data-on] {
+  clip-path: inset(0);
+}
+/* what was copied: the chain gives way to a tick that draws itself (components/ui.tsx, LinkGlyph) */
+.ww-copied > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--t-hover) var(--ease),
+    scale var(--t-leave) var(--ease-x),
+    stroke-dashoffset var(--t-arrive) var(--ease-x);
+}
+.ww-copied > :last-child {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+.ww-copied[data-on] > :first-child {
+  opacity: 0;
+  scale: 0.8;
+}
+.ww-copied[data-on] > :last-child {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+/* a rolling number keeps the line and the digits of the text it stands for */
+.ww-count {
+  line-height: 1;
+  /* the soft edge that digits roll through is padding, twice over; it takes no room */
+  --number-flow-mask-height: 0.15em;
+  margin-block: calc(-2 * round(nearest, 0.075em, 1px));
 }
 /* the Guide's live row: a callout lights its part in the row (the row's own columns, in BOARD_COLS order) */
 .guide-row [data-rule] {
@@ -627,6 +750,15 @@ a[target='_blank']:not(:has(svg)):not(:has(img))::after {
 }
 @utility duration-travel {
   transition-duration: var(--t-travel);
+}
+@utility ease-land {
+  transition-timing-function: var(--ease-land);
+}
+@utility ease-exit {
+  transition-timing-function: var(--ease-exit);
+}
+@utility ease-x {
+  transition-timing-function: var(--ease-x);
 }
 @utility z-raised {
   z-index: var(--z-raised);

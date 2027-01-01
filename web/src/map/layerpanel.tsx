@@ -5,9 +5,10 @@ import { AnimatePresence, m } from 'motion/react'
 import { Layers as LayersIcon, X } from 'lucide-react'
 import { useBackCloses } from '../components/pane'
 import { Popover, usePopover } from '../components/popover'
+import { Glide, SwitchLook } from '../components/glide'
 import { NowMark } from '../components/ui'
 import { useDialogFocus } from '../app/settings'
-import { EASE, T } from '../app/motion'
+import { EASE_EXIT, EASE_LAND, T } from '../app/motion'
 import { levelWord, warnWord } from '../data/data'
 import { AGES, LAYERS, type Layer, type Layers } from './layers'
 import { MUCH, SHADES, type Shade, type Tint } from './land'
@@ -86,7 +87,12 @@ export function MapBar({ bare, ...c }: Choices & { bare?: boolean }) {
         </Popover>
       </div>
       {!bare && c.onShade && (
-        <div role="group" aria-label="What the colours on the map show" className="flex border-l border-line pl-1 ml-1">
+        <div
+          role="group"
+          aria-label="What the colours on the map show"
+          className="relative ml-1 flex border-l border-line pl-1"
+        >
+          <Glide pill on={c.shade} className="inset-y-0 bg-s3 [--round:999px]" />
           {SCALES.map(s => (
             <button
               key={s}
@@ -94,7 +100,7 @@ export function MapBar({ bare, ...c }: Choices & { bare?: boolean }) {
               aria-pressed={c.shade === s}
               title={SHADES[s].says}
               onClick={() => c.onShade!(s)}
-              className={`h-7 whitespace-nowrap rounded-full px-3 transition-colors duration-hover ${c.shade === s ? 'bg-s3 text-fg' : 'text-fg2 hover:text-fg'}`}
+              className={`relative h-7 whitespace-nowrap rounded-full px-3 transition-colors duration-hover ${c.shade === s ? 'bg-s3 text-fg' : 'text-fg2 hover:text-fg'}`}
             >
               {SHADES[s].name}
             </button>
@@ -209,14 +215,7 @@ function Everything(c: Choices) {
                   {name}
                   <span className={line}>{says[k] ?? hint}</span>
                 </span>
-                <span
-                  aria-hidden
-                  className={`relative h-5 w-[34px] shrink-0 rounded-full border transition-colors duration-hover ${layers[k] ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}
-                >
-                  <i
-                    className={`absolute top-[2px] h-3.5 w-3.5 rounded-full transition-[left] duration-hover ${layers[k] ? 'left-[16px] bg-selink' : 'left-[2px] bg-fg2'}`}
-                  />
-                </span>
+                <SwitchLook on={layers[k]} size="sm" />
               </button>
               {k === 'incidents' && (
                 <div role="group" aria-label="How far back the ship reports go" className="mb-1 ml-8 flex gap-1">
@@ -292,7 +291,7 @@ export function LayerSheet({ open, onClose, ...c }: Choices & { open: boolean; o
           className="fixed inset-0 z-overlay flex items-end bg-black/40"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{ opacity: 0, transition: { duration: T.leave } }}
           transition={{ duration: T.hover }}
           onClick={onClose}
         >
@@ -304,8 +303,8 @@ export function LayerSheet({ open, onClose, ...c }: Choices & { open: boolean; o
             onClick={e => e.stopPropagation()}
             initial={{ y: 40 }}
             animate={{ y: 0 }}
-            exit={{ y: 40 }}
-            transition={{ duration: T.arrive, ease: EASE }}
+            exit={{ y: 40, transition: { duration: T.leave, ease: EASE_EXIT } }}
+            transition={{ duration: T.arrive, ease: EASE_LAND }}
             className="max-h-[80dvh] w-full overflow-y-auto overscroll-contain rounded-t-r3 border border-b-0 border-line2 bg-s1 px-4 pt-2 shadow-[var(--shadow)]"
             style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
           >

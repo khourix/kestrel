@@ -3,8 +3,8 @@
    "Places"): name the place first, compare a number with its own usual, say what isn't seen, and colour must be earned, so a
    reading and its lines are drawn grey until the place's gate has passed. */
 import type { ReactNode } from 'react'
-import { Bookmark } from 'lucide-react'
 import { useFollow } from '../app/follow'
+import { Kept } from '../components/glide'
 import { Lnk, Spark, Tag } from '../components/ui'
 import {
   DOMAIN_GROUP,
@@ -384,7 +384,7 @@ export function FollowButton({ id, name }: { id: string; name: string }) {
       /* the bookmark alone, filled when it is on, so the way back beside it keeps to one line */
       className={`tap grid h-8 w-8 shrink-0 place-items-center rounded-r2 transition-colors duration-hover hover:bg-s2 ${on ? 'text-fg' : 'text-fg2 hover:text-fg'}`}
     >
-      <Bookmark size={16} strokeWidth={1.6} aria-hidden fill={on ? 'currentColor' : 'none'} />
+      <Kept on={on} size={16} strokeWidth={1.6} />
     </button>
   )
 }

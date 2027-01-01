@@ -20,7 +20,7 @@ const qc = new QueryClient({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {/* motion's reduced feature set (audit P6), fetched after the first paint: animate and exit, no layout animation; strict refuses a full motion component */}
+    {/* motion's features (motion-features.ts, audit P6), fetched after the first paint; strict refuses a full motion component */}
     <LazyMotion features={() => import('./motion-features').then(r => r.default)} strict>
       <QueryClientProvider client={qc}>
         <PrefsProvider>

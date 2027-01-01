@@ -14,9 +14,10 @@ import {
   WHERE,
   type Permission,
 } from './follow'
-import { EASE, T } from './motion'
+import { EASE, EASE_EXIT, EASE_LAND, T } from './motion'
 import { NAME } from '../data/brand'
 import type { Shade } from '../map/land'
+import { Glide, SwitchLook } from '../components/glide'
 import { Tabs, tabPanel } from '../components/ui'
 
 /* Settings: a small sheet, not a page, in four groups so that each fits one screen: Display, Map, Notifications and Data. Saved in
@@ -332,7 +333,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
           className="fixed inset-0 z-overlay flex items-end justify-center bg-black/40 backdrop-blur-[2px] sm:items-start sm:pt-[max(4dvh,calc(50dvh-360px))]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{ opacity: 0, transition: { duration: T.leave } }}
           transition={{ duration: T.hover }}
           onClick={onClose}
         >
@@ -344,8 +345,8 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
             onClick={e => e.stopPropagation()}
             initial={{ y: 24, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 16, opacity: 0 }}
-            transition={{ duration: T.arrive, ease: EASE }}
+            exit={{ y: 16, opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }}
+            transition={{ duration: T.arrive, ease: EASE_LAND }}
             className="scroll-thin max-h-[92dvh] w-full max-w-[520px] overflow-y-auto rounded-t-r3 border border-line2 bg-s1 px-5 pt-4 shadow-[var(--shadow)] sm:rounded-r3"
             style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}
           >
@@ -385,7 +386,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                       <span className="mt-0.5 block text-2xs leading-normal text-fg2">{hint}</span>
                     </div>
                     <span
-                      className="inline-flex shrink-0 rounded-r2 border border-edge p-0.5 text-xs"
+                      className="relative inline-flex shrink-0 rounded-r2 border border-edge p-0.5 text-xs"
                       role="radiogroup"
                       aria-labelledby={`set-${k}`}
                       onKeyDown={e => {
@@ -399,9 +400,10 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                         if (to == null) return
                         e.preventDefault()
                         set({ [k]: opts[to][0] } as Partial<Prefs>)
-                        ;(e.currentTarget.children[to] as HTMLElement)?.focus()
+                        e.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[to]?.focus()
                       }}
                     >
+                      <Glide pill on={String(prefs[k])} className="inset-y-0.5 bg-s3" />
                       {opts.map(([v, label]) => (
                         <button
                           key={String(v)}
@@ -409,7 +411,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                           aria-checked={prefs[k] === v}
                           tabIndex={prefs[k] === v ? 0 : -1}
                           onClick={() => set({ [k]: v } as Partial<Prefs>)}
-                          className={`min-h-9 pointer-coarse:min-h-11 rounded-r2 px-3 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}
+                          className={`relative min-h-9 pointer-coarse:min-h-11 rounded-r2 px-3 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}
                         >
                           {label}
                         </button>
@@ -598,12 +600,9 @@ export function NotifySwitch({ compact = false }: { compact?: boolean }) {
           aria-describedby={line ? 'notify-why' : undefined}
           onClick={flip}
           disabled={busy || cannot}
-          className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-hover after:absolute after:-inset-2 after:content-[''] ${on ? 'border-sel bg-sel' : 'border-line2 bg-s3'}`}
+          className="relative shrink-0 rounded-full after:absolute after:-inset-2 after:content-['']"
         >
-          <i
-            className={`absolute top-[3px] h-5 w-5 rounded-full transition-[left] duration-hover ${on ? 'left-[23px] bg-selink' : 'left-[3px] bg-fg2'}`}
-            aria-hidden
-          />
+          <SwitchLook on={on} />
         </button>
       </div>
       {!cannot && <p className="mt-1 text-2xs leading-normal text-fg2">{WHERE} A closed page cannot notify.</p>}
