@@ -1,6 +1,6 @@
 site,state,dates,last_radar,last_optical,z,part,note,parts
 al_udeid,changed,2026-12-30,2026-12-30,2026-12-29,2.59,apron,,apron:changed:2.59:2026-12-30:63:52:42:57;ground:normal:-1.30:2026-12-30:527:564:552:580
-al_dhafra,normal,2026-12-29,2026-12-29,2026-12-28,-0.67,apron,,apron:normal:-0.67:2026-12-29:31:33:30:37;ground:normal:-0.73:2026-12-29:449:468:449:496
+al_dhafra,normal,2027-01-01,2027-01-01,2026-12-28,-0.67,apron,,apron:normal:-0.67:2027-01-01:30:34:29:39;ground:changed:-9.20:2027-01-01:211:427:196:438
 prince_sultan,normal,2026-12-25,2026-12-25,2026-12-27,1.69,apron,,apron:normal:1.69:2026-12-25:45:40:35:45
 ali_al_salem,normal,2026-12-28,2026-12-28,2026-12-25,0.00,apron,,apron:normal:0.00:2026-12-28:20:20:18:21;ground:normal:-1.83:2026-12-28:238:263:250:276
 muwaffaq_salti,normal,2026-12-29,2026-12-29,2026-12-27,0.67,apron,,apron:normal:0.67:2026-12-29:6:5:3:6;ground:changed:3.60:2026-12-29:208:178:168:191
