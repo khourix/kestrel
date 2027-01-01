@@ -66,13 +66,15 @@ THEATRES = {
 # war) or "tension" (a stand-off with no fighting).
 CONTEXT = {
     "ukraine": ("War under way", "2026-12", "war"),
-    "iran": ("Strikes at sea", "2026-12", "strikes"),
+    "iran": ("Strikes at sea", "2027-01", "strikes"),
     "gulf": ("Houthi strikes on Saudi Arabia", "2026-12", "strikes"),
     "lebanon": ("Israeli strikes under way", "2026-12", "strikes"),
     "yemen": ("Conflict under way", "2026-12", "war"),
     "israel": ("Conflict under way", "2026-12", "war"),
     "sudan": ("War under way", "2026-12", "war"),
     "drc": ("Conflict under way", "2026-12", "war"),
+    "southasia": ("Ceasefire holding", "2027-01", "tension"),
+    "scs": ("Stand-off at sea", "2027-01", "tension"),
 }
 NOW_TIERS = ("war", "strikes", "tension")
 # Country Now (countrynow.py, docs/COUNTRY_NOW_PLAN.md): iso3 -> (line, month it was set, tier), set by hand like CONTEXT and
