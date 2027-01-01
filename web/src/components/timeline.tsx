@@ -192,9 +192,18 @@ export function Timeline({
       ))}
     </div>
   )
-  /* the outline on the day that is shown, and a lighter one under the pointer: the dots keep their place */
+  /* the outline on the day that is shown goes from day to day under the dots, which keep their place */
+  const frame = (
+    <i
+      aria-hidden
+      data-day-frame
+      className="pointer-events-none absolute inset-y-0 left-0 rounded-r1 bg-s3 outline outline-1 outline-sel transition-transform duration-arrive ease-land"
+      style={{ width: `${100 / days.length}%`, transform: `translateX(${at * 100}%)` }}
+    />
+  )
+  /* a day, with a lighter ground under the pointer. What is after the day on show is faint. */
   const cell = (i: number) =>
-    `rounded-r1 ${i === at ? 'bg-s3 outline outline-1 outline-sel' : i === over ? 'bg-s3' : ''} ${day && i > at ? 'opacity-40' : ''}`
+    `relative rounded-r1 transition-opacity duration-leave ${i === over && i !== at ? 'bg-s3' : ''} ${day && i > at ? 'opacity-40' : ''}`
 
   /* ---- the head */
   const button =
@@ -264,12 +273,13 @@ export function Timeline({
             {tip}
             <div
               {...slider}
-              className="grid h-8 cursor-pointer touch-pan-y items-end gap-0.5 rounded-r1 outline-offset-2"
+              className="relative grid h-8 cursor-pointer touch-pan-y items-end rounded-r1 outline-offset-2"
             >
+              {frame}
               {all.map((n, i) => (
-                <span key={days[i]} aria-hidden className={`flex h-full items-end ${cell(i)}`}>
+                <span key={days[i]} aria-hidden className={`flex h-full items-end px-px ${cell(i)}`}>
                   <i
-                    className={`block w-full rounded-r1 ${i === at ? 'bg-sel' : i === over ? 'bg-fg3' : 'bg-edge'}`}
+                    className={`block w-full rounded-r1 transition-colors duration-leave ${i === at ? 'bg-sel' : i === over ? 'bg-fg3' : 'bg-edge'}`}
                     style={{ height: n ? `${18 + (n / most) * 82}%` : 1 }}
                   />
                 </span>
@@ -319,7 +329,8 @@ export function Timeline({
         </div>
         <div className="relative min-w-0 flex-1">
           {tip}
-          <div {...slider} className="grid cursor-pointer touch-pan-y rounded-r1 outline-offset-2">
+          <div {...slider} className="relative grid cursor-pointer touch-pan-y rounded-r1 outline-offset-2">
+            {frame}
             {days.map((d, i) => (
               <div key={d} aria-hidden className={cell(i)}>
                 {LANES.map(([k, , tone], row) => {
@@ -329,7 +340,7 @@ export function Timeline({
                     <span key={k} data-n={n || undefined} className="grid h-[15px] place-items-center">
                       {(n > 0 || !(k === 'fire' && noHeat(i))) && (
                         <i
-                          className="block aspect-square max-w-full rounded-full"
+                          className="block aspect-square max-w-full rounded-full transition-opacity duration-leave"
                           style={{
                             width: size,
                             background: n ? tone : 'var(--edge)',

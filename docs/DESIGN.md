@@ -93,8 +93,8 @@ Dark builds depth from surface steps and hairlines and has no shadow below level
 |---|---|
 | Hover | a surface or colour step, mouse only, 120 ms; never on a disabled control |
 | Focus | a 2 px ring in `--focus`, 2 px out, keyboard only |
-| Pressed | the 12 % `--state-press` layer over the control's own surface while it is held; nothing shrinks |
-| Selected | `bg-sel text-selink` for segmented controls; an underline for tabs; a left bar and `bg-s2` for rows |
+| Pressed | the 12 % `--state-press` layer over the control's own surface while it is held; nothing shrinks. A switch's thumb leans 4 px toward where it will go |
+| Selected | `bg-sel text-selink` for segmented controls; an underline for tabs; a left bar and `bg-s2` for rows. Going to another choice, the mark glides to it ("Motion") |
 | Disabled | `opacity: var(--disabled)` (0.4) and the not-allowed cursor, from one rule |
 | Loading | a still placeholder in the final layout's shape (`.ww-hold`), shown after 180 ms; nothing spins |
 | Empty | what will appear, why it is empty, and the one next step where there is one |
@@ -113,10 +113,28 @@ by name and position. Irregular samples (radar passes) are dots, not lines. A li
 
 ## Motion
 
-Four durations: 120 ms (hover, a switch), 180 ms (leaving), 240 ms (arriving: a pane, a drawer, a sheet), 400 ms (anything that
-travels, a line drawing on, a lamp lighting). Three curves from Carbon: productive entrance (0, 0, 0.38, 0.9) by default, productive
-exit (0.2, 0, 1, 0.9) for leaving, expressive (0.4, 0.14, 0.3, 1) for travel and one-off moments. Reduced motion, from the device
-or the app's setting, turns every move into a cut.
+Four durations: 120 ms (hover, a colour), 180 ms (leaving, a switch), 240 ms (arriving: a panel, a drawer, a sheet; the mark of what
+is chosen), 400 ms (anything that travels, digits rolling, a line drawing on, a lamp lighting). Four curves from Carbon. Nothing
+overshoots and nothing loops.
+
+| Curve | For | Speed as it ends, over its mean |
+|---|---|---|
+| `EASE` (0, 0, 0.38, 0.9) | the default: hover, colour, what arrives over a few px | 0.2 |
+| `EASE_LAND` (0, 0, 0.3, 1) | a large surface arriving: a panel, a drawer, a sheet, a page | 0.05 |
+| `EASE_EXIT` (0.2, 0, 1, 0.9) | what leaves | 1.8, as it is gone |
+| `EASE_X` (0.4, 0.14, 0.3, 1) | what travels: a row, digits, the globe beside a panel | 0.04 |
+
+- What is chosen has one mark, and it glides (`components/glide.tsx`): under tabs, in a segmented control, on the rail, on the timeline's
+  day. The edge that leads takes `EASE_LAND` and the one behind it `EASE_X`, so the mark stretches on the way and closes up as it lands.
+  A filled mark carries the words with it, so a letter changes colour where the edge passes. At rest the chosen option has its own
+  ground, and nothing of this is there.
+- A count rolls to its new value (`components/count.tsx`, NumberFlow) where the same count changes, never as it first appears or when the
+  figure starts to mean something else. The number itself stays text.
+- World's rows slide to their new place when the order, the day or the data changes. They pass over each other, not through.
+- The phone's sheet, let go, starts as fast as the finger let it go and comes to rest without passing its height (`release` in
+  `motion.ts`).
+- Reduced motion, from the device or the app's setting, turns every move into a cut.
+- `smoke.mjs` asks World's rows, a side panel, the mark and the timeline's day to move, as a move that never runs looks like a cut.
 
 ## Accessibility
 

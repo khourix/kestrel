@@ -4,11 +4,13 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type KeyboardEvent,
   type ErrorInfo,
 } from 'react'
 import { Link2, ArrowRight } from 'lucide-react'
+import { Glide } from './glide'
 import {
   levelVar,
   levelWord,
@@ -97,6 +99,41 @@ export async function copyText(t: string): Promise<boolean> {
     return false
   }
 }
+/* whether a link was copied a moment ago, which every Copy link button on the page shows (the shell sets it, App.tsx) */
+let copied = false
+const copies = new Set<() => void>()
+export const setCopied = (on: boolean) => {
+  if (on === copied) return
+  copied = on
+  copies.forEach(f => f())
+}
+const onCopies = (f: () => void) => {
+  copies.add(f)
+  return () => {
+    copies.delete(f)
+  }
+}
+/* a chain, and for as long as its message stands a tick that draws itself in the chain's place */
+export function LinkGlyph({ size, strokeWidth = 2 }: { size: number; strokeWidth?: number }) {
+  const on = useSyncExternalStore(onCopies, () => copied)
+  return (
+    <span aria-hidden data-on={on || undefined} className="ww-copied grid">
+      <Link2 size={size} strokeWidth={strokeWidth} />
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} />
+      </svg>
+    </span>
+  )
+}
 /* the Copy link button on a dossier or page: the shell copies the address with the view in it (App.tsx, ww-copy-link) */
 export function CopyLink({ className = '', icon = false }: { className?: string; icon?: boolean }) {
   /* beside the other icons of a page's head it is one of them */
@@ -109,7 +146,7 @@ export function CopyLink({ className = '', icon = false }: { className?: string;
         title="Copy link"
         className={`tap grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg ${className}`}
       >
-        <Link2 size={16} strokeWidth={1.6} aria-hidden />
+        <LinkGlyph size={16} strokeWidth={1.6} />
       </button>
     )
   return (
@@ -118,7 +155,7 @@ export function CopyLink({ className = '', icon = false }: { className?: string;
       onClick={() => dispatchEvent(new Event('ww-copy-link'))}
       className={`tap inline-flex min-h-8 shrink-0 items-center gap-2 rounded-r2 border border-edge px-3 text-2xs text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg ${className}`}
     >
-      <Link2 size={13} aria-hidden />
+      <LinkGlyph size={13} />
       {/* the narrowest phones keep the icon alone, so the way back beside it is not squeezed */}
       <span className="max-[389px]:sr-only">Copy link</span>
     </button>
@@ -341,10 +378,16 @@ export function Tabs<K extends string>({
         aria-label={label}
         className={
           chip
-            ? `flex gap-0.5 overflow-x-auto text-2xs ${className}`
-            : `inline-flex shrink-0 rounded-r2 border border-edge p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`
+            ? `relative flex gap-0.5 overflow-x-auto text-2xs ${className}`
+            : `relative inline-flex shrink-0 rounded-r2 border border-edge p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`
         }
       >
+        <Glide
+          pill
+          on={value}
+          n={tabs.length}
+          className={`bg-sel ${chip ? 'inset-y-0 [--round:999px]' : 'inset-y-0.5'}`}
+        />
         {tabs.map(([k, l, n]) => (
           <button
             key={k}
@@ -381,8 +424,9 @@ export function Tabs<K extends string>({
     <div
       role="tablist"
       aria-label={label}
-      className={`flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] ${sticky ? 'sticky top-[var(--stick,0px)] z-raised border-b border-line bg-s1' : ''} ${className}`}
+      className={`flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] ${sticky ? 'sticky top-[var(--stick,0px)] z-raised border-b border-line bg-s1' : 'relative'} ${className}`}
     >
+      <Glide on={value} n={tabs.length} inset={8} className="-bottom-px h-[2px] bg-sel" />
       {tabs.map(([k, l, n], i) => (
         <button
           key={k}
@@ -400,7 +444,6 @@ export function Tabs<K extends string>({
         >
           {l}
           {count(n)}
-          {value === k && <i className="ww-fade absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-sel" />}
         </button>
       ))}
     </div>

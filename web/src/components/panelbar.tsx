@@ -141,7 +141,7 @@ export function SidePanel({
       className={
         full
           ? 'absolute inset-0 z-sticky flex min-h-0 flex-col overflow-hidden @container'
-          : `absolute bottom-3 top-3 z-sticky flex min-h-0 flex-col overflow-hidden rounded-r3 @container transition-[transform,visibility] duration-arrive ease-out ${LOOK} ${side === 'list' ? 'left-3' : 'right-3'} ${open ? '' : `invisible ${side === 'list' ? '-translate-x-[calc(100%+24px)]' : 'translate-x-[calc(100%+24px)]'}`}`
+          : `absolute bottom-3 top-3 z-sticky flex min-h-0 flex-col overflow-hidden rounded-r3 @container transition-[translate,visibility] ${LOOK} ${side === 'list' ? 'left-3' : 'right-3'} ${open ? 'duration-arrive ease-land' : `invisible duration-leave ease-exit ${side === 'list' ? '-translate-x-[calc(100%+24px)]' : 'translate-x-[calc(100%+24px)]'}`}`
       }
     >
       <PanelHide.Provider value={full ? null : { side, hide }}>{children}</PanelHide.Provider>

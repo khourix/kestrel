@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { createPortal } from 'react-dom'
 import { m, AnimatePresence } from 'motion/react'
 import { useBackCloses } from './pane'
-import { EASE, T } from '../app/motion'
+import { EASE, EASE_LAND, T } from '../app/motion'
 
 /* The one popover (audit D2): a panel that opens from a button and floats over the page. Every popover in the app is this:
    the map's layer panel, the data health readout, the What changed list, and a glossary term's card.
@@ -133,7 +133,7 @@ export function Popover({
             aria-label={label}
             initial={{ y: 24, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: T.arrive, ease: EASE }}
+            transition={{ duration: T.arrive, ease: EASE_LAND }}
             onPointerDown={e => e.preventDefault()}
             className={`fixed inset-x-0 bottom-0 z-top rounded-t-r3 border-t border-line2 bg-s2 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] text-left text-sm leading-normal text-fg2 shadow-[var(--shadow)] ${className}`}
             style={style}

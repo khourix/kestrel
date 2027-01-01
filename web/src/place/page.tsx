@@ -19,6 +19,7 @@ import { cameFrom, goBack } from '../app/from'
 import { calm, pinTop } from '../components/pane'
 import { MapCredits } from '../components/credits'
 import { FullButton, HideButton, ICON, PanelFull, PanelStep, StepButtons } from '../components/panelbar'
+import { Glide } from '../components/glide'
 import { CopyLink, Failed, Lnk } from '../components/ui'
 import { PAGE_BAR_PHONE } from '../app/panels'
 import type { Route } from '../data/data'
@@ -317,6 +318,13 @@ export function PlacePage<K extends string>({
           data-sections
           className={`sticky z-sticky flex border-line bg-s1 px-3 ${phone ? 'top-[var(--ph,56px)] h-11 px-1' : 'top-0 h-10 items-center'} ${full && !phone ? 'mx-3 gap-1 rounded-r3 border' : 'justify-between border-b'}`}
         >
+          <Glide
+            on={s.at}
+            n={sections.length}
+            pill={!phone}
+            inset={phone ? 'text' : 0}
+            className={phone ? 'bottom-1.5 h-[2px] bg-sel' : 'inset-y-0 my-auto h-7 bg-s3'}
+          />
           {sections.map(([k, label]) => (
             <button
               key={k}
@@ -324,7 +332,7 @@ export function PlacePage<K extends string>({
               data-section={k}
               aria-current={s.at === k ? 'true' : undefined}
               onClick={e => pick(k, e.detail === 0)}
-              className={`whitespace-nowrap rounded-r2 px-2 text-xs leading-none transition-colors duration-hover ${phone ? 'h-11 max-[389px]:px-1' : 'h-7 @max-[350px]:px-1'} ${s.at === k ? 'text-fg max-[899px]:underline max-[899px]:decoration-sel max-[899px]:decoration-2 max-[899px]:underline-offset-8 min-[900px]:bg-s3' : 'text-fg2 hover:text-fg'}`}
+              className={`relative whitespace-nowrap rounded-r2 px-2 text-xs leading-none transition-colors duration-hover ${phone ? 'h-11 max-[389px]:px-1' : 'h-7 @max-[350px]:px-1'} ${s.at === k ? `text-fg ${phone ? '' : 'bg-s3'}` : 'text-fg2 hover:text-fg'}`}
             >
               {label}
             </button>

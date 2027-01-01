@@ -1,11 +1,13 @@
 /* The phone's sheet: one surface over the globe that holds the list or the open page (docs/DESIGN.md, "On a phone"). It rests at three
-   heights (app/panels.ts), follows the finger on its handle, and settles in the direction of the pull. At its lowest there is too little
-   of it to scroll, so there the whole sheet is its handle. */
+   heights (app/panels.ts), follows the finger on its handle, and settles in the direction of the pull, at first as fast as the finger let
+   it go. At its lowest there is too little of it to scroll, so there the whole sheet is its handle. */
 import { useLayoutEffect, useRef, type PointerEvent, type ReactNode } from 'react'
+import { release } from '../app/motion'
 import { PEEK, peekOf, settle, sheetTop, tapped, type Rest } from '../app/panels'
 
 const MOVED = 6 /* px a finger may stray in a tap */
 const GIVE = 12 /* px the sheet follows a finger past its highest and its lowest */
+const LATE = 80 /* ms before it let go in which the finger's speed is read: one that rested first throws nothing */
 
 export function Sheet({
   at,
@@ -31,14 +33,18 @@ export function Sheet({
   /* a pull that ended on a button must not press it */
   const pulled = useRef(false)
   const low = at === 'low' && !full
-  const put = (top: number | null) => {
+  /* how: on the finger, at once; let go, on a curve of its own; or to a rest, as the class says */
+  const put = (top: number, how: 'held' | 'rest' | { curve: string } = 'rest') => {
     const el = box.current
     if (!el) return
-    el.style.transitionDuration = top == null ? '' : '0s'
-    el.style.top = `${top ?? sheetTop(at, h, peek)}px`
+    el.style.transitionDuration = how === 'held' ? '0s' : how === 'rest' ? '' : 'var(--t-travel)'
+    el.style.transitionTimingFunction = typeof how === 'string' ? '' : how.curve
+    el.style.top = `${top}px`
   }
   useLayoutEffect(() => {
-    if (!full) put(null)
+    const top = sheetTop(at, h, peek)
+    /* let go, it is on its way there already */
+    if (!full && box.current?.style.top !== `${top}px`) put(top)
   }, [at, h, peek, full])
   /* the page's head as far as its marked end; once that has scrolled away, the usual share of the sheet */
   useLayoutEffect(() => {
@@ -57,25 +63,31 @@ export function Sheet({
   /* the pull is followed on the window: a quick mouse leaves the handle before it has moved far enough to count as one */
   const pull = (e: PointerEvent) => {
     if (e.button || !e.isPrimary) return
-    const from = sheetTop(at, h, peek),
-      y = e.clientY
-    let to = from,
+    const y = e.clientY
+    let from = sheetTop(at, h, peek),
+      to = from,
       on = false
+    const trail: [at: number, y: number][] = []
     const move = (e: globalThis.PointerEvent) => {
       if (!on && Math.abs(e.clientY - y) < MOVED) return
+      /* caught on its way, it is taken from where it is */
+      if (!on) from = box.current!.offsetTop
       on = true
+      trail.push([e.timeStamp, e.clientY])
       to = Math.max(sheetTop('high', h) - GIVE, Math.min(sheetTop('low', h, peek) + GIVE, from + e.clientY - y))
-      put(to)
+      put(to, 'held')
     }
     const end = (e: globalThis.PointerEvent) => {
       removeEventListener('pointermove', move)
       removeEventListener('pointerup', end)
       removeEventListener('pointercancel', end)
       if (!on) return
-      put(null)
-      if (e.type === 'pointercancel') return
+      if (e.type === 'pointercancel') return put(sheetTop(at, h, peek))
       pulled.current = true
-      const next = settle(at, to, h, peek)
+      const next = settle(at, to, h, peek),
+        rest = sheetTop(next, h, peek),
+        [t0, y0] = trail.find(([t]) => e.timeStamp - t <= LATE) ?? [0, e.clientY]
+      put(rest, { curve: release(rest - to, ((e.clientY - y0) / Math.max(1, e.timeStamp - t0)) * 1000) })
       if (next !== at) onRest(next)
     }
     addEventListener('pointermove', move)
@@ -102,7 +114,7 @@ export function Sheet({
       className={
         full
           ? 'absolute inset-x-0 bottom-0 top-14 z-raised flex flex-col'
-          : `absolute inset-x-0 bottom-0 z-raised flex flex-col rounded-t-r3 border-t border-line2 bg-s1 transition-[top] duration-arrive ease-out ${low ? 'touch-none' : ''}`
+          : `absolute inset-x-0 bottom-0 z-raised flex flex-col rounded-t-r3 border-t border-line2 bg-s1 transition-[top] duration-arrive ease-land ${low ? 'touch-none' : ''}`
       }
     >
       {!full && (

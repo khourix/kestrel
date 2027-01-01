@@ -11,8 +11,8 @@ import { wireName, type Tell } from '../data/data'
    Motion comes from motion.ts (audit D1): 120 ms hover, press, a switch; 180 ms a tab underline, chips, anything leaving; 240 ms
    a pane, a drawer, a sheet arriving; 400 ms re-rank, row to dossier, anything that travels. One easing curve. Nothing loops, and
    nothing moves unless you acted or the data changed. Reduced motion turns every move into a short cross-fade. */
-export { EASE, EASE_EXIT, EASE_X, T } from '../app/motion'
-import { EASE, EASE_EXIT, EASE_X, EASE_X_CSS, MS, T } from '../app/motion'
+export { EASE, EASE_EXIT, EASE_LAND, EASE_X, T } from '../app/motion'
+import { EASE, EASE_EXIT, EASE_LAND, EASE_X, EASE_X_CSS, MS, T } from '../app/motion'
 
 /* ---------------------------------------------------------------- Pane */
 /* A fixed-height region: a title row (with an aside), optional pinned tabs, a body that fills the rest, and a foot line for the
@@ -338,7 +338,7 @@ export function Drawer({
           role="complementary"
           aria-label={label}
           initial={{ x: dx, opacity: 0 }}
-          animate={{ x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } }}
+          animate={{ x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE_LAND } }}
           exit={{ x: dx, opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }}
           className={`z-chrome flex flex-col border-line bg-s1 ${phone ? `@container fixed outline-none ${maxWidth ? 'border-r shadow-[18px_0_40px_-18px_rgba(0,0,0,.6)]' : ''}` : `absolute inset-y-0 shadow-[-18px_0_40px_-18px_rgba(0,0,0,.6)] ${side === 'right' ? 'right-0 border-l' : 'left-0 border-r'}`} ${className}`}
           style={phone ? at! : { width }}
@@ -555,7 +555,7 @@ export function Slide({
         className={className}
         variants={{
           in: (d: number) => ({ x: 24 * d, opacity: 0 }),
-          at: { x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE } },
+          at: { x: 0, opacity: 1, transition: { duration: T.arrive, ease: EASE_LAND } },
           out: (d: number) => ({ x: -24 * d, opacity: 0, transition: { duration: T.leave, ease: EASE_EXIT } }),
         }}
         initial="in"

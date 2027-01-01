@@ -8,7 +8,6 @@ import {
   Moon,
   Search,
   SlidersHorizontal,
-  Link2,
   BookOpen,
   X,
   Map as MapIcon,
@@ -38,7 +37,20 @@ import { useSinceLastVisit } from './since'
 import { focusKey, goBack, restoreFocus, restoreScroll, scrollTop, titleWord } from './from'
 import { isPlace, isTabName, pathFor, PLACE_TABS, plainQuery } from './address'
 import { canMap } from '../map/can'
-import { Wordmark, Mark, Failed, copyText, Boundary, Shape, MapHold, NoMap, useOnline } from '../components/ui'
+import {
+  Wordmark,
+  Mark,
+  Failed,
+  copyText,
+  setCopied,
+  LinkGlyph,
+  Boundary,
+  Shape,
+  MapHold,
+  NoMap,
+  useOnline,
+} from '../components/ui'
+import { Glide } from '../components/glide'
 import {
   DetailBar,
   ListBar,
@@ -53,7 +65,7 @@ import { Sheet } from '../components/sheet'
 import * as P from './panels'
 import { countsLine, oneLine } from './oneline'
 import { inOrder, kindOfMark, marksOf } from '../data/marks'
-import { CoachMark, EASE, EASE_EXIT, T, useBackCloses, overlayStack } from '../components/pane'
+import { CoachMark, EASE, EASE_EXIT, EASE_LAND, T, useBackCloses, overlayStack } from '../components/pane'
 import { loadLayers, saveLayers, parseLayers, layersParam, isDefault, type Layers } from '../map/layers'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -134,7 +146,7 @@ type Way = -1 | 0 | 1
 const depth = () => Number((history.state as { n?: unknown } | null)?.n) || 0
 const PAGE_IN = {
   from: (w: Way) => ({ opacity: 0, x: 32 * w }),
-  here: { opacity: 1, x: 0, transition: { duration: T.arrive, ease: EASE } },
+  here: { opacity: 1, x: 0, transition: { duration: T.arrive, ease: EASE_LAND } },
   to: (w: Way) => ({ opacity: 0, x: -32 * w, transition: { duration: T.leave, ease: EASE_EXIT } }),
 }
 const NOTHING: P.Free = { left: 0, right: 0, top: 0, bottom: 0, w: 0, h: 0 }
@@ -526,13 +538,16 @@ function Shell({ brief }: { brief: Brief }) {
       : route.v === 'glossary' && route.term && !signal
         ? ', at the same term'
         : ''
+    const done = await copyText(href)
     setToast(
-      (await copyText(href))
+      done
         ? `Link copied. It opens this ${signal ? 'signal' : 'page'}${keeps}.`
         : `This browser did not allow copying. The link is ${href}`,
     )
+    setCopied(done)
   }, [route, signal, layers, day])
   useEffect(() => {
+    if (!toast?.startsWith('Link copied')) setCopied(false)
     if (!toast) return
     const t = setTimeout(() => setToast(null), toast.startsWith('Link copied') ? 3000 : 9000)
     return () => clearTimeout(t)
@@ -1214,9 +1229,6 @@ function Shell({ brief }: { brief: Brief }) {
         aria-current={navActive(k) ? 'page' : undefined}
         className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-2xs ${navActive(k) ? 'text-fg' : 'text-fg2'}`}
       >
-        {navActive(k) && (
-          <i className={`ww-fade absolute rounded-full bg-sel ${land ? 'left-0 h-8 w-[2px]' : 'top-0 h-[2px] w-8'}`} />
-        )}
         <I size={19} strokeWidth={1.6} />
         {label}
       </button>
@@ -1261,9 +1273,10 @@ function Shell({ brief }: { brief: Brief }) {
             >
               <nav
                 aria-label="Pages"
-                className="z-chrome flex flex-col border-r border-line bg-bg py-1"
+                className="relative z-chrome flex flex-col border-r border-line bg-bg py-1"
                 style={{ paddingLeft: 'env(safe-area-inset-left,0px)' }}
               >
+                <Glide axis="y" on={section} len={32} className="left-[env(safe-area-inset-left,0px)] w-[2px] bg-sel" />
                 {NAV.map(navBtn)}
               </nav>
               {mapCol && (
@@ -1369,6 +1382,7 @@ function Shell({ brief }: { brief: Brief }) {
               className="absolute inset-x-0 bottom-0 z-chrome flex h-16 border-t border-line bg-bg px-2"
               style={{ paddingBottom: 'env(safe-area-inset-bottom,0px)' }}
             >
+              <Glide on={section} len={32} className="top-0 h-[2px] bg-sel" />
               {NAV.slice(0, 4).map(navBtn)}
               <button
                 onClick={() => setMore(true)}
@@ -1377,9 +1391,6 @@ function Shell({ brief }: { brief: Brief }) {
                 aria-current={navActive('record') || navActive('glossary') ? 'page' : undefined}
                 className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-2xs ${navActive('record') || navActive('glossary') ? 'text-fg' : 'text-fg2'}`}
               >
-                {(navActive('record') || navActive('glossary')) && (
-                  <i className="ww-fade absolute top-0 h-[2px] w-8 rounded-full bg-sel" />
-                )}
                 <Ellipsis size={19} strokeWidth={1.6} />
                 More
               </button>
@@ -1427,7 +1438,11 @@ function Shell({ brief }: { brief: Brief }) {
           className="ww-wide grid h-full overflow-hidden bg-bg text-fg"
           style={{ gridTemplateColumns: `${lay.rail}px minmax(0,1fr)` }}
         >
-          <nav aria-label="Pages" className="z-sticky flex flex-col items-center gap-1 border-r border-line bg-bg py-3">
+          <nav
+            aria-label="Pages"
+            className="relative z-sticky flex flex-col items-center gap-1 border-r border-line bg-bg py-3"
+          >
+            <Glide axis="y" on={section} inset={12} className="left-0 w-[2px] bg-sel" />
             <button
               onClick={() => go({ v: 'brief' })}
               aria-label={`${NAME}, back to World`}
@@ -1476,7 +1491,7 @@ function Shell({ brief }: { brief: Brief }) {
               </button>
               {offer && tour == null && <TourOffer start={startTour} later={notNow} phone={false} />}
               <button onClick={copyLink} aria-label="Copy link" title="Copy link to this page" className={icon}>
-                <Link2 size={15} />
+                <LinkGlyph size={15} />
               </button>
               <NotificationBell brief={brief} live={live} go={go} all={openChanges} needLive={loadLive} />
               <Boundary what="data health" float>
@@ -1693,7 +1708,6 @@ function RailButton({
       aria-current={on ? 'page' : undefined}
       className={`relative flex h-[50px] w-[60px] flex-col max-[1100px]:w-14 items-center justify-center gap-1 rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
     >
-      {on && <i className="ww-fade absolute -left-1.5 bottom-3 top-3 w-[2px] rounded-r1 bg-sel" />}
       <span className="grid h-5 place-items-center" aria-hidden>
         {children}
       </span>

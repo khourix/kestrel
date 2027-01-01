@@ -1,7 +1,7 @@
 /* Today, World's right panel with no place open: four counts, the theatre furthest above its usual, and what changed, one row to an event
    (docs/DESIGN.md, "The right panel"). On a phone it is the second part of World. A past day picked on the timeline shows that day's
    counts and its list. */
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useIsPresent } from 'motion/react'
 import { MonitorPlay } from 'lucide-react'
 import {
@@ -19,6 +19,7 @@ import { byDay, eventRows, last30, perDay, week } from '../data/events'
 import { byStatus, stateOf, timesUsual } from '../data/list'
 import { feedKey, type Since } from '../app/since'
 import { useReplay, type Replay } from '../app/replay'
+import { Count } from '../components/count'
 import { Lnk, Tabs } from '../components/ui'
 import { EventDays } from '../components/eventlist'
 import { ICON } from '../components/panelbar'
@@ -261,6 +262,9 @@ export function Tiles({
   go: Go
 }) {
   const tiles = useMemo(() => tilesOf(brief, days, at, rp), [brief, days, at, rp])
+  /* today's tile is a link and a past day's is not, so the number starts again there, from what the same tile showed last */
+  const [shown, setShown] = useState<Record<string, number | null>>({})
+  useEffect(() => setShown(Object.fromEntries(tiles.map(t => [t.id, t.n]))), [tiles])
   const box = 'grid h-full grid-rows-[auto_auto_1fr] gap-1 rounded-r3 border border-line bg-s2 px-3 py-3'
   return (
     <ul aria-label={rp ? 'That day' : 'This week'} className="grid grid-cols-2 gap-2">
@@ -268,7 +272,7 @@ export function Tiles({
         const body = (
           <>
             <b data-count={t.n ?? ''} className="num text-xl font-medium leading-none tracking-tight text-fg">
-              {t.n == null ? '–' : t.n.toLocaleString('en-US')}
+              {t.n == null ? '–' : <Count n={t.n} from={shown[t.id]} />}
             </b>
             <span className="text-2xs leading-snug text-fg2">
               {t.words}
@@ -304,7 +308,7 @@ function DayBars({ v, at, color }: { v: number[]; at: number; color: string }) {
       {v.map((n, i) => (
         <i
           key={i}
-          className={`min-w-0 flex-1 rounded-t-r1 ${i > at - 7 && i <= at ? '' : 'opacity-40'}`}
+          className={`min-w-0 flex-1 rounded-t-r1 transition-opacity duration-leave ${i > at - 7 && i <= at ? '' : 'opacity-40'}`}
           style={{ height: n ? `${Math.max(12, (100 * n) / most)}%` : 1, background: n ? color : 'var(--edge)' }}
         />
       ))}

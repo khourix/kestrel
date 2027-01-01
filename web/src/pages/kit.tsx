@@ -18,6 +18,8 @@ import {
   Block,
   Section,
 } from '../components/ui'
+import { Count } from '../components/count'
+import { Kept, SwitchLook } from '../components/glide'
 import { Popover, usePopover } from '../components/popover'
 import { Tile } from './views'
 import { VList } from '../components/vlist'
@@ -130,6 +132,7 @@ export default function Kit() {
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<string | null>(null)
   const [coach, setCoach] = useState(false)
+  const [flip, setFlip] = useState(true)
   const [seg, setSeg] = useState<'a' | 'b'>('a')
   const q = new URLSearchParams(location.search),
     solo = q.has('solo')
@@ -389,6 +392,27 @@ export default function Kit() {
                 ['All', 'All', 31],
               ]}
             />
+            <span className="k text-2xs text-fg3">a switch, medium and small; a place that is followed</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={flip}
+              aria-label="Switches"
+              onClick={() => setFlip(!flip)}
+              className="tap flex items-center gap-4 self-start text-fg"
+            >
+              <SwitchLook on={flip} />
+              <SwitchLook on={flip} size="sm" />
+              <Kept on={flip} size={16} strokeWidth={1.6} />
+            </button>
+            <span className="k text-2xs text-fg3">a count, which rolls to its new value</span>
+            <button
+              type="button"
+              onClick={() => setFlip(!flip)}
+              className="num tap self-start text-xl font-medium leading-none tracking-tight text-fg"
+            >
+              <Count n={flip ? 1204 : 87} />
+            </button>
           </section>
 
           <section className={part} aria-label="Sparkline">

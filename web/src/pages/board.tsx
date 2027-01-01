@@ -38,6 +38,7 @@ import { usePrefs } from '../app/settings'
 import { Tabs, Explain, NowMark, hoverTheatre, useHoveredTheatre, Lnk } from '../components/ui'
 import { DANGER_FULL, Meter } from '../components/meter'
 import { MonthsSpark } from '../components/months'
+import { Kept } from '../components/glide'
 import { VList } from '../components/vlist'
 import { Bookmark, CircleHelp } from 'lucide-react'
 import { followKey, keyRoute, parseKey, useFollow } from '../app/follow'
@@ -279,11 +280,13 @@ export function Board({
     const k = ids.indexOf(cur)
     for (const id of [ids[k - 1], ids[k + 1]]) if (id && !id.includes(':')) prefetch(id)
   }, [cur, list])
+  const slide = [order, rp ? 'past' : 'now', ...ids].join()
   const row = (t: BriefTheatre, i: number, all: BriefTheatre[]) => (
     <BoardRow
       key={t.id}
       t={t}
       i={i}
+      slide={slide}
       rise={first.current}
       on={sel === t.id}
       at={!live && at === t.id}
@@ -308,9 +311,6 @@ export function Board({
       go={go}
       flow={flow}
     />
-  )
-  const head = (t: string) => (
-    <div className="shrink-0 px-4 pb-1 pt-2 text-2xs font-medium text-fg2 @max-[397px]:px-3">{t}</div>
   )
   const none = !places ? (
     <p className="px-4 py-3 text-xs text-fg3">Loading the countries.</p>
@@ -407,21 +407,23 @@ export function Board({
           </span>
         </Heads>
       )}
-      <div
+      <m.div
+        layoutScroll={!flow}
         className={flow ? '' : 'scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden'}
         data-list="theatres"
       >
+        {/* one run of rows in both orders, so that each keeps its element and slides to its place under its region */}
         {order === 'status'
           ? sorted.map(row)
-          : regions.map(r => (
-              <div key={r.id} role="group" aria-label={r.name} className="contents">
-                {head(r.name)}
-                {r.rows.map(row)}
-              </div>
-            ))}
+          : regions.flatMap(r => [
+              <h2 key={`region ${r.id}`} className={`ww-fade-late ${HEAD}`}>
+                {r.name}
+              </h2>,
+              ...r.rows.map(row),
+            ])}
         {kept.length > 0 && (
           <div role="group" aria-label="Sea lanes and sites you follow" data-following className="shrink-0">
-            {head('Sea lanes and sites you follow')}
+            <div className={HEAD}>Sea lanes and sites you follow</div>
             {kept.map(place)}
           </div>
         )}
@@ -440,11 +442,13 @@ export function Board({
             The attacks against their usual are not kept per day.
           </p>
         )}
-      </div>
+      </m.div>
       <Foot list={list} countries={places?.filter(p => p.k === 'c')} go={go} flow={flow} more={more} />
     </section>
   )
 }
+/* the name over a group of rows */
+const HEAD = 'shrink-0 px-4 pb-1 pt-2 text-2xs font-medium text-fg2 @max-[397px]:px-3'
 
 /* the heads over the columns, hidden from a screen reader: each row says its own facts in full */
 const Heads = ({ cols, children }: { cols: string; children: ReactNode }) => (
@@ -547,7 +551,7 @@ function FollowMark({ k, name }: { k: string; name: string }) {
       title={on ? `Following ${name}. Press to stop.` : `Follow ${name}: be told when it changes, or start on it`}
       className={`tap absolute left-0 top-0 grid h-full w-4 place-items-center opacity-0 transition-opacity duration-hover focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:hidden @max-[397px]:w-3 ${on ? 'text-fg' : 'text-fg3 hover:text-fg'}`}
     >
-      <Bookmark size={10} strokeWidth={on ? 2.2 : 1.7} fill={on ? 'currentColor' : 'none'} aria-hidden />
+      <Kept on={on} size={10} strokeWidth={on ? 2.2 : 1.7} />
     </button>
   )
 }
@@ -581,6 +585,7 @@ export function BoardRow({
   day,
   flow = false,
   parts = false,
+  slide,
   dayIs = levelWord,
 }: {
   t: BriefTheatre
@@ -593,9 +598,12 @@ export function BoardRow({
   flow?: boolean
   /* the last row of its state */
   parts?: boolean
+  /* the order of the whole list: the row is measured, and slides, only when this changes */
+  slide?: string
   /* a past day's level in the words of that day */
   dayIs?: (l: string) => string
 }) {
+  const own = useRef<HTMLDivElement>(null)
   const prefetch = usePrefetchTheatre()
   const lit = useHoveredTheatre() === t.id
   const { prefs } = usePrefs()
@@ -637,6 +645,10 @@ export function BoardRow({
   return (
     <m.div
       layout={st ? false : 'position'}
+      layoutDependency={slide}
+      ref={own}
+      onLayoutAnimationStart={() => own.current?.setAttribute('data-sliding', '')}
+      onLayoutAnimationComplete={() => own.current?.removeAttribute('data-sliding')}
       transition={{ layout: { duration: T.travel, ease: EASE_X } }}
       data-row={t.id}
       data-tall={tall || undefined}

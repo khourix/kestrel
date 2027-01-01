@@ -8,6 +8,7 @@ import type { FeatureCollection } from 'geojson'
 import coarse from 'world-atlas/countries-110m.json'
 import { FRAMES, labelPoint } from './frames'
 import { warningByCountry } from '../data/facts'
+import { MS, easeX } from '../app/motion'
 import { useReplay, WINDOW } from '../app/replay'
 import {
   levelWord,
@@ -1155,6 +1156,8 @@ export function MapView({
   const whole = useRef(true)
   /* what this render has the camera do: a page that opened frames its place, and a panel that opened at the same time adds nothing */
   const framed = useRef(false)
+  /* on its way to the whole globe: a panel that changes now has it start again, and not stop half way round */
+  const flight = useRef(false)
   const home = () => {
     const m = map.current
     if (!m) return
@@ -1166,6 +1169,8 @@ export function MapView({
       duration: reduced() ? 0 : 1200,
       essential: true,
     })
+    flight.current = m.isMoving()
+    m.once('moveend', () => (flight.current = false))
   }
   const frame = () => {
     const m = map.current
@@ -1234,19 +1239,23 @@ export function MapView({
   useEffect(() => {
     const m = map.current,
       also = framed.current
-    framed.current = false
     if (!m || !ready || also) return
-    if (!whole.current && m.isMoving()) return void frame()
+    if (m.isMoving() && (!whole.current || flight.current)) return void frame()
     const c = m.getCenter()
     m.easeTo({
       center: c,
       /* the globe is one size at every latitude; its zoom is not */
       zoom: whole.current && !flat ? wholeZoom(m) + Math.log2(cosd(c.lat) / cosd(HOME[1])) : m.getZoom(),
       padding: padded(),
-      duration: reduced() ? 0 : 400,
+      duration: reduced() ? 0 : MS.travel,
+      easing: easeX,
       essential: true,
     })
   }, [free.left, free.right, free.bottom, room?.free.w, room?.free.h, under])
+  /* after every render, not only one in which a panel changed: a place framed again for newer data would else hold back the next panel */
+  useEffect(() => {
+    framed.current = false
+  })
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
