@@ -227,7 +227,7 @@ export function Bettors({ w }: { w: Warning }) {
                 >
                   {cap(m.what)}
                   {m.counts === false && <span className="text-2xs text-fg3">, not counted here</span>}
-                  <ExternalLink size={11} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />
+                  <ExternalLink size={12} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />
                 </span>
                 <b className="num font-medium">{warnPct(m.p)}</b>
                 <span aria-hidden className="col-span-2 h-1 overflow-hidden rounded-full bg-z0">

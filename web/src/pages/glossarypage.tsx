@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { Search, Play, ArrowLeft } from 'lucide-react'
+import { Play, ArrowLeft } from 'lucide-react'
 import { TERMS, ORDER, type TermKey } from '../data/glossary'
 import { BoardRow } from './board'
 import { byStatus } from '../data/list'
-import { Lnk, NowMark, Door, Opening } from '../components/ui'
+import { BTN, Field, PAGE, PageTop } from '../components/control'
+import { Lnk, NowMark, Door, Opening, useWidth } from '../components/ui'
 import { LightPanel, Keys } from '../components/pane'
 import { GRADE_WORD, GRADE_SAYS, gradeAll, gradeClass, type Grade } from '../data/grade'
 import {
@@ -43,6 +44,7 @@ export function GlossaryView({
   phone?: boolean
 }) {
   const [q, setQ] = useState('')
+  const [box, w] = useWidth<HTMLDivElement>()
   const at = term && (term in TERMS || term === 'keys' || term === 'sources') ? term : 'read'
   const [index, setIndex] = useState(!term || term === 'read')
   useEffect(() => {
@@ -67,7 +69,7 @@ export function GlossaryView({
           setIndex(false)
         }}
         aria-current={at === k ? 'true' : undefined}
-        className={`flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 items-center justify-between gap-2 rounded-r2 px-3 py-1 text-sm transition-colors duration-hover ${at === k ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
+        className={`flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 items-center justify-between gap-2 rounded-r2 px-2 py-1 text-xs transition-colors duration-hover max-[899px]:text-sm ${at === k ? 'bg-s3 font-medium text-fg shadow-[inset_2px_0_0_var(--sel)]' : 'text-fg2 hover:bg-hover hover:text-fg'}`}
       >
         {label}
         {aside}
@@ -76,39 +78,39 @@ export function GlossaryView({
   )
   const nav = (
     <nav aria-label="Guide index" className="flex h-full min-h-0 flex-col">
-      <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Guide</h1>
       {/* the opening (audit B4) */}
-      <Opening
-        className="mt-2"
-        sentence={`${ORDER.length} words and numbers ${NAME} uses, each in one plain sentence, with where it comes from, and every source with its licence.`}
-        how={
-          <>
-            Pick a word to read what it means, where it comes from and how it moves. A word with a dotted underline
-            anywhere in {NAME} opens its entry here; ? opens this guide from any page. {NAME} was called {FORMER} until
-            December 2026.
-          </>
+      <PageTop
+        title="Guide"
+        lead={
+          <Opening
+            sentence={`${ORDER.length} words and numbers ${NAME} uses, each in one plain sentence, with where it comes from, and every source with its licence.`}
+            how={
+              <>
+                Pick a word to read what it means, where it comes from and how it moves. A word with a dotted underline
+                anywhere in {NAME} opens its entry here; ? opens this guide from any page. {NAME} was called {FORMER}{' '}
+                until December 2026.
+              </>
+            }
+          />
         }
       />
-      <label className="mt-3 flex h-9 max-[899px]:h-11 shrink-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-3 focus-within:border-line2">
-        <Search size={14} className="text-fg3" aria-hidden />
-        <input
-          value={q}
-          onChange={e => setQ(e.target.value)}
-          placeholder="Find a word"
-          aria-label="Find a word in the guide"
-          className="w-full bg-transparent text-sm outline-none placeholder:text-fg3"
-        />
-      </label>
+      <Field
+        label="Find a word in the guide"
+        placeholder="Find a word"
+        value={q}
+        onChange={e => setQ(e.target.value)}
+        className="mt-3 shrink-0"
+      />
       <div className="scroll-thin mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
         {!q && (
           <>
-            <p className="eyebrow mb-1 px-3">Start here</p>
+            <p className="eyebrow mb-1 px-2">Start here</p>
             <ul>
               {item('read', 'How to read it')}
               <li>
                 <button
                   onClick={() => dispatchEvent(new Event('ww-tour'))}
-                  className="flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 w-full items-center justify-between rounded-r2 px-3 text-left text-sm text-fg2 hover:bg-s2 hover:text-fg"
+                  className="flex min-h-8 pointer-coarse:min-h-11 max-[899px]:min-h-11 w-full items-center justify-between rounded-r2 px-2 text-left text-xs text-fg2 transition-colors duration-hover hover:bg-hover hover:text-fg max-[899px]:text-sm"
                 >
                   Take the tour
                   <Play size={12} aria-hidden />
@@ -118,11 +120,11 @@ export function GlossaryView({
             </ul>
           </>
         )}
-        <p className="eyebrow mb-1 mt-4 px-3">Words and numbers</p>
+        <p className="eyebrow mb-1 mt-4 px-2">Words and numbers</p>
         <ul>
           {terms.map(k => item(k, TERMS[k].term))}
           {!terms.length && (
-            <li className="px-3 py-2 text-xs text-fg3">
+            <li className="px-2 py-2 text-xs text-fg3">
               No word matches.{' '}
               <button type="button" className="tap lnk" onClick={() => setQ('')}>
                 Clear the search
@@ -132,7 +134,7 @@ export function GlossaryView({
         </ul>
         {!q && (
           <>
-            <p className="eyebrow mb-1 mt-4 px-3">Sources and credits</p>
+            <p className="eyebrow mb-1 mt-4 px-2">Sources and credits</p>
             <ul>{item('sources', 'Every source and its licence')}</ul>
           </>
         )}
@@ -153,9 +155,17 @@ export function GlossaryView({
   const seq = ['read', ...ORDER, 'sources'],
     nx = seq[seq.indexOf(at) + 1]
   const nxName = nx === 'sources' ? 'Every source and its licence' : nx ? TERMS[nx as TermKey]?.term : null
+  if (phone && w >= 720)
+    /* a tablet held upright: the index stays beside the page, as on a laptop, and the page scrolls with the screen */
+    return (
+      <div ref={box} className={`grid grid-cols-[240px_minmax(0,1fr)] gap-6 pb-4 ${PAGE}`}>
+        <div className="sticky top-[calc(var(--ph,56px)+12px)] h-[calc(100dvh-144px)]">{nav}</div>
+        <div className="@container min-w-0">{page}</div>
+      </div>
+    )
   if (phone)
     return (
-      <div className="flex flex-col px-3 pb-4 pt-3">
+      <div ref={box} className={`flex flex-col pb-4 ${PAGE}`}>
         {index ? (
           nav
         ) : (
@@ -180,7 +190,7 @@ export function GlossaryView({
   return (
     /* the word list narrows on a tablet so the page beside it keeps room for its cards (click-through audit) */
     <div className="grid h-full min-h-0 grid-cols-[clamp(240px,22vw,320px)_minmax(0,1fr)]">
-      <div className="min-h-0 border-r border-line px-4 pb-3 pt-5">{nav}</div>
+      <div className={`min-h-0 border-r border-line pb-3 ${PAGE}`}>{nav}</div>
       <div className="@container scroll-thin min-h-0 overflow-y-auto px-5 pb-4 pt-4">{page}</div>
     </div>
   )
@@ -412,17 +422,11 @@ function Read({ brief, go, phone }: { brief?: Brief; go: Go; phone: boolean }) {
         </section>
       </div>
       <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-r3 border border-line bg-s1 px-4 py-2">
-        <button
-          onClick={() => dispatchEvent(new Event('ww-tour'))}
-          className="tap grid h-9 w-9 place-items-center rounded-full bg-sel text-selink"
-          aria-label="Take the tour"
-        >
-          <Play size={14} fill="currentColor" className="translate-x-px" />
+        <button onClick={() => dispatchEvent(new Event('ww-tour'))} className={BTN.quiet}>
+          <Play size={12} fill="currentColor" aria-hidden />
+          Take the tour
         </button>
-        <p className="text-sm">
-          <b className="font-medium">Take the tour</b>{' '}
-          <span className="text-fg2">· four steps on the real screen, under a minute</span>
-        </p>
+        <p className="text-xs text-fg2">Four steps on the real screen, under a minute</p>
         <Keys
           className="ml-auto"
           items={[
@@ -499,20 +503,11 @@ function Term({ k, go }: { k: TermKey; go: Go }) {
       </p>
       <div className="mt-5 flex gap-2">
         {near.map(n => (
-          <Lnk
-            key={n}
-            to={{ v: 'glossary', term: n }}
-            go={go}
-            className="inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2 hover:border-fg3 hover:text-fg"
-          >
+          <Lnk key={n} to={{ v: 'glossary', term: n }} go={go} className={BTN.quiet}>
             {TERMS[n].term}
           </Lnk>
         ))}
-        <Lnk
-          to={{ v: 'glossary', term: 'read' }}
-          go={go}
-          className="inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2 hover:border-fg3 hover:text-fg"
-        >
+        <Lnk to={{ v: 'glossary', term: 'read' }} go={go} className={BTN.quiet}>
           How to read it
         </Lnk>
       </div>

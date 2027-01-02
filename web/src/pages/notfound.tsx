@@ -83,9 +83,9 @@ export function NotFound({
       <button
         type="button"
         onClick={openSearch}
-        className="mt-4 flex h-11 w-full items-center gap-3 rounded-r2 border border-edge bg-s1 px-4 text-left text-sm text-fg2 hover:border-fg3"
+        className="mt-4 flex h-11 w-full items-center gap-3 rounded-r2 border border-edge bg-s1 px-4 text-left text-sm text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg"
       >
-        <Search size={15} aria-hidden />
+        <Search size={16} aria-hidden />
         Search theatres, places, signals
       </button>
       <div className="mt-3 flex flex-wrap gap-2">

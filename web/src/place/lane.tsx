@@ -225,7 +225,7 @@ export function AttackedCard({ l, go }: { l: LaneFile; go: Go }) {
             <ShipSign attack={x.attack} />
             <span className="min-w-0 leading-5 text-fg">
               {where(x.text, l.name)}
-              {!x.id && <ExternalLink size={11} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />}
+              {!x.id && <ExternalLink size={12} className="ml-1 inline text-fg3 group-hover:text-fg" aria-hidden />}
             </span>
             <span className="num whitespace-nowrap leading-5 text-fg3">{shortDate(x.day)}</span>
           </>

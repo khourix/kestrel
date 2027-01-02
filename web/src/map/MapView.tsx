@@ -1590,7 +1590,7 @@ export function MapView({
     /* a siren that sounds now comes before the marks that may not fit */
     .sort((a, b) => (sounds ? Number(b === 'sirens') - Number(a === 'sirens') : 0))
   const ctl =
-    'grid h-8 w-8 max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
+    'grid h-8 w-8 max-[899px]:h-11 max-[899px]:w-11 place-items-center text-fg2 transition-colors duration-hover hover:bg-fill2 hover:text-fg'
 
   return (
     <div className="absolute inset-0 select-none overflow-hidden bg-bg">
@@ -1760,9 +1760,9 @@ export function MapView({
             onClick={() => setSheet(true)}
             aria-label={`Map layers, ${marksOn.length} shown`}
             aria-haspopup="dialog"
-            className={`absolute right-4 top-[66px] z-raised grid h-11 w-11 place-items-center rounded-full text-fg2 shadow-[var(--shadow)] ${glass}`}
+            className={`absolute right-4 top-[66px] z-raised grid h-11 w-11 place-items-center rounded-r2 text-fg2 ${glass}`}
           >
-            <LayersIcon size={18} />
+            <LayersIcon size={20} />
           </button>
         )}
         {!wide && <LayerSheet {...choices} open={sheet} onClose={() => setSheet(false)} />}
@@ -1770,7 +1770,7 @@ export function MapView({
         {!wall && under == null && (
           <div
             data-map-part="zoom"
-            className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass.replace('border-line', 'border-edge')}`}
+            className={`absolute z-raised flex flex-col overflow-hidden rounded-r2 ${glass}`}
             style={{ right: wide ? 14 : 16, bottom: wide ? 24 : 16 }}
           >
             <button aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1)} className={ctl}>

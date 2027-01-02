@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { m, AnimatePresence } from 'motion/react'
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, X } from 'lucide-react'
 import { wireName, type Tell } from '../data/data'
+import { BTN, chip } from './control'
 
 /* The one-screen kit (design proposal "One screen per question", 2 Dec 2026). The page never scrolls; going deeper is always one of
    three moves: pinned tabs, a pager or day stepper, or a drawer. A list of like things may scroll inside its own pane (version B of
@@ -49,7 +50,7 @@ export function Pane({
       {(title || aside) && (
         <div className="flex min-w-0 shrink-0 items-baseline justify-between gap-x-3 px-4 pb-2 pt-3">
           {title && (
-            <h2 id={id} className="eyebrow min-w-0 truncate">
+            <h2 id={id} className="cardhead min-w-0 truncate">
               {title}
             </h2>
           )}
@@ -166,8 +167,6 @@ export function Pager({
 }) {
   useArrowKeys(keys && pages > 1, prev, next)
   if (total === 0) return null
-  const btn =
-    'tap grid h-7 w-7 place-items-center rounded-r1 border border-edge text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg'
   const P = vertical ? ChevronUp : ChevronLeft,
     N = vertical ? ChevronDown : ChevronRight
   return (
@@ -191,17 +190,23 @@ export function Pager({
       </span>
       {pages > 1 && (
         <>
-          <button type="button" onClick={prev} disabled={page === 0} aria-label={`Previous ${label}`} className={btn}>
-            <P size={13} aria-hidden />
+          <button
+            type="button"
+            onClick={prev}
+            disabled={page === 0}
+            aria-label={`Previous ${label}`}
+            className={BTN.step}
+          >
+            <P size={14} aria-hidden />
           </button>
           <button
             type="button"
             onClick={next}
             disabled={page >= pages - 1}
             aria-label={`Next ${label}`}
-            className={btn}
+            className={BTN.step}
           >
-            <N size={13} aria-hidden />
+            <N size={14} aria-hidden />
           </button>
         </>
       )}
@@ -352,12 +357,7 @@ export function Drawer({
 }
 export function DrawerClose({ onClose, label = 'Close' }: { onClose: () => void; label?: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClose}
-      aria-label={label}
-      className="tap grid h-8 w-8 shrink-0 place-items-center rounded-r1 text-fg3 hover:bg-s2 hover:text-fg"
-    >
+    <button type="button" onClick={onClose} aria-label={label} className={BTN.icon}>
       <X size={16} />
     </button>
   )
@@ -428,7 +428,8 @@ export function LightPanel({
 }
 
 /* ---------------------------------------------------------------- Scorecard tile */
-/* One question, one large figure, one small scale, one line of meaning */
+/* One question, one large figure, one small scale, one line of meaning. A row of tiles shares its four lines (a subgrid), so the
+   figures, the scales and the meanings each start level, whatever a question or a scale takes. */
 export function ScoreTile({
   q,
   figure,
@@ -447,15 +448,20 @@ export function ScoreTile({
   className?: string
 }) {
   return (
-    <div className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s2 px-4 pb-3 pt-3 ${className}`}>
-      {mark && <div className="mb-1 flex items-center gap-2 text-2xs text-fg2">{mark}</div>}
-      <h2 className="text-sm font-medium leading-snug text-fg">{q}</h2>
-      <p className="num mt-2 text-xl font-medium leading-none tracking-tighter text-fg">{figure}</p>
-      {unit && <p className="mt-1 text-2xs leading-snug text-fg3">{unit}</p>}
-      {scale && <div className="mt-2">{scale}</div>}
-      <span className="flex-1" />
+    <div
+      className={`row-span-4 grid min-w-0 grid-rows-subgrid gap-y-2 rounded-r3 border border-line bg-s1 px-4 py-3 ${className}`}
+    >
+      <div>
+        {mark && <div className="mb-1 flex items-center gap-2 text-2xs text-fg2">{mark}</div>}
+        <h2 className="text-xs leading-snug text-fg2">{q}</h2>
+      </div>
+      <div>
+        <p className="num text-xl font-medium leading-none tracking-tighter text-fg">{figure}</p>
+        {unit && <p className="mt-1 text-2xs leading-snug text-fg3">{unit}</p>}
+      </div>
+      <div className="self-center">{scale}</div>
       {meaning && (
-        <p data-meaning className="mt-2 text-2xs leading-normal text-fg2">
+        <p data-meaning className="text-2xs leading-normal text-fg2">
           {meaning}
         </p>
       )}
@@ -505,7 +511,7 @@ export function StatusFilter({
             aria-pressed={value === p.k}
             disabled={!p.n}
             onClick={() => onChange(value === p.k ? null : p.k)}
-            className={`tap inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs transition-colors duration-hover disabled:opacity-50 ${value === p.k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 enabled:hover:text-fg'}`}
+            className={chip(value === p.k)}
           >
             <i
               aria-hidden
@@ -515,7 +521,7 @@ export function StatusFilter({
                 boxShadow: p.open ? 'inset 0 0 0 1px var(--fg3)' : undefined,
               }}
             />
-            <b className={`num font-medium ${value === p.k ? '' : 'text-fg'}`}>{p.n}</b>
+            <b className="num font-medium text-fg">{p.n}</b>
             {p.word}
           </button>
         ))}
@@ -690,20 +696,11 @@ export function CoachMark({
             ))}
           </span>
           {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              className="tap h-9 rounded-full border border-edge px-4 text-xs text-fg2 hover:text-fg"
-            >
+            <button type="button" onClick={onBack} className={BTN.quiet}>
               Back
             </button>
           )}
-          <button
-            type="button"
-            data-next
-            onClick={onNext}
-            className="tap h-9 rounded-full bg-sel px-4 text-xs font-medium text-selink"
-          >
+          <button type="button" data-next onClick={onNext} className={BTN.main}>
             {last ? 'Done' : 'Next'}
           </button>
         </div>
@@ -794,11 +791,7 @@ export function More({
 }) {
   if (more <= 0) return null
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`tap mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-r2 border border-edge text-xs font-medium text-fg hover:border-fg3 ${className}`}
-    >
+    <button type="button" onClick={onClick} className={`${BTN.quiet} mt-2 w-full ${className}`}>
       Show {Math.min(step, more)} {label}
       <span className="num font-normal text-fg3">· {more} left</span>
     </button>
@@ -861,7 +854,7 @@ export function JumpChips({ items, label }: { items: [string, ReactNode][]; labe
           type="button"
           onClick={() => jump(id)}
           aria-current={at === id ? 'true' : undefined}
-          className={`tap h-8 rounded-full border px-3 text-xs transition-colors duration-hover ${at === id ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}
+          className={chip(at === id)}
         >
           {l}
         </button>

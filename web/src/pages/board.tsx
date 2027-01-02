@@ -35,6 +35,7 @@ import {
 } from '../data/list'
 import { countriesIn } from '../app/steps'
 import { usePrefs } from '../app/settings'
+import { Field } from '../components/control'
 import { Tabs, Explain, NowMark, hoverTheatre, useHoveredTheatre, Lnk } from '../components/ui'
 import { DANGER_FULL, Meter } from '../components/meter'
 import { MonthsSpark } from '../components/months'
@@ -333,13 +334,14 @@ export function Board({
               ['name', 'Name'],
             ]}
           />
-          <input
+          <Field
+            small
             type="search"
             value={find}
             onChange={e => setFind(e.target.value)}
-            aria-label="Find a country"
+            label="Find a country"
             placeholder="Find a country"
-            className="h-7 min-w-0 flex-1 rounded-r2 border border-edge bg-s1 px-2 text-xs text-fg placeholder:text-fg3 max-[899px]:h-11"
+            className="flex-1"
           />
         </div>
         <Heads cols={flow ? PLACE_FLOW : PLACE_COLS}>
@@ -551,13 +553,13 @@ function FollowMark({ k, name }: { k: string; name: string }) {
       title={on ? `Following ${name}. Press to stop.` : `Follow ${name}: be told when it changes, or start on it`}
       className={`tap absolute left-0 top-0 grid h-full w-4 place-items-center opacity-0 transition-opacity duration-hover focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:hidden @max-[397px]:w-3 ${on ? 'text-fg' : 'text-fg3 hover:text-fg'}`}
     >
-      <Kept on={on} size={10} strokeWidth={on ? 2.2 : 1.7} />
+      <Kept on={on} size={12} />
     </button>
   )
 }
 /* beside a followed place's name */
 const Followed = () => (
-  <Bookmark size={11} fill="currentColor" aria-hidden className="shrink-0 text-fg2" data-followed />
+  <Bookmark size={12} fill="currentColor" aria-hidden className="shrink-0 text-fg2" data-followed />
 )
 const Mark = ({ on }: { on: boolean }) => (
   <i className={`absolute inset-y-0.5 left-0 rounded-r-r1 ${on ? 'w-[3px] bg-sel' : 'w-[2px] bg-fg3'}`} aria-hidden />

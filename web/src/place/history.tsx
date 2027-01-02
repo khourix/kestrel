@@ -77,7 +77,7 @@ export function WhatHappened({
             {' '}
             <a href={hit.url} target="_blank" rel="noreferrer" className="tap lnk">
               {hit.what[0].toUpperCase() + hit.what.slice(1)}, around {shortDate(hit.day)}
-              <ExternalLink size={11} className="ml-1 inline" aria-hidden />
+              <ExternalLink size={12} className="ml-1 inline" aria-hidden />
             </a>
             .
           </>

@@ -30,7 +30,7 @@ const SIGN: Record<FeedItem['kind'], ReactNode> = {
   official: <i className="h-2 w-2.5 rounded-r1 border-[1.5px] border-fg2" />,
   level: <i className="h-2.5 w-2.5 rounded-r1 border-[1.5px] border-z2" />,
   alert: <Glyph kind="" size={14} />,
-  attack: <Ship size={14} strokeWidth={1.8} className="text-happened" />,
+  attack: <Ship size={14} className="text-happened" />,
   place: <i className="h-2 w-2 rounded-full border-[1.5px] border-fg2" />,
   method: <i className="h-2 w-2.5 rounded-r1 border-[1.5px] border-dashed border-fg2" />,
 }

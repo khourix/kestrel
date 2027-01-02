@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode, useEffect } from 'react'
+import { createContext, useContext, useMemo, type ReactNode, useEffect } from 'react'
 import { m } from 'motion/react'
 import { Check, CircleDashed } from 'lucide-react'
 import {
@@ -25,6 +25,7 @@ import {
   type RuleTest,
 } from '../data/data'
 import { signed } from '../data/num'
+import { PAGE, PageTop } from '../components/control'
 import { Skeleton, Failed, Lnk, Explain, listAnim, Tabs, tabPanel, Shape, Door, Opening } from '../components/ui'
 import { recordLine } from './views'
 import { useParam } from '../app/param'
@@ -60,10 +61,8 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
      already, so without the mark a press on them showed nothing */
   const openAt = (t: RTab, id?: string) => {
     setTab(t)
-    setCards(false)
     if (id) point(id)
   }
-  const [cards, setCards] = useState(true)
   const lv = rq.data?.countries?.chance
   const tells = tq.data?.tells || []
   const eps = tells.reduce((a, x) => a + (x.record?.episodes || 0), 0),
@@ -77,22 +76,17 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   const hold = (w: string) => (
     <span aria-hidden className={`ww-hold inline-block h-[0.8em] rounded-r1 bg-[var(--line)] align-baseline ${w}`} />
   )
-  /* the opening (audit B4): what the record says today, worked out from it */
+  /* the opening (audit B4): what the record says today, worked out from it, in words. Its figures are on the four tiles under it. */
   const opening = (
     <>
       {lv?.test
-        ? `A country's standing danger is its chance of a serious escalation within 30 days. In the test ${pc(lv.test.watch)} of calm days read Watch or above, and it has not shown that it can tell when an escalation will come. `
+        ? `Standing danger ${lv.test.passes ? 'stays within its limit' : 'goes over its limit'} on false alarms, ${lv.test.passes === tellsWhen(lv.test) ? 'and' : 'but'} it ${tellsWhen(lv.test) ? 'can tell' : 'has not shown that it can tell'} when an escalation will come. `
         : ''}
-      {!wiresIn ? (
-        <>
-          {hold('w-[2ch]')} of {hold('w-[3ch]')} tripwire firings were followed by an event within 7 days
-        </>
-      ) : eps ? (
-        `${hits} of ${eps} tripwire firings were followed by an event within 7 days`
-      ) : (
-        'no tripwire firing is on record yet'
-      )}
-      .
+      {!wiresIn
+        ? hold('w-[24ch]')
+        : eps
+          ? `Most tripwire firings were ${hits * 2 < eps ? 'not ' : ''}followed by an event within 7 days.`
+          : 'No tripwire firing is on record yet.'}
     </>
   )
   const how = (
@@ -104,9 +98,9 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
   )
   const tiles = (
     <>
-      <button onClick={() => openAt('levels', 'rec-alarms')} className="text-left">
+      <button onClick={() => openAt('levels', 'rec-alarms')} className="row-span-4 grid grid-rows-subgrid text-left">
         <ScoreTile
-          className="h-full transition-colors duration-hover hover:border-line2"
+          className="transition-colors duration-hover hover:border-line2"
           q="Does standing danger raise false alarms?"
           figure={lv?.test ? pc(lv.test.watch) : rq.isPending ? hold('w-[4ch]') : '–'}
           scale={lv?.test && <LimitBar v={lv.test.watch} limit={lv.limits.watch} />}
@@ -117,9 +111,9 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           }
         />
       </button>
-      <button onClick={() => openAt('levels', 'rec-when')} className="text-left">
+      <button onClick={() => openAt('levels', 'rec-when')} className="row-span-4 grid grid-rows-subgrid text-left">
         <ScoreTile
-          className="h-full transition-colors duration-hover hover:border-line2"
+          className="transition-colors duration-hover hover:border-line2"
           q="Can it tell when?"
           figure={lv?.test ? (tellsWhen(lv.test) ? 'Yes' : 'Not proven') : rq.isPending ? hold('w-[4ch]') : '–'}
           meaning={
@@ -131,9 +125,9 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           }
         />
       </button>
-      <button onClick={() => openAt('wires', 'rec-panel')} className="text-left">
+      <button onClick={() => openAt('wires', 'rec-body')} className="row-span-4 grid grid-rows-subgrid text-left">
         <ScoreTile
-          className="h-full transition-colors duration-hover hover:border-line2"
+          className="transition-colors duration-hover hover:border-line2"
           q="When a tripwire fired, did an event follow?"
           figure={
             wiresIn ? (
@@ -171,9 +165,9 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           meaning="Firings followed by an event within 7 days, every rule on every theatre. A reason to look, not a forecast."
         />
       </button>
-      <button onClick={() => openAt('unseen', 'rec-panel')} className="text-left">
+      <button onClick={() => openAt('unseen', 'rec-body')} className="row-span-4 grid grid-rows-subgrid text-left">
         <ScoreTile
-          className="h-full transition-colors duration-hover hover:border-line2"
+          className="transition-colors duration-hover hover:border-line2"
           q="Is the data holding up today?"
           figure={
             <>
@@ -194,6 +188,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
       </button>
     </>
   )
+  const head = <PageTop title="Record" lead={<Opening sentence={opening} how={how} />} />
   /* the phone: one page, four pinned chips that jump to each part; a tile jumps to its part */
   const jumpTo = (id: string) => {
     const el = document.getElementById(id)
@@ -213,10 +208,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
     return (
       <Flow.Provider value>
         <div className="pb-4">
-          <div className="px-3 pt-3">
-            <h1 className="text-lg font-semibold leading-none tracking-tighter">Record</h1>
-            <Opening className="mt-1" sentence={opening} how={how} />
-          </div>
+          <div className={PAGE}>{head}</div>
           <div className="mt-2">
             <JumpChips
               label="Parts of Record"
@@ -314,56 +306,35 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
     <Unseen brief={brief} rec={rq.data} go={go} />
   )
   return (
-    <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pt-3' : 'mx-auto max-w-[1368px] px-5 pt-4'}`}>
-      <div className="shrink-0">
-        <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Record</h1>
-        {!phone && <Opening sentence={opening} how={how} className="mt-2" />}
-      </div>
-      {phone && (
+    <div className={`flex h-full min-h-0 flex-col ${PAGE}`}>
+      {head}
+      <div className="mt-4 grid shrink-0 grid-cols-4 gap-3">{tiles}</div>
+      <div className="mt-3 shrink-0 border-b border-line">
         <Tabs
-          variant="seg"
-          label="Show"
-          value={cards ? 'card' : 'more'}
-          onChange={k => setCards(k === 'card')}
+          id="rec"
+          label="Record"
+          value={tab}
+          onChange={k => setTab(k as RTab)}
+          panel
+          /* the first name starts on the page's left edge */
+          className="-ml-3 !px-0"
           tabs={[
-            ['card', 'Scorecard'],
-            ['more', 'The detail'],
+            ['levels', 'Standing danger'],
+            ['past', 'Before past events', rq.data?.past?.length],
+            ['wires', 'Tripwires', tells.length || undefined],
+            ['model', 'The theatre model'],
+            ['unseen', 'What it cannot see'],
+            ['method', 'How it works'],
           ]}
-          className="mt-2 w-full"
         />
-      )}
-      {(!phone || cards) && (
-        <div className={`mt-3 grid shrink-0 gap-3 ${phone ? 'grid-cols-2' : 'grid-cols-4'}`}>{tiles}</div>
-      )}
-      {(!phone || !cards) && (
-        <>
-          <div className="mt-3 shrink-0 border-b border-line">
-            <Tabs
-              id="rec"
-              label="Record"
-              value={tab}
-              onChange={k => setTab(k as RTab)}
-              panel
-              className="!px-0"
-              tabs={[
-                ['levels', 'Standing danger'],
-                ['past', 'Before past events', rq.data?.past?.length],
-                ['wires', 'Tripwires', tells.length || undefined],
-                ['model', 'The theatre model'],
-                ['unseen', 'What it cannot see'],
-                ['method', 'How it works'],
-              ]}
-            />
+      </div>
+      <div id="rec-body" className="relative min-h-0 flex-1 overflow-hidden">
+        <Slide k={tab} dir={dir} className="absolute inset-0">
+          <div {...tabPanel('rec', tab)} className="h-full outline-none">
+            {body}
           </div>
-          <div id="rec-panel" className="relative min-h-0 flex-1 overflow-hidden">
-            <Slide k={tab} dir={dir} className="absolute inset-0">
-              <div {...tabPanel('rec', tab)} className="h-full outline-none">
-                {body}
-              </div>
-            </Slide>
-          </div>
-        </>
-      )}
+        </Slide>
+      </div>
     </div>
   )
 }
@@ -413,7 +384,7 @@ function Part({
         <h2 id={id} className={flow ? 'w-full text-md font-semibold tracking-tight text-fg' : 'sr-only'}>
           {title}
         </h2>
-        {lede && <p className="max-w-[860px] text-xs leading-normal text-fg2">{lede}</p>}
+        {lede && <p className="max-w-[960px] text-xs leading-normal text-fg2 [text-wrap:pretty]">{lede}</p>}
         {aside && <span className="text-2xs text-fg3">{aside}</span>}
       </div>
       {children}
@@ -610,11 +581,11 @@ function ModelTest({
               <m.li key={i} {...listAnim(i)} className={`${card} px-4 pb-3 pt-3`}>
                 <div className="flex items-center gap-2 text-2xs font-medium text-fg">
                   <span className="grid h-5 w-5 place-items-center rounded-full border border-line2" aria-hidden>
-                    {c.ok ? <Check size={12} strokeWidth={2.6} /> : <CircleDashed size={12} strokeWidth={2} />}
+                    {c.ok ? <Check size={12} /> : <CircleDashed size={12} />}
                   </span>
                   {c.ok ? 'Passed' : c.ok === false ? 'Not passed' : 'Not run'}
                 </div>
-                <h3 className="mt-2 text-sm font-medium leading-snug text-fg">{c.title}</h3>
+                <h3 className="cardhead mt-2">{c.title}</h3>
                 <p className="mt-1 text-xs leading-normal text-fg2">{c.text}</p>
                 {c.line}
               </m.li>
@@ -623,7 +594,7 @@ function ModelTest({
         </>
       )}
       <div className={`${card} mt-3 px-4 py-3`}>
-        <h3 className="text-sm font-medium text-fg">
+        <h3 className="cardhead">
           <Explain k="forward">The forward log</Explain>
         </h3>
         <p className="mt-1 max-w-[680px] text-xs leading-normal text-fg2">
@@ -993,14 +964,14 @@ function PlaceWires({ rec }: { rec?: RecordFile }) {
   if (!pw?.rows.length) return null
   const KIND = { country: 'Countries', site: 'Sites' }
   return (
-    <div className={`${card} mt-3 px-4 py-2`} data-place-wires>
-      <h3 className="text-sm font-semibold text-fg">At their own place</h3>
-      <p className="mt-1 text-2xs leading-normal text-fg2">
+    <div className={`${card} mt-3 px-4 py-3`} data-place-wires>
+      <h3 className="cardhead">At their own place</h3>
+      <p className="mt-1 text-xs leading-normal text-fg2">
         The same tripwires replayed at each country or site that has their series. Events are watched at fewer places
         than fire, so the share counts only firings where an event could have been seen within {pw.window} days.
       </p>
-      <table className="mt-2 w-full text-left text-2xs">
-        <thead className="text-fg3">
+      <table className="mt-2 w-full text-left text-xs">
+        <thead className="text-2xs text-fg3">
           <tr>
             <th className="py-1 font-normal">Tripwire</th>
             <th className="py-1 font-normal">At</th>
@@ -1061,9 +1032,9 @@ function TestLine({ what, v, limit }: { what: ReactNode; v: number; limit?: numb
       {ok == null ? (
         <span className="w-[13px] shrink-0" />
       ) : ok ? (
-        <Check size={13} className="mt-px shrink-0 text-fg" aria-label="passes" />
+        <Check size={14} className="mt-px shrink-0 text-fg" aria-label="passes" />
       ) : (
-        <CircleDashed size={13} className="mt-px shrink-0 text-fg3" aria-label="does not pass" />
+        <CircleDashed size={14} className="mt-px shrink-0 text-fg3" aria-label="does not pass" />
       )}
       <span className="min-w-0 flex-1 text-fg2">{what}</span>
       <span className="num shrink-0 font-medium text-fg">{pc(v)}</span>
@@ -1089,7 +1060,7 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
         <div className="grid gap-3 min-[900px]:grid-cols-2" data-levels-record>
           {x.test && (
             <div id="rec-alarms" className={`${card} px-4 py-3`}>
-              <h3 className="text-sm font-semibold text-fg">
+              <h3 className="cardhead">
                 Does it raise false alarms?{' '}
                 <span className={`ml-1 text-2xs font-medium ${x.test.passes ? 'text-fg' : 'text-fg3'}`} data-gate>
                   {x.test.passes ? 'Passed' : 'Not passed'}
@@ -1110,7 +1081,7 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
           )}
           {x.test && (
             <div id="rec-when" className={`${card} px-4 py-3`}>
-              <h3 className="text-sm font-semibold text-fg">
+              <h3 className="cardhead">
                 Can it tell when?{' '}
                 <span className="ml-1 text-2xs font-medium text-fg3">
                   {tellsWhen(x.test) ? 'Yes, in the test' : 'Not proven'}
@@ -1139,7 +1110,7 @@ function LevelsRecord({ rec }: { rec: RecordFile }) {
           {x.forward && <LevelsForward f={x.forward} />}
           {(x.theatres.highest || x.theatres.own) && (
             <div className={`${card} px-4 py-3`}>
-              <h3 className="text-sm font-semibold text-fg">
+              <h3 className="cardhead">
                 Theatres with several countries{' '}
                 <span className="ml-1 text-2xs font-medium text-fg3">No rule has passed</span>
               </h3>
@@ -1191,7 +1162,7 @@ function LevelsForward({ f }: { f: NonNullable<LevelsChance['forward']> }) {
   const judged = f.levels.reduce((a, l) => a + l.judged, 0)
   return (
     <div className={`${card} px-4 py-3`}>
-      <h3 className="text-sm font-semibold text-fg">Since it went live</h3>
+      <h3 className="cardhead">Since it went live</h3>
       <p className="mt-1 text-xs leading-normal text-fg2">
         Every country's chance is written to a public log each day before anything happens. {f.countries} countries over{' '}
         {f.days} {f.days === 1 ? 'day' : 'days'} since {shortDate(f.since)}.{' '}
@@ -1252,9 +1223,9 @@ function SignalsRecord({ c }: { c: CountryRecord }) {
             {c.check1.tests.map(t => (
               <li key={t.test} className="flex items-start gap-2 border-t border-line py-2 text-2xs">
                 {t.pass ? (
-                  <Check size={13} className="mt-px shrink-0 text-fg" aria-label="passes" />
+                  <Check size={14} className="mt-px shrink-0 text-fg" aria-label="passes" />
                 ) : (
-                  <CircleDashed size={13} className="mt-px shrink-0 text-fg3" aria-label="does not pass" />
+                  <CircleDashed size={14} className="mt-px shrink-0 text-fg3" aria-label="does not pass" />
                 )}
                 <span className="min-w-0 flex-1 text-fg2">{t.test}</span>
                 <span className="num shrink-0 text-fg">{t.result}</span>
@@ -1346,7 +1317,7 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
         const health = (
           <div className="grid gap-3 lg:grid-cols-2">
             <div className={`${card} px-4 py-3`}>
-              <h3 className="text-sm font-medium text-fg">
+              <h3 className="cardhead">
                 <span className="num">{st.ok || 0}</span> of <span className="num">{total}</span> signals are scored
               </h3>
               <div className="mt-3">
@@ -1366,7 +1337,7 @@ function Unseen({ brief, rec, go }: { brief: Brief; rec: RecordFile; go: Go }) {
               )}
             </div>
             <div className={`${card} px-4 py-3`}>
-              <h3 className="text-sm font-medium text-fg">
+              <h3 className="cardhead">
                 {sources.length
                   ? `${sources.length} ${sources.length === 1 ? 'source' : 'sources'} reported a problem this run`
                   : 'No source reported a problem this run'}
@@ -1473,7 +1444,7 @@ function Method({ brief, rec }: { brief: Brief; rec: RecordFile }) {
           ))}
         </ol>
         <div className={`${card} px-4 py-1`}>
-          <h3 className="pb-1 pt-2 text-sm font-medium text-fg">Sources and when they update</h3>
+          <h3 className="cardhead pb-1 pt-3">Sources and when they update</h3>
           <ul>
             {rec.health.updates.map((u, i) => (
               <li key={i} className="border-t border-line py-2">

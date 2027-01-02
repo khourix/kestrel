@@ -58,7 +58,7 @@ export function SitesCard({
         : 0,
     other = sites.filter(s => !bases.some(b => b.id === s.id))
   const cells = (list: MapBase[]) => (
-    <ul className="grid grid-cols-3 gap-x-2 gap-y-3 @min-[620px]:grid-cols-6">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(103px,1fr))] gap-x-2 gap-y-3">
       {list.map(b => (
         <li key={b.id}>
           <BaseCell b={b} go={go} />
@@ -252,7 +252,7 @@ export function LaneRow({ l, go }: { l: PlaceRef; go: Go }) {
       className="group -mx-2 grid min-h-11 grid-cols-[16px_minmax(0,1fr)_auto] items-start gap-x-3 rounded-r2 px-2 py-2 transition-colors duration-hover hover:bg-s3"
     >
       <span className="grid h-5 place-items-center text-fg2" aria-hidden>
-        <Ship size={14} strokeWidth={1.8} />
+        <Ship size={14} />
       </span>
       <span className="min-w-0">
         <span className="block text-xs leading-5 text-fg">{l.name}</span>

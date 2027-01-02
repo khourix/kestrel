@@ -68,8 +68,8 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
         aria-expanded={open}
         className={
           phone
-            ? "relative flex h-9 items-center gap-2 rounded-full after:absolute after:-inset-[5px] after:content-[''] border border-line bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] px-3 text-2xs text-fg2"
-            : 'flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-r2 px-2 text-2xs text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
+            ? 'flex h-11 items-center gap-2 px-2 text-2xs text-fg2'
+            : '-mr-2 flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-r2 px-2 text-2xs text-fg2 transition-colors duration-hover hover:bg-fill2 hover:text-fg'
         }
       >
         <span
@@ -100,7 +100,7 @@ export function HealthReadout({ brief, go, phone = false }: { brief: Brief; go: 
       </button>
       <Popover open={open} label="Data health" phone={phone} width={320} dismiss={pop} focusOut focusPanel>
         <div className="px-4 py-3">
-          <h2 className="text-sm font-medium text-fg">Data health</h2>
+          <h2 className="cardhead">Data health</h2>
           <p className="mt-0.5 text-2xs leading-normal text-fg2">
             Updated {fmtAsOf(brief.generated, prefs.tz)}, {ageWords(age)}. A new run is due every{' '}
             {brief.health?.everyMinutes ?? EVERY} minutes{late ? ', so the next one is late' : ''}.

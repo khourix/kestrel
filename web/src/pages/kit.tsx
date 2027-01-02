@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import {
   Tabs,
   NowMark,
@@ -19,6 +19,7 @@ import {
   Section,
 } from '../components/ui'
 import { Count } from '../components/count'
+import { BTN, chip, Field, Select } from '../components/control'
 import { Kept, SwitchLook } from '../components/glide'
 import { Popover, usePopover } from '../components/popover'
 import { Tile } from './views'
@@ -146,7 +147,7 @@ export default function Kit() {
     if (k !== 'both') document.documentElement.dataset.theme = k
   }
   const [tab, setTab] = useState<'one' | 'two' | 'three'>('one'),
-    [chip, setChip] = useState<'Key' | 'All'>('Key')
+    [few, setFew] = useState<'Key' | 'All'>('Key')
   const pop = usePopover()
   const [failN, setFailN] = useState(0)
   const [grow, setGrow] = useState(3)
@@ -381,12 +382,14 @@ export default function Kit() {
                 ['b', 'Optical'],
               ]}
             />
-            <span className="k text-2xs text-fg3">chip, with counts</span>
+            <span className="k text-2xs text-fg3">seg, with counts</span>
             <Tabs
-              variant="chip"
-              label="Chips"
-              value={chip}
-              onChange={setChip}
+              variant="seg"
+              size="sm"
+              className="self-start"
+              label="Segments with counts"
+              value={few}
+              onChange={setFew}
               tabs={[
                 ['Key', 'Key', 4],
                 ['All', 'All', 31],
@@ -403,7 +406,7 @@ export default function Kit() {
             >
               <SwitchLook on={flip} />
               <SwitchLook on={flip} size="sm" />
-              <Kept on={flip} size={16} strokeWidth={1.6} />
+              <Kept on={flip} size={16} />
             </button>
             <span className="k text-2xs text-fg3">a count, which rolls to its new value</span>
             <button
@@ -456,7 +459,7 @@ export default function Kit() {
                 onClick={pop.toggle}
                 aria-expanded={pop.open}
                 aria-haspopup="dialog"
-                className="tap inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2 hover:bg-s2 hover:text-fg"
+                className={`${BTN.quiet} self-start`}
               >
                 {pop.open ? 'Close the panel' : 'Open a panel'}
               </button>
@@ -476,28 +479,37 @@ export default function Kit() {
 
           <section className={part} aria-label="Buttons and links">
             <h2 className={h}>11 · Buttons and links</h2>
+            <span className="k text-2xs text-fg3">main, quiet, disabled, focused; an arrow, an icon alone</span>
             <div className="flex flex-wrap items-center gap-2">
-              <button className="tap inline-flex h-8 items-center rounded-r2 bg-sel px-3 text-xs font-medium text-selink">
-                Primary
-              </button>
-              <button className="tap inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2 hover:bg-s2 hover:text-fg">
-                Secondary
-              </button>
-              <button
-                aria-pressed="true"
-                className="tap inline-flex h-8 items-center rounded-r2 border border-edge bg-s3 px-3 text-xs text-fg"
-              >
-                Pressed
-              </button>
-              <button
-                disabled
-                className="tap inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2"
-              >
+              <button className={BTN.main}>Main</button>
+              <button className={BTN.quiet}>Quiet</button>
+              <button disabled className={BTN.quiet}>
                 Disabled
               </button>
-              <span className="inline-flex h-8 items-center rounded-r2 border border-edge px-3 text-xs text-fg2 outline outline-2 outline-offset-2 outline-sel">
-                Focused
-              </span>
+              <span className={`${BTN.quiet} outline outline-2 outline-offset-2 outline-sel`}>Focused</span>
+              <button aria-label="Next" className={BTN.step}>
+                <ChevronRight size={14} aria-hidden />
+              </button>
+              <button aria-label="Close" className={BTN.icon}>
+                <X size={16} aria-hidden />
+              </button>
+            </div>
+            <span className="k text-2xs text-fg3">a chip at rest and chosen, and small; a menu; a field</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button aria-pressed={flip} onClick={() => setFlip(!flip)} className={chip(flip)}>
+                Chip
+              </button>
+              <button aria-pressed={!flip} onClick={() => setFlip(!flip)} className={chip(!flip)}>
+                Chosen
+              </button>
+              <button aria-pressed={flip} onClick={() => setFlip(!flip)} className={chip(flip, 'sm')}>
+                Small
+              </button>
+              <Select label="A menu" value={seg} on={seg === 'b'} onChange={v => setSeg(v as 'a' | 'b')}>
+                <option value="a">Every place</option>
+                <option value="b">One place</option>
+              </Select>
+              <Field label="A field" placeholder="Find a place by name" className="w-[220px]" />
             </div>
             <p className="text-xs">
               <a href="#kit" className="lnk">
@@ -534,7 +546,7 @@ export default function Kit() {
             </div>
             <div className="flex flex-wrap gap-2">
               {(['Normal', 'Watch', 'Elevated', 'Critical'] as Level[]).map(l => (
-                <LevelChip key={l} level={l} size="lg" chance={0.16} />
+                <LevelChip key={l} level={l} chance={0.16} />
               ))}
             </div>
             <Strip h={Array.from({ length: 60 }, (_, i) => (i % 9) / 4)} />

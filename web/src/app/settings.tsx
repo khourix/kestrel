@@ -17,6 +17,7 @@ import {
 import { EASE, EASE_EXIT, EASE_LAND, T } from './motion'
 import { NAME } from '../data/brand'
 import type { Shade } from '../map/land'
+import { BTN, Select } from '../components/control'
 import { Glide, SwitchLook } from '../components/glide'
 import { Tabs, tabPanel } from '../components/ui'
 
@@ -354,13 +355,8 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
               <h2 id="set-h" className="text-md font-semibold">
                 Settings
               </h2>
-              <button
-                ref={first}
-                onClick={onClose}
-                aria-label="Close settings"
-                className="-mr-2 grid h-11 w-11 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"
-              >
-                <X size={17} />
+              <button ref={first} onClick={onClose} aria-label="Close settings" className={`${BTN.icon} -mr-2`}>
+                <X size={16} aria-hidden />
               </button>
             </div>
             <Tabs
@@ -386,7 +382,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                       <span className="mt-0.5 block text-2xs leading-normal text-fg2">{hint}</span>
                     </div>
                     <span
-                      className="relative inline-flex shrink-0 rounded-r2 border border-edge p-0.5 text-xs"
+                      className="relative inline-flex shrink-0 rounded-r2 bg-fill p-0.5 text-xs"
                       role="radiogroup"
                       aria-labelledby={`set-${k}`}
                       onKeyDown={e => {
@@ -403,7 +399,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                         e.currentTarget.querySelectorAll<HTMLElement>('[role=radio]')[to]?.focus()
                       }}
                     >
-                      <Glide pill on={String(prefs[k])} className="inset-y-0.5 bg-s3" />
+                      <Glide pill on={String(prefs[k])} className="inset-y-0.5 bg-pick" />
                       {opts.map(([v, label]) => (
                         <button
                           key={String(v)}
@@ -411,7 +407,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                           aria-checked={prefs[k] === v}
                           tabIndex={prefs[k] === v ? 0 : -1}
                           onClick={() => set({ [k]: v } as Partial<Prefs>)}
-                          className={`relative min-h-9 pointer-coarse:min-h-11 rounded-r2 px-3 transition-colors duration-hover ${prefs[k] === v ? 'bg-s3 font-medium text-fg' : 'text-fg2 hover:text-fg'}`}
+                          className={`tap relative h-7 rounded-r2 px-3 transition-colors duration-hover max-[899px]:h-9 pointer-coarse:h-9 ${prefs[k] === v ? 'chosen font-medium' : 'text-fg2 hover:text-fg'}`}
                         >
                           {label}
                         </button>
@@ -459,10 +455,7 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                         Load the latest run now. {NAME} also checks every few minutes.
                       </span>
                     </div>
-                    <button
-                      onClick={() => location.reload()}
-                      className="min-h-9 pointer-coarse:min-h-11 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
-                    >
+                    <button onClick={() => location.reload()} className={BTN.quiet}>
                       Refresh
                     </button>
                   </div>
@@ -478,24 +471,15 @@ export function SettingsSheet({ open, onClose, go }: { open: boolean; onClose: (
                       </div>
                       {confirm ? (
                         <span className="flex gap-2">
-                          <button
-                            onClick={() => setConfirm(false)}
-                            className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg2 hover:text-fg"
-                          >
+                          <button onClick={() => setConfirm(false)} className={BTN.quiet}>
                             Keep
                           </button>
-                          <button
-                            onClick={forget}
-                            className="min-h-9 rounded-r2 border border-sel bg-sel px-3 text-xs font-medium text-selink"
-                          >
+                          <button onClick={forget} className={BTN.main}>
                             Clear it all
                           </button>
                         </span>
                       ) : (
-                        <button
-                          onClick={() => setConfirm(true)}
-                          className="min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
-                        >
+                        <button onClick={() => setConfirm(true)} className={BTN.quiet}>
                           Clear
                         </button>
                       )}
@@ -525,21 +509,19 @@ function StartOn({ open }: { open: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-3">
       <div className="min-w-[180px] flex-1">
-        <label htmlFor="set-start" className="block text-sm text-fg">
-          Start on
-        </label>
+        <span className="block text-sm text-fg">Start on</span>
         <span className="mt-0.5 block text-2xs leading-normal text-fg2">
           {keys.length
             ? `Where ${NAME} opens from its home address: World, or a place you follow.`
             : `Follow a place and ${NAME} can open on it.`}
         </span>
       </div>
-      <select
-        id="set-start"
+      <Select
+        label="Start on"
         value={value}
         disabled={!keys.length}
-        onChange={e => set({ start: e.target.value })}
-        className="min-h-9 pointer-coarse:min-h-11 max-w-[220px] rounded-r2 border border-edge bg-s1 px-2 text-xs text-fg disabled:text-fg3"
+        onChange={v => set({ start: v })}
+        className="max-w-[220px]"
       >
         <option value="world">World</option>
         {keys.map(k => (
@@ -547,7 +529,7 @@ function StartOn({ open }: { open: boolean }) {
             {names[k] || k.slice(2)}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   )
 }
@@ -673,15 +655,11 @@ export function FollowPrompt({ names }: { names: Record<string, string> }) {
           className="fixed bottom-[84px] left-1/2 z-overlay w-[min(420px,calc(100vw-24px))] -translate-x-1/2 rounded-r3 border border-line2 bg-s1 px-4 pb-3 pt-3 shadow-[var(--shadow)] min-[900px]:bottom-6"
         >
           <div className="flex items-start justify-between gap-3">
-            <h2 id="follow-h" className="text-sm font-medium text-fg">
+            <h2 id="follow-h" className="cardhead">
               Following {name ? short(name) : `${ids.length} ${ids.length === 1 ? 'place' : 'places'}`}
             </h2>
-            <button
-              onClick={close}
-              aria-label="Close"
-              className="-mr-2 -mt-1 grid h-9 w-9 place-items-center rounded-r2 text-fg2 hover:bg-s2 hover:text-fg"
-            >
-              <X size={15} />
+            <button onClick={close} aria-label="Close" className={`${BTN.icon} -mr-2 -mt-1`}>
+              <X size={16} />
             </button>
           </div>
           <p className="mb-2 mt-0.5 text-xs leading-normal text-fg2">

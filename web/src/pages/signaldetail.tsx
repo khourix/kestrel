@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { fmtZ, short, useSeries, type Brief, type Route, type SeriesFile, type Signal } from '../data/data'
 import { STATUS, basisWords, longDate, plural, scoring, where } from '../data/signalwords'
+import { BTN } from '../components/control'
 import { AmberKey, Facts, Lnk, Skeleton, Spark, useWidth } from '../components/ui'
 import { gapsIn, linePath, type Gap } from '../components/line'
 import { zMark, zWord } from './views'
@@ -93,7 +94,7 @@ export function SignalDetail({ s, brief, go, close }: { s: Signal; brief: Brief;
                       className="tap inline-flex items-center gap-1 text-fg hover:underline hover:decoration-line2 hover:underline-offset-[3px]"
                     >
                       <span className="max-w-[220px] truncate font-mono text-2xs">{host || s.url}</span>
-                      <ExternalLink size={11} aria-hidden />
+                      <ExternalLink size={12} aria-hidden />
                       <span className="sr-only"> (opens the source)</span>
                     </a>,
                   ],
@@ -109,11 +110,7 @@ export function SignalDetail({ s, brief, go, close }: { s: Signal; brief: Brief;
       </dl>
       <div className="flex flex-wrap gap-2 px-5 pt-3">
         {theatre && (
-          <Lnk
-            to={{ v: 'theatre', id: s.theatre }}
-            go={go}
-            className="inline-flex min-h-6 items-center rounded-r2 bg-sel px-3 py-1 text-xs font-medium text-selink max-[899px]:min-h-11"
-          >
+          <Lnk to={{ v: 'theatre', id: s.theatre }} go={go} className={BTN.main}>
             Open {short(theatre.name)}
           </Lnk>
         )}

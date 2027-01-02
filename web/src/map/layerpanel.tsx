@@ -5,6 +5,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { Layers as LayersIcon, X } from 'lucide-react'
 import { useBackCloses } from '../components/pane'
 import { Popover, usePopover } from '../components/popover'
+import { chip } from '../components/control'
 import { Glide, SwitchLook } from '../components/glide'
 import { NowMark } from '../components/ui'
 import { useDialogFocus } from '../app/settings'
@@ -59,7 +60,7 @@ export function MapBar({ bare, ...c }: Choices & { bare?: boolean }) {
   const pop = usePopover()
   const on = LAYERS.filter(([k]) => k !== 'names' && c.layers[k]).length
   return (
-    <div data-map-part="bar" className={`flex h-9 items-center rounded-full p-0.5 text-xs ${glass}`}>
+    <div data-map-part="bar" className={`flex h-9 items-center rounded-r2 p-0.5 text-xs ${glass}`}>
       <div ref={pop.box}>
         <button
           ref={pop.btn}
@@ -68,9 +69,9 @@ export function MapBar({ bare, ...c }: Choices & { bare?: boolean }) {
           aria-expanded={pop.open}
           aria-haspopup="dialog"
           title={`Map layers, ${on} on`}
-          className="inline-flex h-7 items-center gap-2 rounded-full pl-2 pr-3 font-medium text-fg transition-colors duration-hover hover:bg-s2 aria-expanded:bg-s2"
+          className="inline-flex h-7 items-center gap-2 rounded-r2 pl-2 pr-3 text-fg transition-colors duration-hover hover:bg-fill2 aria-expanded:bg-fill2"
         >
-          <LayersIcon size={15} aria-hidden />
+          <LayersIcon size={16} aria-hidden />
           Layers
         </button>
         <Popover
@@ -92,7 +93,7 @@ export function MapBar({ bare, ...c }: Choices & { bare?: boolean }) {
           aria-label="What the colours on the map show"
           className="relative ml-1 flex border-l border-line pl-1"
         >
-          <Glide pill on={c.shade} className="inset-y-0 bg-s3 [--round:999px]" />
+          <Glide pill on={c.shade} className="inset-y-0 bg-pick" />
           {SCALES.map(s => (
             <button
               key={s}
@@ -100,7 +101,7 @@ export function MapBar({ bare, ...c }: Choices & { bare?: boolean }) {
               aria-pressed={c.shade === s}
               title={SHADES[s].says}
               onClick={() => c.onShade!(s)}
-              className={`relative h-7 whitespace-nowrap rounded-full px-3 transition-colors duration-hover ${c.shade === s ? 'bg-s3 text-fg' : 'text-fg2 hover:text-fg'}`}
+              className={`relative h-7 whitespace-nowrap rounded-r2 px-3 transition-colors duration-hover ${c.shade === s ? 'chosen font-medium' : 'text-fg2 hover:text-fg'}`}
             >
               {SHADES[s].name}
             </button>
@@ -225,7 +226,7 @@ function Everything(c: Choices) {
                       type="button"
                       aria-pressed={layers.age === a}
                       onClick={() => set({ age: a, incidents: true })}
-                      className={`num h-6 rounded-full border px-2 text-2xs transition-colors duration-hover max-[899px]:h-11 max-[899px]:px-3 ${layers.age === a ? 'border-line2 bg-s3 text-fg' : 'border-line text-fg2 hover:border-line2 hover:text-fg'}`}
+                      className={`num ${chip(layers.age === a, 'sm')}`}
                     >
                       {a} days
                     </button>
@@ -318,7 +319,7 @@ export function LayerSheet({ open, onClose, ...c }: Choices & { open: boolean; o
                 aria-label="Close map layers"
                 className="-mr-2 grid h-11 w-11 place-items-center rounded-r2 text-fg2"
               >
-                <X size={17} />
+                <X size={20} />
               </button>
             </div>
             <Everything {...c} />

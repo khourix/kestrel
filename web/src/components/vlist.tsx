@@ -4,6 +4,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronDown } from 'lucide-react'
+import { chip } from './control'
 import { pinTop } from './pane'
 import { Popover, usePopover } from './popover'
 import type { Section } from '../data/sections'
@@ -43,7 +44,7 @@ export function VList<T>({
 }) {
   const own = useRef<HTMLDivElement>(null),
     list = useRef<HTMLUListElement>(null),
-    rail = useRef<HTMLElement>(null)
+    rail = useRef<HTMLDivElement>(null)
   const [margin, setMargin] = useState(0)
   const scroller = () => (phone ? (list.current?.closest('[data-phone-scroll]') as HTMLElement | null) : own.current)
   useLayoutEffect(() => {
@@ -105,27 +106,27 @@ export function VList<T>({
     const letters = sections.every(s => s.label.length === 1)
     return (
       <div className={className}>
-        <nav
-          ref={rail}
-          aria-label={`Jump down ${label}`}
-          className="sticky top-[var(--ph,56px)] z-sticky -mx-3 flex flex-wrap gap-x-1 gap-y-3 border-b border-line bg-s1 px-3 py-2"
-        >
-          {letters ? (
-            <Letters sections={sections} on={on} go={go} />
-          ) : (
-            sections.map(s => (
-              <button
-                key={s.label}
-                type="button"
-                aria-current={s === on ? 'true' : undefined}
-                onClick={() => go(s)}
-                className={`tap h-8 rounded-full border px-2 text-xs transition-colors duration-hover ${s === on ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}
-              >
-                {s.label} <span className={`num font-normal ${s === on ? '' : 'text-fg3'}`}>{s.n}</span>
-              </button>
-            ))
-          )}
-        </nav>
+        <div ref={rail} className="sticky top-[var(--ph,56px)] z-sticky -mx-3 border-b border-line bg-s1">
+          <nav aria-label={`Jump down ${label}`} className="flex flex-wrap gap-x-1 gap-y-3 px-3 py-2">
+            {letters ? (
+              <Letters sections={sections} on={on} go={go} />
+            ) : (
+              sections.map(s => (
+                <button
+                  key={s.label}
+                  type="button"
+                  aria-current={s === on ? 'true' : undefined}
+                  onClick={() => go(s)}
+                  /* narrow enough that the four steps of a level stay on one line of a phone */
+                  className={`${chip(s === on)} !gap-1 !px-2`}
+                >
+                  {s.label} <span className="num font-normal text-fg3">{s.n}</span>
+                </button>
+              ))
+            )}
+          </nav>
+          {head && <div className="-mb-px px-3">{head}</div>}
+        </div>
         {body}
         {foot}
       </div>
@@ -159,9 +160,9 @@ function Letters({ sections, on, go }: { sections: Section[]; on: Section; go: (
         aria-expanded={pop.open}
         aria-haspopup="dialog"
         onClick={pop.toggle}
-        className="tap flex h-8 items-center gap-2 rounded-full border border-edge pl-1 pr-3 text-xs text-fg2"
+        className={chip(false)}
       >
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-sel font-medium text-selink">{on.label}</span>
+        <b className="font-medium text-fg">{on.label}</b>
         Go to a letter
         <ChevronDown size={14} aria-hidden className="text-fg3" />
       </button>
@@ -176,7 +177,7 @@ function Letters({ sections, on, go }: { sections: Section[]; on: Section; go: (
                 pop.close()
                 go(s)
               }}
-              className={`h-11 rounded-r2 text-sm transition-colors duration-hover ${s === on ? 'bg-sel font-medium text-selink' : 'text-fg hover:bg-s2'}`}
+              className={`h-11 rounded-r2 text-sm transition-colors duration-hover ${s === on ? 'chosen font-medium' : 'text-fg hover:bg-fill'}`}
             >
               {s.label}
             </button>

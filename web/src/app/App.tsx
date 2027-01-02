@@ -44,12 +44,14 @@ import {
   copyText,
   setCopied,
   LinkGlyph,
+  GroundIcon,
   Boundary,
   Shape,
   MapHold,
   NoMap,
   useOnline,
 } from '../components/ui'
+import { BTN } from '../components/control'
 import { Glide } from '../components/glide'
 import {
   DetailBar,
@@ -152,34 +154,10 @@ const PAGE_IN = {
 const NOTHING: P.Free = { left: 0, right: 0, top: 0, bottom: 0, w: 0, h: 0 }
 /* what the phone's sheet shows on World: one of the lists, or Today */
 type Front = List | 'today'
-/* Ground: a diamond within a diamond (the prototype's mark; lucide has none like it) */
-function GroundIcon({
-  size = 19,
-  strokeWidth = 1.6,
-  className,
-}: {
-  size?: number | string
-  strokeWidth?: number | string
-  className?: string
-}) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden
-    >
-      <path d="M12 3l9 9-9 9-9-9z" />
-      <path d="M12 9l3 3-3 3-3-3z" />
-    </svg>
-  )
-}
-type Nav = [Route['v'], string, (p: { size?: number; strokeWidth?: number }) => React.ReactNode][]
+/* the rail's groups, told apart by space alone: where to look (World, Places), what was seen (Signals, Satellite), and how far to trust
+   it (Record, Guide) */
+const STARTS = new Set<Route['v']>(['signals', 'record'])
+type Nav = [Route['v'], string, (p: { size?: number }) => React.ReactNode][]
 const NAV: Nav = [
   ['brief', 'World', Globe],
   ['places', 'Places', MapPin],
@@ -1161,10 +1139,7 @@ function Shell({ brief }: { brief: Brief }) {
   /* replaying a day: what replays and what does not, and the way back (the timeline has the same button) */
   const replaying = !!day && replays(route)
   const back = (
-    <button
-      onClick={() => setDay(null)}
-      className="tap min-h-8 shrink-0 rounded-r2 border border-edge bg-s2 px-3 text-2xs font-medium hover:border-fg3"
-    >
+    <button onClick={() => setDay(null)} className={BTN.quiet}>
       Today
     </button>
   )
@@ -1198,7 +1173,7 @@ function Shell({ brief }: { brief: Brief }) {
   if (!wide) {
     const header = (fixed: boolean) => (
       <header
-        className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center gap-3 px-3 transition-colors duration-hover`}
+        className={`${fixed ? 'absolute inset-x-0 top-0' : 'sticky top-0'} z-chrome flex h-14 items-center pl-3 transition-colors duration-hover`}
         style={{
           background: fixed
             ? 'linear-gradient(var(--bg), color-mix(in oklab, var(--bg) 0%, transparent))'
@@ -1214,10 +1189,10 @@ function Shell({ brief }: { brief: Brief }) {
           <HealthReadout brief={brief} go={go} phone />
         </Boundary>
         <NotificationBell brief={brief} live={live} go={go} phone all={openChanges} needLive={loadLive} />
-        <button onClick={() => setCmd(true)} aria-label="Search" className={ROUND}>
+        <button onClick={() => setCmd(true)} aria-label="Search" className={BTN.bar}>
           <Search size={16} />
         </button>
-        <button onClick={() => setSettings(true)} aria-label="Settings" className={ROUND}>
+        <button onClick={() => setSettings(true)} aria-label="Settings" className={BTN.bar}>
           <SlidersHorizontal size={16} />
         </button>
       </header>
@@ -1229,7 +1204,7 @@ function Shell({ brief }: { brief: Brief }) {
         aria-current={navActive(k) ? 'page' : undefined}
         className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-2xs ${navActive(k) ? 'text-fg' : 'text-fg2'}`}
       >
-        <I size={19} strokeWidth={1.6} />
+        <I size={20} />
         {label}
       </button>
     )
@@ -1291,9 +1266,9 @@ function Shell({ brief }: { brief: Brief }) {
                   {route.v !== 'map' && (
                     <button
                       onClick={() => go({ v: 'map' })}
-                      className="absolute bottom-14 left-3 z-sticky flex h-9 items-center gap-2 rounded-full border border-edge bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] px-3 text-2xs font-medium text-fg2"
+                      className={`${BTN.quiet} !absolute bottom-14 left-3 z-sticky border border-line2 !bg-s1`}
                     >
-                      <MapIcon size={13} aria-hidden />
+                      <MapIcon size={14} aria-hidden />
                       Full map
                     </button>
                   )}
@@ -1391,7 +1366,7 @@ function Shell({ brief }: { brief: Brief }) {
                 aria-current={navActive('record') || navActive('glossary') ? 'page' : undefined}
                 className={`relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-2xs ${navActive('record') || navActive('glossary') ? 'text-fg' : 'text-fg2'}`}
               >
-                <Ellipsis size={19} strokeWidth={1.6} />
+                <Ellipsis size={20} />
                 More
               </button>
             </nav>
@@ -1401,19 +1376,9 @@ function Shell({ brief }: { brief: Brief }) {
               items={[
                 ...NAV.slice(4).map(
                   ([k, label, I]) =>
-                    [
-                      label,
-                      <I key={k} size={17} strokeWidth={1.6} />,
-                      () => go({ v: k } as Route),
-                      navActive(k),
-                    ] as const,
+                    [label, <I key={k} size={20} />, () => go({ v: k } as Route), navActive(k)] as const,
                 ),
-                [
-                  'Settings',
-                  <SlidersHorizontal key="s" size={17} strokeWidth={1.6} />,
-                  () => setSettings(true),
-                  false,
-                ] as const,
+                ['Settings', <SlidersHorizontal key="s" size={20} />, () => setSettings(true), false] as const,
               ]}
             />
             {overlays}
@@ -1428,8 +1393,6 @@ function Shell({ brief }: { brief: Brief }) {
      the edges and from each other, and each closes to a bar in its corner (app/panels.ts). Panels slide and a width never eases, so no
      line of text reflows on the way. Nothing here scrolls as a page; lists scroll inside their own panel. */
   const { free, open: shown } = lay
-  const icon =
-    'grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg'
   const up = held ? route : spec(route).back(route, { brief, live, places: allPlaces })
   return (
     <MotionConfig reducedMotion={mc}>
@@ -1451,8 +1414,14 @@ function Shell({ brief }: { brief: Brief }) {
               <Mark size={24} />
             </button>
             {NAV.map(([k, label, I]) => (
-              <RailButton key={k} label={label} on={navActive(k)} onClick={() => go({ v: k } as Route)}>
-                <I size={19} strokeWidth={1.6} />
+              <RailButton
+                key={k}
+                label={label}
+                on={navActive(k)}
+                first={STARTS.has(k)}
+                onClick={() => go({ v: k } as Route)}
+              >
+                <I size={20} />
               </RailButton>
             ))}
             <div className="flex-1" />
@@ -1461,14 +1430,14 @@ function Shell({ brief }: { brief: Brief }) {
               hint={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}
               onClick={toggleTheme}
             >
-              {theme === 'dark' ? <Sun size={17} strokeWidth={1.6} /> : <Moon size={17} strokeWidth={1.6} />}
+              {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
             </RailButton>
             <RailButton label="Settings" onClick={() => setSettings(true)}>
-              <SlidersHorizontal size={17} strokeWidth={1.6} />
+              <SlidersHorizontal size={20} />
             </RailButton>
           </nav>
           <div className="grid min-h-0 min-w-0 grid-rows-[52px_minmax(0,1fr)]">
-            <header className="flex min-w-0 items-center gap-3 border-b border-line px-4">
+            <header className="flex min-w-0 items-center gap-3 border-b border-line px-5">
               <Wordmark mark={false} />
               {/* the rule stands only beside a status: with none it led nowhere */}
               <p
@@ -1490,8 +1459,8 @@ function Shell({ brief }: { brief: Brief }) {
                 <kbd className="rounded-r1 border border-line2 px-1 py-0.5 font-mono text-2xs leading-none">⌘K</kbd>
               </button>
               {offer && tour == null && <TourOffer start={startTour} later={notNow} phone={false} />}
-              <button onClick={copyLink} aria-label="Copy link" title="Copy link to this page" className={icon}>
-                <LinkGlyph size={15} />
+              <button onClick={copyLink} aria-label="Copy link" title="Copy link to this page" className={BTN.icon}>
+                <LinkGlyph size={16} />
               </button>
               <NotificationBell brief={brief} live={live} go={go} all={openChanges} needLive={loadLive} />
               <Boundary what="data health" float>
@@ -1553,6 +1522,7 @@ function Shell({ brief }: { brief: Brief }) {
                       setDay={chooseDay}
                       th={route.v === 'theatre' ? route.id : null}
                       fold={{ open: shown.time, toggle: () => pressPanel('time'), days: lay.timeDays }}
+                      away={page}
                     />
                   </Boundary>
                 </section>
@@ -1665,38 +1635,35 @@ function TourOffer({ start, later, phone }: { start: () => void; later: () => vo
     <span
       role="group"
       aria-label={`A tour of ${NAME}`}
-      className="flex shrink-0 items-center rounded-full border border-edge bg-s2 text-2xs"
+      className="flex shrink-0 items-center rounded-r2 bg-fill text-xs"
     >
-      <button
-        onClick={start}
-        className={`tap h-8 rounded-l-full pl-3 pr-2 font-medium text-fg ${phone ? '' : 'hover:bg-s3'}`}
-      >
+      <button onClick={start} className={`tap h-8 rounded-l-r2 pl-3 pr-2 text-fg ${phone ? '' : 'hover:bg-fill2'}`}>
         {phone ? 'Tour' : 'New here? Take the tour'}
       </button>
       <button
         onClick={later}
         aria-label="Not now: hide the tour offer"
-        className="tap grid h-8 w-8 place-items-center rounded-r-full text-fg2 hover:bg-s3 hover:text-fg"
+        className="tap grid h-8 w-8 place-items-center rounded-r-r2 text-fg2 hover:bg-fill2 hover:text-fg"
       >
-        <X size={13} aria-hidden />
+        <X size={14} aria-hidden />
       </button>
     </span>
   )
 }
-const ROUND =
-  "relative grid h-9 w-9 shrink-0 place-items-center rounded-full after:absolute after:-inset-[5px] after:content-[''] border border-edge bg-[color-mix(in_oklab,var(--s1)_92%,transparent)] text-fg2"
-
 /* A rail entry: icon over a short label, so nothing on the rail has to be guessed. The box never changes size; only colour moves. */
 function RailButton({
   label,
   hint,
   on,
+  first = false,
   onClick,
   children,
 }: {
   label: string
   hint?: string
   on?: boolean
+  /* the first of a group */
+  first?: boolean
   onClick: () => void
   children: React.ReactNode
 }) {
@@ -1706,7 +1673,7 @@ function RailButton({
       aria-label={hint ?? label}
       title={hint}
       aria-current={on ? 'page' : undefined}
-      className={`relative flex h-[50px] w-[60px] flex-col max-[1100px]:w-14 items-center justify-center gap-1 rounded-r2 transition-colors duration-hover ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2 hover:text-fg'}`}
+      className={`relative flex h-[50px] w-[60px] flex-col max-[1100px]:w-14 items-center justify-center gap-1 rounded-r2 transition-colors duration-hover short:h-[46px] ${first ? 'mt-4 short:mt-1' : ''} ${on ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-fill hover:text-fg'}`}
     >
       <span className="grid h-5 place-items-center" aria-hidden>
         {children}
