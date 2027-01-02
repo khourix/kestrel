@@ -1,42 +1,42 @@
 {
- "made": "2026-12-03",
+ "made": "2027-01-02",
  "window": 7,
- "events": 165,
+ "events": 170,
  "tells": {
   "departure": {
    "episodes": 29,
    "hits": 3,
-   "events": 159,
+   "events": 164,
    "caught": 4,
    "first": "2018-03-11",
-   "last": "2026-12-03",
+   "last": "2027-01-02",
    "theatres": 14
   },
   "leave": {
-   "episodes": 9,
+   "episodes": 13,
    "hits": 1,
-   "events": 173,
+   "events": 177,
    "caught": 1,
    "first": "2018-03-11",
-   "last": "2026-12-03",
+   "last": "2027-01-02",
    "theatres": 17
   },
   "airlines": {
-   "episodes": 72,
-   "hits": 3,
-   "events": 75,
-   "caught": 4,
+   "episodes": 73,
+   "hits": 4,
+   "events": 82,
+   "caught": 5,
    "first": "2024-06-19",
-   "last": "2026-12-03",
+   "last": "2027-01-02",
    "theatres": 17
   },
   "tankers": {
    "episodes": 16,
    "hits": 0,
-   "events": 75,
+   "events": 82,
    "caught": 0,
    "first": "2024-06-19",
-   "last": "2026-12-01",
+   "last": "2026-12-30",
    "theatres": 17
   },
   "sea": {
@@ -45,52 +45,52 @@
    "events": 26,
    "caught": 1,
    "first": "2018-03-30",
-   "last": "2026-12-03",
+   "last": "2027-01-02",
    "theatres": 5
   },
   "wave": {
-   "episodes": 34,
+   "episodes": 35,
    "hits": 5,
-   "events": 27,
+   "events": 28,
    "caught": 5,
    "first": "2014-09-28",
-   "last": "2026-12-03",
+   "last": "2027-01-02",
    "theatres": 1
   },
   "bases": {
-   "episodes": 157,
-   "hits": 8,
-   "events": 126,
-   "caught": 9,
+   "episodes": 162,
+   "hits": 9,
+   "events": 132,
+   "caught": 10,
    "first": "2022-04-29",
-   "last": "2026-12-02",
+   "last": "2027-01-02",
    "theatres": 16
   },
   "diverted": {
-   "episodes": 54,
-   "hits": 3,
-   "events": 75,
-   "caught": 3,
+   "episodes": 58,
+   "hits": 4,
+   "events": 82,
+   "caught": 4,
    "first": "2024-06-19",
-   "last": "2026-12-01",
+   "last": "2026-12-30",
    "theatres": 17
   },
   "bizjets": {
-   "episodes": 26,
+   "episodes": 27,
    "hits": 0,
-   "events": 75,
+   "events": 82,
    "caught": 0,
    "first": "2024-06-19",
-   "last": "2026-12-01",
+   "last": "2026-12-30",
    "theatres": 17
   },
   "dark": {
-   "episodes": 358,
-   "hits": 14,
-   "events": 57,
-   "caught": 16,
+   "episodes": 366,
+   "hits": 15,
+   "events": 59,
+   "caught": 17,
    "first": "2023-11-06",
-   "last": "2026-11-28",
+   "last": "2026-12-30",
    "theatres": 8
   }
  },
@@ -102,7 +102,7 @@
     "events": 14,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2022-01-24",
      "2026-10-22",
@@ -112,19 +112,19 @@
    "europe_east": {
     "episodes": 0,
     "hits": 0,
-    "events": 13,
+    "events": 14,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "iran": {
     "episodes": 6,
     "hits": 1,
-    "events": 35,
+    "events": 36,
     "caught": 2,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2018-09-28",
      "2019-05-15",
@@ -140,7 +140,7 @@
     "events": 9,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2018-09-28",
      "2019-05-15",
@@ -153,10 +153,10 @@
    "gulf": {
     "episodes": 2,
     "hits": 1,
-    "events": 9,
+    "events": 10,
     "caught": 1,
     "first": "2018-07-02",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2020-07-07",
      "2026-03-11"
@@ -168,7 +168,7 @@
     "events": 7,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2020-07-11",
      "2023-10-23",
@@ -178,10 +178,10 @@
    "syria": {
     "episodes": 0,
     "hits": 0,
-    "events": 14,
+    "events": 15,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "yemen": {
@@ -190,7 +190,7 @@
     "events": 24,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2020-07-07"
     ]
@@ -201,7 +201,7 @@
     "events": 7,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "korea": {
@@ -210,7 +210,7 @@
     "events": 8,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "southasia": {
@@ -219,7 +219,7 @@
     "events": 4,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2021-07-02"
     ]
@@ -230,7 +230,7 @@
     "events": 5,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2019-04-24",
      "2023-05-08",
@@ -240,10 +240,10 @@
    "drc": {
     "episodes": 2,
     "hits": 0,
-    "events": 5,
+    "events": 6,
     "caught": 0,
     "first": "2018-07-02",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2019-01-05",
      "2025-02-01"
@@ -255,7 +255,7 @@
     "events": 5,
     "caught": 1,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2019-01-25",
      "2019-04-24"
@@ -269,16 +269,16 @@
     "events": 14,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "europe_east": {
     "episodes": 1,
     "hits": 0,
-    "events": 13,
+    "events": 14,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2026-11-27"
     ]
@@ -286,10 +286,10 @@
    "iran": {
     "episodes": 0,
     "hits": 0,
-    "events": 35,
+    "events": 36,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "iraq": {
@@ -298,20 +298,21 @@
     "events": 9,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "gulf": {
-    "episodes": 3,
+    "episodes": 4,
     "hits": 1,
-    "events": 9,
+    "events": 10,
     "caught": 1,
     "first": "2018-07-02",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2026-03-11",
      "2026-04-26",
-     "2026-10-22"
+     "2026-10-22",
+     "2027-01-01"
     ]
    },
    "lebanon": {
@@ -320,7 +321,7 @@
     "events": 7,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-08-12"
     ]
@@ -328,31 +329,34 @@
    "syria": {
     "episodes": 0,
     "hits": 0,
-    "events": 14,
+    "events": 15,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "yemen": {
-    "episodes": 1,
+    "episodes": 2,
     "hits": 0,
     "events": 24,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
-     "2026-10-22"
+     "2026-10-22",
+     "2027-01-02"
     ]
    },
    "israel": {
-    "episodes": 0,
+    "episodes": 1,
     "hits": 0,
     "events": 9,
     "caught": 0,
-    "first": "2024-08-14",
-    "last": "2026-12-03",
-    "starts": []
+    "first": "2024-09-13",
+    "last": "2027-01-02",
+    "starts": [
+     "2027-01-02"
+    ]
    },
    "taiwan": {
     "episodes": 0,
@@ -360,16 +364,16 @@
     "events": 7,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "scs": {
     "episodes": 0,
     "hits": 0,
-    "events": 3,
+    "events": 2,
     "caught": 0,
-    "first": "2024-08-14",
-    "last": "2026-12-03",
+    "first": "2024-09-13",
+    "last": "2027-01-02",
     "starts": []
    },
    "korea": {
@@ -378,7 +382,7 @@
     "events": 8,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "southasia": {
@@ -387,7 +391,7 @@
     "events": 4,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "libya": {
@@ -395,8 +399,8 @@
     "hits": 0,
     "events": 2,
     "caught": 0,
-    "first": "2024-08-14",
-    "last": "2026-12-03",
+    "first": "2024-09-13",
+    "last": "2027-01-02",
     "starts": []
    },
    "sudan": {
@@ -405,30 +409,31 @@
     "events": 5,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "drc": {
     "episodes": 2,
     "hits": 0,
-    "events": 5,
+    "events": 6,
     "caught": 0,
     "first": "2018-07-02",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2025-02-01",
      "2026-05-25"
     ]
    },
    "venezuela": {
-    "episodes": 1,
+    "episodes": 2,
     "hits": 0,
     "events": 5,
     "caught": 0,
     "first": "2018-03-11",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
-     "2026-11-27"
+     "2026-11-27",
+     "2026-12-29"
     ]
    }
   },
@@ -439,7 +444,7 @@
     "events": 3,
     "caught": 1,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-06-19",
      "2024-08-02",
@@ -456,19 +461,19 @@
    "europe_east": {
     "episodes": 0,
     "hits": 0,
-    "events": 7,
+    "events": 8,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    },
    "iran": {
     "episodes": 13,
-    "hits": 1,
-    "events": 11,
-    "caught": 2,
+    "hits": 2,
+    "events": 12,
+    "caught": 3,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-06-19",
      "2025-04-28",
@@ -491,16 +496,16 @@
     "events": 0,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "gulf": {
     "episodes": 7,
     "hits": 0,
-    "events": 4,
+    "events": 5,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-06-19",
      "2024-08-19",
@@ -517,7 +522,7 @@
     "events": 5,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-07-10",
      "2024-08-28",
@@ -537,10 +542,10 @@
    "syria": {
     "episodes": 2,
     "hits": 0,
-    "events": 3,
+    "events": 4,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2026-08-29",
      "2026-09-23"
@@ -552,16 +557,16 @@
     "events": 12,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "israel": {
     "episodes": 3,
     "hits": 0,
-    "events": 10,
+    "events": 11,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-09-26",
      "2025-06-16",
@@ -574,7 +579,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-06-27",
      "2024-10-02",
@@ -587,7 +592,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-09-09",
      "2024-10-08",
@@ -600,7 +605,7 @@
     "events": 1,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-06-19",
      "2024-08-10",
@@ -611,25 +616,26 @@
     ]
    },
    "southasia": {
-    "episodes": 3,
+    "episodes": 4,
     "hits": 0,
     "events": 2,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-10-01",
      "2025-06-24",
-     "2026-04-19"
+     "2026-04-19",
+     "2026-12-24"
     ]
    },
    "libya": {
     "episodes": 9,
     "hits": 1,
-    "events": 2,
+    "events": 3,
     "caught": 1,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2024-08-24",
      "2024-09-13",
@@ -648,16 +654,16 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "drc": {
     "episodes": 0,
     "hits": 0,
-    "events": 3,
+    "events": 4,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "venezuela": {
@@ -666,7 +672,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": []
    }
   },
@@ -677,7 +683,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2024-10-26",
      "2026-02-20",
@@ -691,10 +697,10 @@
    "europe_east": {
     "episodes": 2,
     "hits": 0,
-    "events": 7,
+    "events": 8,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2026-02-18",
      "2026-03-03"
@@ -703,10 +709,10 @@
    "iran": {
     "episodes": 2,
     "hits": 0,
-    "events": 11,
+    "events": 12,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2026-01-14",
      "2026-06-19"
@@ -718,16 +724,16 @@
     "events": 0,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "gulf": {
     "episodes": 2,
     "hits": 0,
-    "events": 4,
+    "events": 5,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2025-05-28",
      "2026-06-19"
@@ -739,16 +745,16 @@
     "events": 5,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "syria": {
     "episodes": 0,
     "hits": 0,
-    "events": 3,
+    "events": 4,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "yemen": {
@@ -757,16 +763,16 @@
     "events": 12,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "israel": {
     "episodes": 3,
     "hits": 0,
-    "events": 10,
+    "events": 11,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2026-03-03",
      "2026-05-17",
@@ -779,7 +785,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "scs": {
@@ -788,7 +794,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "korea": {
@@ -797,7 +803,7 @@
     "events": 1,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "southasia": {
@@ -806,16 +812,16 @@
     "events": 2,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "libya": {
     "episodes": 0,
     "hits": 0,
-    "events": 2,
+    "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "sudan": {
@@ -824,16 +830,16 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "drc": {
     "episodes": 0,
     "hits": 0,
-    "events": 3,
+    "events": 4,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "venezuela": {
@@ -842,7 +848,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    }
   },
@@ -854,7 +860,7 @@
     "events": 7,
     "caught": 0,
     "first": "2020-08-29",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2020-08-29",
      "2021-04-08",
@@ -879,7 +885,7 @@
     "events": 9,
     "caught": 1,
     "first": "2020-08-29",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2021-05-26",
      "2021-06-08",
@@ -900,7 +906,7 @@
     "events": 7,
     "caught": 0,
     "first": "2020-08-29",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2021-04-16",
      "2021-06-03",
@@ -939,12 +945,12 @@
   },
   "wave": {
    "israel": {
-    "episodes": 34,
+    "episodes": 35,
     "hits": 5,
-    "events": 27,
+    "events": 28,
     "caught": 5,
     "first": "2014-09-28",
-    "last": "2026-12-03",
+    "last": "2027-01-02",
     "starts": [
      "2017-03-21",
      "2017-12-05",
@@ -979,18 +985,19 @@
      "2025-06-14",
      "2025-09-08",
      "2025-10-07",
-     "2026-02-28"
+     "2026-02-28",
+     "2027-01-02"
     ]
    }
   },
   "bases": {
    "ukraine": {
-    "episodes": 36,
+    "episodes": 37,
     "hits": 1,
     "events": 11,
     "caught": 1,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2022-04-29",
      "2022-05-12",
@@ -1027,16 +1034,17 @@
      "2026-09-17",
      "2026-09-28",
      "2026-10-15",
-     "2026-11-03"
+     "2026-11-03",
+     "2026-12-20"
     ]
    },
    "europe_east": {
     "episodes": 21,
     "hits": 1,
-    "events": 10,
+    "events": 11,
     "caught": 1,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2022-08-30",
      "2022-12-26",
@@ -1062,12 +1070,12 @@
     ]
    },
    "iran": {
-    "episodes": 28,
-    "hits": 5,
-    "events": 20,
-    "caught": 6,
+    "episodes": 29,
+    "hits": 6,
+    "events": 21,
+    "caught": 7,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2022-05-14",
      "2022-07-28",
@@ -1096,7 +1104,8 @@
      "2026-07-07",
      "2026-09-04",
      "2026-09-19",
-     "2026-11-09"
+     "2026-11-09",
+     "2026-12-03"
     ]
    },
    "iraq": {
@@ -1105,7 +1114,7 @@
     "events": 3,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2025-03-29",
      "2025-05-28"
@@ -1114,10 +1123,10 @@
    "gulf": {
     "episodes": 12,
     "hits": 1,
-    "events": 4,
+    "events": 5,
     "caught": 1,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2022-07-28",
      "2022-12-12",
@@ -1134,27 +1143,28 @@
     ]
    },
    "lebanon": {
-    "episodes": 5,
+    "episodes": 6,
     "hits": 0,
     "events": 6,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2022-07-27",
      "2023-02-10",
      "2025-06-28",
      "2026-02-16",
-     "2026-07-07"
+     "2026-07-07",
+     "2026-12-10"
     ]
    },
    "syria": {
-    "episodes": 14,
+    "episodes": 15,
     "hits": 0,
-    "events": 6,
+    "events": 7,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2023-04-03",
      "2023-10-25",
@@ -1169,7 +1179,8 @@
      "2026-02-16",
      "2026-03-15",
      "2026-04-13",
-     "2026-06-01"
+     "2026-06-01",
+     "2026-12-15"
     ]
    },
    "yemen": {
@@ -1178,7 +1189,7 @@
     "events": 16,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2024-01-18",
      "2024-03-25",
@@ -1187,12 +1198,12 @@
     ]
    },
    "israel": {
-    "episodes": 15,
+    "episodes": 16,
     "hits": 0,
-    "events": 15,
+    "events": 16,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2022-07-27",
      "2022-12-28",
@@ -1208,7 +1219,8 @@
      "2026-03-15",
      "2026-04-13",
      "2026-07-07",
-     "2026-11-09"
+     "2026-11-09",
+     "2026-12-03"
     ]
    },
    "taiwan": {
@@ -1217,7 +1229,7 @@
     "events": 7,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2023-06-03",
      "2023-07-21",
@@ -1235,7 +1247,7 @@
     "events": 8,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2024-08-19",
      "2026-05-17",
@@ -1248,7 +1260,7 @@
     "events": 6,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2026-10-25"
     ]
@@ -1259,7 +1271,7 @@
     "events": 2,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2022-07-15",
      "2023-07-16",
@@ -1272,10 +1284,10 @@
    "libya": {
     "episodes": 0,
     "hits": 0,
-    "events": 4,
+    "events": 5,
     "caught": 0,
     "first": "2022-04-29",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": []
    },
    "sudan": {
@@ -1284,7 +1296,7 @@
     "events": 5,
     "caught": 0,
     "first": "2022-05-03",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": []
    },
    "venezuela": {
@@ -1293,7 +1305,7 @@
     "events": 3,
     "caught": 0,
     "first": "2022-05-09",
-    "last": "2026-12-02",
+    "last": "2027-01-02",
     "starts": [
      "2025-09-29",
      "2026-06-06"
@@ -1307,16 +1319,16 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "europe_east": {
-    "episodes": 25,
-    "hits": 1,
-    "events": 7,
-    "caught": 1,
+    "episodes": 28,
+    "hits": 2,
+    "events": 8,
+    "caught": 2,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2024-09-17",
      "2024-10-18",
@@ -1342,16 +1354,19 @@
      "2026-09-21",
      "2026-10-16",
      "2026-11-06",
-     "2026-11-18"
+     "2026-11-18",
+     "2026-12-03",
+     "2026-12-17",
+     "2026-12-27"
     ]
    },
    "iran": {
     "episodes": 0,
     "hits": 0,
-    "events": 11,
+    "events": 12,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "iraq": {
@@ -1360,16 +1375,16 @@
     "events": 0,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "gulf": {
     "episodes": 9,
     "hits": 0,
-    "events": 4,
+    "events": 5,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2025-01-02",
      "2025-04-08",
@@ -1388,16 +1403,16 @@
     "events": 5,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "syria": {
     "episodes": 0,
     "hits": 0,
-    "events": 3,
+    "events": 4,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "yemen": {
@@ -1406,16 +1421,16 @@
     "events": 12,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "israel": {
     "episodes": 14,
     "hits": 2,
-    "events": 10,
+    "events": 11,
     "caught": 2,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2024-08-13",
      "2024-12-30",
@@ -1439,7 +1454,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "scs": {
@@ -1448,19 +1463,20 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "korea": {
-    "episodes": 2,
+    "episodes": 3,
     "hits": 0,
     "events": 1,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2026-04-30",
-     "2026-06-19"
+     "2026-06-19",
+     "2026-12-02"
     ]
    },
    "southasia": {
@@ -1469,7 +1485,7 @@
     "events": 2,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2024-12-07",
      "2024-12-20",
@@ -1480,10 +1496,10 @@
    "libya": {
     "episodes": 0,
     "hits": 0,
-    "events": 2,
+    "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "sudan": {
@@ -1492,16 +1508,16 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "drc": {
     "episodes": 0,
     "hits": 0,
-    "events": 3,
+    "events": 4,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "venezuela": {
@@ -1510,7 +1526,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    }
   },
@@ -1521,25 +1537,25 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "europe_east": {
     "episodes": 0,
     "hits": 0,
-    "events": 7,
+    "events": 8,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "iran": {
     "episodes": 0,
     "hits": 0,
-    "events": 11,
+    "events": 12,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "iraq": {
@@ -1548,16 +1564,16 @@
     "events": 0,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "gulf": {
     "episodes": 10,
     "hits": 0,
-    "events": 4,
+    "events": 5,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2024-10-16",
      "2024-12-10",
@@ -1577,16 +1593,16 @@
     "events": 5,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "syria": {
     "episodes": 0,
     "hits": 0,
-    "events": 3,
+    "events": 4,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "yemen": {
@@ -1595,16 +1611,16 @@
     "events": 12,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "israel": {
     "episodes": 13,
     "hits": 0,
-    "events": 10,
+    "events": 11,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2024-06-30",
      "2024-10-15",
@@ -1627,7 +1643,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2026-10-08"
     ]
@@ -1638,7 +1654,7 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
      "2026-10-16"
     ]
@@ -1649,27 +1665,28 @@
     "events": 1,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "southasia": {
-    "episodes": 1,
+    "episodes": 2,
     "hits": 0,
     "events": 2,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": [
-     "2026-11-09"
+     "2026-11-09",
+     "2026-12-23"
     ]
    },
    "libya": {
     "episodes": 0,
     "hits": 0,
-    "events": 2,
+    "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "sudan": {
@@ -1678,16 +1695,16 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "drc": {
     "episodes": 0,
     "hits": 0,
-    "events": 3,
+    "events": 4,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    },
    "venezuela": {
@@ -1696,18 +1713,18 @@
     "events": 3,
     "caught": 0,
     "first": "2024-06-19",
-    "last": "2026-12-01",
+    "last": "2026-12-30",
     "starts": []
    }
   },
   "dark": {
    "ukraine": {
-    "episodes": 30,
+    "episodes": 31,
     "hits": 1,
     "events": 4,
     "caught": 1,
     "first": "2023-11-06",
-    "last": "2026-11-28",
+    "last": "2026-12-30",
     "starts": [
      "2023-11-08",
      "2023-11-25",
@@ -1738,16 +1755,17 @@
      "2026-08-06",
      "2026-08-24",
      "2026-09-15",
-     "2026-11-16"
+     "2026-11-16",
+     "2026-12-14"
     ]
    },
    "iran": {
     "episodes": 27,
     "hits": 3,
-    "events": 16,
+    "events": 17,
     "caught": 5,
     "first": "2023-12-03",
-    "last": "2026-11-28",
+    "last": "2026-12-30",
     "starts": [
      "2023-12-10",
      "2023-12-19",
@@ -1779,12 +1797,12 @@
     ]
    },
    "yemen": {
-    "episodes": 38,
+    "episodes": 40,
     "hits": 2,
     "events": 12,
     "caught": 2,
     "first": "2024-01-26",
-    "last": "2026-11-28",
+    "last": "2026-12-30",
     "starts": [
      "2024-01-28",
      "2024-02-28",
@@ -1823,16 +1841,18 @@
      "2026-08-14",
      "2026-09-07",
      "2026-09-25",
-     "2026-10-24"
+     "2026-10-24",
+     "2026-11-29",
+     "2026-12-17"
     ]
    },
    "israel": {
-    "episodes": 54,
-    "hits": 1,
-    "events": 11,
-    "caught": 1,
+    "episodes": 55,
+    "hits": 2,
+    "events": 12,
+    "caught": 2,
     "first": "2023-11-22",
-    "last": "2026-11-28",
+    "last": "2026-12-30",
     "starts": [
      "2023-11-24",
      "2023-12-30",
@@ -1887,16 +1907,17 @@
      "2026-10-11",
      "2026-10-22",
      "2026-11-04",
-     "2026-11-22"
+     "2026-11-22",
+     "2026-12-04"
     ]
    },
    "taiwan": {
-    "episodes": 43,
+    "episodes": 44,
     "hits": 1,
     "events": 4,
     "caught": 1,
     "first": "2024-02-03",
-    "last": "2026-11-27",
+    "last": "2026-12-30",
     "starts": [
      "2024-03-03",
      "2024-04-03",
@@ -1940,16 +1961,17 @@
      "2026-09-28",
      "2026-10-10",
      "2026-11-03",
-     "2026-11-27"
+     "2026-11-27",
+     "2026-12-09"
     ]
    },
    "scs": {
-    "episodes": 47,
+    "episodes": 48,
     "hits": 2,
     "events": 6,
     "caught": 2,
     "first": "2023-11-23",
-    "last": "2026-11-28",
+    "last": "2026-12-29",
     "starts": [
      "2023-12-02",
      "2023-12-14",
@@ -1997,16 +2019,17 @@
      "2026-04-25",
      "2026-05-07",
      "2026-06-12",
-     "2026-09-06"
+     "2026-09-06",
+     "2026-12-19"
     ]
    },
    "korea": {
-    "episodes": 73,
+    "episodes": 75,
     "hits": 1,
     "events": 1,
     "caught": 1,
     "first": "2024-02-12",
-    "last": "2026-11-28",
+    "last": "2026-12-30",
     "starts": [
      "2024-02-17",
      "2024-02-29",
@@ -2080,7 +2103,9 @@
      "2026-10-23",
      "2026-11-03",
      "2026-11-15",
-     "2026-11-27"
+     "2026-11-27",
+     "2026-12-09",
+     "2026-12-19"
     ]
    },
    "venezuela": {
@@ -2089,7 +2114,7 @@
     "events": 3,
     "caught": 3,
     "first": "2023-12-12",
-    "last": "2026-11-28",
+    "last": "2026-12-30",
     "starts": [
      "2023-12-17",
      "2023-12-26",
@@ -2143,45 +2168,45 @@
   "civil": {}
  },
  "places": {
-  "made": "2026-12-20",
+  "made": "2027-01-02",
   "kinds": {
    "airlines": {
     "country": {
      "places": 188,
-     "episodes": 769,
+     "episodes": 776,
      "hits": 4,
      "without": 189,
-     "days": 10648,
+     "days": 10704,
      "events_watched": 48
     }
    },
    "tankers": {
     "country": {
      "places": 141,
-     "episodes": 89,
+     "episodes": 90,
      "hits": 0,
      "without": 38,
-     "days": 508,
+     "days": 513,
      "events_watched": 39
     }
    },
    "wave": {
     "country": {
      "places": 1,
-     "episodes": 34,
+     "episodes": 35,
      "hits": 4,
-     "without": 30,
-     "days": 421,
+     "without": 31,
+     "days": 422,
      "events_watched": 1
     }
    },
    "bases": {
     "site": {
      "places": 113,
-     "episodes": 164,
-     "hits": 9,
-     "without": 155,
-     "days": 1060,
+     "episodes": 169,
+     "hits": 10,
+     "without": 159,
+     "days": 1077,
      "events_watched": 113
     }
    }
@@ -2567,7 +2592,7 @@
      "first": "2022-05-15"
     },
     "geo": {
-     "episodes": 2,
+     "episodes": 3,
      "hits": null,
      "without": null,
      "first": "2022-05-15"
@@ -2585,7 +2610,7 @@
      "first": "2022-05-15"
     },
     "gmb": {
-     "episodes": 3,
+     "episodes": 4,
      "hits": null,
      "without": null,
      "first": "2022-05-15"
@@ -2615,7 +2640,7 @@
      "first": "2022-05-15"
     },
     "gnb": {
-     "episodes": 2,
+     "episodes": 3,
      "hits": null,
      "without": null,
      "first": "2022-05-15"
@@ -2921,7 +2946,7 @@
      "first": "2022-05-15"
     },
     "ncl": {
-     "episodes": 6,
+     "episodes": 7,
      "hits": null,
      "without": null,
      "first": "2022-05-15"
@@ -3035,7 +3060,7 @@
      "first": "2022-05-15"
     },
     "pry": {
-     "episodes": 5,
+     "episodes": 6,
      "hits": null,
      "without": null,
      "first": "2022-05-15"
@@ -3149,7 +3174,7 @@
      "first": "2022-05-15"
     },
     "swz": {
-     "episodes": 15,
+     "episodes": 16,
      "hits": null,
      "without": null,
      "first": "2022-05-15"
@@ -3221,7 +3246,7 @@
      "first": "2022-05-15"
     },
     "tza": {
-     "episodes": 6,
+     "episodes": 7,
      "hits": null,
      "without": null,
      "first": "2022-05-15"
@@ -3439,7 +3464,7 @@
      "first": "2024-07-20"
     },
     "bhs": {
-     "episodes": 0,
+     "episodes": 1,
      "hits": null,
      "without": null,
      "first": "2024-07-20"
@@ -4167,9 +4192,9 @@
    },
    "wave": {
     "isr": {
-     "episodes": 34,
+     "episodes": 35,
      "hits": 4,
-     "without": 30,
+     "without": 31,
      "first": "2014-10-29"
     }
    },
@@ -4217,9 +4242,9 @@
      "first": "2022-06-01"
     },
     "incirlik": {
-     "episodes": 1,
+     "episodes": 2,
      "hits": 0,
-     "without": 1,
+     "without": 2,
      "first": "2022-05-30"
     },
     "lemonnier": {
@@ -4235,9 +4260,9 @@
      "first": "2022-05-30"
     },
     "nevatim": {
-     "episodes": 2,
+     "episodes": 3,
      "hits": 1,
-     "without": 1,
+     "without": 2,
      "first": "2022-05-30"
     },
     "ramon": {
@@ -4523,9 +4548,9 @@
      "first": "2022-05-30"
     },
     "saky": {
-     "episodes": 12,
+     "episodes": 13,
      "hits": 0,
-     "without": 12,
+     "without": 13,
      "first": "2022-05-30"
     },
     "sevastopol": {
@@ -4577,9 +4602,9 @@
      "first": "2022-05-30"
     },
     "lipetsk": {
-     "episodes": 0,
+     "episodes": 1,
      "hits": 0,
-     "without": 0,
+     "without": 1,
      "first": "2022-05-30"
     },
     "baltimor": {
@@ -4625,9 +4650,9 @@
      "first": "2022-05-30"
     },
     "myrhorod": {
-     "episodes": 0,
+     "episodes": 1,
      "hits": 0,
-     "without": 0,
+     "without": 1,
      "first": "2022-05-30"
     },
     "vasylkiv": {
@@ -4782,8 +4807,8 @@
     },
     "tel_nof": {
      "episodes": 10,
-     "hits": 1,
-     "without": 9,
+     "hits": 2,
+     "without": 8,
      "first": "2022-05-30"
     },
     "ramat_david": {
@@ -4862,7 +4887,7 @@
       "hits": 0,
       "without": 3,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4873,7 +4898,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4884,7 +4909,7 @@
       "hits": 1,
       "without": 5,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4895,7 +4920,7 @@
       "hits": 0,
       "without": 6,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4906,7 +4931,7 @@
       "hits": 1,
       "without": 1,
       "first": "2018-07-02",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4917,7 +4942,7 @@
       "hits": 0,
       "without": 3,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4928,7 +4953,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4939,7 +4964,7 @@
       "hits": 0,
       "without": 1,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4950,7 +4975,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4961,7 +4986,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4972,7 +4997,7 @@
       "hits": 0,
       "without": 1,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4983,7 +5008,7 @@
       "hits": 0,
       "without": 3,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -4994,7 +5019,7 @@
       "hits": 0,
       "without": 2,
       "first": "2018-07-02",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5005,7 +5030,7 @@
       "hits": 1,
       "without": 1,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5018,7 +5043,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5029,7 +5054,7 @@
       "hits": 0,
       "without": 1,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5040,7 +5065,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5051,18 +5076,18 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
     },
     "gulf": {
      "box": {
-      "episodes": 3,
+      "episodes": 4,
       "hits": 1,
-      "without": 2,
+      "without": 3,
       "first": "2018-07-02",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5073,7 +5098,7 @@
       "hits": 0,
       "without": 1,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5084,29 +5109,29 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
     },
     "yemen": {
      "box": {
-      "episodes": 1,
+      "episodes": 2,
       "hits": 0,
-      "without": 1,
+      "without": 2,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
     },
     "israel": {
      "box": {
-      "episodes": 0,
+      "episodes": 1,
       "hits": 0,
-      "without": 0,
-      "first": "2024-08-14",
-      "last": "2026-12-03"
+      "without": 1,
+      "first": "2024-09-13",
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5117,7 +5142,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5127,8 +5152,8 @@
       "episodes": 0,
       "hits": 0,
       "without": 0,
-      "first": "2024-08-14",
-      "last": "2026-12-03"
+      "first": "2024-09-13",
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5139,7 +5164,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5150,7 +5175,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5160,8 +5185,8 @@
       "episodes": 0,
       "hits": 0,
       "without": 0,
-      "first": "2024-08-14",
-      "last": "2026-12-03"
+      "first": "2024-09-13",
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5172,7 +5197,7 @@
       "hits": 0,
       "without": 0,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5183,18 +5208,18 @@
       "hits": 0,
       "without": 2,
       "first": "2018-07-02",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
     },
     "venezuela": {
      "box": {
-      "episodes": 1,
+      "episodes": 2,
       "hits": 0,
-      "without": 1,
+      "without": 2,
       "first": "2018-03-11",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -5207,7 +5232,7 @@
       "hits": 1,
       "without": 9,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 1,
@@ -5215,7 +5240,7 @@
       "without": 0,
       "days": 6,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5225,7 +5250,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 7,
@@ -5233,17 +5258,17 @@
       "without": 7,
       "days": 51,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 6
     },
     "iran": {
      "box": {
       "episodes": 13,
-      "hits": 1,
-      "without": 12,
+      "hits": 2,
+      "without": 11,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 6,
@@ -5251,7 +5276,7 @@
       "without": 5,
       "days": 113,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5261,7 +5286,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 5,
@@ -5269,7 +5294,7 @@
       "without": 5,
       "days": 119,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5279,7 +5304,7 @@
       "hits": 0,
       "without": 7,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 17,
@@ -5287,7 +5312,7 @@
       "without": 16,
       "days": 204,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 6
     },
@@ -5297,7 +5322,7 @@
       "hits": 0,
       "without": 13,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 6,
@@ -5305,7 +5330,7 @@
       "without": 6,
       "days": 100,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5315,7 +5340,7 @@
       "hits": 0,
       "without": 2,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 3,
@@ -5323,7 +5348,7 @@
       "without": 3,
       "days": 53,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5333,7 +5358,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5341,7 +5366,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5351,7 +5376,7 @@
       "hits": 0,
       "without": 3,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 2,
@@ -5359,7 +5384,7 @@
       "without": 2,
       "days": 56,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5369,7 +5394,7 @@
       "hits": 0,
       "without": 3,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 0,
@@ -5377,7 +5402,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5387,7 +5412,7 @@
       "hits": 0,
       "without": 3,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 0,
@@ -5395,7 +5420,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5405,7 +5430,7 @@
       "hits": 0,
       "without": 6,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 5,
@@ -5413,17 +5438,17 @@
       "without": 5,
       "days": 20,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
     "southasia": {
      "box": {
-      "episodes": 3,
+      "episodes": 4,
       "hits": 0,
-      "without": 3,
+      "without": 4,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 1,
@@ -5431,7 +5456,7 @@
       "without": 1,
       "days": 23,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5441,7 +5466,7 @@
       "hits": 1,
       "without": 8,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 11,
@@ -5449,7 +5474,7 @@
       "without": 11,
       "days": 101,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5459,7 +5484,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 8,
@@ -5467,7 +5492,7 @@
       "without": 8,
       "days": 93,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5477,7 +5502,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 1,
@@ -5485,7 +5510,7 @@
       "without": 1,
       "days": 7,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5495,7 +5520,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 5,
@@ -5503,7 +5528,7 @@
       "without": 5,
       "days": 83,
       "first": "2024-06-19",
-      "last": "2026-12-03"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5515,7 +5540,7 @@
       "without": 14,
       "days": 138,
       "first": "2022-05-15",
-      "last": "2026-12-17"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5527,7 +5552,7 @@
       "without": 11,
       "days": 187,
       "first": "2022-05-15",
-      "last": "2026-12-17"
+      "last": "2026-12-30"
      },
      "watched": 3
     },
@@ -5539,7 +5564,7 @@
       "without": 5,
       "days": 105,
       "first": "2022-05-15",
-      "last": "2026-12-17"
+      "last": "2026-12-30"
      },
      "watched": 3
     },
@@ -5551,7 +5576,7 @@
       "without": 1,
       "days": 34,
       "first": "2022-05-15",
-      "last": "2026-12-17"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5563,7 +5588,7 @@
       "without": 22,
       "days": 180,
       "first": "2022-05-15",
-      "last": "2026-12-17"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5575,7 +5600,7 @@
       "without": 2,
       "days": 20,
       "first": "2022-05-15",
-      "last": "2026-12-17"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5587,7 +5612,7 @@
       "without": 3,
       "days": 91,
       "first": "2022-05-15",
-      "last": "2026-12-17"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5599,7 +5624,7 @@
       "without": 5,
       "days": 72,
       "first": "2022-05-15",
-      "last": "2026-12-17"
+      "last": "2026-12-30"
      },
      "watched": 2
     }
@@ -5611,7 +5636,7 @@
       "hits": 0,
       "without": 7,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5619,7 +5644,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5629,7 +5654,7 @@
       "hits": 0,
       "without": 2,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 9,
@@ -5637,7 +5662,7 @@
       "without": 8,
       "days": 33,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 6
     },
@@ -5647,7 +5672,7 @@
       "hits": 0,
       "without": 2,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5655,7 +5680,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5665,7 +5690,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5673,7 +5698,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5683,7 +5708,7 @@
       "hits": 0,
       "without": 2,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 2,
@@ -5691,7 +5716,7 @@
       "without": 2,
       "days": 54,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 6
     },
@@ -5701,7 +5726,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5709,7 +5734,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5719,7 +5744,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5727,7 +5752,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5737,7 +5762,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -5748,7 +5773,7 @@
       "hits": 0,
       "without": 3,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 3,
@@ -5756,7 +5781,7 @@
       "without": 3,
       "days": 79,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5766,7 +5791,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -5777,7 +5802,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5785,7 +5810,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5795,7 +5820,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5803,7 +5828,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5813,7 +5838,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5821,7 +5846,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5831,7 +5856,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5839,7 +5864,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5849,7 +5874,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5857,7 +5882,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5867,7 +5892,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -5878,7 +5903,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": {
       "episodes": 0,
@@ -5886,7 +5911,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5898,7 +5923,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-18"
+      "last": "2026-12-30"
      },
      "watched": 2
     },
@@ -5910,7 +5935,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-18"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5922,7 +5947,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-18"
+      "last": "2026-12-30"
      },
      "watched": 1
     },
@@ -5934,7 +5959,7 @@
       "without": 0,
       "days": 0,
       "first": "2024-07-20",
-      "last": "2026-12-18"
+      "last": "2026-12-30"
      },
      "watched": 2
     }
@@ -5942,19 +5967,19 @@
    "bases": {
     "ukraine": {
      "box": {
-      "episodes": 36,
+      "episodes": 37,
       "hits": 1,
-      "without": 35,
+      "without": 36,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
-      "episodes": 34,
+      "episodes": 35,
       "hits": 1,
-      "without": 33,
-      "days": 343,
+      "without": 34,
+      "days": 349,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 27
     },
@@ -5964,7 +5989,7 @@
       "hits": 1,
       "without": 20,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 21,
@@ -5972,25 +5997,25 @@
       "without": 20,
       "days": 79,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 10
     },
     "iran": {
      "box": {
-      "episodes": 28,
-      "hits": 5,
+      "episodes": 29,
+      "hits": 6,
       "without": 23,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
-      "episodes": 27,
-      "hits": 5,
+      "episodes": 28,
+      "hits": 6,
       "without": 22,
-      "days": 160,
+      "days": 170,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 24
     },
@@ -6000,7 +6025,7 @@
       "hits": 0,
       "without": 2,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 2,
@@ -6008,7 +6033,7 @@
       "without": 2,
       "days": 13,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 5
     },
@@ -6018,7 +6043,7 @@
       "hits": 1,
       "without": 11,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 12,
@@ -6026,43 +6051,43 @@
       "without": 11,
       "days": 85,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 10
     },
     "lebanon": {
      "box": {
-      "episodes": 5,
+      "episodes": 6,
       "hits": 0,
-      "without": 5,
+      "without": 6,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
-      "episodes": 5,
+      "episodes": 6,
       "hits": 0,
-      "without": 5,
-      "days": 25,
+      "without": 6,
+      "days": 29,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 5
     },
     "syria": {
      "box": {
-      "episodes": 14,
+      "episodes": 15,
       "hits": 0,
-      "without": 14,
+      "without": 15,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
-      "episodes": 14,
+      "episodes": 15,
       "hits": 0,
-      "without": 14,
-      "days": 86,
+      "without": 15,
+      "days": 91,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 6
     },
@@ -6072,7 +6097,7 @@
       "hits": 0,
       "without": 4,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 4,
@@ -6080,25 +6105,25 @@
       "without": 4,
       "days": 89,
       "first": "2022-05-31",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 8
     },
     "israel": {
      "box": {
-      "episodes": 15,
+      "episodes": 16,
       "hits": 0,
-      "without": 15,
+      "without": 16,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
-      "episodes": 15,
+      "episodes": 16,
       "hits": 0,
-      "without": 15,
-      "days": 72,
+      "without": 16,
+      "days": 77,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 11
     },
@@ -6108,7 +6133,7 @@
       "hits": 0,
       "without": 8,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 8,
@@ -6116,7 +6141,7 @@
       "without": 8,
       "days": 78,
       "first": "2022-06-07",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 14
     },
@@ -6126,7 +6151,7 @@
       "hits": 0,
       "without": 3,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 3,
@@ -6134,7 +6159,7 @@
       "without": 3,
       "days": 20,
       "first": "2022-05-31",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 5
     },
@@ -6144,7 +6169,7 @@
       "hits": 0,
       "without": 1,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 1,
@@ -6152,7 +6177,7 @@
       "without": 1,
       "days": 6,
       "first": "2022-06-12",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 7
     },
@@ -6162,7 +6187,7 @@
       "hits": 0,
       "without": 6,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 6,
@@ -6170,7 +6195,7 @@
       "without": 6,
       "days": 61,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 8
     },
@@ -6180,7 +6205,7 @@
       "hits": 0,
       "without": 0,
       "first": "2022-04-29",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 0,
@@ -6188,7 +6213,7 @@
       "without": 0,
       "days": 0,
       "first": "2022-05-30",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 4
     },
@@ -6198,7 +6223,7 @@
       "hits": 0,
       "without": 0,
       "first": "2022-05-03",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 0,
@@ -6206,7 +6231,7 @@
       "without": 0,
       "days": 0,
       "first": "2022-06-19",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 4
     },
@@ -6216,7 +6241,7 @@
       "hits": 0,
       "without": 2,
       "first": "2022-05-09",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "places": {
       "episodes": 2,
@@ -6224,7 +6249,7 @@
       "without": 2,
       "days": 27,
       "first": "2022-06-12",
-      "last": "2026-12-02"
+      "last": "2027-01-02"
      },
      "watched": 4
     }
@@ -6236,18 +6261,18 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
     },
     "europe_east": {
      "box": {
-      "episodes": 25,
-      "hits": 1,
-      "without": 24,
+      "episodes": 28,
+      "hits": 2,
+      "without": 26,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6258,7 +6283,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6269,7 +6294,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6280,7 +6305,7 @@
       "hits": 0,
       "without": 9,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6291,7 +6316,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6302,7 +6327,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6313,7 +6338,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6324,7 +6349,7 @@
       "hits": 2,
       "without": 12,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6335,7 +6360,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6346,18 +6371,18 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
     },
     "korea": {
      "box": {
-      "episodes": 2,
+      "episodes": 3,
       "hits": 0,
-      "without": 2,
+      "without": 3,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6368,7 +6393,7 @@
       "hits": 0,
       "without": 4,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6379,7 +6404,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6390,7 +6415,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6401,7 +6426,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6412,7 +6437,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6425,7 +6450,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6436,7 +6461,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6447,7 +6472,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6458,7 +6483,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6469,7 +6494,7 @@
       "hits": 0,
       "without": 10,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6480,7 +6505,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6491,7 +6516,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6502,7 +6527,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6513,7 +6538,7 @@
       "hits": 0,
       "without": 13,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6524,7 +6549,7 @@
       "hits": 0,
       "without": 1,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6535,7 +6560,7 @@
       "hits": 0,
       "without": 1,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6546,18 +6571,18 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
     },
     "southasia": {
      "box": {
-      "episodes": 1,
+      "episodes": 2,
       "hits": 0,
-      "without": 1,
+      "without": 2,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6568,7 +6593,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6579,7 +6604,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6590,7 +6615,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6601,7 +6626,7 @@
       "hits": 0,
       "without": 0,
       "first": "2024-06-19",
-      "last": "2026-12-01"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6610,11 +6635,11 @@
    "dark": {
     "ukraine": {
      "box": {
-      "episodes": 30,
+      "episodes": 31,
       "hits": 1,
-      "without": 29,
+      "without": 30,
       "first": "2023-11-06",
-      "last": "2026-11-28"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6625,62 +6650,62 @@
       "hits": 3,
       "without": 24,
       "first": "2023-12-03",
-      "last": "2026-11-28"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
     },
     "yemen": {
      "box": {
-      "episodes": 38,
+      "episodes": 40,
       "hits": 2,
-      "without": 36,
+      "without": 38,
       "first": "2024-01-26",
-      "last": "2026-11-28"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
     },
     "israel": {
      "box": {
-      "episodes": 54,
-      "hits": 1,
+      "episodes": 55,
+      "hits": 2,
       "without": 53,
       "first": "2023-11-22",
-      "last": "2026-11-28"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
     },
     "taiwan": {
      "box": {
-      "episodes": 43,
+      "episodes": 44,
       "hits": 1,
-      "without": 42,
+      "without": 43,
       "first": "2024-02-03",
-      "last": "2026-11-27"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
     },
     "scs": {
      "box": {
-      "episodes": 47,
+      "episodes": 48,
       "hits": 2,
-      "without": 45,
+      "without": 46,
       "first": "2023-11-23",
-      "last": "2026-11-28"
+      "last": "2026-12-29"
      },
      "places": null,
      "watched": 0
     },
     "korea": {
      "box": {
-      "episodes": 73,
+      "episodes": 75,
       "hits": 1,
-      "without": 72,
+      "without": 74,
       "first": "2024-02-12",
-      "last": "2026-11-28"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6691,7 +6716,7 @@
       "hits": 3,
       "without": 43,
       "first": "2023-12-12",
-      "last": "2026-11-28"
+      "last": "2026-12-30"
      },
      "places": null,
      "watched": 0
@@ -6700,19 +6725,19 @@
    "wave": {
     "israel": {
      "box": {
-      "episodes": 34,
+      "episodes": 35,
       "hits": 5,
-      "without": 29,
+      "without": 30,
       "first": "2014-09-28",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": {
-      "episodes": 34,
+      "episodes": 35,
       "hits": 5,
-      "without": 29,
-      "days": 421,
+      "without": 30,
+      "days": 422,
       "first": "2014-10-29",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "watched": 1
     }
@@ -6724,7 +6749,7 @@
       "hits": 0,
       "without": 15,
       "first": "2020-08-29",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -6735,7 +6760,7 @@
       "hits": 1,
       "without": 10,
       "first": "2020-08-29",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0
@@ -6746,7 +6771,7 @@
       "hits": 0,
       "without": 14,
       "first": "2020-08-29",
-      "last": "2026-12-03"
+      "last": "2027-01-02"
      },
      "places": null,
      "watched": 0

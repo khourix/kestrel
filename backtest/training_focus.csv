@@ -1,17 +1,17 @@
 judged_on,trained_on,auc,flag10,lift
-all events,all events,0.6329862319540625,33/99,2.0876628695733714
-all events,"armed-force events (onset, strike, maritime)",0.6360027291683505,32/99,2.069382108894095
-all events,onset and strike,0.6154470034464385,34/99,2.19734743364903
-all events,market-moving events,0.5783816939884483,32/99,2.2156281943283065
-"armed-force events (onset, strike, maritime)",all events,0.6749714621895965,29/74,2.6382921458541015
-"armed-force events (onset, strike, maritime)","armed-force events (onset, strike, maritime)",0.7095971466803079,32/74,2.7249726638267804
-"armed-force events (onset, strike, maritime)",onset and strike,0.6780858766338507,34/74,2.9849523879374624
-"armed-force events (onset, strike, maritime)",market-moving events,0.6534551932772728,31/74,2.942317014057198
-onset and strike,all events,0.6952430061931545,25/58,2.889051132155967
-onset and strike,"armed-force events (onset, strike, maritime)",0.7134570272499203,26/58,2.8999425544489923
-onset and strike,onset and strike,0.7235015037847626,27/59,3.061327169269216
-onset and strike,market-moving events,0.7157137807676687,27/59,2.9569024571217795
-market-moving events,all events,0.6657285245239308,12/23,3.085922592055428
-market-moving events,"armed-force events (onset, strike, maritime)",0.601169247205074,9/23,2.5667655786350148
-market-moving events,onset and strike,0.6255607420519709,9/23,2.5365819173649564
-market-moving events,market-moving events,0.6662244803235001,7/23,2.216885435609192
+all events,all events,0.6363042437251707,34/105,2.0975433772547523
+all events,"armed-force events (onset, strike, maritime)",0.638389443997426,33/105,2.086877902455152
+all events,onset and strike,0.6202163356159571,36/105,2.20775328351729
+all events,market-moving events,0.5813836758512126,32/105,2.2397497079160917
+"armed-force events (onset, strike, maritime)",all events,0.6788649656335938,30/80,2.631322557603119
+"armed-force events (onset, strike, maritime)","armed-force events (onset, strike, maritime)",0.7109584713300632,33/80,2.7243997479930964
+"armed-force events (onset, strike, maritime)",onset and strike,0.6823458117283902,36/80,2.988949638343363
+"armed-force events (onset, strike, maritime)",market-moving events,0.6539215972932036,31/80,2.9338706036389905
+onset and strike,all events,0.6997334399007346,26/63,2.8843703937270146
+onset and strike,"armed-force events (onset, strike, maritime)",0.716511254777805,27/63,2.9067789011528995
+onset and strike,onset and strike,0.7277332080528646,29/64,3.0684541391508606
+onset and strike,market-moving events,0.713707145597807,27/64,2.9794515965738166
+market-moving events,all events,0.672233308510911,12/25,2.908248740506805
+market-moving events,"armed-force events (onset, strike, maritime)",0.6097782643576416,8/25,2.4189959798655454
+market-moving events,onset and strike,0.6356337727122882,10/25,2.433470812095566
+market-moving events,market-moving events,0.6644047200374936,8/25,2.202053456724964
