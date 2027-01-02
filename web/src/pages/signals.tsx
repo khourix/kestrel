@@ -555,7 +555,7 @@ export function SignalsView({
     /* under 800 px tall the page scrolls down and the list keeps room for eight rows or more (proposal 32) */
     <div className={`relative flex h-full min-h-0 flex-col pb-4 short:h-auto ${PAD}`}>
       {head}
-      <div className="mt-4 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 min-[1140px]:grid-cols-[352px_minmax(0,1fr)] min-[1400px]:grid-cols-[392px_minmax(0,1fr)] short:h-[860px] short:flex-none">
+      <div className="mt-4 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 min-[1140px]:grid-cols-[352px_minmax(0,1fr)] min-[1400px]:grid-cols-[392px_minmax(0,1fr)] min-[1800px]:grid-cols-[448px_minmax(0,1fr)] short:h-[860px] short:flex-none">
         {/* the grid scrolls inside its pane when the screen is too short for it, instead of losing its last rows and key */}
         <div className="scroll-thin min-h-0 overflow-y-auto">{matrix}</div>
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
@@ -814,6 +814,7 @@ const Wall = memo(function Wall({
             setView(v)
             setHover(null)
           }}
+          wraps
           tabs={WALL_VIEWS.filter(v => v === 'Breadth' || groups.includes(v)).map(v => [v, v] as const)}
         />
       )}
@@ -1048,9 +1049,9 @@ const WallGrid = memo(function WallGrid({
       ))}
       <div className={`mt-1 grid gap-3 num text-2xs leading-none text-fg3 ${cols}`} aria-hidden>
         <span />
-        <span className="flex justify-between">
+        <span className="flex justify-between whitespace-nowrap">
           <span>{longDate(dates[0])}</span>
-          <span>{longDate(dates[Math.floor((n - 1) / 2)])}</span>
+          <span className="max-[599px]:hidden">{longDate(dates[Math.floor((n - 1) / 2)])}</span>
           <span>{longDate(dates[n - 1])}</span>
         </span>
         <span />
@@ -1186,7 +1187,7 @@ const Matrix = memo(function Matrix({
     <section
       aria-labelledby="mx-h"
       aria-busy={pending || undefined}
-      className="flex h-full flex-col rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3"
+      className="flex h-full flex-col rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3 max-[374px]:px-3"
     >
       {/* as tall as the switch beside it, so the two cards' names stand level */}
       <h2 id="mx-h" className="cardhead mb-2 flex min-h-7 flex-wrap items-center gap-x-2">
@@ -1198,7 +1199,7 @@ const Matrix = memo(function Matrix({
           ref={ref}
           role="grid"
           aria-labelledby="mx-h"
-          className="grid gap-x-1 [--sq:28px] max-[899px]:[--sq:44px] @min-[340px]:[--sq:48px]"
+          className="grid gap-x-1 [--sq:28px] max-[899px]:[--sq:44px] @min-[340px]:[--sq:48px] @min-[400px]:[--sq:56px]"
           style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${groups.length}, var(--sq))` }}
         >
           <div
@@ -1333,7 +1334,7 @@ function SignalList({
       aria-label="All signals"
       className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s1 ${phone ? '' : 'min-h-0 flex-1'}`}
     >
-      <div className="grid shrink-0 gap-2 px-4 pb-2 pt-3">
+      <div className="grid shrink-0 grid-cols-1 gap-2 px-4 pb-2 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h2 className="cardhead">
             {list.length === total
@@ -1351,6 +1352,7 @@ function SignalList({
             variant="seg"
             size="sm"
             label="Signal group"
+            wraps
             value={g ?? 'All groups'}
             onChange={x => setG(x === 'All groups' ? null : x)}
             tabs={(['All groups', ...groups] as const).map(x => [x, x] as const)}

@@ -363,6 +363,7 @@ export function Tabs<K extends string>({
   sticky,
   size = 'md',
   disabled = false,
+  wraps = false,
   className = '',
 }: {
   tabs: readonly (readonly [K, ReactNode, number?])[]
@@ -376,6 +377,8 @@ export function Tabs<K extends string>({
   size?: 'sm' | 'md'
   /* a seg holds its room while what it switches loads */
   disabled?: boolean
+  /* a seg with more choices than a phone is wide: there each stands on its own ground and the row wraps, 44 px from line to line */
+  wraps?: boolean
   className?: string
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
@@ -387,9 +390,9 @@ export function Tabs<K extends string>({
       <span
         role="group"
         aria-label={label}
-        className={`relative inline-flex max-w-full shrink-0 rounded-r2 bg-fill p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`}
+        className={`relative inline-flex max-w-full shrink-0 rounded-r2 bg-fill p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${wraps ? 'max-[599px]:flex-wrap max-[599px]:gap-2 max-[599px]:bg-transparent max-[599px]:p-0' : ''} ${className}`}
       >
-        <Glide pill on={value} n={tabs.length} className="inset-y-0.5 bg-pick" />
+        <Glide pill on={value} n={tabs.length} className={`inset-y-0.5 bg-pick ${wraps ? 'max-[599px]:hidden' : ''}`} />
         {tabs.map(([k, l, n]) => (
           <button
             key={k}
@@ -397,7 +400,7 @@ export function Tabs<K extends string>({
             disabled={disabled}
             aria-pressed={value === k}
             onClick={() => onChange(k)}
-            className={`tap relative shrink-0 whitespace-nowrap rounded-r2 transition-colors duration-hover ${size === 'sm' ? 'h-6 px-2 max-[899px]:h-7' : 'h-7 px-3 max-[899px]:h-9'} ${value === k ? 'chosen font-medium' : 'text-fg2 hover:text-fg'}`}
+            className={`tap relative shrink-0 whitespace-nowrap rounded-r2 transition-colors duration-hover ${size === 'sm' ? 'h-6 px-2 max-[899px]:h-7' : 'h-7 px-3 max-[899px]:h-9'} ${wraps ? 'max-[599px]:h-9 max-[599px]:px-3' : ''} ${value === k ? 'chosen font-medium' : `text-fg2 hover:text-fg ${wraps ? 'max-[599px]:bg-fill' : ''}`}`}
           >
             {l}
             {count(n)}
@@ -718,7 +721,7 @@ export function Opening({
   const [open, setOpen] = useState(false),
     id = useId()
   return (
-    <div className={`min-w-0 max-w-[960px] ${className}`}>
+    <div className={`min-w-0 max-w-[960px] min-[1800px]:max-w-[1120px] ${className}`}>
       <p className="font-serif text-md leading-snug text-fg2 [text-wrap:pretty]">
         {sentence}
         {how && (

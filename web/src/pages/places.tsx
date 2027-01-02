@@ -325,7 +325,7 @@ export function PlacesView({ q = {}, go, phone = false }: { q?: PlacesQuery; go:
   )
   const count = (
     <p className="text-2xs text-fg3" aria-live="polite">
-      {plural(sorted.length, 'place', 'places')}
+      {!places.isPending && plural(sorted.length, 'place', 'places')}
       {filtered && sorted.length > 0 && <> · {clear}</>}
     </p>
   )

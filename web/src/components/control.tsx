@@ -47,13 +47,14 @@ export function Field({
 } & Omit<InputHTMLAttributes<HTMLInputElement>, 'className'>) {
   return (
     <label
-      className={`flex ${small ? 'h-7 px-2 max-[899px]:h-11' : `${TALL} px-3`} min-w-0 items-center gap-2 rounded-r2 border border-edge bg-s1 transition-colors duration-hover focus-within:border-sel ${className}`}
+      data-field=""
+      className={`flex ${small ? 'h-7 px-2 max-[899px]:h-11' : `${TALL} px-3`} min-w-0 items-center gap-2 rounded-r2 border border-edge bg-s1 ${className}`}
     >
       <Icon size={14} className="shrink-0 text-fg3" aria-hidden />
       <input
         {...input}
         aria-label={label}
-        className="w-full min-w-0 bg-transparent text-xs text-fg outline-none placeholder:text-fg3"
+        className="w-full min-w-0 bg-transparent text-xs text-fg placeholder:text-fg3"
       />
     </label>
   )

@@ -268,6 +268,14 @@ aside[tabindex='-1']:focus-visible {
 [cmdk-input]:focus-visible {
   outline: none;
 }
+/* a field (components/control.tsx) is the box with its icon, so the ring is the box's, not a second box round the words inside it */
+[data-field] > input:focus-visible {
+  outline: none;
+}
+[data-field]:has(> input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 button:not(:disabled) {
   cursor: pointer;
 }

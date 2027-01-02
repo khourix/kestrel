@@ -121,6 +121,10 @@ Every button, menu, chip and field comes from `web/src/components/control.tsx`. 
 - Icons are lucide's: 12 px in a line of text, 14 beside words, 16 alone in a button, 20 on the rail and a phone's bar. Every one is
   drawn with a 1.25 px line at any size (`.lucide` in `styles.css`). An icon stands bare: no circle and no box round it.
 - A control stands on what it changes. A page's head has what acts on the whole page; what narrows one list is on that list's card.
+- A switch with more choices than a phone is wide (`Tabs`, `wraps`) wraps there, each choice on its own ground. It never runs past
+  its card.
+- The focus ring goes round the whole field, icon and all, not round the words inside it.
+- The arrow keys belong to the page on screen: World's timeline, still drawn behind it, does not answer them.
 - The state of something (Normal, a pass that differed) is a dot or bars with its words, not a pill, where it stands in a row, a card
   or a line of facts.
 

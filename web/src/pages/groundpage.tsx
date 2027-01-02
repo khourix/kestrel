@@ -457,7 +457,9 @@ export function GroundView({
 }
 
 /* the list's columns: the picture, then the five that sort */
-const ROW = 'grid-cols-[36px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,.8fr)_112px_76px]'
+/* the date's column is as wide as a whole date at either size of type (styles.css steps it up from 1800 px) */
+const ROW =
+  'grid-cols-[36px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,.8fr)_112px_76px] min-[1800px]:grid-cols-[36px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,.8fr)_124px_84px]'
 /* how far the latest pass is from the site's own usual, after its last passes as a line; a site with no recent pass says so there */
 const FromUsual = ({ b }: { b: MapBase }) =>
   noPass(b) || b.z == null ? (
