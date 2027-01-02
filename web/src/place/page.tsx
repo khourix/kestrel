@@ -18,7 +18,8 @@ import { ArrowLeft } from 'lucide-react'
 import { cameFrom, goBack } from '../app/from'
 import { calm, pinTop } from '../components/pane'
 import { MapCredits } from '../components/credits'
-import { FullButton, HideButton, ICON, PanelFull, PanelStep, StepButtons } from '../components/panelbar'
+import { BTN } from '../components/control'
+import { FullButton, HideButton, PanelFull, PanelStep, StepButtons } from '../components/panelbar'
 import { Glide } from '../components/glide'
 import { CopyLink, Failed, Lnk } from '../components/ui'
 import { PAGE_BAR_PHONE } from '../app/panels'
@@ -323,7 +324,7 @@ export function PlacePage<K extends string>({
             n={sections.length}
             pill={!phone}
             inset={phone ? 'text' : 0}
-            className={phone ? 'bottom-1.5 h-[2px] bg-sel' : 'inset-y-0 my-auto h-7 bg-s3'}
+            className={phone ? 'bottom-1.5 h-[2px] bg-sel' : 'inset-y-0 my-auto h-7 bg-pick'}
           />
           {sections.map(([k, label]) => (
             <button
@@ -332,7 +333,7 @@ export function PlacePage<K extends string>({
               data-section={k}
               aria-current={s.at === k ? 'true' : undefined}
               onClick={e => pick(k, e.detail === 0)}
-              className={`relative whitespace-nowrap rounded-r2 px-2 text-xs leading-none transition-colors duration-hover ${phone ? 'h-11 max-[389px]:px-1' : 'h-7 @max-[350px]:px-1'} ${s.at === k ? `text-fg ${phone ? '' : 'bg-s3'}` : 'text-fg2 hover:text-fg'}`}
+              className={`relative whitespace-nowrap rounded-r2 px-2 text-xs leading-none transition-colors duration-hover ${phone ? 'h-11 max-[389px]:px-1' : 'h-7 @max-[350px]:px-1'} ${s.at === k ? (phone ? 'text-fg' : 'chosen font-medium') : 'text-fg2 hover:text-fg'}`}
             >
               {label}
             </button>
@@ -409,7 +410,7 @@ export function PageHead({
       className={`flex shrink-0 items-center border-line px-2 ${phone ? 'sticky top-0 z-sticky h-12 gap-3 border-b bg-s1' : `h-[46px] gap-0.5 ${full ? 'z-sticky mx-3 mt-3 rounded-r3 border bg-s1' : 'border-b'}`}`}
     >
       {back && (
-        <button type="button" onClick={() => goBack(() => go(back))} aria-label={say} title={say} className={ICON}>
+        <button type="button" onClick={() => goBack(() => go(back))} aria-label={say} title={say} className={BTN.icon}>
           <ArrowLeft size={16} aria-hidden />
         </button>
       )}
@@ -480,11 +481,11 @@ export function Card({
     <section
       data-card={id}
       style={tint ? ({ '--tint': tint } as CSSProperties) : undefined}
-      className={`min-w-0 rounded-r3 border px-4 pb-3 pt-3 ${tint ? 'border-[color-mix(in_oklab,var(--tint)_46%,var(--line))] bg-[color-mix(in_oklab,var(--tint)_9%,var(--s1))]' : 'border-line bg-s2'} ${className}`}
+      className={`min-w-0 rounded-r3 border px-4 pb-3 pt-3 ${tint ? 'border-[color-mix(in_oklab,var(--tint)_22%,var(--line))] bg-[color-mix(in_oklab,var(--tint)_6%,var(--s1))]' : 'border-line bg-s2'} ${className}`}
     >
       {title && (
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h2 className="min-w-0 text-sm font-medium leading-tight text-fg [text-wrap:balance]">{title}</h2>
+          <h2 className="cardhead min-w-0 [text-wrap:balance]">{title}</h2>
           {figure != null && <span className="num shrink-0 whitespace-nowrap text-2xs text-fg3">{figure}</span>}
         </div>
       )}

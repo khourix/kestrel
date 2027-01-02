@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, PanelBottomClose, PanelBottomOpen, Pause, Pl
 import { boardTheatres, short, shortDate, type Brief } from '../data/data'
 import { eventRows, last30, perDay, type Counted } from '../data/events'
 import { ChartTable } from './charttable'
+import { BTN } from './control'
 import { useArrowKeys } from './pane'
 
 /* the kind, its row's name, its colour, and one or more of it in words */
@@ -206,14 +207,12 @@ export function Timeline({
     `relative rounded-r1 transition-opacity duration-leave ${i === over && i !== at ? 'bg-s3' : ''} ${day && i > at ? 'opacity-40' : ''}`
 
   /* ---- the head */
-  const button =
-    'tap grid h-7 min-w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg'
   const play = (
     <button
       onClick={() => setPlaying(p => !p)}
       aria-label={playing ? 'Stop at this day' : 'Play the month, a day at a time'}
       title={playing ? 'Stop at this day' : 'Play the month'}
-      className={`tap grid shrink-0 place-items-center rounded-full bg-sel text-selink ${inline ? 'h-9 w-9' : 'h-7 w-7'}`}
+      className={`${BTN.step} !text-fg ${inline ? '!h-9 !w-9' : ''}`}
     >
       {playing ? (
         <Pause size={12} fill="currentColor" aria-hidden />
@@ -229,21 +228,19 @@ export function Timeline({
         <button
           onClick={() => step(LAST)}
           aria-label="Today: back to the live day"
-          className="tap min-h-7 rounded-r1 border border-sel bg-sel px-2 font-medium text-selink"
+          className="tap h-7 rounded-r2 bg-sel px-2 text-2xs font-medium text-selink"
         >
           Today
         </button>
       )}
-      <span
-        className={`num inline-flex h-7 min-w-[104px] items-center justify-center rounded-full border px-3 text-2xs ${day ? 'border-line text-fg2' : 'border-line2 text-fg'}`}
-      >
+      <span className={`num min-w-[92px] text-right text-2xs ${day ? 'font-medium text-fg' : 'text-fg2'}`}>
         {day ? shortDate(day) : `Today, ${shortDate(days[LAST])}`}
       </span>
-      <button onClick={() => step(at - 1)} disabled={at === 0} aria-label="One day earlier" className={button}>
-        <ChevronLeft size={13} aria-hidden />
+      <button onClick={() => step(at - 1)} disabled={at === 0} aria-label="One day earlier" className={BTN.step}>
+        <ChevronLeft size={14} aria-hidden />
       </button>
-      <button onClick={() => step(at + 1)} disabled={at === LAST} aria-label="One day later" className={button}>
-        <ChevronRight size={13} aria-hidden />
+      <button onClick={() => step(at + 1)} disabled={at === LAST} aria-label="One day later" className={BTN.step}>
+        <ChevronRight size={14} aria-hidden />
       </button>
       {fold && (
         <button
@@ -251,7 +248,7 @@ export function Timeline({
           aria-expanded={fold.open}
           aria-label={fold.open ? 'Fold the timeline' : 'Open the timeline'}
           title={fold.open ? 'Fold the timeline' : 'Open the timeline'}
-          className="tap grid h-7 min-w-7 place-items-center rounded-r1 text-fg2 hover:bg-s2 hover:text-fg"
+          className={`${BTN.icon} !h-7 !w-7`}
         >
           {fold.open ? <PanelBottomClose size={16} aria-hidden /> : <PanelBottomOpen size={16} aria-hidden />}
         </button>

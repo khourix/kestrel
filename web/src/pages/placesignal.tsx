@@ -16,6 +16,7 @@ import {
   type Route,
 } from '../data/data'
 import { lowerFirst } from '../data/signalwords'
+import { BTN } from '../components/control'
 import { Facts, Lnk, useWidth } from '../components/ui'
 import { gapsIn, linePath } from '../components/line'
 import { RoleTag, joinWords, sigNum } from '../place/parts'
@@ -97,11 +98,7 @@ export function PlaceSignalDetail({ s, c, go, close }: { s: CountrySignal; c: Co
         ]}
       />
       <div className="flex flex-wrap gap-2 px-5 pt-3">
-        <Lnk
-          to={{ v: 'country', id: c.id, tab: 'signals' }}
-          go={go}
-          className="inline-flex min-h-6 items-center rounded-r2 bg-sel px-3 py-1 text-xs font-medium text-selink max-[899px]:min-h-11"
-        >
+        <Lnk to={{ v: 'country', id: c.id, tab: 'signals' }} go={go} className={BTN.main}>
           Every signal in {c.name}
         </Lnk>
       </div>
@@ -192,7 +189,7 @@ function Source({ name, url, host }: { name: string; url: string; host: string }
       className="tap inline-flex items-center gap-1 text-fg hover:underline hover:decoration-line2 hover:underline-offset-[3px]"
     >
       <span className="max-w-[220px] truncate">{name || host}</span>
-      <ExternalLink size={11} aria-hidden />
+      <ExternalLink size={12} aria-hidden />
       <span className="sr-only"> (opens the source)</span>
     </a>
   )

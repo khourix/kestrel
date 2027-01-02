@@ -104,7 +104,7 @@ function Head({ lane, now }: { lane: Lane | null; now: number }) {
   const s = lane ? Math.round((now - lane.heard) / 1000) : 0
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-sm font-medium leading-tight text-fg">
+      <h2 className="cardhead flex items-center gap-2">
         <i
           aria-hidden
           className={`h-[7px] w-[7px] rounded-full ${lane && !lane.lost ? 'bg-ok' : 'border-[1.5px] border-fg3'}`}
@@ -161,7 +161,7 @@ function Row({ i, now, lost, where }: { i: Item; now: number; lost: boolean; whe
           {/* the arrow stays with the last word */}
           <span className="whitespace-nowrap">
             {said.slice(cut)}
-            {url && <ExternalLink size={10} className="ml-1 inline" aria-hidden />}
+            {url && <ExternalLink size={12} className="ml-1 inline" aria-hidden />}
           </span>
         </span>
       </span>

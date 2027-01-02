@@ -53,6 +53,8 @@
   --lit: #c7dbff;
   --sel: #e8ecf2;
   --sel-ink: #080b11;
+  /* the ground of the option that is chosen (.chosen, below) */
+  --pick: #202b3a;
   /* elevation (docs/DESIGN.md): 0 canvas, 1 surface, 2 raised, 3 overlay. Dark builds depth from surface steps and hairlines, so the
      raised level has no shadow; overlays (popovers, sheets, dialogs) take --shadow */
   --shadow-1: none;
@@ -95,6 +97,7 @@
   --lit: #ffffff;
   --sel: #161a20;
   --sel-ink: #f4f1e9;
+  --pick: #fffefb;
   --shadow-1: 0 1px 2px rgba(30, 28, 20, 0.06), 0 1px 3px rgba(30, 28, 20, 0.08);
   --shadow: 0 18px 44px -22px rgba(30, 28, 20, 0.35);
   color-scheme: light;
@@ -104,6 +107,10 @@
   /* interaction (docs/DESIGN.md): focus is the selection colour; a pressed control paints the 12 % state layer over itself (Material 3
      state layers); hover is a surface or colour step and never a lift; disabled is one opacity everywhere */
   --focus: var(--sel);
+  /* the ground of a quiet control: a menu, a chip, a second button, the track of a switch. It is a tint of the ink over whatever lies
+     under it, so a control looks the same on the page, in a panel and on a card */
+  --fill: color-mix(in oklab, var(--fg) 6%, transparent);
+  --fill2: color-mix(in oklab, var(--fg) 11%, transparent);
   --state-hover: color-mix(in oklab, var(--fg) 8%, transparent);
   --state-press: color-mix(in oklab, var(--fg) 12%, transparent);
   --disabled: 0.4;
@@ -142,6 +149,9 @@
   --color-cool: var(--cool);
   --color-ok: var(--ok);
   --color-sel: var(--sel);
+  --color-pick: var(--pick);
+  --color-fill: var(--fill);
+  --color-fill2: var(--fill2);
   --color-focus: var(--focus);
   --color-selink: var(--sel-ink);
   /* Corners (audit D1): 4, 8 and 12 px, and the pill (rounded-full). No other radius exists. */
@@ -233,7 +243,7 @@ body {
   color: var(--fg3);
 }
 .cardhead {
-  font: 600 var(--text-sm)/var(--leading-snug) var(--font-sans);
+  font: 500 var(--text-sm)/var(--leading-snug) var(--font-sans);
   letter-spacing: var(--tracking-tight);
   color: var(--fg);
 }
@@ -280,6 +290,15 @@ button:not(:disabled) {
     cursor: not-allowed;
   }
 }
+/* one line weight for every icon, whatever its size: 1.25 px on the screen. The sizes are 12 (an arrow in a line of text), 14 (beside
+   words), 16 (alone in a button) and 20 (the rail) */
+.lucide {
+  stroke-width: 1.25px;
+}
+.lucide * {
+  vector-effect: non-scaling-stroke;
+}
+
 /* a link inside text: the text colour, underlined, never blue */
 .lnk {
   color: var(--fg);
@@ -290,6 +309,15 @@ button:not(:disabled) {
 }
 .lnk:hover {
   text-decoration-color: var(--fg2);
+}
+
+/* What is chosen among its neighbours: a step of surface and the control's edge (3:1 on every surface). The one look for a switch, a
+   chip, a part of a page and a scale on the map. Solid ink (bg-sel) is kept for the one main action of a view, so that no choice
+   outshines the data. */
+@utility chosen {
+  background-color: var(--pick);
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 
 /* every control answers a hit area of at least 24 px on a laptop and 44 px on a phone or any touch screen, centred on it, however
@@ -591,6 +619,7 @@ button:not(:disabled) {
 }
 .ww-glide[data-pill] > span {
   position: absolute;
+  box-shadow: none;
   display: grid;
   place-content: center;
   padding: 0;
@@ -600,6 +629,7 @@ button:not(:disabled) {
 }
 [data-gliding] > :not(.ww-glide) {
   background: none !important;
+  box-shadow: none !important;
   color: var(--fg2) !important;
   transition: none !important;
 }

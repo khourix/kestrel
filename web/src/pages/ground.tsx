@@ -26,9 +26,10 @@ import {
   type MapAirport,
   type PlaceRef,
 } from '../data/data'
-import { Spark, Lnk, Tag, Skeleton, useWidth } from '../components/ui'
+import { BTN } from '../components/control'
+import { Spark, Lnk, Skeleton, useWidth } from '../components/ui'
 import { PassChart } from '../components/passes'
-import { Keys, useNoShrink } from '../components/pane'
+import { useNoShrink } from '../components/pane'
 import { Card, CardNote } from '../place/page'
 
 /* What is physically happening in a place, and the site dossier. Everything here reads map/live.json,
@@ -184,7 +185,7 @@ export function SitePic({ b, word = true, className = '' }: { b: MapBase; word?:
   )
 }
 
-/* a base as a picture: its latest radar image ringed by its state, the name and the state word (both wrap, never cut) and its radar
+/* a base as a picture: its latest radar image, the name and the state in a dot and a word (both wrap, never cut) and its radar
    line. It opens the site's page, or with onPick picks it (the Satellite page, whose pane shows the picked one). */
 export function BaseCell({ b, go, onPick, on = false }: { b: MapBase; go: Go; onPick?: () => void; on?: boolean }) {
   const mark = baseMark(b.state)
@@ -192,7 +193,7 @@ export function BaseCell({ b, go, onPick, on = false }: { b: MapBase; go: Go; on
     <>
       <SitePic
         b={b}
-        className={`aspect-[2/1] overflow-hidden rounded-r1 ${mark ? '[box-shadow:0_0_0_1.5px_var(--mk)]' : ''} ${on ? 'outline outline-2 outline-offset-2 outline-sel' : ''}`}
+        className={`aspect-[2/1] overflow-hidden rounded-r1 ${on ? 'outline outline-2 outline-offset-2 outline-sel' : ''}`}
       />
       <span className="mt-1 block text-2xs font-medium leading-tight text-fg group-hover:underline group-hover:decoration-line2 group-hover:underline-offset-[3px]">
         {b.name.split(',')[0]}
@@ -201,13 +202,11 @@ export function BaseCell({ b, go, onPick, on = false }: { b: MapBase; go: Go; on
           (the base's page draws it in full) (click-through audit) */}
       <span className="mt-0.5 flex items-start justify-between gap-2 text-2xs leading-tight text-fg3">
         <span className="flex min-w-0 items-start gap-2">
-          {
-            <i
-              aria-hidden
-              className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full"
-              style={{ background: mark || 'var(--fg3)' }}
-            />
-          }
+          <i
+            aria-hidden
+            className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{ background: mark || 'var(--fg3)' }}
+          />
           <span className={mark ? 'text-fg2' : ''}>{baseWord(b.state, b.part)}</span>
         </span>
         <span aria-hidden className="shrink-0 max-[520px]:hidden @max-[167px]:hidden">
@@ -216,13 +215,13 @@ export function BaseCell({ b, go, onPick, on = false }: { b: MapBase; go: Go; on
       </span>
     </>
   )
-  const box = { className: 'group @container block', style: { ['--mk' as string]: mark } }
+  const box = 'group @container block w-full text-left'
   return onPick ? (
-    <button type="button" onClick={onPick} aria-pressed={on} {...box} className={`${box.className} w-full text-left`}>
+    <button type="button" onClick={onPick} aria-pressed={on} className={box}>
       {body}
     </button>
   ) : (
-    <Lnk to={{ v: 'site', id: b.id }} go={go} {...box}>
+    <Lnk to={{ v: 'site', id: b.id }} go={go} className={box}>
       {body}
     </Lnk>
   )
@@ -617,30 +616,33 @@ export function BasePeek({
       ? [b.images.radarBefore, b.images.radar]
       : null
   const state = b?.state || mb?.state || 'nodata',
-    name = b?.name || mb?.name || 'Base'
-  const btn =
-    'tap grid h-7 w-7 place-items-center rounded-r1 border border-edge text-fg2 hover:border-fg3 hover:text-fg'
+    name = b?.name || mb?.name || 'Base',
+    kind = b?.type || mb?.kind
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <span className="text-2xs text-fg3">{place}</span>
         <span className="flex gap-1">
-          <button onClick={prev} aria-label="Previous site" className={btn}>
-            <ChevronLeft size={13} />
+          <button onClick={prev} aria-label="Previous site" title="Previous site (←)" className={BTN.step}>
+            <ChevronLeft size={14} aria-hidden />
           </button>
-          <button onClick={next} aria-label="Next site" className={btn}>
-            <ChevronRight size={13} />
+          <button onClick={next} aria-label="Next site" title="Next site (→)" className={BTN.step}>
+            <ChevronRight size={14} aria-hidden />
           </button>
         </span>
       </div>
-      {/* the name and its tags keep the room of the tallest seen, so stepping base to base does not move the picture under them */}
+      {/* the name and its facts keep the room of the tallest seen, so stepping base to base does not move the picture under them */}
       <div ref={holdHead} style={headH} className="shrink-0">
-        <h2 className="mt-1 text-lg font-semibold leading-tight tracking-tighter">{name}</h2>
-        <div className="mt-1 flex flex-wrap gap-2">
-          <Tag mark={baseMark(state)}>{baseWord(state)}</Tag>
-          {(b?.type || mb?.kind) && <Tag>{KIND[b?.type || mb!.kind] || b?.type || mb?.kind}</Tag>}
-          {(b?.side || mb?.side) && <Tag>{b?.side || mb?.side}</Tag>}
-        </div>
+        <h2 className="mt-1 font-serif text-lg leading-tight text-fg">{name}</h2>
+        <p className="mt-1 text-xs leading-snug text-fg2">
+          <i
+            aria-hidden
+            className="mr-2 inline-block h-2 w-2 rounded-full"
+            style={{ background: baseMark(state) || 'var(--fg3)' }}
+          />
+          <b className="font-medium text-fg">{baseWord(state)}</b>
+          {[kind && (KIND[kind] || kind), b?.side || mb?.side].filter(Boolean).map(x => ` · ${x}`)}
+        </p>
       </div>
       {/* the picture takes the room the pane leaves, fitted inside it: it never runs over the count and the words under it, and
           nothing under it moves when it loads (click-through audit). It keeps 128 px; below that the pane scrolls. */}
@@ -690,11 +692,7 @@ export function BasePeek({
         {whyText(b?.why || mb?.why || '') || 'No radar reading for this site yet.'}
       </p>
       <div className="mt-2 flex shrink-0 flex-wrap items-center gap-2">
-        <Lnk
-          to={{ v: 'site', id }}
-          go={go}
-          className="inline-flex h-8 items-center rounded-r2 bg-sel px-3 text-xs font-medium text-selink"
-        >
+        <Lnk to={{ v: 'site', id }} go={go} className={BTN.main}>
           Open the site
         </Lnk>
         {(b?.ll || mb?.ll) && (
@@ -702,12 +700,11 @@ export function BasePeek({
             href={`https://browser.dataspace.copernicus.eu/?zoom=14&lat=${(b?.ll || mb!.ll)[1]}&lng=${(b?.ll || mb!.ll)[0]}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-8 items-center gap-2 rounded-r2 border border-line px-3 text-xs text-fg2 hover:bg-s2"
+            className={BTN.quiet}
           >
             Copernicus Browser <ExternalLink size={12} aria-hidden />
           </a>
         )}
-        <Keys className="ml-auto" items={[[['←', '→'], 'next site']]} />
       </div>
     </div>
   )

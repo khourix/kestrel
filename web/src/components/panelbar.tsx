@@ -14,15 +14,13 @@ import {
 } from 'lucide-react'
 import { BAR, BAR_LIST, type Side } from '../app/panels'
 import type { OneLine } from '../app/oneline'
+import { BTN } from './control'
 
 export const LOOK = 'border border-line2 bg-[color-mix(in_oklab,var(--s1)_95%,transparent)]'
 const WORDS: Record<Side, { hide: string; show: string; key: string }> = {
   list: { hide: 'Hide the list', show: 'Show the list', key: '[' },
   detail: { hide: 'Hide details', show: 'Show details', key: ']' },
 }
-export const ICON =
-  'tap grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg disabled:opacity-40'
-
 /* how a panel's head closes it; null on a phone and on a page, where there is nothing to close */
 type Hide = { side: Side; hide: () => void }
 export const PanelHide = createContext<Hide | null>(null)
@@ -40,9 +38,9 @@ export function HideButton({ className = '' }: { className?: string }) {
       aria-expanded
       aria-keyshortcuts={key}
       title={`${hide} (${key})`}
-      className={`${ICON} ${className}`}
+      className={`${BTN.icon} ${className}`}
     >
-      <I size={16} strokeWidth={1.6} aria-hidden />
+      <I size={16} aria-hidden />
     </button>
   )
 }
@@ -55,8 +53,8 @@ export function FullButton() {
   const say = full.on ? 'Close the full briefing' : 'Open the full briefing',
     I = full.on ? Minimize2 : Maximize2
   return (
-    <button type="button" data-full={full.on} onClick={full.toggle} aria-label={say} title={say} className={ICON}>
-      <I size={15} strokeWidth={1.6} aria-hidden />
+    <button type="button" data-full={full.on} onClick={full.toggle} aria-label={say} title={say} className={BTN.icon}>
+      <I size={16} aria-hidden />
     </button>
   )
 }
@@ -73,7 +71,7 @@ export function StepButtons({ step, slim = false }: { step: Step; slim?: boolean
       disabled={!to}
       aria-label={`${way} ${step.what}`}
       title={`${way} ${step.what}`}
-      className={`${ICON} ${slim ? '!w-6' : ''}`}
+      className={`${BTN.icon} ${slim ? '!w-6' : ''}`}
     >
       {way === 'Previous' ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
     </button>
@@ -164,7 +162,7 @@ const Words = ({ say, name, line, slim = false }: OneLine & { say: string; slim?
 )
 const bar = `absolute top-3 z-sticky flex items-center gap-0.5 rounded-r3 px-1 ww-fade ${LOOK}`
 const main =
-  'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-r2 px-1 text-fg transition-colors duration-hover hover:bg-s2'
+  'flex h-10 min-w-0 flex-1 items-center gap-2 rounded-r2 px-1 text-fg transition-colors duration-hover hover:bg-fill'
 
 export function ListBar({ line, show }: { line: string; show: () => void }) {
   const { show: say, key } = WORDS.list
@@ -179,7 +177,7 @@ export function ListBar({ line, show }: { line: string; show: () => void }) {
         title={`${say} (${key})`}
         className={main}
       >
-        <PanelLeftOpen size={16} strokeWidth={1.6} className="ml-1 shrink-0 text-fg2" aria-hidden />
+        <PanelLeftOpen size={16} className="ml-1 shrink-0 text-fg2" aria-hidden />
         <Words say={say} name="Theatres" line={line} />
       </button>
     </div>
@@ -205,8 +203,14 @@ export function DetailBar({
   return (
     <div data-bar="detail" className={`${bar} right-3`} style={{ width, height: BAR }}>
       {back && (
-        <button type="button" onClick={back} aria-label="Back" title="Back" className={`${ICON} ${slim ? '!w-6' : ''}`}>
-          <ArrowLeft size={15} aria-hidden />
+        <button
+          type="button"
+          onClick={back}
+          aria-label="Back"
+          title="Back"
+          className={`${BTN.icon} ${slim ? '!w-6' : ''}`}
+        >
+          <ArrowLeft size={16} aria-hidden />
         </button>
       )}
       <button
@@ -222,8 +226,8 @@ export function DetailBar({
       </button>
       {step && !slim && <StepButtons step={step} slim />}
       {/* the same press as the name beside it, so a keyboard and a screen reader meet it once */}
-      <button type="button" onClick={show} tabIndex={-1} aria-hidden className={`${ICON} ${slim ? '!w-6' : ''}`}>
-        <PanelRightOpen size={16} strokeWidth={1.6} />
+      <button type="button" onClick={show} tabIndex={-1} aria-hidden className={`${BTN.icon} ${slim ? '!w-6' : ''}`}>
+        <PanelRightOpen size={16} />
       </button>
     </div>
   )

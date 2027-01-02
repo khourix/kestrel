@@ -33,7 +33,7 @@ export const Inside = ({ to, go, children }: { to: Route; go: (r: Route) => void
 export const Outside = ({ href, children, say }: { href: string; children: ReactNode; say?: string }) => (
   <a href={href} target="_blank" rel="noreferrer" className={LINE}>
     {children}
-    <ExternalLink size={11} className="ml-1 inline text-fg3" aria-hidden />
+    <ExternalLink size={12} className="ml-1 inline text-fg3" aria-hidden />
     {say && <span className="sr-only"> ({say})</span>}
   </a>
 )

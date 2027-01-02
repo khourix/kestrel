@@ -11,7 +11,7 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from 'react'
-import { Search, X, MapPin } from 'lucide-react'
+import { X, MapPin } from 'lucide-react'
 import {
   GROUPS,
   useSignals,
@@ -36,7 +36,20 @@ import {
   type Group,
   type Buildup,
 } from '../data/data'
-import { Tabs, Spark, Lnk, Failed, Explain, Shape, Door, Opening, OpeningHold, AmberKey } from '../components/ui'
+import { chip, Field, PAGE as PAD, PageTop } from '../components/control'
+import {
+  Tabs,
+  Spark,
+  Lnk,
+  Failed,
+  Explain,
+  Shape,
+  Door,
+  Opening,
+  OpeningHold,
+  AmberKey,
+  useWidth,
+} from '../components/ui'
 import { JumpChips, More, pinTop, useGrow } from '../components/pane'
 import { VList } from '../components/vlist'
 import { kindOf, zMark } from './views'
@@ -73,8 +86,9 @@ const andList = (xs: string[]) =>
   xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]
 const openDialog = () => !!document.querySelector('[role=dialog]')
 
-/* the opening sentence: SD only for the series scored in SD; the action and rating series that read strong are named apart, in words */
-function ledeOf(all: Signal[]): string {
+/* the opening sentence, for the series scored in SD; and apart from it, for "How to read this", the action and rating series that read
+   strong, in words */
+function ledeOf(all: Signal[]): [sentence: string, apart: string] {
   const st = all.filter(isStrong)
   const nSc = all.filter(scoring).length,
     nSt = st.filter(s => inSD(s) && s.theatre !== 'global').length,
@@ -90,10 +104,10 @@ function ledeOf(all: Signal[]): string {
       `${plural(adv, 'sum of US travel-advisory levels', 'sums of US travel-advisory levels')} moved by a level or more in two weeks`,
     stp && `${plural(stp, 'other series', 'other series')} moved by a step or more`,
   ].filter(Boolean) as string[]
-  return (
-    `${signalsPhrase(all.length, nSc)} today, each against its own history. ` +
-    `${nSt} ${nSt === 1 ? 'reads' : 'read'} strong in the theatres${nStG ? ` and ${nStG} worldwide` : ''}, 3 SD or more from usual${apart.length ? `, and ${andList(apart)}` : ''}.`
-  )
+  return [
+    `${signalsPhrase(all.length, nSc)} today. ${nSt} ${nSt === 1 ? 'reads' : 'read'} strong in the theatres${nStG ? ` and ${nStG} worldwide` : ''}, 3 SD or more from usual.`,
+    apart.length ? `Strong too, on scales of their own: ${andList(apart)}.` : '',
+  ]
 }
 
 /* the same by country: how many are scored and strong, and where the strong ones are, in the order of the grid's rows (order) */
@@ -103,7 +117,7 @@ function ledeByCountry(rows: LRow[], order: string[]): string {
   for (const s of st) by.set(s.theatre, { name: s.place!, n: (by.get(s.theatre)?.n ?? 0) + 1 })
   const top = order.flatMap(id => by.get(id) ?? []).slice(0, 3)
   return (
-    `${rows.length.toLocaleString('en-GB')} signals are scored in ${new Set(rows.map(s => s.theatre)).size} countries today, each against its own history. ` +
+    `${rows.length.toLocaleString('en-GB')} signals are scored in ${new Set(rows.map(s => s.theatre)).size} countries today. ` +
     (st.length
       ? `${st.length} ${st.length === 1 ? 'reads' : 'read'} strong, 3 SD or more from usual, in ${plural(by.size, 'country', 'countries')}: the most in ${andList(top.map(x => `${x.name} (${x.n})`))}.`
       : 'None reads strong, 3 SD or more from usual.')
@@ -138,6 +152,7 @@ export function SignalsView({
   phone?: boolean
 }) {
   const sq = useSignals()
+  const [box, w] = useWidth<HTMLDivElement>()
   const all = useMemo(() => sq.data?.signals || [], [sq.data])
   const [q, setQ] = useState('')
   /* the theatre, the place, the group and what the list shows are the address, so a filtered list can be sent on, and a reload and
@@ -334,11 +349,21 @@ export function SignalsView({
   }, [])
 
   /* the opening sentence, worked out from the signals, and the page's explanation under it (audit B4) */
+  const [lede, apart] = byCountry ? [ledeByCountry(byRows, top), ''] : ledeOf(all)
   const how = (
     <>
-      Each public signal is scored against its own history, mostly in standard deviations (SD). The grid shows where the
-      unusual signals sit, by {byCountry ? 'country' : 'theatre'} and group; the wall shows how many groups were unusual
-      each day; the list holds every signal, most unusual first. A signal is one input, never a verdict.
+      <p>
+        Each public signal is scored against its own history, mostly in standard deviations (SD). The grid shows where
+        the unusual signals sit, by {byCountry ? 'country' : 'theatre'} and group; the wall shows how many groups were
+        unusual each day; the list holds every signal, most unusual first. A signal is one input, never a verdict.{' '}
+        {apart}
+      </p>
+      <p className="mt-2">
+        In the grid, a square's colour is its most unusual signal, and the figure is how many of its signals are strong,
+        on either side. <Explain k="unusual">Unusual</Explain> is 2 or more from usual,{' '}
+        <Explain k="strong">strong</Explain> 3 (<Explain k="sd">SD</Explain> for most series). Pick a square to list its
+        signals; pick it again to clear. Arrow keys move between squares.
+      </p>
     </>
   )
   /* Markets and People are read for theatres only, so by country the page has no column for them */
@@ -346,9 +371,7 @@ export function SignalsView({
     () => (byCountry && byRows.length ? GROUPS.filter(x => byRows.some(s => s.group === x)) : GROUPS),
     [byCountry, byRows],
   )
-  const opening = (byCountry ? byRows : all).length ? (
-    <Opening sentence={byCountry ? ledeByCountry(byRows, top) : ledeOf(all)} how={how} />
-  ) : null
+  const opening = (byCountry ? byRows : all).length ? <Opening sentence={lede} how={how} /> : null
   const pending = byCountry ? csq.isPending : sq.isPending
   const switcher = (
     <Tabs
@@ -363,19 +386,14 @@ export function SignalsView({
     />
   )
   const filter = (
-    <label
-      data-filter
-      className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-r2 border border-line bg-s1 px-3 focus-within:border-line2"
-    >
-      <Search size={14} className="shrink-0 text-fg3" aria-hidden />
-      <input
-        value={q}
-        onChange={e => setQ(e.target.value)}
-        placeholder="Find a signal"
-        aria-label="Find a signal by its name, its source or its place"
-        className="w-full bg-transparent text-sm outline-none placeholder:text-fg3"
-      />
-    </label>
+    <Field
+      data-filter=""
+      value={q}
+      onChange={e => setQ(e.target.value)}
+      placeholder="Find a signal"
+      label="Find a signal by its name, its source or its place"
+      className="min-w-[200px] flex-1 min-[900px]:max-w-[260px]"
+    />
   )
   /* a theatre has its own address, and only a country can be read by country */
   const placePick = (
@@ -393,6 +411,7 @@ export function SignalsView({
   const onlySegs = (
     <Tabs
       variant="seg"
+      size="sm"
       label="Show"
       value={only}
       onChange={v => go(to({ only: v }), true)}
@@ -410,9 +429,7 @@ export function SignalsView({
       g={g}
       pick={pick}
       note={
-        byCountry && csq.data
-          ? `The ${top.length} of ${csq.data.countries.length} countries furthest from their usual. `
-          : ''
+        byCountry && csq.data ? `the ${top.length} of ${csq.data.countries.length} countries furthest from usual` : ''
       }
     />
   )
@@ -427,9 +444,21 @@ export function SignalsView({
       own={!byCountry && pk === 'c' ? place : undefined}
     />
   )
+  /* what the page is narrowed to, and the way back from it: beside the field that narrows it, and on a phone on the list */
+  const scope = place ? placeName || place : t ? where(brief, t) : null
+  const scopeChip = scope && (
+    <button
+      onClick={() => go(to({ th: undefined, place: undefined }))}
+      className={chip(true)}
+      aria-label={`Showing ${scope} only. Show every place`}
+    >
+      {scope}
+      <X size={12} aria-hidden />
+    </button>
+  )
   const lst =
     only === 'tripwires' ? (
-      <WireWeek brief={brief} t={t} go={go} phone={phone} />
+      <WireWeek brief={brief} t={t} go={go} phone={phone} show={onlySegs} scope={phone && scopeChip} />
     ) : (
       <SignalList
         list={list}
@@ -440,8 +469,9 @@ export function SignalsView({
         brief={brief}
         g={g}
         setG={x => go(to({ g: x }), true)}
-        scope={place ? placeName || place : t ? where(brief, t) : null}
-        clearT={() => go(to({ th: undefined, place: undefined }))}
+        scope={phone && scopeChip}
+        find={filter}
+        show={onlySegs}
         sel={open}
         select={id => go({ v: 'signal', id })}
         phone={phone}
@@ -461,67 +491,72 @@ export function SignalsView({
         }
       />
     )
+  const head = (
+    <PageTop
+      title="Signals"
+      tools={
+        <>
+          {!phone && scopeChip}
+          {placePick}
+        </>
+      }
+      /* the opening's room is held while the signals load, so the grid and the list do not drop when it lands (click-through audit) */
+      lead={opening || (pending && <OpeningHold />)}
+    >
+      {switcher}
+    </PageTop>
+  )
   /* the phone: one page (proposal 22): the grid of where it is unusual fills the first screen, then the build-up wall, then the
-     list, with three pinned chips that jump between them; a square scrolls down to the list it filters */
-  if (phone)
+     list, with three pinned chips that jump between them; a square scrolls down to the list it filters. A tablet held upright has
+     the room for the wall across it, and under it the grid, which stays, beside the list it filters. */
+  if (phone) {
+    const door = (
+      <Door to={{ v: 'ground' }} go={go} label="Satellite" sub="Sites on satellite radar, heat and the sea lanes" />
+    )
     return (
-      <div className="pb-4">
-        <div className="px-4 pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-lg font-semibold leading-tight tracking-tighter">Signals</h1>
-            {switcher}
-          </div>
-          {opening && <div className="mt-2">{opening}</div>}
-          <AmberKey className="mt-2" />
-        </div>
-        <div className="mt-2">
-          <JumpChips
-            label="Parts of Signals"
-            items={[
-              ['sg-where', 'Where'],
-              ['sg-wall', 'Build-up'],
-              ['sg-list', 'All signals'],
-            ]}
-          />
-        </div>
-        <div className="@min-[740px]:grid @min-[740px]:grid-cols-[400px_minmax(0,1fr)] @min-[740px]:items-start">
-          <div id="sg-where" className="px-3 pt-2">
-            {matrix}
-          </div>
-          <div id="sg-wall" className="px-3 pt-3 @min-[740px]:pt-2">
+      <div ref={box} className={`pb-4 ${PAD}`}>
+        {head}
+        {w >= 720 ? (
+          <div className="mt-3 grid gap-3">
             {chart}
+            <div id="sg-list" className="grid scroll-mt-16 grid-cols-[352px_minmax(0,1fr)] items-start gap-3">
+              <div className="sticky top-[calc(var(--ph,56px)+12px)]">{matrix}</div>
+              {lst}
+            </div>
           </div>
-        </div>
-        <div id="sg-list" className="scroll-mt-[112px] px-3 pt-3">
-          <div className="mb-2 grid gap-2 [&_[data-filter]]:h-11">
-            {filter}
-            {placePick}
-          </div>
-          <div className="mb-2 [&_[role=radiogroup]]:w-full">{onlySegs}</div>
-          {lst}
-        </div>
-        <div className="px-3">
-          <Door to={{ v: 'ground' }} go={go} label="Satellite" sub="Sites on satellite radar, heat and the sea lanes" />
-        </div>
+        ) : (
+          <>
+            <div className="-mx-3 mt-2">
+              <JumpChips
+                label="Parts of Signals"
+                items={[
+                  ['sg-where', 'Where'],
+                  ['sg-wall', 'Build-up'],
+                  ['sg-list', 'All signals'],
+                ]}
+              />
+            </div>
+            <div id="sg-where" className="pt-2">
+              {matrix}
+            </div>
+            <div id="sg-wall" className="pt-3">
+              {chart}
+            </div>
+            <div id="sg-list" className="scroll-mt-[112px] pt-3">
+              {lst}
+            </div>
+          </>
+        )}
+        {door}
       </div>
     )
+  }
   return (
     /* under 800 px tall the page scrolls down and the list keeps room for eight rows or more (proposal 32) */
-    <div className="relative flex h-full min-h-0 flex-col px-5 pb-4 pt-4 short:h-auto">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-8 gap-y-2">
-        <h1 className="text-xl font-semibold leading-none tracking-tighter">Signals</h1>
-        {switcher}
-        <div className="ml-auto flex min-w-[min(100%,720px)] items-center gap-2">
-          {filter}
-          {placePick}
-          {onlySegs}
-        </div>
-      </div>
-      {/* the opening's room is held while the signals load, so the grid and the list do not drop when it lands (click-through audit) */}
-      {opening ? <div className="mt-2 shrink-0">{opening}</div> : pending && <OpeningHold className="mt-2 shrink-0" />}
-      <AmberKey className="mt-2 shrink-0" />
-      <div className="mt-3 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 short:h-[860px] short:flex-none">
-        {/* the grid scrolls inside its pane when the screen is too short for it, instead of losing its last rows and note */}
+    <div className={`relative flex h-full min-h-0 flex-col pb-4 short:h-auto ${PAD}`}>
+      {head}
+      <div className="mt-4 grid min-h-0 flex-1 grid-cols-[288px_minmax(0,1fr)] gap-3 min-[1140px]:grid-cols-[352px_minmax(0,1fr)] min-[1400px]:grid-cols-[392px_minmax(0,1fr)] short:h-[860px] short:flex-none">
+        {/* the grid scrolls inside its pane when the screen is too short for it, instead of losing its last rows and key */}
         <div className="scroll-thin min-h-0 overflow-y-auto">{matrix}</div>
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
           <div className="shrink-0">{chart}</div>
@@ -535,7 +570,22 @@ export function SignalsView({
 /* ---------------------------------------------------------------- the week's tripwires */
 /* The dispatch's tripwire door lands here: every tripwire that fired in the last 7 days, newest first, a page at a time.
    A row opens its theatre; a theatre picked on the grid narrows the list to it. */
-function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go: Go; phone: boolean }) {
+function WireWeek({
+  brief,
+  t,
+  go,
+  phone,
+  show,
+  scope,
+}: {
+  brief: Brief
+  t: string | null
+  go: Go
+  phone: boolean
+  /* the switch that brought the tripwires here, and the way back to the signals */
+  show: ReactNode
+  scope?: ReactNode
+}) {
   /* the tripwires lit now, the same count as the dispatch's figure; each with its latest firing from the feed when the feed holds it */
   const names = brief.replay?.tripwires || {}
   const from = new Date(Date.parse(brief.generated.slice(0, 10) + 'T00:00Z') - 6 * 864e5).toISOString().slice(0, 10)
@@ -568,14 +618,18 @@ function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go:
       aria-label="Tripwires this week"
       className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s1 ${phone ? '' : 'min-h-0 flex-1'}`}
     >
-      <div className="flex shrink-0 items-center gap-3 px-4 pb-1 pt-2">
-        <h2 className="text-sm font-semibold">
-          Tripwires this week{' '}
-          <span className="font-normal text-fg3">
+      <div className="grid shrink-0 gap-2 px-4 pb-2 pt-3">
+        <h2 className="cardhead flex min-h-8 items-center gap-2">
+          Tripwires this week
+          <span className="text-2xs font-normal text-fg3">
             {rows.length} lit, fired since {shortDate(from)}
             {t ? `, ${where(brief, t)}` : ''}
           </span>
         </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {show}
+          {scope}
+        </div>
       </div>
       <ul className={phone ? 'px-4' : 'scroll-thin min-h-0 flex-1 overflow-y-auto px-4'}>
         {rows.length === 0 ? (
@@ -586,7 +640,7 @@ function WireWeek({ brief, t, go, phone }: { brief: Brief; t: string | null; go:
               <Lnk
                 to={{ v: 'theatre', id: f.theatre }}
                 go={go}
-                className="grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 py-2 hover:bg-s2"
+                className="-mx-2 grid grid-cols-[64px_minmax(0,1fr)] items-baseline gap-3 rounded-r1 px-2 py-2 transition-colors duration-hover hover:bg-hover"
               >
                 <span className="num text-2xs text-fg3">{f.date ? shortDate(f.date) : '–'}</span>
                 <span className="min-w-0">
@@ -740,7 +794,7 @@ const Wall = memo(function Wall({
   )
   const head = (
     <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 id="wall-h" className="text-sm font-semibold text-fg">
+      <h2 id="wall-h" className="cardhead">
         Build-up{n > 1 ? `, last ${n} days` : n === 1 ? ', one day so far' : ''}{' '}
         {/* under 960 px tall the line under the wall says it, and the switches share the title's line */}
         <span className="text-2xs font-normal text-fg3 mid:sr-only">
@@ -750,29 +804,25 @@ const Wall = memo(function Wall({
         </span>
       </h2>
       {(draw || pending) && (
-        <div role="group" aria-label="Colour the wall by" className="flex flex-wrap gap-1">
-          {WALL_VIEWS.filter(v => v === 'Breadth' || groups.includes(v)).map(v => (
-            <button
-              key={v}
-              disabled={!draw}
-              aria-pressed={view === v}
-              onClick={() => {
-                setView(v)
-                setHover(null)
-              }}
-              className={`tap min-h-6 rounded-full border px-3 py-0.5 text-2xs transition-colors duration-hover ${view === v ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 hover:text-fg'}`}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          variant="seg"
+          size="sm"
+          label="Colour the wall by"
+          disabled={!draw}
+          value={view}
+          onChange={v => {
+            setView(v)
+            setHover(null)
+          }}
+          tabs={WALL_VIEWS.filter(v => v === 'Breadth' || groups.includes(v)).map(v => [v, v] as const)}
+        />
       )}
     </div>
   )
   const frame = (body: ReactNode) => (
     <section
       aria-labelledby="wall-h"
-      className="rounded-r3 border border-line bg-s1 px-4 pb-2 pt-2 [--wr:19px] mid:[--wr:13px]"
+      className="rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3 [--wr:18px] mid:[--wr:14px]"
     >
       {head}
       {body}
@@ -836,7 +886,10 @@ const Wall = memo(function Wall({
             ))}
           </>
         ) : (
-          <span>{view}: amber as in the key at the top of the page</span>
+          <>
+            <span className="font-medium text-fg2">{view}, from usual</span>
+            <AmberKey brief />
+          </>
         )}
         <span className="inline-flex items-center gap-2">
           <i aria-hidden className="h-2.5 w-2.5 rounded-r1 shadow-[inset_0_0_0_1px_var(--line2)]" />
@@ -1135,26 +1188,31 @@ const Matrix = memo(function Matrix({
       aria-busy={pending || undefined}
       className="flex h-full flex-col rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3"
     >
-      <h2 id="mx-h" className="cardhead mb-2">
-        Where it is unusual
+      {/* as tall as the switch beside it, so the two cards' names stand level */}
+      <h2 id="mx-h" className="cardhead mb-2 flex min-h-7 flex-wrap items-center gap-x-2">
+        Where it is unusual {note && <span className="text-2xs font-normal text-fg3">{note}</span>}
       </h2>
-      <div className="scroll-thin overflow-x-auto">
+      <div className="scroll-thin @container overflow-x-auto p-0.5">
         {/* the names take the room the squares leave, and a long one wraps, so no square is ever cut */}
         <div
           ref={ref}
           role="grid"
           aria-labelledby="mx-h"
-          className="grid gap-x-1 [--sq:28px] max-[899px]:[--sq:44px]"
+          className="grid gap-x-1 [--sq:28px] max-[899px]:[--sq:44px] @min-[340px]:[--sq:48px]"
           style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${groups.length}, var(--sq))` }}
         >
           <div
-            className="col-span-full grid h-[18px] grid-cols-subgrid items-center text-center num text-2xs text-fg3"
+            className="col-span-full mb-1 grid grid-cols-subgrid items-end text-center text-2xs leading-none text-fg3"
             aria-hidden
           >
             <span />
+            {/* the group's whole name: across its column where that is as wide, and up it where it is not */}
             {groups.map(x => (
-              <span key={x} title={x}>
-                {x.slice(0, 3)}
+              <span
+                key={x}
+                className="justify-self-center whitespace-nowrap @max-[339px]:rotate-180 @max-[339px]:[writing-mode:vertical-rl]"
+              >
+                {x}
               </span>
             ))}
           </div>
@@ -1188,7 +1246,7 @@ const Matrix = memo(function Matrix({
                         }}
                         onFocus={() => setCur([r, c])}
                         onKeyDown={e => key(e, r, c)}
-                        className="num grid h-6 place-items-center rounded-r1 text-2xs font-medium leading-none text-[var(--on-z3)] transition-transform duration-hover hover:scale-110 max-[899px]:h-11"
+                        className="num grid h-6 place-items-center rounded-r1 text-2xs font-medium leading-none text-[var(--on-z3)] hover:outline hover:outline-1 hover:outline-fg3 max-[899px]:h-11"
                       >
                         {/* under 960 px tall the square is drawn 20 px high, while the button keeps its 24 px to hit */}
                         <span
@@ -1207,11 +1265,9 @@ const Matrix = memo(function Matrix({
           })}
         </div>
       </div>
+      <AmberKey className="mt-3" />
       <p className="mt-2 text-2xs leading-normal text-fg3">
-        {note}A square's colour is its most unusual signal, on the key at the top of the page; the figure is how many of
-        its signals are strong, on either side. <Explain k="unusual">Unusual</Explain> is 2 or more from usual,{' '}
-        <Explain k="strong">strong</Explain> 3 (<Explain k="sd">SD</Explain> for most series). Pick a square to list its
-        signals; pick it again to clear. Arrow keys move between squares.
+        The colour is a square's most unusual signal; the figure, how many are strong.
       </p>
     </section>
   )
@@ -1229,7 +1285,8 @@ function SignalList({
   g,
   setG,
   scope,
-  clearT,
+  find,
+  show,
   sel,
   select,
   phone,
@@ -1242,8 +1299,10 @@ function SignalList({
   brief: Brief
   g: Group | null
   setG: (g: Group | null) => void
-  scope: string | null
-  clearT: () => void
+  scope?: ReactNode
+  /* what narrows this list alone: its search field, and All, Unusual, Strong, Not scoring or Tripwires */
+  find: ReactNode
+  show: ReactNode
   sel?: string
   select: (id: string) => void
   phone: boolean
@@ -1255,8 +1314,6 @@ function SignalList({
   /* the 50 most unusual, then 50 more at a time; the arrow keys in the drawer can step past them, and the list follows */
   const gr = useGrow(list, PAGE, PAGE, list)
   const shown = at < gr.shown.length ? gr.shown : list.slice(0, Math.ceil((at + 1) / PAGE) * PAGE)
-  const chip = (on: boolean) =>
-    `tap h-7 shrink-0 rounded-full border px-3 text-2xs transition-colors duration-hover ${on ? 'border-sel bg-sel font-medium text-selink' : 'border-line text-fg2 hover:text-fg'}`
   const line = !phone && !bare
   const cols = phone
     ? 'grid-cols-[minmax(0,1fr)_96px]'
@@ -1276,36 +1333,30 @@ function SignalList({
       aria-label="All signals"
       className={`flex min-w-0 flex-col rounded-r3 border border-line bg-s1 ${phone ? '' : 'min-h-0 flex-1'}`}
     >
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-1 pt-2">
-        <h2 className="text-sm font-semibold">
-          {list.length === total
-            ? 'All signals'
-            : `${list.length.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')}`}{' '}
-          <span className="font-normal text-fg3">
-            {shown.length < list.length ? `· the ${shown.length} most unusual first` : '· most unusual first'}
-          </span>
-        </h2>
-        <span
-          role="group"
-          aria-label="Signal group"
-          className={`flex gap-1 ${phone ? 'flex-wrap gap-2 [&>button]:h-9 [&>button]:px-3' : 'flex-wrap'}`}
-        >
-          {groups.map(x => (
-            <button key={x} aria-pressed={g === x} onClick={() => setG(g === x ? null : x)} className={chip(g === x)}>
-              {x}
-            </button>
-          ))}
-          {scope && (
-            <button
-              onClick={clearT}
-              className={`${chip(true)} inline-flex items-center gap-1`}
-              aria-label={`Showing ${scope} only. Show every place`}
-            >
-              {scope}
-              <X size={12} aria-hidden />
-            </button>
-          )}
-        </span>
+      <div className="grid shrink-0 gap-2 px-4 pb-2 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h2 className="cardhead">
+            {list.length === total
+              ? 'All signals'
+              : `${list.length.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')}`}{' '}
+            <span className="text-2xs font-normal text-fg3">
+              {shown.length < list.length ? `the ${shown.length} most unusual first` : 'most unusual first'}
+            </span>
+          </h2>
+          {find}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {show}
+          <Tabs
+            variant="seg"
+            size="sm"
+            label="Signal group"
+            value={g ?? 'All groups'}
+            onChange={x => setG(x === 'All groups' ? null : x)}
+            tabs={(['All groups', ...groups] as const).map(x => [x, x] as const)}
+          />
+          {scope}
+        </div>
       </div>
       {pending ? (
         <Shape kind="rows" n={6} />
@@ -1334,7 +1385,7 @@ function SignalList({
                   type="button"
                   onClick={() => select(s.id)}
                   aria-current={on ? 'true' : undefined}
-                  className={`grid w-full ${cols} items-center gap-3 rounded-r1 px-2 py-1 text-left ${phone ? 'min-h-[60px]' : 'min-h-12'} transition-colors duration-hover ${on ? 'bg-s3 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-s2'}`}
+                  className={`grid w-full ${cols} items-center gap-3 rounded-r1 px-2 py-1 text-left ${phone ? 'min-h-[60px]' : 'min-h-12'} transition-colors duration-hover ${on ? 'bg-s3 shadow-[inset_2px_0_0_var(--sel)]' : 'hover:bg-hover'}`}
                 >
                   <span className="min-w-0">
                     <span className="block text-xs leading-tight text-fg [overflow-wrap:anywhere]">{s.label}</span>
@@ -1411,50 +1462,45 @@ function PlacePick({ places, pick }: { places?: PlaceRow[]; pick: (r: PlaceRow) 
     pick(r)
   }
   return (
-    <div className="relative min-w-0 flex-1" data-place-pick>
-      <label
-        data-filter
-        className="flex h-9 min-w-0 items-center gap-2 rounded-r2 border border-line bg-s1 px-3 focus-within:border-line2"
-      >
-        <MapPin size={14} className="shrink-0 text-fg3" aria-hidden />
-        <input
-          value={v}
-          role="combobox"
-          aria-expanded={hits.length > 0}
-          aria-controls="sg-place-list"
-          aria-autocomplete="list"
-          aria-activedescendant={hits.length ? `sg-place-${hits[Math.min(at, hits.length - 1)].id}` : undefined}
-          onChange={e => {
-            setV(e.target.value)
-            setAt(0)
-          }}
-          onKeyDown={e => {
-            if (e.key === 'ArrowDown' && hits.length) {
-              e.preventDefault()
-              setAt(i => Math.min(hits.length - 1, i + 1))
-            } else if (e.key === 'ArrowUp' && hits.length) {
-              e.preventDefault()
-              setAt(i => Math.max(0, i - 1))
-            } else if (e.key === 'Enter' && hits.length) {
-              e.preventDefault()
-              take(hits[Math.min(at, hits.length - 1)])
-            } else if (e.key === 'Escape' && v) {
-              e.preventDefault()
-              e.stopPropagation()
-              setV('')
-            }
-          }}
-          placeholder="Filter by place"
-          aria-label="Filter signals by place: a country, theatre, sea lane or site"
-          className="w-full bg-transparent text-sm outline-none placeholder:text-fg3"
-        />
-      </label>
+    <div className="relative w-[260px] min-w-0 max-[599px]:w-full" data-place-pick>
+      <Field
+        data-filter=""
+        icon={MapPin}
+        value={v}
+        role="combobox"
+        aria-expanded={hits.length > 0}
+        aria-controls="sg-place-list"
+        aria-autocomplete="list"
+        aria-activedescendant={hits.length ? `sg-place-${hits[Math.min(at, hits.length - 1)].id}` : undefined}
+        onChange={e => {
+          setV(e.target.value)
+          setAt(0)
+        }}
+        onKeyDown={e => {
+          if (e.key === 'ArrowDown' && hits.length) {
+            e.preventDefault()
+            setAt(i => Math.min(hits.length - 1, i + 1))
+          } else if (e.key === 'ArrowUp' && hits.length) {
+            e.preventDefault()
+            setAt(i => Math.max(0, i - 1))
+          } else if (e.key === 'Enter' && hits.length) {
+            e.preventDefault()
+            take(hits[Math.min(at, hits.length - 1)])
+          } else if (e.key === 'Escape' && v) {
+            e.preventDefault()
+            e.stopPropagation()
+            setV('')
+          }
+        }}
+        placeholder="Filter by place"
+        label="Filter signals by place: a country, theatre, sea lane or site"
+      />
       {hits.length > 0 && (
         <ul
           id="sg-place-list"
           role="listbox"
           aria-label="Places"
-          className="absolute inset-x-0 top-full z-overlay mt-1 rounded-r2 border border-line bg-s1 py-1 shadow-lg"
+          className="absolute inset-x-0 top-full z-overlay mt-1 rounded-r2 border border-line2 bg-s1 py-1 shadow-[var(--shadow)]"
         >
           {hits.map((r, i) => (
             <li

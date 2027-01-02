@@ -1,6 +1,7 @@
 import {
   Component,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -9,7 +10,8 @@ import {
   type KeyboardEvent,
   type ErrorInfo,
 } from 'react'
-import { Link2, ArrowRight } from 'lucide-react'
+import { Link2, ArrowRight, X } from 'lucide-react'
+import { BTN } from './control'
 import { Glide } from './glide'
 import {
   levelVar,
@@ -48,6 +50,24 @@ export function Mark({ size = 22 }: { size?: number }) {
     >
       <path d="M2.8 13.6Q9.4 5.6 16 14Q22.6 5.6 29.2 13.6" strokeWidth={size <= 16 ? 3.6 : 3.1} />
       <path d="M16 14.5 13.2 25h5.6z" fill="currentColor" strokeWidth="1.8" />
+    </svg>
+  )
+}
+/* Satellite's mark: a diamond within a diamond (lucide has none like it) */
+export function GroundIcon({ size = 16, className = '' }: { size?: number | string; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinejoin="round"
+      className={`lucide ${className}`}
+      aria-hidden
+    >
+      <path d="M12 3l9 9-9 9-9-9z" />
+      <path d="M12 9l3 3-3 3-3-3z" />
     </svg>
   )
 }
@@ -114,18 +134,18 @@ const onCopies = (f: () => void) => {
   }
 }
 /* a chain, and for as long as its message stands a tick that draws itself in the chain's place */
-export function LinkGlyph({ size, strokeWidth = 2 }: { size: number; strokeWidth?: number }) {
+export function LinkGlyph({ size }: { size: number }) {
   const on = useSyncExternalStore(onCopies, () => copied)
   return (
     <span aria-hidden data-on={on || undefined} className="ww-copied grid">
-      <Link2 size={size} strokeWidth={strokeWidth} />
+      <Link2 size={size} />
       <svg
         width={size}
         height={size}
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth={strokeWidth}
+        strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -144,18 +164,18 @@ export function CopyLink({ className = '', icon = false }: { className?: string;
         onClick={() => dispatchEvent(new Event('ww-copy-link'))}
         aria-label="Copy link"
         title="Copy link"
-        className={`tap grid h-8 w-8 shrink-0 place-items-center rounded-r2 text-fg2 transition-colors duration-hover hover:bg-s2 hover:text-fg ${className}`}
+        className={`${BTN.icon} ${className}`}
       >
-        <LinkGlyph size={16} strokeWidth={1.6} />
+        <LinkGlyph size={16} />
       </button>
     )
   return (
     <button
       type="button"
       onClick={() => dispatchEvent(new Event('ww-copy-link'))}
-      className={`tap inline-flex min-h-8 shrink-0 items-center gap-2 rounded-r2 border border-edge px-3 text-2xs text-fg2 transition-colors duration-hover hover:border-fg3 hover:text-fg ${className}`}
+      className={`${BTN.quiet} ${className}`}
     >
-      <LinkGlyph size={13} />
+      <LinkGlyph size={14} />
       {/* the narrowest phones keep the icon alone, so the way back beside it is not squeezed */}
       <span className="max-[389px]:sr-only">Copy link</span>
     </button>
@@ -167,20 +187,12 @@ export function CopyLink({ className = '', icon = false }: { className?: string;
    chance beside it. Until country levels show skill (docs/ROLLUP_PLAN.md; brief.places.colour) danger is drawn grey. */
 export function LevelChip({
   level,
-  size = 'sm',
   warning = false,
   chance,
-  plain = false,
-  word = true,
 }: {
   level: Level
-  size?: 'sm' | 'lg'
   /* the chance the level comes from: 0 to 1, or in words */
   chance?: number | string | null
-  /* without the pill, where the place it stands in is a frame already */
-  plain?: boolean
-  /* false in a narrow list: the bars and the chance, with the word for screen readers */
-  word?: boolean
   /* a theatre's early warning, in its own words */
   warning?: boolean
 }) {
@@ -189,7 +201,7 @@ export function LevelChip({
   const grey = !warning && !colour
   return (
     <span
-      className={`inline-flex items-center gap-x-2 whitespace-nowrap font-medium ${plain ? 'flex-wrap text-xs' : `rounded-full border border-line2 ${size === 'lg' ? 'px-3 py-1 text-xs' : 'px-2 py-0.5 text-2xs'}`}`}
+      className="inline-flex flex-wrap items-center gap-x-2 whitespace-nowrap text-xs font-medium"
       style={{ color: warning ? levelVar(level) : grey ? 'var(--fg2)' : 'var(--risk)' }}
       data-scale={warning ? 'warning' : 'danger'}
       title={warning ? undefined : 'Standing danger: the chance of a serious escalation within 30 days'}
@@ -198,12 +210,12 @@ export function LevelChip({
         {[0, 1, 2, 3].map(k => (
           <i
             key={k}
-            className={`${size === 'lg' ? 'h-2.5 w-[5px]' : 'h-2 w-1'} rounded-r1`}
+            className="h-2 w-1 rounded-r1"
             style={{ background: k <= i && i > 0 ? 'currentColor' : 'var(--line2)' }}
           />
         ))}
       </span>
-      <span className={word ? undefined : 'sr-only'}>{warning ? warnWord(level) : levelWord(level)}</span>
+      <span>{warning ? warnWord(level) : levelWord(level)}</span>
       {chance != null && <span className="num">{typeof chance === 'number' ? chanceWord(chance) : chance}</span>}
     </span>
   )
@@ -337,8 +349,8 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
 /* The one tab bar (audit D2), in three variants:
    line  page and dossier tabs: a tablist with an underline; arrow keys, Home and End move between them (and choose, as the panels
          are cheap); only the chosen tab is in the tab order. Give panel to name the tabpanel they control (render it with tabPanel()).
-   seg   a segmented switch for a view or an order: a group of pressed buttons in a bordered box.
-   chip  the same as seg, drawn as round chips (inside a popover).
+   seg   a switch for a view, a filter or an order: pressed buttons on one quiet track, 32 px tall; sm, 28 px, in the head of a card
+         or a panel.
    A tab is [key, label, count?]. */
 export function Tabs<K extends string>({
   tabs,
@@ -350,59 +362,49 @@ export function Tabs<K extends string>({
   panel,
   sticky,
   size = 'md',
+  disabled = false,
   className = '',
 }: {
   tabs: readonly (readonly [K, ReactNode, number?])[]
   value: K
   onChange: (v: K) => void
   label: string
-  variant?: 'line' | 'seg' | 'chip'
+  variant?: 'line' | 'seg'
   id?: string
   panel?: boolean
   sticky?: boolean
   size?: 'sm' | 'md'
+  /* a seg holds its room while what it switches loads */
+  disabled?: boolean
   className?: string
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const [auto] = useState(() => `tb${++tabsN}`),
     tid = id ?? auto
-  const count = (n?: number, on?: boolean) =>
-    n != null && (
-      <span className={`num ml-2 text-2xs ${on && variant !== 'line' ? 'text-selink/75' : 'text-fg3'}`}>{n}</span>
-    )
-  if (variant !== 'line') {
-    const chip = variant === 'chip'
+  const count = (n?: number) => n != null && <span className="num ml-2 text-2xs font-normal text-fg3">{n}</span>
+  if (variant === 'seg')
     return (
       <span
         role="group"
         aria-label={label}
-        className={
-          chip
-            ? `relative flex gap-0.5 overflow-x-auto text-2xs ${className}`
-            : `relative inline-flex shrink-0 rounded-r2 border border-edge p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`
-        }
+        className={`relative inline-flex max-w-full shrink-0 rounded-r2 bg-fill p-0.5 ${size === 'sm' ? 'text-2xs' : 'text-xs'} ${className}`}
       >
-        <Glide
-          pill
-          on={value}
-          n={tabs.length}
-          className={`bg-sel ${chip ? 'inset-y-0 [--round:999px]' : 'inset-y-0.5'}`}
-        />
+        <Glide pill on={value} n={tabs.length} className="inset-y-0.5 bg-pick" />
         {tabs.map(([k, l, n]) => (
           <button
             key={k}
             type="button"
+            disabled={disabled}
             aria-pressed={value === k}
             onClick={() => onChange(k)}
-            className={`tap relative shrink-0 whitespace-nowrap ${chip ? 'rounded-full px-2 py-1' : `rounded-r2 ${size === 'sm' ? 'px-2 py-0.5' : 'px-3 py-1'}`} transition-colors duration-hover ${value === k ? `bg-sel text-selink ${chip ? '' : 'font-medium'}` : 'text-fg2 hover:text-fg'}`}
+            className={`tap relative shrink-0 whitespace-nowrap rounded-r2 transition-colors duration-hover ${size === 'sm' ? 'h-6 px-2 max-[899px]:h-7' : 'h-7 px-3 max-[899px]:h-9'} ${value === k ? 'chosen font-medium' : 'text-fg2 hover:text-fg'}`}
           >
             {l}
-            {count(n, value === k)}
+            {count(n)}
           </button>
         ))}
       </span>
     )
-  }
   const key = (e: KeyboardEvent, i: number) => {
     const n = tabs.length,
       to =
@@ -426,7 +428,7 @@ export function Tabs<K extends string>({
       aria-label={label}
       className={`flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] ${sticky ? 'sticky top-[var(--stick,0px)] z-raised border-b border-line bg-s1' : 'relative'} ${className}`}
     >
-      <Glide on={value} n={tabs.length} inset={8} className="-bottom-px h-[2px] bg-sel" />
+      <Glide on={value} n={tabs.length} inset={12} className="-bottom-px h-[2px] bg-sel" />
       {tabs.map(([k, l, n], i) => (
         <button
           key={k}
@@ -610,11 +612,7 @@ export function NoMap({ go }: { go: (r: Route) => void }) {
           browser's settings, or using a newer browser, brings it back. Everything else works, and every place on the
           map is also in the list.
         </p>
-        <button
-          type="button"
-          onClick={() => go({ v: 'places' })}
-          className="tap mt-2 min-h-9 rounded-r2 border border-edge px-3 text-xs font-medium text-fg hover:border-fg3"
-        >
+        <button type="button" onClick={() => go({ v: 'places' })} className={`mt-3 ${BTN.quiet}`}>
           Open Places
         </button>
       </div>
@@ -696,20 +694,18 @@ export function Shape({ kind, n = 6 }: { kind: 'page' | 'theatre' | 'tiles' | 'r
    asOf) when it was last updated. The words come from glossary.ts. Hover shows it too; Escape, a second tap or a tap elsewhere
    hides it. Never put one inside another button or link. */
 let explainN = 0
-/* the opening's shape while its sentence is worked out: three lines of the serif voice and the "How to read this" line */
+/* the opening's shape while its sentence is worked out: two lines of the serif voice */
 export function OpeningHold({ className = '' }: { className?: string }) {
   const bar = 'ww-hold h-3.5 rounded-r1 bg-[var(--line)]'
   return (
-    <div className={`flex h-[89px] max-w-[860px] flex-col gap-2 pt-1 ${className}`} aria-hidden>
+    <div className={`flex h-[43px] max-w-[960px] flex-col gap-2 pt-1 ${className}`} aria-hidden>
       <div className={`${bar} w-[96%]`} />
-      <div className={`${bar} w-[90%]`} />
       <div className={`${bar} w-[48%]`} />
-      <div className={`${bar} mt-1 h-3 w-24`} />
     </div>
   )
 }
-/* A page's opening (audit B4): one sentence worked out from the data, in the serif voice, and the page's explanation folded under
-   "How to read this" */
+/* A page's opening (audit B4): one sentence worked out from the data, in the serif voice, and the page's explanation behind "How to
+   read this" at its end, which takes no line of its own */
 export function Opening({
   sentence,
   how,
@@ -719,16 +715,28 @@ export function Opening({
   how?: ReactNode
   className?: string
 }) {
+  const [open, setOpen] = useState(false),
+    id = useId()
   return (
-    <div className={`min-w-0 ${className}`}>
-      <p className="max-w-[860px] font-serif text-md leading-snug text-fg2 [text-wrap:pretty]">{sentence}</p>
-      {how && (
-        <details className="group mt-1 max-w-[860px]">
-          <summary className="tap inline-flex cursor-pointer items-center text-2xs text-fg3 underline decoration-line2 underline-offset-[3px] hover:text-fg2">
+    <div className={`min-w-0 max-w-[960px] ${className}`}>
+      <p className="font-serif text-md leading-snug text-fg2 [text-wrap:pretty]">
+        {sentence}
+        {how && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen(!open)}
+            className="tap ml-3 whitespace-nowrap font-sans text-2xs text-fg3 underline decoration-line2 underline-offset-[3px] transition-colors duration-hover hover:text-fg"
+          >
             How to read this
-          </summary>
-          <div className="mt-1 text-xs leading-normal text-fg2">{how}</div>
-        </details>
+          </button>
+        )}
+      </p>
+      {how && (
+        <div id={id} hidden={!open} className="ww-fade mt-2 text-xs leading-normal text-fg2">
+          {how}
+        </div>
       )}
     </div>
   )
@@ -836,10 +844,10 @@ export function Explain({
               setPinned(false)
               setHover(false)
             }}
-            className="tap grid h-10 w-10 shrink-0 place-items-center rounded-full border border-edge text-fg"
+            className={BTN.icon}
             aria-label="Close"
           >
-            ✕
+            <X size={16} aria-hidden />
           </button>
         </div>
         <p className="mt-1">{t.says}</p>
@@ -933,11 +941,7 @@ export class Boundary extends Component<BoundaryProps, { error: unknown }> {
               ? 'Reloading usually fixes it.'
               : 'The rest of the page still works. Reloading usually fixes it.'}
         </p>
-        <button
-          type="button"
-          onClick={() => location.reload()}
-          className="tap mt-2 min-h-9 rounded-r2 border border-edge px-3 text-xs font-medium text-fg hover:border-fg3"
-        >
+        <button type="button" onClick={() => location.reload()} className={`mt-3 ${BTN.quiet}`}>
           Reload
         </button>
       </>
@@ -1006,17 +1010,13 @@ export function Failed({
                 setBusy(true)
                 retry()
               }}
-              className="tap min-h-9 rounded-r2 bg-sel px-3 text-xs font-medium text-selink"
+              className={BTN.main}
             >
               {busy ? 'Trying again…' : 'Try again'}
             </button>
           )}
           {back && (
-            <button
-              type="button"
-              onClick={back[1]}
-              className="tap min-h-9 rounded-r2 border border-edge px-3 text-xs text-fg hover:border-fg3"
-            >
+            <button type="button" onClick={back[1]} className={BTN.quiet}>
               {back[0]}
             </button>
           )}
@@ -1079,7 +1079,7 @@ const DoorFace = ({ label, sub }: { label: ReactNode; sub?: ReactNode }) => (
       {sub && <span className="mt-0.5 block text-2xs leading-snug text-fg2">{sub}</span>}
     </span>
     <ArrowRight
-      size={18}
+      size={20}
       aria-hidden
       className="shrink-0 text-fg2 transition-transform duration-hover group-hover:translate-x-0.5"
     />

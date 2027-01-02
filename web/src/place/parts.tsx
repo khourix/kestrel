@@ -4,6 +4,7 @@
    reading and its lines are drawn grey until the place's gate has passed. */
 import type { ReactNode } from 'react'
 import { useFollow } from '../app/follow'
+import { chip } from '../components/control'
 import { Kept } from '../components/glide'
 import { Lnk, Spark, Tag } from '../components/ui'
 import {
@@ -125,9 +126,9 @@ export function GroupChips<K extends string>({
           aria-pressed={value === k}
           disabled={!n}
           onClick={() => onPick(k)}
-          className={`tap h-7 shrink-0 rounded-full border px-3 text-2xs transition-colors duration-hover ${value === k ? 'border-sel bg-sel font-medium text-selink' : 'border-edge text-fg2 enabled:hover:border-fg3 enabled:hover:text-fg disabled:text-fg3'}`}
+          className={chip(value === k, 'sm')}
         >
-          {l} <span className="num font-normal">{n}</span>
+          {l} <span className="num font-normal text-fg3">{n}</span>
         </button>
       ))}
     </div>
@@ -384,7 +385,7 @@ export function FollowButton({ id, name }: { id: string; name: string }) {
       /* the bookmark alone, filled when it is on, so the way back beside it keeps to one line */
       className={`tap grid h-8 w-8 shrink-0 place-items-center rounded-r2 transition-colors duration-hover hover:bg-s2 ${on ? 'text-fg' : 'text-fg2 hover:text-fg'}`}
     >
-      <Kept on={on} size={16} strokeWidth={1.6} />
+      <Kept on={on} size={16} />
     </button>
   )
 }

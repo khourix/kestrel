@@ -22,7 +22,7 @@ import { useReplay, type Replay } from '../app/replay'
 import { Count } from '../components/count'
 import { Lnk, Tabs } from '../components/ui'
 import { EventDays } from '../components/eventlist'
-import { ICON } from '../components/panelbar'
+import { BTN } from '../components/control'
 import { MonthsChart, usualMonth } from '../components/months'
 import { Card, PageHead } from '../place/page'
 import { warnColour } from '../place/warning'
@@ -122,9 +122,9 @@ export function Today({
             onClick={() => go({ v: 'wall' })}
             aria-label="Wall view"
             title="Wall view: World on one full screen, for a wall or a second monitor"
-            className={ICON}
+            className={BTN.icon}
           >
-            <MonitorPlay size={16} strokeWidth={1.6} aria-hidden />
+            <MonitorPlay size={16} aria-hidden />
           </button>
         }
       >

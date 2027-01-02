@@ -14,6 +14,7 @@ import {
 import { byStatus, stateOf } from '../data/list'
 import { usePrefs, fmtTime } from '../app/settings'
 import { type Since } from '../app/since'
+import { BTN } from '../components/control'
 import { Lnk } from '../components/ui'
 import { X } from 'lucide-react'
 import { useReplay, type Replay } from '../app/replay'
@@ -426,16 +427,12 @@ export function SinceBlock({
         <button
           onClick={() => setNewOnly(!newOnly)}
           aria-pressed={newOnly}
-          className={`tap h-7 shrink-0 rounded-r1 px-2 text-2xs transition-colors duration-hover ${newOnly ? 'bg-sel font-medium text-selink' : 'text-fg2 hover:bg-s3 hover:text-fg'}`}
+          className={`tap h-7 shrink-0 rounded-r2 px-2 text-2xs transition-colors duration-hover ${newOnly ? 'chosen font-medium' : 'text-fg2 hover:bg-fill2 hover:text-fg'}`}
         >
           {newOnly ? 'Showing new' : 'Show new'}
         </button>
       )}
-      <button
-        onClick={dismiss}
-        aria-label="Dismiss since you last looked"
-        className="tap grid h-7 w-7 shrink-0 place-items-center rounded-r1 text-fg3 hover:bg-s3 hover:text-fg"
-      >
+      <button onClick={dismiss} aria-label="Dismiss since you last looked" className={`${BTN.icon} !h-7 !w-7`}>
         <X size={14} />
       </button>
     </section>

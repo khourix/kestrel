@@ -66,6 +66,6 @@ export function MarkRows({
 /* ivory for a ship attacked, grey for one that was only threatened, as on the globe */
 export const ShipSign = ({ attack }: { attack: boolean }) => (
   <span aria-hidden className={`grid h-5 place-items-center ${attack ? 'text-happened' : 'text-fg3'}`}>
-    <Ship size={14} strokeWidth={1.8} />
+    <Ship size={14} />
   </span>
 )

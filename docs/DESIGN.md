@@ -47,6 +47,8 @@ ones included, and each state is on the `?kit` page.
 | Text: primary, secondary, tertiary | `fg`, `fg2`, `fg3` | #e8ecf2, #a3adbb, #7f8c9e | #161a20, #4f5560, #5f656f |
 | Divider, strong divider, control edge | `line`, `line2`, `edge` | 8.5 %, 17 %, #64707f | 11 %, 24 %, #767b84 |
 | Selected, focus | `sel`, `focus` | the text colour | the text colour |
+| A button's ground, and under the pointer | `fill`, `fill2` | the text colour at 6 %, 11 % | the same |
+| The ground of what is chosen | `pick` | #202b3a | #fffefb |
 | Above usual: usual, raised, unusual, strong | `z0` to `z3` | tint, #86702c, #f0b03c, #e77947 | tint, #b87400, #a03a00, #560a20 |
 | Early warning: watch, warning, flaring up | `z2-text`, `z3-text`, `crit` | as text, and mixed into the land on the map | the same |
 | Standing danger | `risk` | #a594f9 | #5b45b8 |
@@ -64,7 +66,7 @@ at least 3:1 on every surface. Hairlines (`line`, `line2`) are decoration and ne
 Three faces, one job each. Switzer: every interface word and every number (its figures are tabular by default, so columns line up).
 Sentient: the voice, one lead sentence per view, a place's name at the head of its page, Guide definitions, the wall, water names on
 the map. JetBrains Mono: ids, keys and the stamps on satellite pictures; dates and counts are Switzer. Labels are in sentence case,
-never in capitals: `.eyebrow` over a title, `.cardhead` for the title of a card. Seven steps: `text-2xs` 12, `text-xs` 13, `text-sm` 14, `text-md` 16, `text-lg` 20, `text-xl` 27, `text-2xl`
+never in capitals: `.eyebrow` over a title, `.cardhead` for the title of a card, which is the same on every card of every page. Seven steps: `text-2xs` 12, `text-xs` 13, `text-sm` 14, `text-md` 16, `text-lg` 20, `text-xl` 27, `text-2xl`
 40 px on a laptop (the three small steps one size up on phones, and every step up above 1800 px). Three weights: 400, 500, 600 (a bare `<b>` is 600). Four
 line heights: none, tight, snug, normal. The wall sizes everything in `em` from one root size, so it scales with the screen; it is
 the one exception. The wordmark is drawn at its own size.
@@ -94,13 +96,33 @@ Dark builds depth from surface steps and hairlines and has no shadow below level
 | Hover | a surface or colour step, mouse only, 120 ms; never on a disabled control |
 | Focus | a 2 px ring in `--focus`, 2 px out, keyboard only |
 | Pressed | the 12 % `--state-press` layer over the control's own surface while it is held; nothing shrinks. A switch's thumb leans 4 px toward where it will go |
-| Selected | `bg-sel text-selink` for segmented controls; an underline for tabs; a left bar and `bg-s2` for rows. Going to another choice, the mark glides to it ("Motion") |
+| Selected | one look for everything pressed, `.chosen`: the `pick` ground, a 1 px `edge` inside it and weight 500, on switches, chips, map scales, a page's sections and Settings; an underline for tabs; a left bar and `bg-s3` for rows and the rail. Going to another choice, the mark glides to it ("Motion") |
 | Disabled | `opacity: var(--disabled)` (0.4) and the not-allowed cursor, from one rule |
 | Loading | a still placeholder in the final layout's shape (`.ww-hold`), shown after 180 ms; nothing spins |
 | Empty | what will appear, why it is empty, and the one next step where there is one |
 | Error | what failed in plain words and one action |
 
 Every control's hit area is at least 24 px on a laptop and 44 px on touch (`.tap`).
+
+## Controls
+
+Every button, menu, chip and field comes from `web/src/components/control.tsx`. A view never draws its own.
+
+| Look | Part | Ground | For |
+|---|---|---|---|
+| main | `BTN.main` | solid ink (`sel`) | the one action a view is there for; one at most |
+| quiet | `BTN.quiet`, `Select`, `chip()`, a switch's track | `fill`, no edge | a second button, a menu, a filter |
+| field | `Field` | `s1` with an `edge` | where something is typed, and nothing else |
+| icon | `BTN.icon`, `BTN.step` | none until the pointer is on it; a step has `fill` | a close, a fold; an arrow to the one before or after |
+
+- One height: 32 px, and 44 px on a phone or any touch screen. In the head of a card or a panel, 28 px. One corner, 8 px.
+- A bright edge means "type here". The search bar at the top, a page's own search and Places' filter look alike, and no button does.
+- What is chosen looks the same everywhere (`.chosen`, "States"). Solid ink is for an action, never for a choice.
+- Icons are lucide's: 12 px in a line of text, 14 beside words, 16 alone in a button, 20 on the rail and a phone's bar. Every one is
+  drawn with a 1.25 px line at any size (`.lucide` in `styles.css`). An icon stands bare: no circle and no box round it.
+- A control stands on what it changes. A page's head has what acts on the whole page; what narrows one list is on that list's card.
+- The state of something (Normal, a pass that differed) is a dot or bars with its words, not a pill, where it stands in a row, a card
+  or a line of facts.
 
 ## Charts
 
@@ -319,7 +341,17 @@ The last 30 days along the foot of the globe (`web/src/components/timeline.tsx`;
 ## Layout
 
 Phone, and a tablet held upright, under 900 px ("On a phone", below); wide from 900 (the rail, and World's globe with its panels); from
-1240 both side panels fit at once; from 1800 the type steps up one size. Under 960 px tall (the `mid` variant) Signals' grid and build-up wall give up a little row height so the list beside them keeps several
+1240 both side panels fit at once; from 1800 the type steps up one size.
+
+Places, Signals, Satellite, Record and the Guide open alike (`PageTop`, `PAGE` in `control.tsx`): the name, the switch for what it is
+seen by, at the right what acts on the whole page, and the page's sentence under them with "How to read this" at its end. Their left
+edge is the wordmark's and their right edge the top bar's, 20 px in. Cards are 12 px apart and 16 px inside. Cards in a row share their
+lines (a subgrid), so figures, scales and words start level.
+
+A tablet held upright scrolls as a phone does, and from 720 px of page uses its width: Places is the laptop's table, Signals has its
+grid beside the list, and the Guide keeps its index beside the page.
+
+Under 960 px tall (the `mid` variant) Signals' grid and build-up wall give up a little row height so the list beside them keeps several
 rows; under 800 px tall (`short`) a page scrolls instead of cutting its last tile.
 
 ### World's panels

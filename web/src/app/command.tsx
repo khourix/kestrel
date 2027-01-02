@@ -40,7 +40,7 @@ import {
 import { OTHER_NAMES, SIGNAL_WORDS } from '../data/othernames'
 import { TERMS, ORDER as TERM_ORDER, type TermKey } from '../data/glossary'
 import { useDialogFocus } from './settings'
-import { Skeleton } from '../components/ui'
+import { GroundIcon, Skeleton } from '../components/ui'
 import { focusOnMap } from '../map/sat'
 import { gradeAll, GRADE_WORD } from '../data/grade'
 import { EASE, T } from './motion'
@@ -77,22 +77,6 @@ const saveRecent = (p: Pick) => {
     /* private mode: nothing kept */
   }
 }
-/* Ground: a diamond within a diamond (the rail's mark) */
-const GroundIcon = ({ size = 15 }: { size?: number }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.8}
-    strokeLinejoin="round"
-    aria-hidden
-  >
-    <path d="M12 3l9 9-9 9-9-9z" />
-    <path d="M12 9l3 3-3 3-3-3z" />
-  </svg>
-)
 const CHANGED = ['out', 'in', 'changed']
 const SIG_MAX = 40
 const BASE_MAX = 12
@@ -349,7 +333,7 @@ export default function CommandMenu({
     on: () => run({ v: 'places', q }),
     node: (
       <>
-        <MapPin size={15} aria-hidden />
+        <MapPin size={16} aria-hidden />
         {label}
         <span className="ml-auto text-2xs text-fg2 max-[459px]:hidden">in Places</span>
       </>
@@ -375,7 +359,7 @@ export default function CommandMenu({
       on: () => run({ v: 'brief' }),
       node: (
         <>
-          <Globe size={15} aria-hidden />
+          <Globe size={16} aria-hidden />
           World
         </>
       ),
@@ -385,7 +369,7 @@ export default function CommandMenu({
       on: () => run({ v: 'signals' }),
       node: (
         <>
-          <Activity size={15} aria-hidden />
+          <Activity size={16} aria-hidden />
           Signals
         </>
       ),
@@ -405,7 +389,7 @@ export default function CommandMenu({
       on: () => run({ v: 'record' }),
       node: (
         <>
-          <ClipboardCheck size={15} aria-hidden />
+          <ClipboardCheck size={16} aria-hidden />
           Record<span className="ml-auto text-2xs text-fg2">the model's test, data health</span>
         </>
       ),
@@ -415,7 +399,7 @@ export default function CommandMenu({
       on: () => run({ v: 'places', q: { kind: 'country' } }),
       node: (
         <>
-          <Flag size={15} aria-hidden />
+          <Flag size={16} aria-hidden />
           Countries<span className="ml-auto text-2xs text-fg2 max-[459px]:hidden">advice and alerts, everywhere</span>
         </>
       ),
@@ -425,7 +409,7 @@ export default function CommandMenu({
       on: () => run({ v: 'glossary' }),
       node: (
         <>
-          <BookOpen size={15} aria-hidden />
+          <BookOpen size={16} aria-hidden />
           Guide<span className="ml-auto text-2xs text-fg2">how to read it, terms, sources</span>
         </>
       ),
@@ -435,7 +419,7 @@ export default function CommandMenu({
       on: () => run({ v: 'wall' }),
       node: (
         <>
-          <Monitor size={15} aria-hidden />
+          <Monitor size={16} aria-hidden />
           Wall<span className="ml-auto text-2xs text-fg2 max-[459px]:hidden">Watch for a spare screen</span>
         </>
       ),
@@ -448,7 +432,7 @@ export default function CommandMenu({
       },
       node: (
         <>
-          <Link2 size={15} aria-hidden />
+          <Link2 size={16} aria-hidden />
           Copy link to this page
         </>
       ),
@@ -461,7 +445,7 @@ export default function CommandMenu({
       },
       node: (
         <>
-          <Sun size={15} aria-hidden />
+          <Sun size={16} aria-hidden />
           Switch light or dark
         </>
       ),
@@ -474,7 +458,7 @@ export default function CommandMenu({
       },
       node: (
         <>
-          <SlidersHorizontal size={15} aria-hidden />
+          <SlidersHorizontal size={16} aria-hidden />
           Settings
         </>
       ),
@@ -485,7 +469,7 @@ export default function CommandMenu({
       on: () => location.reload(),
       node: (
         <>
-          <RefreshCw size={15} aria-hidden />
+          <RefreshCw size={16} aria-hidden />
           Refresh<span className="ml-auto text-2xs text-fg2">load the latest run</span>
         </>
       ),
@@ -572,7 +556,7 @@ export default function CommandMenu({
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close search"
-                  className="tap shrink-0 rounded-r1 border border-edge px-2 py-1 font-mono text-2xs leading-none text-fg2 hover:border-fg3 hover:text-fg max-[899px]:hidden"
+                  className="tap shrink-0 rounded-r1 bg-fill px-2 py-1 font-mono text-2xs leading-none text-fg2 transition-colors duration-hover hover:bg-fill2 hover:text-fg max-[899px]:hidden"
                 >
                   esc
                 </button>
@@ -616,7 +600,7 @@ export default function CommandMenu({
                         onSelect={() => run({ v: 'country', id: c.id }, { k: 'country', id: c.id, label: c.n })}
                         className={item}
                       >
-                        <Flag size={15} aria-hidden />
+                        <Flag size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">
                           {c.n}
                           {alias(c) && <span className="ml-2 text-2xs text-fg2">{alias(c)}</span>}
@@ -637,7 +621,7 @@ export default function CommandMenu({
                         }
                         className={item}
                       >
-                        <Globe size={15} aria-hidden />
+                        <Globe size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">
                           {short(t.name)}
                           <span className="ml-2 text-2xs text-fg2">{region(t.region)}</span>
@@ -656,7 +640,7 @@ export default function CommandMenu({
                         onSelect={() => run({ v: 'lane', id: x.id })}
                         className={item}
                       >
-                        <Waves size={15} aria-hidden />
+                        <Waves size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{x.n}</span>
                         <span className="shrink-0 text-2xs text-fg2">Sea lane</span>
                       </Command.Item>
@@ -672,7 +656,7 @@ export default function CommandMenu({
                         onSelect={() => run({ v: 'site', id: b.id }, { k: 'base', id: b.id, label: b.n.split(',')[0] })}
                         className={item}
                       >
-                        <Satellite size={15} aria-hidden />
+                        <Satellite size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{b.n}</span>
                         <span className="shrink-0 text-2xs text-fg2 max-[459px]:hidden">
                           {watchedSite[b.id] ? baseState(watchedSite[b.id])[0] : 'Site'}
@@ -699,7 +683,7 @@ export default function CommandMenu({
                         onSelect={() => (p.k === 'term' ? openTerm(p.id as TermKey) : run(pickRoute(p), p))}
                         className={item}
                       >
-                        <History size={15} aria-hidden />
+                        <History size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{p.label}</span>
                         <span className="text-2xs text-fg2">
                           {
@@ -723,7 +707,7 @@ export default function CommandMenu({
                         }
                         className={item}
                       >
-                        <Globe size={15} aria-hidden />
+                        <Globe size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">
                           {short(t.name)}
                           <span className="ml-2 text-2xs text-fg2">{region(t.region)}</span>
@@ -742,7 +726,7 @@ export default function CommandMenu({
                         onSelect={() => flyTo(p.ll, p.theatre)}
                         className={item}
                       >
-                        <MapPin size={15} aria-hidden />
+                        <MapPin size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{p.name}</span>
                         <span className="shrink-0 text-2xs text-fg2">{p.kind}</span>
                       </Command.Item>
@@ -758,7 +742,7 @@ export default function CommandMenu({
                         onSelect={() => run({ v: 'country', id: c.id }, { k: 'country', id: c.id, label: c.name })}
                         className={item}
                       >
-                        <Flag size={15} aria-hidden />
+                        <Flag size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{c.name}</span>
                         <span className="shrink-0 text-2xs text-fg2">
                           {c.alerts ? `${c.alerts} official ${c.alerts === 1 ? 'alert' : 'alerts'}` : 'Country'}
@@ -778,7 +762,7 @@ export default function CommandMenu({
                         }
                         className={item}
                       >
-                        <Satellite size={15} aria-hidden />
+                        <Satellite size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{b.name}</span>
                         <span className="shrink-0 text-2xs text-fg2 max-[459px]:hidden">{baseState(b.state)[0]}</span>
                       </Command.Item>
@@ -794,7 +778,7 @@ export default function CommandMenu({
                         onSelect={() => run({ v: 'signal', id: s.id }, { k: 'signal', id: s.id, label: s.label })}
                         className={item}
                       >
-                        <Activity size={15} aria-hidden />
+                        <Activity size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{s.label}</span>
                         <span className="num shrink-0 text-2xs text-fg2">{s.z == null ? 'not scored' : fmtZ(s.z)}</span>
                       </Command.Item>
@@ -811,7 +795,7 @@ export default function CommandMenu({
                         onSelect={() => flyTo(x.ll, x.th, 'ground')}
                         className={item}
                       >
-                        <Newspaper size={15} aria-hidden />
+                        <Newspaper size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">{(x.t || '').replace(/ - [^-]*$/, '')}</span>
                         <span className="shrink-0 text-2xs text-fg2">{GRADE_WORD[grades.get(x) || 'single']}</span>
                       </Command.Item>
@@ -822,7 +806,7 @@ export default function CommandMenu({
                   <Command.Group heading="Terms" className={grp}>
                     {terms.map(k => (
                       <Command.Item key={k} value={`term ${k}`} onSelect={() => openTerm(k)} className={item}>
-                        <BookOpen size={15} aria-hidden />
+                        <BookOpen size={16} aria-hidden />
                         <span className="min-w-0 flex-1 truncate">
                           {TERMS[k].term}
                           <span className="ml-2 text-2xs text-fg2 max-[459px]:hidden">
@@ -842,7 +826,7 @@ export default function CommandMenu({
                   <kbd className="font-mono">↑</kbd> <kbd className="font-mono">↓</kbd> to move
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <CornerDownLeft size={11} /> to open
+                  <CornerDownLeft size={12} /> to open
                 </span>
                 <span>
                   <kbd className="font-mono">esc</kbd> to close

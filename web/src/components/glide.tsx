@@ -126,9 +126,9 @@ export const SwitchLook = ({ on, size = 'md' }: { on: boolean; size?: 'sm' | 'md
 )
 
 /* The bookmark of a place that is followed: it fills from its foot, and empties the same way */
-export const Kept = ({ on, size, strokeWidth }: { on: boolean; size: number; strokeWidth: number }) => (
+export const Kept = ({ on, size }: { on: boolean; size: number }) => (
   <span aria-hidden className="grid [&>*]:[grid-area:1/1]">
-    <Bookmark size={size} strokeWidth={strokeWidth} />
-    <Bookmark size={size} strokeWidth={strokeWidth} fill="currentColor" data-on={on || undefined} className="ww-fill" />
+    <Bookmark size={size} />
+    <Bookmark size={size} fill="currentColor" data-on={on || undefined} className="ww-fill" />
   </span>
 )

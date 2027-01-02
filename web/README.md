@@ -63,8 +63,8 @@ Fields the app reads only when they are there (added November 2026; older data s
 - `pages/`: one file per page or page part: Watch, Signals, Record, Ground, the Guide, the dossier (`views.tsx`), the wall,
   Not found and the component kit (`kit.tsx`, open any page with `?kit`).
 - `map/`: MapLibre (`MapView.tsx`), its layers and the satellite image links.
-- `components/`: the shared parts every page uses: `ui.tsx` (the sparkline, the tab bar and small parts), `pane.tsx` (the
-  one-screen kit), `popover.tsx` and `vlist.tsx` (long lists).
+- `components/`: the shared parts every page uses: `control.tsx` (every button, menu, chip and field, and the head of a page),
+  `ui.tsx` (the sparkline, the tab bar and small parts), `pane.tsx` (the one-screen kit), `popover.tsx` and `vlist.tsx` (long lists).
 - `data/`: the data contract's types and queries (`data.ts`), the glossary and evidence grades.
 
 `styles.css` (the tokens) and `fonts/` sit at the top of `src/`.

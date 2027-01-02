@@ -16,7 +16,8 @@ import {
   type MapFire,
   type LonLat,
 } from '../data/data'
-import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening, Spark } from '../components/ui'
+import { PAGE, PageTop, Select } from '../components/control'
+import { Tabs, Failed, Explain, Shape, Lnk, Door, Opening, OpeningHold, Spark } from '../components/ui'
 import { siteCounts, siteWords } from '../data/facts'
 import { usePrefs, fmtDist } from '../app/settings'
 import { fireWord, marksOf, milesBetween } from '../data/marks'
@@ -166,9 +167,9 @@ export function GroundView({
       how={
         <>
           Sentinel-1 radar passes most sites every two to three days, and a pass is compared with the site's own usual:
-          a ring marks a site that changed. Heat from NASA VIIRS that looked unusual is checked on a Sentinel-2 picture
-          for burnt ground. Sea lanes lists what the map data holds near each strait. A picture is evidence to look at,
-          not a verdict.
+          an amber or orange dot marks a site that changed. Heat from NASA VIIRS that looked unusual is checked on a
+          Sentinel-2 picture for burnt ground. Sea lanes lists what the map data holds near each strait. A picture is
+          evidence to look at, not a verdict.
         </>
       }
     />
@@ -206,12 +207,13 @@ export function GroundView({
       ]}
     />
   )
-  const select = (
-    <select
+  const select = tab === 'bases' && (
+    <Select
+      label="Theatre"
       value={th}
-      onChange={e => setTh(e.target.value)}
-      aria-label="Theatre"
-      className="h-8 pointer-coarse:h-11 min-w-0 shrink-0 max-[599px]:w-full rounded-r2 border border-line bg-s1 px-2 text-xs text-fg"
+      on={th !== 'all'}
+      onChange={setTh}
+      className="max-w-[260px] max-[599px]:max-w-none max-[599px]:basis-full"
     >
       <option value="all">All theatres</option>
       {ths.map(([id, n, c]) => (
@@ -219,7 +221,7 @@ export function GroundView({
           {n} ({siteWords(c)})
         </option>
       ))}
-    </select>
+    </Select>
   )
   const curB = order.find(b => b.id === cur)
   const pane = cur && (
@@ -287,7 +289,7 @@ export function GroundView({
                   className={`flex min-h-8 min-w-0 items-center gap-1 text-left text-2xs ${by === k ? 'text-fg' : 'text-fg3 hover:text-fg'}`}
                 >
                   <span className="truncate">{w}</span>
-                  {by === k && (dir === 1 ? <ArrowDown size={11} aria-hidden /> : <ArrowUp size={11} aria-hidden />)}
+                  {by === k && (dir === 1 ? <ArrowDown size={12} aria-hidden /> : <ArrowUp size={12} aria-hidden />)}
                 </button>
               ))}
             </div>
@@ -303,7 +305,7 @@ export function GroundView({
                     /* the arrow keys walk the list: the picked row stays in view under the pinned head */
                     if (pick && cur === b.id) el?.scrollIntoView({ block: 'nearest' })
                   }}
-                  className={`group grid h-10 w-full scroll-mt-14 items-center gap-3 px-1 text-left text-xs transition-colors duration-hover ${ROW} ${cur === b.id ? 'bg-s3 text-fg' : 'text-fg2 hover:bg-s2'}`}
+                  className={`group grid h-10 w-full scroll-mt-14 items-center gap-3 px-1 text-left text-xs transition-colors duration-hover ${ROW} ${cur === b.id ? 'bg-s3 text-fg shadow-[inset_2px_0_0_var(--sel)]' : 'text-fg2 hover:bg-hover'}`}
                 >
                   <SitePic b={b} word={false} className="h-7 w-9 overflow-hidden rounded-r1" />
                   <span className="truncate font-medium text-fg">{b.name.split(',')[0]}</span>
@@ -361,22 +363,14 @@ export function GroundView({
             <section aria-label={restTitle} className="mt-3">
               <div className="mb-1 flex items-center justify-between gap-3">
                 {restHead}
-                <label className="relative flex h-11 shrink-0 items-center">
-                  <ArrowUpDown size={14} aria-hidden className="pointer-events-none absolute left-3 text-fg2" />
-                  <select
-                    aria-label="Sort by"
-                    value={sortKey}
-                    onChange={e => setSort(e.target.value)}
-                    className="h-11 w-48 truncate rounded-r2 border border-line bg-s1 pl-8 pr-1 text-xs text-fg2"
-                  >
-                    {ORDER_KEYS.map(k => (
-                      <option key={k} value={k}>
-                        {ORDERS[k]}
-                      </option>
-                    ))}
-                    {dir === -1 && <option value={sortKey}>{ORDERS[by]}, reversed</option>}
-                  </select>
-                </label>
+                <Select label="Sort by" icon={ArrowUpDown} value={sortKey} onChange={setSort} className="w-56">
+                  {ORDER_KEYS.map(k => (
+                    <option key={k} value={k}>
+                      {ORDERS[k]}
+                    </option>
+                  ))}
+                  {dir === -1 && <option value={sortKey}>{ORDERS[by]}, reversed</option>}
+                </Select>
               </div>
               <VList
                 items={rest}
@@ -434,15 +428,17 @@ export function GroundView({
       )}
     </div>
   )
+  const head = (
+    <div className="mb-4 shrink-0">
+      <PageTop title="Satellite" tools={select} lead={opening || (!lq.isError && <OpeningHold />)}>
+        {tabs}
+      </PageTop>
+    </div>
+  )
   if (phone)
     return (
-      <div className="px-3 pb-4 pt-3">
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-lg font-semibold leading-none tracking-tighter">Satellite</h1>
-          {tabs}
-          {tab === 'bases' && <span className="ml-auto max-[599px]:w-full">{select}</span>}
-        </div>
-        {opening && <div className="mb-3">{opening}</div>}
+      <div className={`pb-4 ${PAGE}`}>
+        {head}
         {body}
         <Door
           to={{ v: 'record' }}
@@ -453,13 +449,8 @@ export function GroundView({
       </div>
     )
   return (
-    <div className={`flex h-full min-h-0 flex-col ${phone ? 'px-3 pb-2 pt-3' : 'px-5 pb-4 pt-4'}`}>
-      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className={`font-semibold leading-none tracking-tighter ${phone ? 'text-lg' : 'text-xl'}`}>Satellite</h1>
-        {tabs}
-        {tab === 'bases' && <span className="ml-auto">{select}</span>}
-      </div>
-      {opening && <div className="-mt-1 mb-3 shrink-0">{opening}</div>}
+    <div className={`flex h-full min-h-0 flex-col pb-4 ${PAGE}`}>
+      {head}
       {body}
     </div>
   )
@@ -567,7 +558,7 @@ function Heat({ live, brief, go, phone }: { live: LiveMap; brief: Brief; go: Go;
                   <div className="px-0.5 pt-2">
                     <h3 className="flex items-start gap-2 text-xs font-medium leading-snug text-fg">
                       <Flame
-                        size={13}
+                        size={14}
                         aria-hidden
                         className="mt-0.5 shrink-0"
                         style={{ color: heatColour(f.score, f.class) }}
@@ -680,7 +671,7 @@ function Chokepoints({ live, brief, go, phone }: { live: LiveMap; brief: Brief; 
             empty = counts.every(x => !x[0])
           return (
             <li key={c.name} className="flex flex-col rounded-r3 border border-line bg-s1 px-4 pb-3 pt-3">
-              <h3 className="text-sm font-medium text-fg">{c.name}</h3>
+              <h3 className="cardhead">{c.name}</h3>
               <p className="text-2xs text-fg3">
                 {th ? short(th.name) : ''}
                 {th ? ' · ' : ''}within {fmtDist(NM, units)}
