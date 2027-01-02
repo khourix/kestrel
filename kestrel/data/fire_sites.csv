@@ -61,9 +61,10 @@ osm:w478684657,Obock Airport,airfield,11.96821,43.27933,osm
 osm:w265936953,Lalibela Airport,airfield,11.97596,38.98401,osm
 osm:n2528146184,Dorra Airport,airfield,12.16816,42.46618,osm
 osm:w936882537,,airfield,12.16876,42.46491,osm
+osm:w1596569421,Abdulkuri Island Airport,airfield,12.18656,52.29104,osm
 osm:w815747658,Assa Gueyla Airport,airfield,12.19015,42.63759,osm
 osm:w267028811,Gondar Emperor Tewodros Airport,airfield,12.51848,37.43245,osm
-osm:r13348582,Socotra International Airport,airfield,12.63009,53.90693,osm
+osm:r13348582,Socotra Airport,airfield,12.63009,53.90693,osm
 osm:r12701790,Aden International Airport,airfield,12.82871,45.02756,osm
 osm:w870451421,Haleb Airfield,airfield,12.83900,43.02734,osm
 osm:w1444043166,New Mocha International Airport,airfield,12.86941,43.51466,osm
@@ -223,7 +224,6 @@ osm:w205062302,Jebel Dhana Airport,airfield,24.18754,52.61694,osm
 osm:w200678906,Upper Yasat Island Airport,airfield,24.21876,52.00701,osm
 osm:r2375036,Batha Airport,airfield,24.22004,51.44798,osm
 osm:w1218084014,,airfield,24.22867,47.36183,osm
-osm:w199898384,Buraimi Airport,airfield,24.24136,55.78476,osm
 osm:w967643433,,airfield,24.25888,47.21802,osm
 osm:w941129027,Al Ain International Airport,airfield,24.26428,55.61632,osm
 osm:w587349036,Pump Station 9 Airport,airfield,24.26883,42.14389,osm
@@ -490,6 +490,7 @@ osm:n1042047153,Kzioth Airstrip,airfield,30.85913,34.44333,osm
 osm:w771986225,Zuetina Airport,airfield,30.87020,20.07471,osm
 osm:w1109123299,,airfield,30.87250,12.59457,osm
 osm:w268633559,Arar Domestic Airport,airfield,30.90400,41.13814,osm
+osm:n14502819733,Nasiriyah International Airport,airfield,30.93598,46.09121,osm
 osm:w235548839,Ali Air Base,airfield,30.94596,46.08942,osm
 osm:w1011087861,Nimruz Airport,airfield,30.96629,62.04921,osm
 osm:w992135332,Zaranj Airport,airfield,30.97159,61.86549,osm
@@ -568,6 +569,7 @@ osm:w732196868,,airfield,32.54939,45.28878,osm
 osm:n1042045340,Esfahan East Airport,airfield,32.58269,52.00222,osm
 osm:w1270173831,,airfield,32.58292,52.00127,osm
 osm:n408501605,Megiddo Airfield,airfield,32.59419,35.23692,osm
+osm:w1310990610,ساحة اقلاع وهبوط طائرات الهليكوبتر قيادة عمليات كربلاء المقدسة,airfield,32.59571,44.03501,osm
 osm:n922248960,HaBonim Runway,airfield,32.64712,34.93294,osm
 osm:n6345745592,فرودگاه فوق سبک هدی,airfield,32.65497,51.27217,osm
 osm:n9771929421,Tripoli International Airport,airfield,32.66824,13.14383,osm
@@ -660,7 +662,7 @@ osm:w197386683,René Moawad International Airport,airfield,34.59104,36.01228,osm
 osm:w480422201,Goheung Aeronautical Center,airfield,34.60624,127.21095,osm
 osm:w57010831,Iwami Airport,airfield,34.67779,131.79236,osm
 osm:w608472246,Yeongam Airfield,airfield,34.69656,126.51912,osm
-osm:w338007519,Paphos International Airport,airfield,34.71490,32.48758,osm
+osm:w338007519,Paphos International Airport,airfield,34.71492,32.48757,osm
 osm:w377305933,Mokpo Airport,airfield,34.75845,126.38218,osm
 osm:w550346709,Yeosu Airport,airfield,34.84194,127.61565,osm
 osm:w212701600,Hamadan Airport,airfield,34.86617,48.54450,osm
@@ -710,7 +712,7 @@ osm:n10060483718,Aleppo International Airport,airfield,36.18457,37.22724,osm
 osm:w131119050,Kuwayris Military Airbase,airfield,36.18738,37.58280,osm
 osm:w867694636,,airfield,36.21645,46.30952,osm
 osm:w56477094,Mashhad Shahid Hasheminejad International Airport,airfield,36.23345,59.63920,osm
-osm:r12740360,Erbil International Airport,airfield,36.23511,43.95233,osm
+osm:r12740360,Erbil International Airport,airfield,36.23516,43.95199,osm
 osm:w409845041,Qazvin Airport,airfield,36.24026,50.04885,osm
 osm:n10763261443,پایگاه شرکت خدمات هواپیمایی ویژه قزوین,airfield,36.24312,50.04227,osm
 osm:w857201536,Shahid Rajaee Airport,airfield,36.24629,58.90780,osm
@@ -768,7 +770,7 @@ osm:n10821188965,malek rahmati Airport,airfield,37.34745,46.14467,osm
 osm:w231996136,Şırnak Şerafettin Elçi Airport,airfield,37.35988,42.06336,osm
 osm:w654333354,Kalaleh Airport,airfield,37.38476,55.45580,osm
 osm:w181394713,Şanlıurfa Airport,airfield,37.44791,38.90080,osm
-osm:r6956711,Wonju Airport,airfield,37.45885,127.97723,osm
+osm:r6956711,Wonju Airport,airfield,37.45892,127.97730,osm
 osm:w316419197,Incheon International Airport,airfield,37.46627,126.44693,osm
 osm:w48994675,Bojnurd International Airport,airfield,37.49046,57.30444,osm
 osm:w146253941,Kahramanmaraş Havaalanı,airfield,37.53986,36.96416,osm
@@ -781,6 +783,7 @@ osm:w664395933,Mary North Airport,airfield,37.66120,61.83094,osm
 osm:w98519966,Urmia International Airport,airfield,37.66405,45.05792,osm
 osm:w135625621,Adıyaman Airport,airfield,37.72843,38.46530,osm
 osm:n736510919,Kizyl Atrek Northwest,airfield,37.74918,54.68031,osm
+osm:w1593944596,Niğde Havalimanı,airfield,37.84655,34.47446,osm
 osm:n1042088795,Gawers Airfield,airfield,37.85470,58.78795,osm
 osm:n1042056465,Pocheon G-217 Airfield,airfield,37.86422,127.17450,osm
 osm:r9535653,Diyarbakır Airport,airfield,37.89705,40.19791,osm
@@ -852,7 +855,6 @@ osm:n1042045934,Yongheung Airstrip,airfield,39.53839,127.29079,osm
 osm:w1090924064,,airfield,39.54806,46.05666,osm
 osm:w943601900,Fuzuli International Airport,airfield,39.59098,47.20073,osm
 osm:w118372445,Parsabad-Moghan Airport,airfield,39.60627,47.88082,osm
-osm:n1042023279,Çuxanlı Aerodromu,airfield,39.64813,48.99543,osm
 osm:n1042045947,Maengsan Airport,airfield,39.65253,126.67306,osm
 osm:r8098557,Ağrı Airport,airfield,39.65706,43.02344,osm
 osm:w1329023639,Jebel International Airport,airfield,39.67735,54.20294,osm
@@ -917,6 +919,7 @@ osm:w84575400,Aerodromul Alexeni,airfield,44.70451,26.72256,osm
 osm:w1058097807,Bakhchisaray (Medovaya),airfield,44.71245,33.83167,osm
 osm:n5155758874,Belorechensk,airfield,44.75137,39.93168,osm
 osm:w419707029,Tambovskiy,airfield,44.75433,40.33928,osm
+osm:n14503417228,Matavi Poienari Airfield,airfield,44.77662,25.97976,osm
 osm:n1042058266,Rodnikovskaya Airstrip,airfield,44.77765,40.70877,osm
 osm:r3551796,Vysokiy,airfield,44.77830,40.89836,osm
 osm:n3800198760,Șirna,airfield,44.78442,25.98164,osm
@@ -1135,7 +1138,7 @@ osm:w934784759,Prymorsk,airfield,46.74362,36.32912,osm
 osm:w614155881,Korsak,airfield,46.75057,35.63519,osm
 osm:w704997733,Kremydivka,airfield,46.75543,30.79133,osm
 osm:w369424889,Dezmir Airfield,airfield,46.77889,23.71453,osm
-osm:w84575461,Cluj Avram Iancu International Airport,airfield,46.78518,23.68716,osm
+osm:w84575461,Cluj Avram Iancu International Airport,airfield,46.78525,23.68722,osm
 osm:n12161970790,Aerodromul Hîncești,airfield,46.80212,28.61712,osm
 osm:w223921878,Kakhovka,airfield,46.80678,33.50059,osm
 osm:w839059642,Aeroport Remetea,airfield,46.81907,25.40662,osm
@@ -1166,7 +1169,7 @@ osm:r15360664,Pavlovka Airfield,airfield,47.03897,39.49513,osm
 osm:w926879410,Sorgovy Airfield,airfield,47.04554,40.35566,osm
 osm:w180601815,Mykolayiv International Airport,airfield,47.05708,31.91979,osm
 osm:w1279069009,Vadul lui Vodă Airfield,airfield,47.06849,29.09227,osm
-osm:w297598204,Mangush,airfield,47.07431,37.30611,osm
+osm:w297598204,Mangush,airfield,47.07432,37.30611,osm
 osm:w101860306,Mariupol International Airport,airfield,47.07496,37.45319,osm
 osm:n5154012348,King's Land,airfield,47.07890,22.10037,osm
 osm:w1306856168,Azov Airfield,airfield,47.08451,39.40540,osm
@@ -1557,7 +1560,7 @@ osm:w641001390,Bozhkovo Airfield,airfield,49.67048,34.73974,osm
 osm:w133484417,Letiště Bohuňovice,airfield,49.67062,17.29459,osm
 osm:w729834473,Karapyshi,airfield,49.67565,30.82621,osm
 osm:w729805557,Mala Vilshanka,airfield,49.67832,30.09406,osm
-osm:w44304940,Lotnisko Krosno,airfield,49.68132,21.74323,osm
+osm:w44304940,Lotnisko Krosno,airfield,49.68095,21.74272,osm
 osm:w729839677,Myronivka,airfield,49.68167,31.03807,osm
 osm:w133287686,Letiště Chotěboř,airfield,49.68608,15.67703,osm
 osm:n11915617639,Chornice,airfield,49.68640,16.73083,osm
@@ -1579,7 +1582,7 @@ osm:w161293057,Letiště Vlašim,airfield,49.72822,14.88098,osm
 osm:w31094421,Letiště Oáza Dětřichov,airfield,49.72956,17.11777,osm
 osm:w757459274,Koziatyn,airfield,49.73279,28.88590,osm
 osm:w511133640,Romashky,airfield,49.73520,30.55395,osm
-osm:w133467950,Letiště Polička,airfield,49.73805,16.25918,osm
+osm:w133467950,Letiště Polička,airfield,49.73739,16.26023,osm
 osm:w434881056,Lviv Jagellon Airfield,airfield,49.73831,23.67366,osm
 osm:w160918842,Letiště Benešov,airfield,49.74133,14.64518,osm
 osm:w95142845,Lotnisko Nowy Sącz-Łososina Dolna,airfield,49.74610,20.62245,osm
@@ -1599,7 +1602,7 @@ osm:w793314135,Dorofiivka,airfield,49.79038,35.45324,osm
 osm:w89374313,Moravská Třebová Airport,airfield,49.79707,16.68637,osm
 osm:w85568096,Bielsko-Biała-Aleksandrowice,airfield,49.80537,19.00313,osm
 osm:n4915428192,Malá Hraštice,airfield,49.80979,14.29286,osm
-osm:w644567509,Lviv Danylo Halytskyi International Airport,airfield,49.81209,23.95562,osm
+osm:w644567509,Lviv Danylo Halytskyi International Airport,airfield,49.81179,23.95595,osm
 osm:w759463131,Velyki Orlyntsi,airfield,49.81456,26.92445,osm
 osm:w125139329,Letiště Zbraslavice,airfield,49.81568,15.20117,osm
 osm:w812950801,Baliasne,airfield,49.81780,34.38502,osm
@@ -1675,7 +1678,7 @@ osm:r7699534,Kharkiv North Airport,airfield,50.02596,36.27074,osm
 osm:w812657378,Kotelva,airfield,50.02795,34.77322,osm
 osm:w757407885,Mali Dederkaly,airfield,50.03793,26.08490,osm
 osm:w79276447,Vrátkov,airfield,50.03896,14.82415,osm
-osm:w226997768,Shevchenkove,airfield,50.04421,31.73267,osm
+osm:w226997768,Shevchenkove,airfield,50.04422,31.73267,osm
 osm:w812603151,Pyshne,airfield,50.04909,32.87287,osm
 osm:n11343213369,Letiště Chrášťany,airfield,50.05858,14.92333,osm
 osm:w812607729,Lytviaky,airfield,50.05966,33.27733,osm
@@ -1869,7 +1872,7 @@ osm:n6205373954,Lądowisko Wyszonowice,airfield,50.78379,17.16104,osm
 osm:w1065689387,Бехтеевка,airfield,50.78648,37.27005,osm
 osm:r13922799,Lutsk Air Base,airfield,50.78678,25.34709,osm
 osm:r14210040,Гостищево,airfield,50.79527,36.67765,osm
-osm:w1104840818,Witkow Airfield,airfield,50.79808,16.11439,osm
+osm:w1104840818,Witkow Airfield,airfield,50.79800,16.11457,osm
 osm:w1066580046,Ракитное,airfield,50.80888,35.85890,osm
 osm:w723593785,Świdnica - Krzczonów,airfield,50.81733,16.58068,osm
 osm:w766620316,Talalaivka,airfield,50.82002,33.10558,osm
@@ -1891,7 +1894,7 @@ osm:w237599078,Jelenia Góra Airport,airfield,50.89926,15.78423,osm
 osm:w512967994,Masłów-Kielce Airport,airfield,50.89953,20.72956,osm
 osm:w572700778,Haiove,airfield,50.91202,25.52842,osm
 osm:w1065691454,Bol'shaya Khalan,airfield,50.91629,37.40755,osm
-osm:w234434062,Tworzyjanów Airstrip,airfield,50.92346,16.67788,osm
+osm:w234434062,Tworzyjanów Airstrip,airfield,50.92344,16.67818,osm
 osm:w193562704,Chernyanka,airfield,50.92686,37.84451,osm
 osm:w1065872433,Верхопенье,airfield,50.93052,36.36096,osm
 osm:w705008240,Rozvazhev,airfield,50.93929,29.66686,osm
@@ -1994,7 +1997,7 @@ osm:w54166398,Lotnisko Nowe Miasto nad Pilicą,airfield,51.62317,20.53440,osm
 osm:w724639286,Ratne,airfield,51.64358,24.52713,osm
 osm:w110884403,Ryshkovo Airfield (abandoned),airfield,51.65645,36.18008,osm
 osm:w320183398,Hlukhiv,airfield,51.68295,33.87152,osm
-osm:w30110420,Verkehrslandeplatz Neuhausen,airfield,51.68452,14.42364,osm
+osm:r23178940,Verkehrslandeplatz Neuhausen,airfield,51.68453,14.42363,osm
 osm:w432764338,Ostrów Wielkopolski-Michałków,airfield,51.70220,17.84744,osm
 osm:w766089602,Pisky,airfield,51.70848,32.15976,osm
 osm:w765966645,Halkiv,airfield,51.71000,30.80049,osm
@@ -2144,6 +2147,7 @@ osm:w108436269,Inowroclaw Glider Field,airfield,52.80627,18.28218,osm
 osm:n8594320867,Verkhov'ye,airfield,52.81070,37.20652,osm
 osm:n8989625631,Panino,airfield,52.81370,39.69878,osm
 osm:w1168838429,Lavrovo Airstrip,airfield,52.81747,36.01133,osm
+osm:n14527938699,Skępe Airstrip,airfield,52.83130,19.38662,osm
 osm:w97818063,Lotnisko Ostrów Mazowiecka- Grądy,airfield,52.83665,21.77453,osm
 osm:n8585789018,Shablykino,airfield,52.85819,35.16928,osm
 osm:w93895733,Pugachevka Airfield,airfield,52.88210,36.19980,osm
@@ -2184,7 +2188,7 @@ osm:n1042054765,Lotnisko Białousy,airfield,53.40536,23.22890,osm
 osm:w1215516982,Myadzvyadka,airfield,53.40682,26.36692,osm
 osm:w392448523,Port lotniczy Olsztyn-Mazury,airfield,53.48424,20.93794,osm
 osm:n1364994264,Lądowisko Czaplinek-Broczyno,airfield,53.51902,16.28320,osm
-osm:r20704720,Lisie Katy Airfield,airfield,53.52206,18.84674,osm
+osm:r20704720,Lisie Katy Airfield,airfield,53.52206,18.84675,osm
 osm:n3088443396,Debrzno,airfield,53.52481,17.25783,osm
 osm:w368504841,Pacółtowo,airfield,53.53109,20.15286,osm
 osm:n5130931697,Турэц,airfield,53.54462,26.30231,osm
@@ -2260,7 +2264,7 @@ osm:n313891788,Kyviškių aerodromas,airfield,54.66757,25.51638,osm
 osm:w443064937,Vilkaviškis Airfield,airfield,54.68792,23.00121,osm
 osm:w503359486,Waldau Airstrip,airfield,54.69209,20.74579,osm
 osm:w99725676,Jastarnia Airport,airfield,54.71062,18.64426,osm
-osm:r10966111,аэропорт Девау,airfield,54.72608,20.56745,osm
+osm:r10966111,Koenigsberg-Devau Airport,airfield,54.72608,20.56745,osm
 osm:w1115392494,Podgornoye Airfield,airfield,54.74205,20.72759,osm
 osm:w1533093448,Pilkallen Airstrip,airfield,54.76655,22.46785,osm
 osm:n1042034632,Kazlų Rūda Air Base,airfield,54.80560,23.53310,osm
@@ -2275,7 +2279,7 @@ osm:n422917157,Jonava Air Base,airfield,55.01137,24.36319,osm
 osm:w300960825,Bornholm Airport,airfield,55.06642,14.75340,osm
 osm:n1042034655,Molėtai Airfield,airfield,55.11280,25.33640,osm
 osm:n1042034618,Jurbarkas Aerodrome,airfield,55.11819,22.76558,osm
-osm:w446863411,Naukaimis Airstrip,airfield,55.13117,22.96403,osm
+osm:w446863411,Naukaimis Airstrip,airfield,55.13118,22.96408,osm
 osm:w107855748,Ozerki,airfield,55.14458,26.83189,osm
 osm:w807924271,Kukoviatsino,airfield,55.15956,29.98178,osm
 osm:n5131026773,Навасёлкі,airfield,55.16289,26.99965,osm
@@ -2565,7 +2569,7 @@ osm:w380784170,Lieksa-Nurmes Airfield,airfield,63.51260,29.62300,osm
 osm:w1032050860,Iisalmi Partala Airfield,airfield,63.63234,27.12264,osm
 osm:n1042034139,Kubbe Air Base,airfield,63.63250,17.93600,osm
 osm:w1099636825,Kiuruvesi Airport,airfield,63.70442,26.61616,osm
-osm:w450113028,Kokkola-Pietarsaari Airport,airfield,63.72028,23.13630,osm
+osm:w450113028,Kokkola-Pietarsaari Airport,airfield,63.72022,23.13635,osm
 osm:w302865742,Pyhäsalmi Airfield,airfield,63.73037,25.93094,osm
 osm:w761270541,Hallviken Airfield,airfield,63.73674,15.46101,osm
 osm:w134382751,Umeå Airport,airfield,63.79079,20.28914,osm
@@ -2611,7 +2615,7 @@ osm:r16627766,Hemavan Tärnaby Airport,airfield,65.81375,15.07257,osm
 osm:n1042019571,Hedenbasen,airfield,65.83830,21.46880,osm
 osm:n4830537220,Suddesjaur,airfield,65.91335,19.16430,osm
 osm:n1042032553,Ranua Airfield,airfield,65.97597,26.36496,osm
-osm:r3187567,Kuusamo Airport,airfield,65.98959,29.23495,osm
+osm:r3187567,Kuusamo Airport,airfield,65.99015,29.23425,osm
 gem:gem_cement_plants.xlsx:109,Habesha Cement West Shewa Cement Plant,cement,9.11691,38.45504,gem
 gem:gem_cement_plants.xlsx:110,Ethio Cement Chancho Cement Plant,cement,9.30070,38.73981,gem
 gem:gem_cement_plants.xlsx:105,Dangote Cement West Shewa Cement Plant,cement,9.42172,38.34166,gem
@@ -8578,6 +8582,7 @@ ggfr:6999_8914,,flare,34.99316,44.57139,ggfr
 osm:n13917455285,,flare,35.00185,43.49150,osm
 osm:n13917455286,,flare,35.00207,43.49107,osm
 ggfr:7001_8966,Taza field,flare,35.00668,44.82842,ggfr
+osm:n14530540736,,flare,35.02124,43.50071,osm
 ggfr:7005_8141,Qahar field,flare,35.02742,40.70558,ggfr
 ggfr:7006_8143,Qahar field,flare,35.02760,40.71292,ggfr
 ggfr:7011_9044,Kurdamir field,flare,35.05552,45.22098,ggfr
@@ -10220,6 +10225,7 @@ osm:w808765921,Fuel tanks,fuel,25.18479,56.34840,osm
 osm:w542797608,Fuel tanks,fuel,25.18847,56.35483,osm
 osm:w764611164,Fuel tanks,fuel,25.18890,49.30810,osm
 osm:w571042435,Fuel tanks,fuel,25.18998,56.34791,osm
+osm:n14530822794,Fuel tanks,fuel,25.19156,55.26575,osm
 osm:w571042423,Fuel tanks,fuel,25.19156,56.35874,osm
 osm:w300593432,Fuel tanks,fuel,25.19610,56.35618,osm
 osm:w300593469,Fuel tanks,fuel,25.19676,56.34982,osm
@@ -10366,7 +10372,6 @@ osm:w566357599,Fuel tanks,fuel,26.31558,50.15263,osm
 osm:w702159387,Fuel tanks,fuel,26.32130,50.12501,osm
 osm:w952621957,Fuel tanks,fuel,26.32254,50.13052,osm
 osm:w702159403,Fuel tanks,fuel,26.32592,50.12179,osm
-osm:w666613671,Fuel tanks,fuel,26.34020,43.76110,osm
 osm:w1241993208,Fuel tanks,fuel,26.38496,50.11363,osm
 osm:w1240977329,Fuel tanks,fuel,26.40214,50.16252,osm
 osm:w1066637167,Fuel tanks,fuel,26.45751,43.84262,osm
@@ -10821,8 +10826,8 @@ osm:w548865518,tank fire,fuel,30.35926,47.63617,osm
 osm:n8873126296,Fuel tanks,fuel,30.35996,47.33653,osm
 osm:w1110387128,Fuel tanks,fuel,30.36336,47.63037,osm
 osm:w548865516,Fuel tanks,fuel,30.36383,47.63439,osm
-osm:w624811766,Fuel tanks,fuel,30.36972,55.85465,osm
-osm:w624811769,Fuel tanks,fuel,30.37420,55.85620,osm
+osm:w624811766,Fuel tanks,fuel,30.37028,55.85430,osm
+osm:w624811769,Fuel tanks,fuel,30.37431,55.85641,osm
 osm:w690543675,Fuel tanks,fuel,30.39174,50.61074,osm
 osm:w548530338,Fuel tanks,fuel,30.39268,47.50165,osm
 osm:w548532484,Fuel tanks,fuel,30.39324,47.49509,osm
@@ -11136,7 +11141,7 @@ osm:w1476673399,Fuel tanks,fuel,31.89022,54.31820,osm
 osm:w1535868181,Fuel tanks,fuel,31.89942,47.14158,osm
 osm:w442917376,Fuel tanks,fuel,31.90120,49.33055,osm
 osm:w1380902229,Fuel tanks,fuel,31.90150,36.62339,osm
-osm:w1365099907,Fuel tanks,fuel,31.90572,49.32472,osm
+osm:w1365099907,Fuel tanks,fuel,31.90573,49.32472,osm
 osm:n9264433514,Fuel tanks,fuel,31.90600,36.65086,osm
 osm:w1510397501,Fuel tanks,fuel,31.91580,47.42875,osm
 osm:w1415878851,Fuel tanks,fuel,31.94421,47.45798,osm
@@ -11261,6 +11266,7 @@ osm:w1502671904,Fuel tanks,fuel,32.97918,44.36816,osm
 osm:w1502671906,Fuel tanks,fuel,32.98343,44.36954,osm
 osm:w1590269885,Fuel tanks,fuel,32.98877,44.36805,osm
 osm:w1502671922,Fuel tanks,fuel,32.99280,44.36776,osm
+osm:n14538057769,Fuel tanks,fuel,32.99400,44.35752,osm
 osm:w824731048,Fuel tanks,fuel,33.00630,130.41821,osm
 osm:w706467286,Fuel tanks,fuel,33.03742,46.01745,osm
 osm:w1046829539,Fuel tanks,fuel,33.05127,44.36736,osm
@@ -11347,6 +11353,7 @@ osm:w1535572997,Fuel tanks,fuel,33.51756,126.53079,osm
 osm:w274983304,Fuel tanks,fuel,33.53537,126.59509,osm
 osm:w1564169367,Fuel tanks,fuel,33.56054,43.37918,osm
 osm:w1462387046,Fuel tanks,fuel,33.57768,130.45035,osm
+osm:w178759433,Fuel tanks,fuel,33.59046,130.45178,osm
 osm:w1590200543,Fuel tanks,fuel,33.59266,42.50155,osm
 osm:w1578143291,Fuel tanks,fuel,33.59286,36.60935,osm
 osm:w1502928454,Fuel tanks,fuel,33.59448,129.89689,osm
@@ -11410,6 +11417,7 @@ osm:w759924369,Fuel tanks,fuel,34.09054,49.72972,osm
 osm:w671073670,Nahavand Oil Company,fuel,34.13646,48.42361,osm
 osm:w1036889286,Fuel tanks,fuel,34.14197,35.63081,osm
 osm:w867685096,Fuel tanks,fuel,34.21843,62.22573,osm
+osm:w1598336728,Fuel tanks,fuel,34.22697,41.32883,osm
 osm:w1528507300,Fuel tanks,fuel,34.26137,41.21379,osm
 osm:w1521410301,Fuel tanks,fuel,34.27098,41.13944,osm
 osm:w1464754945,Fuel tanks,fuel,34.27735,129.30434,osm
@@ -11938,9 +11946,12 @@ osm:w612641774,Fuel tanks,fuel,36.99823,126.40042,osm
 osm:w146820243,Fuel tanks,fuel,37.00007,42.06404,osm
 osm:w146820215,Fuel tanks,fuel,37.00108,42.06918,osm
 osm:w612641798,Fuel tanks,fuel,37.00292,126.39561,osm
+osm:w1597441344,Fuel tanks,fuel,37.00372,126.78895,osm
+osm:w1597441326,Fuel tanks,fuel,37.00499,126.80448,osm
 osm:w508413891,Fuel tanks,fuel,37.00506,126.92063,osm
 osm:w612641855,Fuel tanks,fuel,37.00603,126.40289,osm
 osm:w612641942,Fuel tanks,fuel,37.00638,126.40793,osm
+osm:w1597441352,Fuel tanks,fuel,37.00723,126.78286,osm
 osm:n8657459345,Fuel tanks,fuel,37.04264,43.79315,osm
 osm:n1296519019,Fuel tanks,fuel,37.05666,41.25805,osm
 osm:w1149145887,Fuel tanks,fuel,37.07233,36.07184,osm
@@ -11977,6 +11988,7 @@ osm:w279279463,Fuel tanks,fuel,37.43220,37.49930,osm
 osm:w1337091796,Fuel tanks,fuel,37.43926,42.10311,osm
 osm:w616209559,Fuel tanks,fuel,37.45413,127.03363,osm
 osm:w1119551565,Fuel tanks,fuel,37.45785,49.65648,osm
+osm:n14499183838,Fuel tanks,fuel,37.47676,61.02519,osm
 osm:w1118597612,Fuel tanks,fuel,37.47934,49.47981,osm
 osm:w552203779,Fuel tanks,fuel,37.48002,49.46596,osm
 osm:w930008228,Fuel tanks,fuel,37.48039,126.60137,osm
@@ -12032,6 +12044,8 @@ osm:w1152691867,Fuel tanks,fuel,38.05217,46.15248,osm
 osm:n9383784683,Fuel tanks,fuel,38.05284,53.87873,osm
 osm:w537461415,Fuel tanks,fuel,38.05298,46.16330,osm
 osm:w537461410,Fuel tanks,fuel,38.05988,46.16418,osm
+osm:w1594593341,Fuel tanks,fuel,38.06653,40.61297,osm
+osm:w1594593348,Fuel tanks,fuel,38.07379,40.63853,osm
 osm:w836122363,Fuel tanks,fuel,38.25526,58.39430,osm
 osm:w549299500,Fuel tanks,fuel,38.25832,48.30832,osm
 osm:w1565569729,Fuel tanks,fuel,38.31746,126.43321,osm
@@ -12523,6 +12537,7 @@ osm:w1250934695,Fuel tanks,fuel,46.93694,28.91872,osm
 osm:w677912300,Fuel tanks,fuel,46.94083,32.02289,osm
 osm:w1015072831,Fuel tanks,fuel,46.94301,28.79016,osm
 osm:w211875727,Fuel tanks,fuel,46.94316,31.94883,osm
+osm:w1596188224,Fuel tanks,fuel,46.94487,26.93502,osm
 osm:w209985208,Fuel tanks,fuel,46.94555,31.95477,osm
 osm:w1253544576,Fuel tanks,fuel,46.94580,28.93895,osm
 osm:w886667545,Fuel tanks,fuel,46.95071,31.99398,osm
@@ -12824,6 +12839,7 @@ osm:w1278783430,Fuel tanks,fuel,49.50915,17.06389,osm
 osm:w1300042614,Fuel tanks,fuel,49.52366,17.57641,osm
 osm:n7600495755,Fuel tanks,fuel,49.52840,16.25388,osm
 osm:w1303270599,Fuel tanks,fuel,49.53076,17.57763,osm
+osm:n14506263933,Fuel tanks,fuel,49.55875,21.79714,osm
 osm:w677826448,Fuel tanks,fuel,49.56924,17.96436,osm
 osm:w640954730,Fuel tanks,fuel,49.57713,34.40077,osm
 osm:w1232787721,Fuel tanks,fuel,49.58182,20.61621,osm
@@ -12975,7 +12991,7 @@ osm:w363126588,Fuel tanks,fuel,50.12751,19.64399,osm
 osm:w504085605,Fuel tanks,fuel,50.13400,15.10436,osm
 osm:n12095826995,Fuel tanks,fuel,50.14095,14.08582,osm
 osm:w459184536,Fuel tanks,fuel,50.15713,19.45105,osm
-osm:w1583641394,Zásobník uhlíkatého substrátu pro denitrifikaci,fuel,50.15942,14.40019,osm
+osm:w1583641394,Zásobník uhlíkatého substrátu pro denitrifikaci,fuel,50.15933,14.40004,osm
 osm:w396608025,Fuel tanks,fuel,50.15960,19.44801,osm
 osm:w1047539197,Fuel tanks,fuel,50.16037,38.13146,osm
 osm:w248242548,Fuel tanks,fuel,50.16405,19.44935,osm
@@ -12987,7 +13003,9 @@ osm:w380115863,Fuel tanks,fuel,50.18801,15.83243,osm
 osm:w255581748,Fuel tanks,fuel,50.18812,21.89224,osm
 osm:w1211557060,Fuel tanks,fuel,50.19095,19.04473,osm
 osm:w870189397,Fuel tanks,fuel,50.19931,14.18200,osm
+osm:n14514450511,Fuel tanks,fuel,50.20212,19.26417,osm
 osm:w460818940,Fuel tanks,fuel,50.20293,37.10899,osm
+osm:w208315490,Fuel tanks,fuel,50.20754,19.19899,osm
 osm:n14395302994,Fuel tanks,fuel,50.22345,19.24257,osm
 osm:n7560217267,Fuel tanks,fuel,50.22538,18.95893,osm
 osm:w740996617,Fuel tanks,fuel,50.22761,23.65411,osm
@@ -13074,6 +13092,7 @@ osm:w823359377,Fuel tanks,fuel,50.40471,14.89557,osm
 osm:w158981162,Fuel tanks,fuel,50.40845,30.43257,osm
 osm:w361501164,Fuel tanks,fuel,50.40881,14.23633,osm
 osm:w92142479,Fuel tanks,fuel,50.42635,14.24132,osm
+osm:w1598296287,Fuel tanks,fuel,50.42891,22.23277,osm
 osm:w907799933,Fuel tanks,fuel,50.42979,26.50012,osm
 osm:w1268943879,Fuel tanks,fuel,50.43001,15.43599,osm
 osm:w836340708,Fuel tanks,fuel,50.43281,14.92518,osm
@@ -13152,6 +13171,7 @@ osm:w1144350670,Fuel tanks,fuel,50.84942,19.03959,osm
 osm:w241544133,Fuel tanks,fuel,50.85064,24.33299,osm
 osm:w224116211,Fuel tanks,fuel,50.85261,16.84082,osm
 osm:n9653774359,Fuel tanks,fuel,50.86279,18.84374,osm
+osm:w1595956546,Fuel tanks,fuel,50.87409,16.87365,osm
 osm:w683536176,Fuel tanks,fuel,50.87782,20.48543,osm
 osm:n8338241515,Fuel tanks,fuel,50.88169,20.63976,osm
 osm:w1456322563,Fuel tanks,fuel,50.89588,14.82779,osm
@@ -13162,6 +13182,7 @@ osm:w692189789,Fuel tanks,fuel,50.91673,14.62268,osm
 osm:w374065691,zbiorniki LPG,fuel,50.92045,15.75959,osm
 osm:n7293586323,Fuel tanks,fuel,50.92498,14.08680,osm
 osm:w770863830,Fuel tanks,fuel,50.92548,21.41124,osm
+osm:w281355312,Fuel tanks,fuel,50.93049,17.30889,osm
 osm:w253768863,Fuel tanks,fuel,50.93402,34.81846,osm
 osm:w504087198,Fuel tanks,fuel,50.94669,14.10316,osm
 osm:w497261756,Fuel tanks,fuel,50.94908,34.78016,osm
@@ -13171,9 +13192,9 @@ osm:w376191904,Fuel tanks,fuel,50.95329,16.77681,osm
 osm:w220567321,Fuel tanks,fuel,50.96349,17.04201,osm
 osm:n7608313253,Fuel tanks,fuel,50.96350,14.55918,osm
 osm:w653169269,Fuel tanks,fuel,50.96413,34.27918,osm
-osm:w319765997,Fuel tanks,fuel,50.96560,16.83214,osm
+osm:w319766010,Fuel tanks,fuel,50.96549,16.83217,osm
 osm:n4167078457,Fuel tanks,fuel,50.97075,18.26312,osm
-osm:w273403065,Fuel tanks,fuel,50.97377,16.92767,osm
+osm:w273402879,Fuel tanks,fuel,50.97305,16.92758,osm
 osm:w496334099,Fuel tanks,fuel,50.98878,14.67154,osm
 osm:w927836407,Fuel tanks,fuel,50.98883,17.01526,osm
 osm:w378258178,Fuel tanks,fuel,50.98914,18.21005,osm
@@ -13217,6 +13238,7 @@ osm:w1531373299,Fuel tanks,fuel,51.13572,20.94650,osm
 osm:w1424154830,Fuel tanks,fuel,51.13951,14.98871,osm
 osm:n7387409216,Fuel tanks,fuel,51.14677,17.02264,osm
 osm:w359736566,zbiornik gazu,fuel,51.14874,23.47548,osm
+osm:w959809768,Fuel tanks,fuel,51.16484,16.73946,osm
 osm:w700147831,Fuel tanks,fuel,51.16939,14.36597,osm
 osm:n13669167753,Fuel tanks,fuel,51.17277,22.06754,osm
 osm:w580210243,Fuel tanks,fuel,51.17534,14.47076,osm
@@ -13262,6 +13284,7 @@ osm:w373301621,Fuel tanks,fuel,51.26510,22.62767,osm
 osm:w782126309,Fuel tanks,fuel,51.26977,22.32958,osm
 osm:w1217026583,Fuel tanks,fuel,51.26991,21.10692,osm
 osm:w182377293,Fuel tanks,fuel,51.27158,19.33466,osm
+osm:w1563607310,Fuel tanks,fuel,51.27262,16.73919,osm
 osm:w204996736,Fuel tanks,fuel,51.27301,15.57195,osm
 osm:w1433988311,Fuel tanks,fuel,51.27733,18.41215,osm
 osm:w707445523,zb. LPG,fuel,51.28017,22.55387,osm
@@ -13517,6 +13540,7 @@ osm:w870514965,Fuel tanks,fuel,52.58629,19.67037,osm
 osm:w795744308,Fuel tanks,fuel,52.58739,19.69141,osm
 osm:w1447552790,Fuel tanks,fuel,52.58840,19.67293,osm
 osm:w884405587,Fuel tanks,fuel,52.58912,19.66153,osm
+osm:w129115973,Fuel tanks,fuel,52.58955,39.49398,osm
 osm:w612615645,Fuel tanks,fuel,52.59171,38.48005,osm
 osm:w865644234,Fuel tanks,fuel,52.59206,19.69510,osm
 osm:w865644239,Fuel tanks,fuel,52.59248,19.68884,osm
@@ -13786,7 +13810,7 @@ osm:w1171907989,Fuel tanks,fuel,54.43212,21.32238,osm
 osm:w314868808,Fuel tanks,fuel,54.43971,24.02200,osm
 osm:w1536295429,Fuel tanks,fuel,54.44967,17.02186,osm
 osm:w1540735800,Fuel tanks,fuel,54.45558,17.01617,osm
-osm:w1576953761,Fuel tanks,fuel,54.47922,26.35428,osm
+osm:w983903276,Fuel tanks,fuel,54.47900,26.35488,osm
 osm:w1462377560,Fuel tanks,fuel,54.48553,16.82805,osm
 osm:w1026177143,Fuel tanks,fuel,54.48941,17.02905,osm
 osm:w423855982,Fuel tanks,fuel,54.50624,26.94290,osm
@@ -13835,7 +13859,7 @@ osm:w1165947687,Fuel tanks,fuel,54.76114,26.09151,osm
 osm:w1528213998,Fuel tanks,fuel,54.76615,26.08775,osm
 osm:w535023496,Fuel tanks,fuel,54.77124,20.43112,osm
 osm:w1047168304,Fuel tanks,fuel,54.77248,20.38946,osm
-osm:w650714004,Fuel tanks,fuel,54.77838,22.50236,osm
+osm:w650714004,Fuel tanks,fuel,54.77842,22.50236,osm
 osm:w1527538116,Zbiornik pożarowy,fuel,54.79181,18.42318,osm
 osm:w846740847,Fuel tanks,fuel,54.79599,20.64405,osm
 osm:w932399578,Fuel tanks,fuel,54.80005,21.57286,osm
@@ -14144,7 +14168,7 @@ osm:n13758657694,Fuel tanks,fuel,59.38191,27.21825,osm
 osm:n13758657672,Fuel tanks,fuel,59.38385,27.22792,osm
 osm:n6885104482,Fuel tanks,fuel,59.38467,28.15872,osm
 osm:n13758657654,Fuel tanks,fuel,59.38937,27.23302,osm
-osm:n13665540875,Fuel tanks,fuel,59.39071,27.79000,osm
+osm:n13665540875,Fuel tanks,fuel,59.39070,27.79000,osm
 osm:w646829353,Fuel tanks,fuel,59.40145,24.65010,osm
 osm:w1042670763,Fuel tanks,fuel,59.40468,27.74687,osm
 osm:w1042414868,Fuel tanks,fuel,59.40712,27.73336,osm
@@ -14201,11 +14225,12 @@ osm:w1557690752,Fuel tanks,fuel,60.38224,25.16813,osm
 osm:w1074248557,Fuel tanks,fuel,60.40051,18.17367,osm
 osm:w1074248535,Fuel tanks,fuel,60.40450,18.15873,osm
 osm:w491914268,Fuel tanks,fuel,60.42967,22.28550,osm
-osm:w95979708,Fuel tanks,fuel,60.44583,22.16702,osm
+osm:w95979712,Fuel tanks,fuel,60.44595,22.16709,osm
 osm:n8734789546,Fuel tanks,fuel,60.44748,22.21350,osm
 osm:w921314076,Fuel tanks,fuel,60.45187,22.23516,osm
 osm:w518703022,Fuel tanks,fuel,60.45298,22.03310,osm
 osm:w385931117,Fuel tanks,fuel,60.45382,22.14081,osm
+osm:w1595478789,Fuel tanks,fuel,60.45497,25.11185,osm
 osm:n11752752843,Fuel tanks,fuel,60.45540,22.28638,osm
 osm:w666599057,Fuel tanks,fuel,60.46335,22.20502,osm
 osm:w439469972,Fuel tanks,fuel,60.47006,22.29282,osm
@@ -16046,20 +16071,20 @@ osm:r17070158,,military,24.44873,54.52150,osm
 osm:w1242204720,,military,24.44896,54.52410,osm
 osm:w216428593,,military,24.45230,54.52559,osm
 osm:w360745485,,military,24.45936,54.82920,osm
+osm:w1216211436,King Salman Airbase Project,military,24.46317,46.66705,osm
 osm:w360751003,,military,24.46343,54.82555,osm
 osm:w360750985,,military,24.46545,54.81450,osm
-osm:w1216211436,King Salman Airbase Project,military,24.46620,46.66888,osm
 osm:w331774804,,military,24.47107,46.60329,osm
 osm:w360809215,,military,24.47255,55.72593,osm
 osm:w177199240,Al Hosn Military Camp,military,24.47297,54.36285,osm
 osm:w558542727,,military,24.47357,46.57523,osm
 osm:w907836900,Dirab Air Base,military,24.47458,46.56606,osm
+osm:w331516919,National Guard Dirab,military,24.47821,46.57798,osm
 osm:w331516902,,military,24.47835,46.61049,osm
 osm:w360756357,,military,24.47836,54.85103,osm
 osm:w797696920,,military,24.47852,54.87952,osm
 osm:w360756335,,military,24.47872,54.85169,osm
 osm:w360756361,,military,24.47922,54.85557,osm
-osm:w331516919,National Guard Dirab,military,24.47980,46.57665,osm
 osm:n4983688342,,military,24.48367,46.56360,osm
 osm:n4983688375,,military,24.48612,46.56518,osm
 osm:w209617934,Ammo Dump,military,24.48619,54.87955,osm
@@ -17144,7 +17169,6 @@ osm:w549940519,,military,26.33032,49.96187,osm
 osm:w886550713,,military,26.33145,61.79356,osm
 osm:w847094951,,military,26.33372,49.96148,osm
 osm:w847094952,,military,26.33531,49.95788,osm
-osm:w704710433,الحرس الوطني,military,26.33771,43.78058,osm
 osm:w879470822,,military,26.33845,61.33895,osm
 osm:n5312820904,,military,26.33853,50.09086,osm
 osm:w587357801,,military,26.33951,43.09430,osm
@@ -18216,7 +18240,7 @@ osm:w881154501,مخفر حدود العوجة,military,29.10274,46.55152,osm
 osm:w123941550,,military,29.10672,55.37360,osm
 osm:w882400096,,military,29.11373,46.58572,osm
 osm:w364256779,,military,29.12765,15.93506,osm
-osm:w881154494,,military,29.13163,45.66893,osm
+osm:w881154494,ملحق جاسم,military,29.13163,45.66893,osm
 osm:w881154469,,military,29.13465,45.42628,osm
 osm:w881154502,مخفر عوجة الباطن,military,29.13515,46.54385,osm
 osm:w443943045,,military,29.14027,53.62132,osm
@@ -19187,6 +19211,7 @@ osm:w669357091,پادگان شهید مدنی,military,30.03078,51.56855,osm
 osm:w1341923345,,military,30.03211,32.96399,osm
 osm:w299350359,Camp Hayun,military,30.03212,34.94591,osm
 osm:w820490528,,military,30.03273,32.09821,osm
+osm:w1597100523,,military,30.03273,32.23243,osm
 osm:w922172137,,military,30.03285,32.55383,osm
 osm:w402074939,,military,30.03339,61.03311,osm
 osm:w1341923342,,military,30.03391,32.96639,osm
@@ -19684,6 +19709,15 @@ osm:w636407847,,military,30.76536,35.11864,osm
 osm:w614992163,IRGC Logistics Unit,military,30.76629,49.70997,osm
 osm:w1497327819,,military,30.76849,34.68032,osm
 osm:w125220847,,military,30.77070,48.43531,osm
+osm:w1595423434,...,military,30.77336,54.50418,osm
+osm:w1595423433,مجموعه پدافندی 1,military,30.77407,54.50725,osm
+osm:w1595423401,3,military,30.77679,54.52470,osm
+osm:w1595423400,2,military,30.77709,54.52230,osm
+osm:w1595423432,پادگان شماره 2 ارتش,military,30.77793,54.50951,osm
+osm:w1595423402,پادگان شماره 1ارتش,military,30.77905,54.52126,osm
+osm:w1595423399,قسمتی از پادگان,military,30.77933,54.52774,osm
+osm:w1595423397,مجموعه اطلاعات مرکزی ایران,military,30.78640,54.52812,osm
+osm:w1595423438,فرماندهی پلیس کل کشور,military,30.79222,54.52487,osm
 osm:w105570110,As Salihiyah Airport,military,30.79302,32.03920,osm
 osm:w364256823,,military,30.81235,16.40376,osm
 osm:w881138612,,military,30.81397,42.54261,osm
@@ -19734,8 +19768,8 @@ osm:w300842557,,military,30.90903,34.45772,osm
 osm:w1111891755,,military,30.91322,40.97288,osm
 osm:n10172456692,,military,30.91356,40.97322,osm
 osm:w303633607,,military,30.91368,34.63038,osm
-osm:w636407840,,military,30.91438,35.07938,osm
 osm:w309997823,Camp Hatira,military,30.91455,34.87908,osm
+osm:w636407840,,military,30.91491,35.07897,osm
 osm:w545910160,پایگاه مقاومت بسیچ,military,30.91550,53.43574,osm
 osm:w388668142,مطار الشبكة العسكري,military,30.91845,43.68374,osm
 osm:w1216260011,,military,30.91923,34.37885,osm
@@ -20002,6 +20036,7 @@ osm:w880716515,,military,31.42348,41.36821,osm
 osm:w26326728,,military,31.42375,12.94713,osm
 osm:w545756970,,military,31.42458,24.89380,osm
 osm:w1541663246,Orange Line,military,31.42672,34.38277,osm
+osm:w1597418243,قاعدة وادي الخر الجوية,military,31.42723,43.18462,osm
 osm:w1218788991,,military,31.42990,34.44137,osm
 osm:w1218812926,,military,31.43213,34.43380,osm
 osm:w305247636,,military,31.43838,34.85731,osm
@@ -20011,6 +20046,7 @@ osm:w305247635,Shfifon training base,military,31.43948,34.86449,osm
 osm:w337342077,Otniel Outpost,military,31.44079,35.02417,osm
 osm:w126488568,,military,31.44144,12.93201,osm
 osm:w1044707995,تربان,military,31.44384,24.74841,osm
+osm:w1550071844,,military,31.44694,34.45304,osm
 osm:w1243576630,,military,31.44822,47.56456,osm
 osm:w880716516,Makhfar Hudud Hamr,military,31.45060,41.32954,osm
 osm:w545756971,,military,31.45114,24.92549,osm
@@ -20105,7 +20141,7 @@ osm:w438291442,,military,31.59849,35.18042,osm
 osm:w302342398,,military,31.59936,34.49941,osm
 osm:w1430358207,,military,31.60005,54.46363,osm
 osm:w1585936907,פילבוקס,military,31.60122,35.11036,osm
-osm:w426548658,,military,31.60244,35.10717,osm
+osm:w426548658,,military,31.60244,35.10730,osm
 osm:w1548184118,,military,31.60245,35.19795,osm
 osm:w1071238382,تربان,military,31.60248,24.43017,osm
 osm:w607433332,,military,31.60261,34.50880,osm
@@ -20134,7 +20170,7 @@ osm:w1512636449,"""Secret"" Israeli Military Base",military,31.66883,42.44770,os
 osm:w880716490,,military,31.66895,40.93689,osm
 osm:w764455014,AAC Camp,military,31.66911,13.98580,osm
 osm:w965097528,مجمع بني وليد الصناعي,military,31.66957,13.97618,osm
-osm:w884552024,Al-Jab'a Checkpoint,military,31.67141,35.05316,osm
+osm:w884552024,Al-Jab'a Checkpoint,military,31.67134,35.05362,osm
 osm:w636407811,,military,31.67222,35.41813,osm
 osm:w852529599,,military,31.67592,20.27341,osm
 osm:w436247663,Satellite station Ha'ella valley,military,31.68372,34.99456,osm
@@ -20260,7 +20296,7 @@ osm:w1003285028,,military,31.79562,36.24659,osm
 osm:w1098947451,,military,31.79607,36.21107,osm
 osm:w283547158,,military,31.79663,47.87314,osm
 osm:w1561474610,,military,31.79732,35.19485,osm
-osm:w1561474611,,military,31.79744,35.19247,osm
+osm:w1561474611,,military,31.79742,35.19245,osm
 osm:w174265153,מחנה נחל שורק,military,31.79787,34.85932,osm
 osm:w305252480,Camp Yishai,military,31.79845,35.32025,osm
 osm:w335381186,Camp Haffetz Haim,military,31.79852,34.77348,osm
@@ -20512,6 +20548,7 @@ osm:w1530916306,,military,31.95313,44.89216,osm
 osm:w976020990,"בסיס רב""צ צריפין",military,31.95393,34.84723,osm
 osm:w559056128,"בסיס חר""פ צריפין",military,31.95456,34.85072,osm
 osm:w542431428,سپاه بروجن,military,31.95468,51.30846,osm
+osm:w1597107984,,military,31.95795,49.01119,osm
 osm:w283543121,,military,31.95819,47.72592,osm
 osm:w305253799,Mitkan Adam,military,31.95985,34.97022,osm
 osm:w102724989,,military,31.96021,20.04130,osm
@@ -20519,7 +20556,7 @@ osm:w778920852,מוצב עופרה,military,31.96047,35.26034,osm
 osm:w559056116,Tzrifin camp,military,31.96095,34.83716,osm
 osm:n1661710222,,military,31.96807,35.82686,osm
 osm:n6315873733,,military,31.96825,35.82869,osm
-osm:w636407782,,military,31.96880,35.39318,osm
+osm:w636407782,,military,31.96925,35.39370,osm
 osm:w101537115,,military,31.96927,19.95272,osm
 osm:w591190639,,military,31.96976,44.91046,osm
 osm:w319100458,Camp Gideonim,military,31.96979,34.84643,osm
@@ -20533,7 +20570,7 @@ osm:w316528475,Testing Ground 24,military,31.97878,34.73410,osm
 osm:w665505087,Air control unit - Central,military,31.97893,35.29632,osm
 osm:n5297939834,This Road Leads To Palestinian Village The Entrance For Israeli Citizens Is Dang,military,31.97936,35.11900,osm
 osm:w1083572624,,military,31.97941,35.12220,osm
-osm:w305254158,מחנה בן עמי,military,31.97995,34.94163,osm
+osm:w305254158,מחנה בן עמי,military,31.97983,34.94147,osm
 osm:w996011442,,military,31.98282,24.07085,osm
 osm:w1302896405,,military,31.98291,35.20064,osm
 osm:w697278372,آمادگاه شهيد محمد منتظري,military,31.98295,51.74705,osm
@@ -20544,7 +20581,7 @@ osm:w1004075218,,military,31.99237,36.44383,osm
 osm:n3373661554,مكتب تجنيد,military,31.99483,12.34600,osm
 osm:n9720839536,,military,31.99499,35.00044,osm
 osm:w1483499439,,military,31.99607,35.18298,osm
-osm:w125240056,Shahid Asyaee Airport,military,31.99741,49.27303,osm
+osm:w125240056,Shahid Asyaee Airport,military,31.99747,49.27294,osm
 osm:w1098922402,,military,31.99797,36.46450,osm
 osm:w102739075,,military,31.99809,11.32527,osm
 osm:r13834190,تربان بو مفصعة,military,31.99822,23.08508,osm
@@ -21474,8 +21511,8 @@ osm:w198222230,,military,32.81874,36.47815,osm
 osm:w463049340,,military,32.81893,35.44514,osm
 osm:w1582316450,مشروع 190,military,32.81995,44.18758,osm
 osm:w456821413,,military,32.82015,13.21226,osm
-osm:n14405782948,مشروع 190,military,32.82028,44.18191,osm
 osm:w1084150235,پایگاه پدافند هوایی بیرجند,military,32.82068,59.32694,osm
+osm:n14405782948,مشروع 190,military,32.82117,44.18222,osm
 osm:w168809204,,military,32.82152,36.24921,osm
 osm:w862834288,,military,32.82402,34.97339,osm
 osm:w946621437,,military,32.82455,11.64371,osm
@@ -21548,6 +21585,7 @@ osm:w943052401,,military,32.87600,13.30685,osm
 osm:w397034114,Elmaasra,military,32.87696,13.15326,osm
 osm:w143737006,175th regiment,military,32.87819,36.24446,osm
 osm:w175444813,,military,32.87821,37.76784,osm
+osm:w667954407,"בסיס גדנ""ע צלמון",military,32.87848,35.37307,osm
 osm:w167815835,,military,32.87911,36.15370,osm
 osm:w352061936,,military,32.87943,44.23213,osm
 osm:w198210172,,military,32.88086,36.48482,osm
@@ -21598,7 +21636,7 @@ osm:w317498007,,military,32.91596,47.29090,osm
 osm:w353614340,,military,32.91636,44.28647,osm
 osm:w385750627,,military,32.91710,46.44320,osm
 osm:w497273169,,military,32.92108,37.94725,osm
-osm:w351891446,,military,32.92154,44.11003,osm
+osm:w351891446,,military,32.92153,44.11011,osm
 osm:w636407814,,military,32.92165,35.71614,osm
 osm:w175444815,,military,32.92211,37.80494,osm
 osm:w178241619,Esfahan Hesa Airport,military,32.92239,51.55883,osm
@@ -21645,8 +21683,10 @@ osm:w198240797,U.N OP,military,32.96225,35.88350,osm
 osm:w385753113,,military,32.96261,46.27840,osm
 osm:w198305215,,military,32.96359,35.97961,osm
 osm:r10294549,,military,32.96375,35.78095,osm
+osm:w1597562779,,military,32.96390,44.30024,osm
 osm:w314635850,Camp Shraga,military,32.96414,35.09086,osm
 osm:w856745049,,military,32.96523,35.07705,osm
+osm:w353627603,,military,32.96537,44.29609,osm
 osm:w385753123,,military,32.96641,46.13549,osm
 osm:w877710983,,military,32.96747,60.60169,osm
 osm:w202437511,,military,32.96845,35.92900,osm
@@ -21707,7 +21747,6 @@ osm:w351891441,,military,33.01507,44.16549,osm
 osm:w352031027,,military,33.01519,44.34417,osm
 osm:w202437509,,military,33.01569,35.88954,osm
 osm:w1256079575,,military,33.01579,38.88742,osm
-osm:w351891439,,military,33.01584,44.17508,osm
 osm:w351891458,,military,33.01613,44.22942,osm
 osm:w877710982,,military,33.01652,60.62218,osm
 osm:w385753127,,military,33.01717,46.06992,osm
@@ -22264,8 +22303,8 @@ osm:w368992124,,military,33.29100,36.37077,osm
 osm:w377747165,מחנה ערער,military,33.29107,35.76253,osm
 osm:w548641794,東訓練場,military,33.29137,130.54879,osm
 osm:w144623561,,military,33.29188,35.85181,osm
-osm:w176263989,JGSDF Camp Kurume,military,33.29238,130.54559,osm
 osm:w370393653,,military,33.29272,36.52423,osm
+osm:w176263989,JGSDF Camp Kurume,military,33.29274,130.54497,osm
 osm:w1236760420,해병대 93대대,military,33.29356,126.57373,osm
 osm:w636405743,,military,33.29395,35.71589,osm
 osm:w369279065,,military,33.29512,35.85477,osm
@@ -22443,7 +22482,7 @@ osm:w349750183,,military,33.37575,43.50990,osm
 osm:w141529301,UNP 7-2,military,33.37627,35.61584,osm
 osm:w740127250,,military,33.37708,35.64259,osm
 osm:w199520856,,military,33.37727,36.40670,osm
-osm:w885568960,,military,33.37898,36.59208,osm
+osm:w885568960,,military,33.37931,36.59185,osm
 osm:w470757195,UNP 7-3,military,33.38010,35.61248,osm
 osm:w369344228,,military,33.38024,35.93549,osm
 osm:w964499535,,military,33.38036,35.98264,osm
@@ -22496,7 +22535,6 @@ osm:w474678055,,military,33.40311,35.64159,osm
 osm:w567162035,,military,33.40438,36.52879,osm
 osm:w207331272,,military,33.40448,36.40386,osm
 osm:w567162036,,military,33.40454,36.52990,osm
-osm:w85930073,,military,33.40459,44.30294,osm
 osm:w497273142,,military,33.40467,38.84510,osm
 osm:w678844573,陸上自衛隊小郡駐屯地,military,33.40525,130.55004,osm
 osm:w567162034,,military,33.40565,36.52928,osm
@@ -22616,7 +22654,7 @@ osm:w620989466,,military,33.47464,35.97854,osm
 osm:w463110440,Former Fallujah II CW facility,military,33.47578,43.65954,osm
 osm:w1479929747,,military,33.47595,35.92032,osm
 osm:w353399849,,military,33.47602,44.04277,osm
-osm:w497273114,,military,33.47659,38.97973,osm
+osm:w497273114,,military,33.47656,38.97969,osm
 osm:w396422585,Abandoned Chemical facility,military,33.47710,43.82092,osm
 osm:w1236767718,해병대 제9여단,military,33.47723,126.49623,osm
 osm:w404012581,,military,33.47788,43.90831,osm
@@ -22777,7 +22815,7 @@ osm:w106775398,Ahmad Hameesh Hospital,military,33.55163,36.31899,osm
 osm:w207362304,,military,33.55181,36.58735,osm
 osm:w1120685277,,military,33.55189,36.32884,osm
 osm:w1085780831,,military,33.55199,35.38570,osm
-osm:w204188154,,military,33.55279,36.26732,osm
+osm:w204188154,,military,33.55317,36.26737,osm
 osm:w1376540793,Salhiyeh Military Baracks,military,33.55362,35.42874,osm
 osm:w842850104,Higher Institute for Applied Sciences and Technology,military,33.55384,36.31304,osm
 osm:w1120685276,,military,33.55400,36.32965,osm
@@ -22815,7 +22853,7 @@ osm:w301276206,,military,33.57701,35.82645,osm
 osm:n5509123726,,military,33.57715,36.73693,osm
 osm:w1330737003,,military,33.57757,50.11249,osm
 osm:w301276201,,military,33.57775,35.82662,osm
-osm:w369859646,Army supply depot,military,33.57810,36.37429,osm
+osm:w369859646,Army supply depot,military,33.57814,36.37419,osm
 osm:w1250615615,JASDF Kasuga Base Airfield Area,military,33.57820,130.45007,osm
 osm:w301078532,,military,33.57996,36.06822,osm
 osm:w369859958,,military,33.58013,36.37517,osm
@@ -23403,8 +23441,10 @@ osm:w301450138,,military,33.96422,36.32162,osm
 osm:w389706178,,military,33.96796,44.87961,osm
 osm:w393524514,,military,33.97226,36.90177,osm
 osm:w393524512,,military,33.97291,36.90528,osm
+osm:w1598687886,قاعة الدروس,military,33.97361,44.12903,osm
 osm:w393524510,,military,33.97538,36.88924,osm
 osm:w197196435,,military,33.97544,36.19040,osm
+osm:w1598687882,معسكر الامامين العسكريين,military,33.97552,44.13122,osm
 osm:w305220334,,military,33.97571,35.61735,osm
 osm:w1529444356,,military,33.97811,36.90535,osm
 osm:w393524509,,military,33.97831,36.89476,osm
@@ -24386,7 +24426,7 @@ osm:w1112223611,فرماندهی نیروی انتظامی تایباد,military
 osm:w986911002,,military,34.74333,40.87280,osm
 osm:w770864413,,military,34.74375,40.93974,osm
 osm:w986911004,,military,34.74600,40.87327,osm
-osm:w152462497,,military,34.74605,32.99067,osm
+osm:w152462497,,military,34.74601,32.99063,osm
 osm:w1567029378,해양경찰정비창,military,34.74629,126.35948,osm
 osm:w1456456930,,military,34.74704,40.74057,osm
 osm:w233841031,فرماندهی هنگ مرزی تایباد,military,34.74707,60.78297,osm
@@ -24625,7 +24665,7 @@ osm:w877715098,,military,34.95728,61.06627,osm
 osm:w248671814,,military,34.95836,32.95151,osm
 osm:w1455429172,,military,34.95870,38.21024,osm
 osm:r2415480,Cape Greco Lighthouse,military,34.96014,34.08336,osm
-osm:w198952712,Fordow: Underground Uranium Enrichment Facility,military,34.96092,50.73816,osm
+osm:w198952712,,military,34.96092,50.73816,osm
 osm:w1453987427,,military,34.96177,38.63866,osm
 osm:w224932814,,military,34.96329,32.37640,osm
 osm:w199789463,,military,34.96575,34.06971,osm
@@ -24697,7 +24737,7 @@ osm:w803448861,,military,35.01352,44.59460,osm
 osm:w184343371,OP126,military,35.01602,33.68492,osm
 osm:w877715100,,military,35.01629,61.09391,osm
 osm:w222566479,OP109,military,35.01838,33.53501,osm
-osm:w485306042,청해대,military,35.01922,128.73867,osm
+osm:w485306042,청해대,military,35.01922,128.73860,osm
 osm:w184343279,Pyla detention camp,military,35.01953,33.70300,osm
 osm:w222565211,OP111,military,35.01983,33.56107,osm
 osm:w124803082,,military,35.02018,36.79866,osm
@@ -25046,7 +25086,7 @@ osm:w191959678,Atış Alanı,military,35.14789,33.92598,osm
 osm:w1279423279,,military,35.14826,32.73706,osm
 osm:w1396700855,,military,35.14845,33.01068,osm
 osm:w191964509,Atış Alanı,military,35.14845,33.92055,osm
-osm:w860595735,해군교육사령부,military,35.14903,128.68190,osm
+osm:w860595735,해군교육사령부,military,35.14899,128.67707,osm
 osm:w1297643033,,military,35.14925,33.25702,osm
 osm:w1288399087,Yedidalga Sosyal Tesisleri,military,35.14951,32.79947,osm
 osm:w1297643031,,military,35.14973,33.13253,osm
@@ -25185,8 +25225,8 @@ osm:n1333164327,타이어 장애물 유격장,military,35.17574,129.15319,osm
 osm:w842659338,OP03,military,35.17587,32.62233,osm
 osm:r17809691,,military,35.17614,33.42335,osm
 osm:w202382668,OP01,military,35.17615,32.59461,osm
+osm:r17633510,,military,35.17633,33.36617,osm
 osm:r10090805,,military,35.17635,33.29049,osm
-osm:r17633510,,military,35.17638,33.36628,osm
 osm:w842659349,OP08,military,35.17687,32.70105,osm
 osm:w420006233,53 Division of Korean Military Army,military,35.17689,129.15954,osm
 osm:w386817431,,military,35.17707,36.83973,osm
@@ -25519,7 +25559,7 @@ osm:w315361056,,military,35.33051,33.41486,osm
 osm:w201209698,,military,35.33130,35.92320,osm
 osm:w807643830,بسیج کمیجانی,military,35.33173,51.33225,osm
 osm:w866973523,,military,35.33328,40.12039,osm
-osm:w537908769,제503보병여단 2대대,military,35.33641,126.94864,osm
+osm:w537908769,군부대,military,35.33641,126.94864,osm
 osm:w1458835168,,military,35.33662,40.25593,osm
 osm:w286275735,,military,35.33687,33.37685,osm
 osm:w1121176793,,military,35.33772,33.32921,osm
@@ -26199,6 +26239,7 @@ osm:w538868383,한국방송공사 김제 라디오송신소,military,35.82103,12
 osm:w517103496,,military,35.82116,51.42631,osm
 osm:w1305204408,,military,35.82128,51.41941,osm
 osm:w460189700,,military,35.82172,43.95710,osm
+osm:w491724718,کارخانجات جهان چیت,military,35.82348,50.98096,osm
 osm:w362398726,,military,35.82511,45.94088,osm
 osm:w1208688899,منفذ سيران الحدودي,military,35.82516,45.95742,osm
 osm:w326896281,,military,35.82520,51.41835,osm
@@ -26553,10 +26594,11 @@ osm:w1451408616,,military,36.08015,41.25202,osm
 osm:w770894177,,military,36.08089,40.88169,osm
 osm:w1349202795,,military,36.08154,129.55655,osm
 osm:w1347849597,,military,36.08237,129.54742,osm
-osm:w483855180,각개전투 훈련장,military,36.08331,127.11230,osm
 osm:w344800761,,military,36.08372,46.22464,osm
 osm:w483855182,수류탄1훈련장,military,36.08412,127.08783,osm
 osm:w1509383489,Gumi Industry Reserve forces Training Center,military,36.08453,128.37374,osm
+osm:w1593912259,,military,36.08470,127.11084,osm
+osm:r23097403,KATC Individual Combat Training Center,military,36.08475,127.10761,osm
 osm:w1349202789,,military,36.08542,129.55584,osm
 osm:w1451408615,,military,36.08640,41.25727,osm
 osm:w895153885,مرکز آموزشی و رزمی شهید زین الدین,military,36.08680,49.22728,osm
@@ -26572,7 +26614,7 @@ osm:r14657281,Korea Army Traing Center,military,36.09928,127.07412,osm
 osm:w1341450612,각개전투 훈련장,military,36.09939,127.07433,osm
 osm:w1324026371,,military,36.10018,129.42104,osm
 osm:w1101018938,,military,36.10039,127.12168,osm
-osm:w333229094,영점1사격장,military,36.10129,127.12112,osm
+osm:w333229094,KATC Zeroing Range Center,military,36.10129,127.12112,osm
 osm:w1535070082,박격포 사격장,military,36.10141,127.13777,osm
 osm:w1101018937,,military,36.10224,127.12249,osm
 osm:w1101018935,,military,36.10329,127.12319,osm
@@ -26580,14 +26622,14 @@ osm:w333229095,,military,36.10422,127.10191,osm
 osm:w1101018936,,military,36.10438,127.12438,osm
 osm:w867273194,,military,36.10555,40.90379,osm
 osm:w1535070122,영선대,military,36.10602,127.11121,osm
-osm:w1535070051,수류탄 1훈련장,military,36.10632,127.11779,osm
-osm:w1302175522,사격술 훈련장,military,36.10634,127.12080,osm
+osm:w1302175522,KATC Tactical Shooting Range Center,military,36.10634,127.12080,osm
+osm:w1535070051,KATC Hand Grenade Range Center 1,military,36.10635,127.11773,osm
 osm:w1462749801,The 27th Training Regiment,military,36.10672,127.10714,osm
 osm:w1302180665,제2교육대,military,36.10747,127.10834,osm
 osm:w1302180662,,military,36.10787,127.11277,osm
 osm:w1462749800,The 30th Training Regiment,military,36.10788,127.11157,osm
 osm:w708827464,화생방 훈련장,military,36.10809,127.13563,osm
-osm:w1535070128,수류탄 2훈련장,military,36.10815,127.11944,osm
+osm:w1535070128,KATC Hand Grenade Range Center 2,military,36.10815,127.11944,osm
 osm:w1302180666,제3교육대,military,36.10828,127.10780,osm
 osm:w1302180664,,military,36.10842,127.11002,osm
 osm:w1101018977,,military,36.10842,127.11325,osm
@@ -26673,7 +26715,7 @@ osm:w676756163,سپاه دامغان,military,36.14965,54.33060,osm
 osm:w225614514,Air Defense Site,military,36.15019,36.98417,osm
 osm:w1452139266,,military,36.15059,41.27071,osm
 osm:w1452139265,,military,36.15273,41.26436,osm
-osm:w735146566,육군 제8탄약창,military,36.15318,127.73146,osm
+osm:w735146566,육군 제8탄약창,military,36.15304,127.73147,osm
 osm:w362397889,,military,36.15410,45.33182,osm
 osm:w225063184,,military,36.15585,37.08334,osm
 osm:w1115408901,مرزبانی,military,36.15608,45.44989,osm
@@ -26687,7 +26729,7 @@ osm:w467190552,فرماندهی هنگ مرزی سردشت,military,36.15902,45.
 osm:w175156519,Artillery Base,military,36.15908,37.11906,osm
 osm:w1353193619,,military,36.15934,41.24942,osm
 osm:w446730014,سپاه پاسداران سردشت,military,36.16030,45.46591,osm
-osm:w1037100296,,military,36.16108,127.93452,osm
+osm:w1037100296,육군탄약지원사령부 폐탄약 처리장,military,36.16108,127.93452,osm
 osm:w1452291997,,military,36.16237,41.26503,osm
 osm:w508777382,قرارگاه جهادی جبهه همین نزدیکی,military,36.16293,59.69662,osm
 osm:w399292567,,military,36.16585,37.22664,osm
@@ -27128,6 +27170,7 @@ osm:w1171884568,,military,36.51723,36.96366,osm
 osm:w727726614,ستاد سپاه پاسداران,military,36.51738,46.21882,osm
 osm:w1107704400,لشکر ۲۵ کربلا مازندران,military,36.51795,53.02299,osm
 osm:w380141503,Health Corps,military,36.51817,46.21028,osm
+osm:w1596667668,,military,36.51950,40.79372,osm
 osm:w743088185,,military,36.51987,46.20768,osm
 osm:w131119082,Minaq Air Base,military,36.52086,37.04132,osm
 osm:w1355425768,,military,36.52109,40.74725,osm
@@ -27287,7 +27330,6 @@ osm:w377763262,سپاه ناحیه جویبار,military,36.64562,52.91264,osm
 osm:w281819968,Alsancak Hudut Karakolu,military,36.64667,37.40554,osm
 osm:n4902142098,,military,36.64747,39.25835,osm
 osm:w712635186,,military,36.64875,38.30244,osm
-osm:n9406503819,사격장,military,36.64921,127.15885,osm
 osm:w619210910,دانشکده علوم و فنون نیروی دریایی سپاه,military,36.65082,51.41927,osm
 osm:w1457452176,,military,36.65125,40.99011,osm
 osm:w1500795800,국군체육부대,military,36.65184,128.15784,osm
@@ -27769,7 +27811,7 @@ osm:r18785820,,military,36.93307,42.21979,osm
 osm:r12532203,육군제3탄약창,military,36.93508,127.14236,osm
 osm:w1155992521,سپاه ناحیه طارم,military,36.93537,48.94404,osm
 osm:w1099402879,,military,36.93556,44.47441,osm
-osm:w705125591,제2미사일방어여단,military,36.93688,127.15794,osm
+osm:w705125591,제2미사일방어여단,military,36.93692,127.15792,osm
 osm:w1365056064,,military,36.94064,42.21654,osm
 osm:w769562029,공군 제316방공관제대,military,36.94144,126.99567,osm
 osm:w1441634870,안중포대,military,36.94306,126.96231,osm
@@ -27904,6 +27946,7 @@ osm:n9488616481,제39정찰비행단,military,37.04377,127.87533,osm
 osm:w1359672684,,military,37.04384,41.18873,osm
 osm:w1268472604,,military,37.04438,43.27469,osm
 osm:n11989098721,STJ 369,military,37.04631,43.83755,osm
+osm:w1598702891,,military,37.04689,128.29296,osm
 osm:w1359672656,,military,37.04717,41.17744,osm
 osm:n911783350,,military,37.04864,41.32209,osm
 osm:w356903628,제91항공공병전대,military,37.05019,127.89198,osm
@@ -27951,6 +27994,7 @@ osm:w521767582,,military,37.07695,128.86928,osm
 osm:r18759977,,military,37.07703,42.36940,osm
 osm:w1139209105,,military,37.07727,36.26722,osm
 osm:w1362811354,,military,37.07729,41.30742,osm
+osm:w1599163725,대한민국 공군 필승사격장(KOTRA),military,37.07738,128.87290,osm
 osm:w234996961,,military,37.07748,42.18176,osm
 osm:w521767583,,military,37.07796,128.87312,osm
 osm:w1363308217,,military,37.07801,42.36975,osm
@@ -27968,7 +28012,7 @@ osm:w71710741,Osan Air Base,military,37.08373,127.03925,osm
 osm:w1363856435,,military,37.08394,42.37425,osm
 osm:w1362811192,,military,37.08401,41.30680,osm
 osm:w1135273904,,military,37.08463,42.39739,osm
-osm:w1293087511,제5탄약창,military,37.08534,128.25273,osm
+osm:w1293087511,제5탄약창,military,37.08535,128.25278,osm
 osm:w1135006427,,military,37.08659,41.16044,osm
 osm:w1135273906,,military,37.08722,42.40106,osm
 osm:w1135273903,,military,37.08768,42.39815,osm
@@ -27984,10 +28028,10 @@ osm:w761118007,Bamerne Airbase TAF,military,37.09572,43.26743,osm
 osm:w514243121,Askeri Bölge,military,37.09575,41.42551,osm
 osm:w564116163,Hudut Karakolu,military,37.09617,41.17067,osm
 osm:w1363856428,,military,37.09794,42.35406,osm
-osm:w1293081960,제5탄약창,military,37.09809,128.22984,osm
+osm:w1293081960,제5탄약창,military,37.09807,128.22981,osm
 osm:w1135279453,,military,37.09881,42.40853,osm
 osm:w124023988,Çatalözü Jandarma Karakolu,military,37.10192,41.21483,osm
-osm:w1290254258,제5탄약창,military,37.10385,128.26725,osm
+osm:w1290254258,제5탄약창,military,37.10380,128.26724,osm
 osm:w1363308226,,military,37.10444,42.35640,osm
 osm:w1135273893,,military,37.10464,42.36865,osm
 osm:w905588204,,military,37.10550,44.76329,osm
@@ -27996,6 +28040,7 @@ osm:w976285439,حرس حدود,military,37.10584,42.37577,osm
 osm:w1079440025,,military,37.10679,55.18230,osm
 osm:w1432579488,,military,37.10724,126.38662,osm
 osm:w1342633741,제283해상감시장비운용대,military,37.10725,126.38648,osm
+osm:w1599163722,제8전투비행단 전투훈련장운영대대,military,37.10748,128.87414,osm
 osm:w1432579485,,military,37.10832,126.38766,osm
 osm:r15557292,5th Armour Brigade Turkish Armed Forces Facility,military,37.10914,37.35049,osm
 osm:w305947623,Askeri Bölge,military,37.10928,41.59780,osm
@@ -28005,7 +28050,7 @@ osm:w1161445778,SEC연구소,military,37.11450,127.52748,osm
 osm:w1363856417,,military,37.11484,42.34429,osm
 osm:w488179020,,military,37.11528,40.71097,osm
 osm:w815866529,,military,37.11535,36.14089,osm
-osm:w312480838,,military,37.11676,41.69221,osm
+osm:w312480838,,military,37.11684,41.69200,osm
 osm:w129448412,Hudut Karakolu,military,37.11700,41.02787,osm
 osm:r18457252,Rahiba Airport,military,37.11713,42.08488,osm
 osm:w483477805,,military,37.11849,126.68619,osm
@@ -28024,7 +28069,6 @@ osm:w371156640,Hava Radar Kıta Komutanlığı,military,37.13415,37.13643,osm
 osm:w1268551111,,military,37.13471,43.95127,osm
 osm:w1363293483,,military,37.13556,42.35197,osm
 osm:w905588201,,military,37.13630,44.76412,osm
-osm:w498816117,위성전파감시센터,military,37.13765,127.55100,osm
 osm:w312480868,,military,37.13908,41.79871,osm
 osm:w188016097,,military,37.14111,36.61731,osm
 osm:w858329223,Ibrahim Khalil Helicopter Base,military,37.14159,42.57900,osm
@@ -28135,11 +28179,11 @@ osm:w941526200,,military,37.23620,43.68790,osm
 osm:w973176853,Sipi,military,37.23734,44.17461,osm
 osm:w961157493,,military,37.23741,43.85559,osm
 osm:w667433383,Turkish military base in the Iraqi Kurdistan Region,military,37.23787,43.52210,osm
-osm:w685060981,فرماندهی انتظامی گنبد کاووس,military,37.23831,55.16288,osm
+osm:w685060981,ستاد فرماندهی انتظامی گنبد کاووس,military,37.23826,55.16314,osm
 osm:w701409557,,military,37.23947,43.61917,osm
+osm:w686098618,تیپ ۶۰ زرهی عمار یاسر,military,37.24039,55.19425,osm
 osm:w517588530,,military,37.24057,42.64234,osm
 osm:w95351355,,military,37.24081,43.67713,osm
-osm:w686098618,تیپ ۶۰ زرهی عمار یاسر,military,37.24107,55.19497,osm
 osm:w1585512792,제5067부대,military,37.24111,126.96104,osm
 osm:w1312942368,신림유격장,military,37.24167,128.04215,osm
 osm:w1427102493,,military,37.24233,44.31511,osm
@@ -28156,8 +28200,8 @@ osm:w1535700165,,military,37.24880,126.10318,osm
 osm:w97162559,,military,37.25098,59.54063,osm
 osm:w892597203,Jandarma Komando Tabur Komutanlığı - Şehit Astsubay İlker Düzova Kışlası,military,37.25100,40.65190,osm
 osm:w973176916,Sere Meydan,military,37.25107,44.20743,osm
-osm:w686098111,پادگان ارتش,military,37.25154,55.19207,osm
-osm:w686098109,پادگان گردان مرزی گنبد کاووس,military,37.25417,55.19122,osm
+osm:w686098111,پادگان ارتش سابق,military,37.25154,55.19207,osm
+osm:w686098109,مرکز فرماندهی هنگ مرزی اترک,military,37.25415,55.19088,osm
 osm:w476362371,지상작전사령부,military,37.25538,127.18500,osm
 osm:w471107756,제51보병사단,military,37.25591,126.92263,osm
 osm:w283548002,,military,37.25608,44.80815,osm
@@ -28345,7 +28389,7 @@ osm:w1380125138,,military,37.37797,128.64670,osm
 osm:w895846118,,military,37.37973,126.89681,osm
 osm:w1302687641,제212보병여단(박달과학화예비군훈련장),military,37.38309,126.88267,osm
 osm:w129819843,,military,37.38347,42.79125,osm
-osm:w1302687640,제50탄약대대,military,37.38386,126.88955,osm
+osm:w1302687640,제50탄약대대,military,37.38395,126.88953,osm
 osm:w846138173,국가정보대학원,military,37.38438,127.04305,osm
 osm:w203349571,Gülyazı Jandarma Karakol Komutanlığı,military,37.38480,42.99311,osm
 osm:n12976822010,백호 신병교육대,military,37.38514,127.97297,osm
@@ -28356,7 +28400,6 @@ osm:w840620362,,military,37.38766,44.53905,osm
 osm:w1284296254,,military,37.38807,126.89401,osm
 osm:w1284296253,,military,37.38846,126.89370,osm
 osm:w203349572,,military,37.38873,43.11075,osm
-osm:w841139802,,military,37.38883,127.14389,osm
 osm:w1302687639,제1113공병단,military,37.38948,126.89753,osm
 osm:w762097799,سپاه و بسیج مراغه,military,37.38978,46.22179,osm
 osm:w760604831,Khamam Urban Mobilization Base,military,37.39083,49.65970,osm
@@ -28367,7 +28410,7 @@ osm:w784633255,Korean Armed Forces Capital Hospital,military,37.39345,127.15000,
 osm:w1508076076,,military,37.39457,41.86594,osm
 osm:w616335355,구)제62기계화보병여단,military,37.39477,127.55476,osm
 osm:w230001573,,military,37.39480,40.43404,osm
-osm:w1302687638,제50탄약대대,military,37.39541,126.88400,osm
+osm:w1302687638,제50탄약대대,military,37.39540,126.88400,osm
 osm:w828084211,,military,37.39599,42.49306,osm
 osm:w175790300,,military,37.39740,33.14533,osm
 osm:w474655809,제102보병여단 3대대,military,37.39741,126.66248,osm
@@ -28505,6 +28548,7 @@ osm:n5164631430,نیروی دریایی ارتش جمهوری اسلامی ای�
 osm:w672367593,,military,37.46518,59.15631,osm
 osm:w375665390,National Intelligence Service,military,37.46523,127.07326,osm
 osm:n5185972660,دربان فرماندهی ارشد نظامی آجا استان گیلان,military,37.46534,49.46302,osm
+osm:w1598415194,해군 제118조기경보전대,military,37.46648,130.88115,osm
 osm:w334811756,نیروی دریایی ارتش جمهوری اسلامی ایران,military,37.46724,49.46284,osm
 osm:w42407095,"제23경비여단 사령부, 제1산악여단 2대대",military,37.46747,129.15812,osm
 osm:w934100852,제58탄약대대,military,37.46765,127.62339,osm
@@ -28532,12 +28576,11 @@ osm:w968690345,,military,37.47585,127.97506,osm
 osm:w1272805966,Border controls department,military,37.47614,57.28384,osm
 osm:w1029977490,,military,37.47775,126.74670,osm
 osm:w386335380,,military,37.47870,40.83421,osm
-osm:w1026644688,해군 제1함대 항공대,military,37.48046,130.89603,osm
+osm:w1026644687,해군 제118조기경보전대,military,37.48028,130.89597,osm
 osm:w930948880,"제11기동사단 공병대대, 제7군수지원단",military,37.48048,127.50884,osm
 osm:w617748335,수도군수지원단,military,37.48050,126.73642,osm
 osm:n9966473186,پایگاه مقاومت بسیج حوزه شهری امیرالمؤمنین,military,37.48060,49.45118,osm
 osm:w1341468772,,military,37.48113,42.08299,osm
-osm:w1026644687,해군 제118조기경보전대,military,37.48149,130.89599,osm
 osm:w95188027,Ayvalık Jandarma Karakol Komutanlığı,military,37.48230,43.11952,osm
 osm:w1134206848,,military,37.48260,128.01157,osm
 osm:w95697890,,military,37.48266,44.60805,osm
@@ -28673,9 +28716,9 @@ osm:w363988356,,military,37.54095,126.98003,osm
 osm:w363988314,,military,37.54098,126.97916,osm
 osm:w363988354,,military,37.54098,126.98055,osm
 osm:w475625910,제1공수특전여단,military,37.54185,126.81996,osm
-osm:w1216050505,국군복지단/국방홍보원,military,37.54211,126.98216,osm
 osm:w364000320,,military,37.54212,126.97851,osm
 osm:w928198101,제1175공병단,military,37.54221,126.79742,osm
+osm:w1216050505,국군복지단/국방홍보원,military,37.54234,126.98202,osm
 osm:w208732272,لشکر ۶۴,military,37.54255,45.06037,osm
 osm:w613471872,,military,37.54267,59.31482,osm
 osm:w93727139,,military,37.54273,41.82221,osm
@@ -28838,7 +28881,7 @@ osm:w968630844,,military,37.60703,62.17333,osm
 osm:w477612229,Armed Forces Guri Hospital,military,37.60822,127.11946,osm
 osm:w681784468,"제1100미사일대대, 제107항공대대",military,37.60834,127.22522,osm
 osm:w1181931583,,military,37.60844,126.75566,osm
-osm:w1465115597,HID 정보사,military,37.60853,125.97467,osm
+osm:w1465115597,HID 정보사,military,37.60856,125.97475,osm
 osm:w772978772,,military,37.60861,41.40649,osm
 osm:w685372369,,military,37.60863,126.87801,osm
 osm:w738988646,제955포병대대,military,37.60873,127.75594,osm
@@ -28873,7 +28916,7 @@ osm:w842434412,구리남양주예비군훈련장,military,37.62153,127.28666,osm
 osm:w1155404022,제100보병여단 3대대,military,37.62255,126.62045,osm
 osm:w468745310,Marine 2 Division Headquarters,military,37.62271,126.64537,osm
 osm:w785247604,,military,37.62307,127.76871,osm
-osm:w381046508,Korea Military Academy,military,37.62351,127.10034,osm
+osm:w381046508,Korea Military Academy,military,37.62352,127.10034,osm
 osm:w1362882503,,military,37.62354,54.78047,osm
 osm:w1180145426,,military,37.62365,126.70138,osm
 osm:w536373746,제 3033 부대 진지,military,37.62393,127.00764,osm
@@ -28897,7 +28940,8 @@ osm:w545857219,제60보병사단,military,37.63759,126.88984,osm
 osm:w1535557620,,military,37.63768,127.10973,osm
 osm:w129921014,,military,37.63782,42.06360,osm
 osm:w1150630208,,military,37.63801,45.20644,osm
-osm:w1056160005,,military,37.64015,127.12330,osm
+osm:r14091871,,military,37.64009,127.12310,osm
+osm:w1056160005,,military,37.64014,127.12329,osm
 osm:w1158357656,,military,37.64161,126.72013,osm
 osm:w1381667289,제312도하대대,military,37.64221,127.36183,osm
 osm:w397248327,,military,37.64255,42.45614,osm
@@ -29307,7 +29351,7 @@ osm:w659902561,ناحیه مقاومت بسیج,military,37.79927,48.91014,osm
 osm:w1317322416,,military,37.79947,127.32872,osm
 osm:r14772041,노야산 사격 훈련장,military,37.79950,126.93337,osm
 osm:w234310002,artillery site,military,37.79954,125.76831,osm
-osm:r8175383,Neutral Zone of the Han River Estuary,military,37.79964,126.40499,osm
+osm:r8175383,Neutral Zone of the Han River Estuary,military,37.79964,126.40490,osm
 osm:w825455969,Jandarma,military,37.79994,41.13663,osm
 osm:w1041978907,,military,37.80009,41.85538,osm
 osm:w1341448727,,military,37.80013,126.75058,osm
@@ -29463,12 +29507,10 @@ osm:w840982866,육군종합군수학교 제3수송교육연대 제1교육대,mil
 osm:w129633707,,military,37.85601,40.64951,osm
 osm:w103378870,,military,37.85616,57.84541,osm
 osm:w1473349917,Kömür Bld. Jnd.Krk.K.lığı,military,37.85657,38.42845,osm
-osm:w692556146,,military,37.85671,127.06933,osm
 osm:w1254854450,,military,37.85690,44.26421,osm
 osm:w776439326,,military,37.85711,44.31974,osm
-osm:w692556173,,military,37.85714,127.07223,osm
 osm:w758271925,"제1포병여단 정비근무대, 제106&115&116포병대대",military,37.85717,126.92699,osm
-osm:w692555953,제26전차대대,military,37.85727,127.07016,osm
+osm:w692555953,제26전차대대,military,37.85727,127.07024,osm
 osm:w1324305255,,military,37.85832,126.87034,osm
 osm:w692555949,제107기계화보병대대,military,37.85852,127.06630,osm
 osm:w1548180721,,military,37.85890,58.27390,osm
@@ -29943,8 +29985,8 @@ osm:w259740135,,military,38.00061,126.77748,osm
 osm:w1480392440,,military,38.00085,126.70480,osm
 osm:w491758919,,military,38.00086,44.24510,osm
 osm:w1480392442,,military,38.00086,126.70684,osm
-osm:w474979124,2202 Helicopter Detachment,military,38.00098,58.20676,osm
 osm:w477689724,,military,38.00098,127.07165,osm
+osm:w474979124,2202 Helicopter Detachment,military,38.00101,58.20673,osm
 osm:w1470189660,제81전차대대,military,38.00104,127.37150,osm
 osm:w365237820,منطقه شمال غرب آجا پدافند هوایی تبریز,military,38.00154,46.12970,osm
 osm:w259536635,,military,38.00205,126.78629,osm
@@ -29966,15 +30008,16 @@ osm:r9501252,,military,38.00629,126.81284,osm
 osm:w259748341,,military,38.00653,126.79630,osm
 osm:w842278352,,military,38.00672,57.74345,osm
 osm:w221261342,,military,38.00680,126.62718,osm
+osm:w1598708400,,military,38.00723,58.17342,osm
 osm:w1013439788,,military,38.00737,125.69939,osm
 osm:w221261341,,military,38.00768,126.62770,osm
-osm:w102927099,Ak Depe Airfield,military,38.00825,58.19234,osm
 osm:w1368989437,제53보병여단 3대대,military,38.00849,128.72236,osm
 osm:w221264917,,military,38.00880,126.70437,osm
 osm:w1241629995,제6보병사단 방공대대,military,38.00922,127.32556,osm
 osm:w616932624,제6보병사단 공병대대,military,38.00927,127.33242,osm
 osm:w1346362252,제72보병여단 포병대,military,38.00930,126.92576,osm
 osm:w491758832,Koçdağı Karakolu,military,38.00954,44.20426,osm
+osm:w102927099,Ak Depe Airfield,military,38.00956,58.19670,osm
 osm:w1290268421,제38전차대대,military,38.01033,127.09725,osm
 osm:w259748351,,military,38.01109,126.79617,osm
 osm:w259731123,,military,38.01151,126.86057,osm
@@ -29996,8 +30039,8 @@ osm:w221264893,,military,38.01536,126.73528,osm
 osm:w221264882,,military,38.01568,126.74470,osm
 osm:w259731127,,military,38.01571,126.86170,osm
 osm:w1507366031,,military,38.01694,126.54891,osm
-osm:w1411358577,제1전차대대,military,38.01705,127.63601,osm
-osm:w1411358578,제1전차대대,military,38.01730,127.63350,osm
+osm:w1411358577,제1전차대대,military,38.01704,127.63601,osm
+osm:w1411358578,제1전차대대,military,38.01721,127.63350,osm
 osm:w616216029,5급양대,military,38.01758,127.36211,osm
 osm:w1324936201,제3포병여단 사령부,military,38.01761,128.36825,osm
 osm:w1411358568,사격장,military,38.01777,127.64277,osm
@@ -30006,6 +30049,7 @@ osm:w616219668,제5군단 사령부,military,38.01823,127.35197,osm
 osm:w616218382,호국금강사,military,38.01825,127.35739,osm
 osm:w259785992,,military,38.01853,126.82211,osm
 osm:w259731122,,military,38.01857,126.86733,osm
+osm:w1595699567,제5보병사단 신병교육대대 사격장,military,38.01887,127.11281,osm
 osm:w1291694279,제5보병사단 신병교육대대,military,38.01996,127.11363,osm
 osm:w1324936202,,military,38.01999,128.37483,osm
 osm:w531292731,,military,38.02000,127.34224,osm
@@ -30013,8 +30057,8 @@ osm:w616218381,5군단 헌병단,military,38.02067,127.35759,osm
 osm:w491758937,,military,38.02094,44.27871,osm
 osm:w531292732,,military,38.02094,127.34055,osm
 osm:w1078088076,,military,38.02102,125.70599,osm
-osm:w1331644156,,military,38.02127,127.10246,osm
 osm:w616254085,5000대대 2사격대,military,38.02127,127.14919,osm
+osm:w1331644156,제5보병사단 군수지원대대,military,38.02129,127.10229,osm
 osm:w1151930489,,military,38.02329,46.31029,osm
 osm:w1320081320,제5포병여단 사령부,military,38.02331,127.37541,osm
 osm:w274944690,,military,38.02333,55.34699,osm
@@ -30720,7 +30764,7 @@ osm:w1329305304,제2보병여단 3대대,military,38.22709,127.17367,osm
 osm:w1302357521,,military,38.22726,127.05826,osm
 osm:w1475469653,제65보병여단 2대대,military,38.22730,127.96656,osm
 osm:r19538125,سالن ورزشی شهید کریم ظاهری,military,38.22737,48.26742,osm
-osm:w243485858,,military,38.22793,127.00618,osm
+osm:w243485858,,military,38.22785,127.00609,osm
 osm:w1302462190,,military,38.22814,127.54217,osm
 osm:w401543892,,military,38.22852,126.96890,osm
 osm:w1298510688,,military,38.22870,127.58152,osm
@@ -30740,10 +30784,10 @@ osm:w402332377,,military,38.23013,127.02509,osm
 osm:w616860385,105포병대대,military,38.23014,127.33542,osm
 osm:w243485856,,military,38.23024,127.00017,osm
 osm:w1302462193,공군 제2방공관제대대,military,38.23033,127.54479,osm
+osm:w1595691200,,military,38.23080,126.99557,osm
 osm:w243488119,,military,38.23096,126.98063,osm
 osm:w1332811950,제638포병대대,military,38.23104,127.26421,osm
 osm:w1302462191,,military,38.23106,127.54515,osm
-osm:w243491991,,military,38.23124,126.99569,osm
 osm:w243488117,,military,38.23135,126.98675,osm
 osm:w1302462192,,military,38.23162,127.54725,osm
 osm:w1289662220,제39보병여단 1대대,military,38.23179,127.47357,osm
@@ -31386,11 +31430,11 @@ osm:w242984775,,military,38.33948,128.01157,osm
 osm:w244627293,,military,38.33949,127.31739,osm
 osm:w249573635,,military,38.33951,127.70305,osm
 osm:w249263190,,military,38.33965,127.99726,osm
+osm:r23165484,Akoğuz Kışlası,military,38.33966,38.39575,osm
 osm:w247040287,,military,38.33969,128.01980,osm
 osm:w242986924,,military,38.33984,127.97488,osm
 osm:w242648112,,military,38.33986,127.24550,osm
 osm:w1283103931,,military,38.33997,40.90545,osm
-osm:r20963386,Malatya İl Jandarma Komutanlığı,military,38.34019,38.39232,osm
 osm:w244627298,,military,38.34026,127.32320,osm
 osm:w249262570,,military,38.34027,127.98503,osm
 osm:w514774757,,military,38.34045,127.92089,osm
@@ -31464,10 +31508,10 @@ osm:w1343675336,,military,38.34677,40.89708,osm
 osm:w235725977,,military,38.34687,126.21710,osm
 osm:w249615786,,military,38.34691,127.63560,osm
 osm:w243218879,,military,38.34696,126.93534,osm
-osm:w729732158,,military,38.34712,38.32566,osm
 osm:w276312927,2. Ordu Komutanlığı,military,38.34716,38.33827,osm
 osm:w245007548,,military,38.34719,127.66108,osm
 osm:w249939550,,military,38.34721,127.71907,osm
+osm:w729732158,,military,38.34722,38.32578,osm
 osm:w170144944,Hamzalı Jandarma Karakolu,military,38.34729,41.16335,osm
 osm:w404869875,,military,38.34733,127.34727,osm
 osm:w242988673,,military,38.34741,127.97898,osm
@@ -32362,11 +32406,13 @@ osm:w257663255,,military,38.76577,41.15853,osm
 osm:w362728530,,military,38.77087,44.26843,osm
 osm:w1561005784,,military,38.77142,126.68653,osm
 osm:w1469158332,대공 진지,military,38.77229,125.61225,osm
+osm:w1595837753,,military,38.77561,125.65952,osm
 osm:w362728535,,military,38.77591,44.29196,osm
 osm:w564622114,,military,38.77599,127.20571,osm
 osm:w1469158467,대공 진지,military,38.77816,125.59528,osm
 osm:w210939729,Yamaç Jandarma Karakol Komutanlığı,military,38.77830,40.44544,osm
 osm:w211016884,Asmakaya Jandarma Karakol Komutanlığı,military,38.77889,41.10393,osm
+osm:w1595837887,,military,38.78077,125.66773,osm
 osm:w1561005783,,military,38.78079,126.68410,osm
 osm:w155039642,,military,38.78183,125.77786,osm
 osm:w1558969321,T.C. Arguvan Kaymakamlığı İlçe Jandarma Komutanlığı,military,38.78198,38.26605,osm
@@ -32392,6 +32438,7 @@ osm:n2420740023,Namae-ri navy base,military,38.80121,128.13908,osm
 osm:w1181387539,,military,38.80189,125.70102,osm
 osm:w532521142,,military,38.80199,128.13800,osm
 osm:w791182122,,military,38.80213,48.09819,osm
+osm:w1598303346,,military,38.80241,125.67472,osm
 osm:w362614061,,military,38.80452,44.08215,osm
 osm:w1181387560,,military,38.80518,125.66721,osm
 osm:w901576755,,military,38.80538,40.67104,osm
@@ -32489,7 +32536,6 @@ osm:w1098218491,,military,38.90373,125.96765,osm
 osm:w90265750,,military,38.90435,125.80143,osm
 osm:w90266098,,military,38.90468,125.77963,osm
 osm:w90266382,,military,38.90476,125.77120,osm
-osm:w1478672597,,military,38.90485,125.29287,osm
 osm:w528931772,,military,38.90507,46.38242,osm
 osm:w1126947612,,military,38.90627,125.52608,osm
 osm:w105501447,,military,38.90738,125.70194,osm
@@ -32567,6 +32613,7 @@ osm:w1081019146,,military,38.94358,125.46638,osm
 osm:w105501449,,military,38.94410,125.63352,osm
 osm:w123237692,,military,38.94444,125.66014,osm
 osm:w350697190,,military,38.94533,39.75987,osm
+osm:w1594897221,,military,38.94604,125.24844,osm
 osm:w1343732000,,military,38.94621,125.61352,osm
 osm:w352791186,Karakoçan Garnizon Komutanlığı,military,38.94867,40.05044,osm
 osm:w105501501,,military,38.94952,125.85608,osm
@@ -32788,6 +32835,7 @@ osm:w194678754,,military,39.10057,40.14742,osm
 osm:w1580273547,,military,39.10119,125.75049,osm
 osm:w500783818,,military,39.10157,125.78074,osm
 osm:w481237136,Hozat İlçe Jandarma Komutanlığı,military,39.10249,39.22978,osm
+osm:w1594892186,,military,39.10364,125.34709,osm
 osm:w824274448,,military,39.10470,46.02238,osm
 osm:w791180525,Border post,military,39.10492,48.29990,osm
 osm:w395882161,Tunceli İl Jandarma Komutanlığı,military,39.10523,39.54030,osm
@@ -32963,7 +33011,7 @@ osm:w1257882104,,military,39.20685,125.62492,osm
 osm:w576397231,,military,39.20789,46.44166,osm
 osm:w1257882126,,military,39.20944,125.62509,osm
 osm:w1257882127,,military,39.21041,125.62395,osm
-osm:w645591113,,military,39.21137,63.71094,osm
+osm:w645591113,,military,39.21192,63.71105,osm
 osm:w1257882163,,military,39.21233,125.62593,osm
 osm:w1257881885,,military,39.21269,125.68528,osm
 osm:w894410532,سایت رادار شهید سرتیپ نادری,military,39.21397,47.98997,osm
@@ -33306,12 +33354,13 @@ osm:w1156920497,,military,39.62564,45.19551,osm
 osm:w602437467,,military,39.62673,45.16455,osm
 osm:w1452918771,Hərbi pvo,military,39.62944,49.02740,osm
 osm:w566038438,,military,39.63344,44.82154,osm
-osm:w290303092,Hərbi hissə \ Çuxanlı,military,39.63867,48.97645,osm
+osm:w290303092,Hərbi hissə \ Çuxanlı,military,39.63867,48.97656,osm
 osm:w481674605,,military,39.63886,45.17160,osm
 osm:w179011221,,military,39.64044,44.82894,osm
 osm:w1452945257,Hərbi Şəhərçik \ Çuxanlı,military,39.64053,48.97487,osm
 osm:w372499182,,military,39.64469,44.47570,osm
 osm:w1159461612,,military,39.64546,44.47970,osm
+osm:w1598298823,Çuxanlı Airfield,military,39.64713,48.98004,osm
 osm:w375952881,Elmalıdere Jandarma Karakol Komutanlığı,military,39.64772,42.32854,osm
 osm:w368484614,Beşgöze Jandarma Karakol Komutanlığı,military,39.64796,40.44438,osm
 osm:w597199143,پایگاه بسیج,military,39.64900,47.93073,osm
@@ -33598,6 +33647,7 @@ osm:w1200829444,,military,39.82700,47.19531,osm
 osm:w276177463,,military,39.82833,127.55390,osm
 osm:w1157937576,,military,39.82872,45.03455,osm
 osm:w1236453162,,military,39.83021,44.62439,osm
+osm:w1593459107,,military,39.83033,124.83478,osm
 osm:w1308798216,Azərbaycan Silahlı Qüvvələri,military,39.83052,46.74554,osm
 osm:w371480923,,military,39.83074,125.73472,osm
 osm:w1570912399,,military,39.83219,127.60480,osm
@@ -34373,7 +34423,7 @@ osm:w395015216,Comandamentul Logistic Întrunit,military,44.37454,26.00360,osm
 osm:w1190037543,Poligonul Botoșești Paia,military,44.38077,23.22880,osm
 osm:w23766879,UM01348,military,44.38186,26.14561,osm
 osm:w231796338,,military,44.38715,33.77673,osm
-osm:w23766695,UM01046,military,44.38735,26.14279,osm
+osm:w23766695,UM01046,military,44.38733,26.14269,osm
 osm:w215523057,Unitatea de Pompieri Apărătorii Patriei,military,44.38782,26.13957,osm
 osm:w84575374,"RoAF 86th Air Base ""Lieutenant Aviator Gheorghe Mociorniță""",military,44.38796,27.72436,osm
 osm:w249631809,,military,44.38822,26.14790,osm
@@ -34423,7 +34473,7 @@ osm:w265926051,,military,44.44393,34.02603,osm
 osm:w23606243,"Școala de Aplicație pentru Ofițeri ""Mihai Viteazu"" a Jandarmeriei Române (Roșu)",military,44.44757,26.01683,osm
 osm:w240611286,,military,44.44828,26.23811,osm
 osm:w1059582480,Centrul Militar Sector 1 București,military,44.44838,26.09590,osm
-osm:w868597816,UM 01035,military,44.44980,26.13670,osm
+osm:w868597816,UM 01035,military,44.44982,26.13650,osm
 osm:w1562173942,,military,44.44991,26.21403,osm
 osm:w374343966,,military,44.45141,33.65427,osm
 osm:w255823667,,military,44.45350,33.66225,osm
@@ -34499,7 +34549,7 @@ osm:w222869020,,military,44.55066,38.05164,osm
 osm:w65155652,,military,44.55094,33.43598,osm
 osm:w117704861,,military,44.55729,33.43900,osm
 osm:w117127528,полигон Казачий,military,44.55881,33.42307,osm
-osm:w560192792,"Baza 90 Transport Aerian Otopeni „Comandor aviator Gheorghe Bănciulescu""",military,44.55972,26.08545,osm
+osm:w560192792,"Baza 90 Transport Aerian Otopeni „Comandor aviator Gheorghe Bănciulescu""",military,44.55956,26.08539,osm
 osm:w948496630,,military,44.56205,40.15033,osm
 osm:w238278517,,military,44.56336,33.41392,osm
 osm:w238278515,,military,44.56359,33.41041,osm
@@ -34792,7 +34842,7 @@ osm:w254704958,,military,45.02290,35.39909,osm
 osm:w268373385,,military,45.02379,35.97362,osm
 osm:w491293192,Обелиск,military,45.02499,39.84648,osm
 osm:w521043887,Войска национальной гвардии (Росгвардия),military,45.02522,38.97379,osm
-osm:w169304031,ІП-5,military,45.02958,36.21962,osm
+osm:w169304031,ІП-5,military,45.02976,36.21953,osm
 osm:w240704959,Военный городок № 80,military,45.03285,35.36245,osm
 osm:w30711889,,military,45.03422,35.96575,osm
 osm:w890761603,Cercul Militar Județean Gorj,military,45.03515,23.27708,osm
@@ -34895,8 +34945,8 @@ osm:w119561408,,military,45.20445,33.38586,osm
 osm:w1123146676,,military,45.20866,36.63677,osm
 osm:w161629795,ВЧ 21870,military,45.20991,39.66071,osm
 osm:w122302153,,military,45.21511,33.37085,osm
-osm:w366645074,"Boboc Air Base, Buzău",military,45.21673,26.96589,osm
 osm:w122296956,,military,45.21679,33.38338,osm
+osm:w366645074,"Boboc Air Base, Buzău",military,45.21704,26.96551,osm
 osm:w157652588,Районный военкомат,military,45.21858,39.68837,osm
 osm:w88116332,,military,45.21975,26.41353,osm
 osm:w916529476,,military,45.22091,26.41086,osm
@@ -34972,7 +35022,7 @@ osm:w432917960,,military,45.34778,32.49758,osm
 osm:w264283870,,military,45.34790,32.49788,osm
 osm:r7110504,,military,45.34841,32.49595,osm
 osm:w113944967,В/Ч А0669,military,45.35143,36.59719,osm
-osm:w178207208,,military,45.35174,36.47935,osm
+osm:w178207208,,military,45.35176,36.47936,osm
 osm:w791251063,,military,45.35484,36.37829,osm
 osm:n2824087706,Sovyetskiy Air Base,military,45.35546,34.94322,osm
 osm:w186716260,Военкомат,military,45.35807,40.69540,osm
@@ -35161,7 +35211,7 @@ osm:w1270394987,,military,45.84700,34.31273,osm
 osm:w1087235781,,military,45.85289,33.71563,osm
 osm:w670923530,,military,45.85621,25.66121,osm
 osm:w309401857,,military,45.85974,40.06140,osm
-osm:r16833321,Тихорецкая учебная авиационная база,military,45.86321,40.09009,osm
+osm:r16833321,Тихорецкая учебная авиационная база,military,45.86321,40.09010,osm
 osm:w486592480,,military,45.86720,23.33157,osm
 osm:r3809103,Unitatea Militară 01794,military,45.86824,22.90359,osm
 osm:w266931897,,military,45.86828,34.46904,osm
@@ -35386,14 +35436,15 @@ osm:w913642647,,military,46.71251,38.27426,osm
 osm:w1056853924,,military,46.72413,38.27496,osm
 osm:w483967635,,military,46.72803,25.61290,osm
 osm:w790326128,Группа ПСК,military,46.73139,38.28011,osm
-osm:w155861873,Kuchurgan automobile border crossing,military,46.73713,29.97454,osm
-osm:w88175591,Unitatea Militară 01463,military,46.74444,23.51330,osm
+osm:w155861873,Kuchurgan automobile border crossing,military,46.73701,29.97463,osm
+osm:w88175591,Unitatea Militară 01463,military,46.74475,23.51324,osm
 osm:w669995438,,military,46.74701,23.51143,osm
 osm:w484654952,,military,46.75138,25.58742,osm
 osm:w594308113,Poligon Florești Nord,military,46.75402,23.47726,osm
 osm:w286098416,Comandamentul Diviziei 4 Infanterie Gemina,military,46.76966,23.59989,osm
+osm:r23142398,Centrul 88 Mentenanță „Ardealul”,military,46.77165,23.66436,osm
 osm:w1547800772,Unitate Militara,military,46.77201,24.74876,osm
-osm:w277372536,Regimentul 317 Cercetare Vlădeasa,military,46.77301,23.66413,osm
+osm:r23142397,Regimentul 317 Cercetare Vlădeasa,military,46.77414,23.66319,osm
 osm:w963404123,,military,46.78134,24.69654,osm
 osm:w1121140572,Sectorul Poliției de Frontieră Leușeni,military,46.79579,28.15570,osm
 osm:w1116320644,,military,46.79613,36.73857,osm
@@ -35411,7 +35462,6 @@ osm:w1076745766,Teritoriul fostei Unități militare 1013 al Inspectoratului Na�
 osm:w707821643,В/Ч,military,46.83540,29.60507,osm
 osm:w1566130247,В/Ч 80691,military,46.83601,29.52121,osm
 osm:w1566089448,СМВЧ 2101,military,46.83616,29.52292,osm
-osm:w706625602,,military,46.83623,29.58674,osm
 osm:w707583798,В/Ч 20365,military,46.83629,29.48450,osm
 osm:w706633528,,military,46.83678,29.58938,osm
 osm:w127369909,Zernograd Air Base,military,46.83680,40.37295,osm
@@ -35454,15 +35504,17 @@ osm:w967814535,Apărare Antiaeriană (abandonată),military,46.90520,28.78137,os
 osm:w221196813,,military,46.91177,26.99664,osm
 osm:w334682572,Batalionul 634 Infanterie „Mareşal Józef Pilsudski”,military,46.91434,26.40276,osm
 osm:w291869057,Poligon Dealul Vulpii,military,46.92118,26.41975,osm
+osm:w1597885870,Cercul Militar Forțe Terestre,military,46.92863,26.92274,osm
 osm:w185265485,Kulbakine Air Base,military,46.92973,32.08207,osm
 osm:w286250648,Centrul Militar Județean Neamț,military,46.93173,26.36373,osm
 osm:w1359817282,,military,46.93214,26.91231,osm
-osm:w288290435,Unitatea Militara 1408,military,46.93214,26.93379,osm
+osm:w288290435,UM 1408,military,46.93246,26.93447,osm
 osm:w1359817277,,military,46.93328,26.91652,osm
-osm:w1484730068,,military,46.93523,26.93380,osm
+osm:w1484730068,,military,46.93525,26.93384,osm
 osm:w1299288398,,military,46.93786,32.08514,osm
 osm:w721892383,,military,46.94303,32.07734,osm
 osm:w1299288399,,military,46.94704,32.09501,osm
+osm:w1598495744,UM 01769,military,46.94910,26.92246,osm
 osm:w1263744154,,military,46.95020,29.70545,osm
 osm:r16942187,Tabăra Militară Permanentă nr. 136,military,46.95154,28.87777,osm
 osm:w903567425,Batalionul 6 Antiaerian al Regimentului de Rachete Antiaeriene,military,46.95394,28.69101,osm
@@ -36132,7 +36184,6 @@ osm:w1371943891,,military,48.50514,39.34980,osm
 osm:w1192604650,ДІТ,military,48.50892,26.65811,osm
 osm:w1434872116,,military,48.51016,34.61722,osm
 osm:w1434872114,,military,48.51040,34.61717,osm
-osm:w204143252,,military,48.51336,24.52884,osm
 osm:w1192604649,ДІТ,military,48.51792,26.66811,osm
 osm:w170975870,Kolomyia Air Base,military,48.53038,25.12242,osm
 osm:w121513289,,military,48.53140,39.38794,osm
@@ -36154,15 +36205,11 @@ osm:w330720950,,military,48.59013,35.06333,osm
 osm:w295712273,,military,48.60050,39.18069,osm
 osm:w295673142,,military,48.60865,39.23450,osm
 osm:n5370540927,,military,48.61891,29.27776,osm
-osm:w401873071,,military,48.62697,24.70214,osm
 osm:w1234672885,,military,48.62875,35.28837,osm
-osm:w317688439,,military,48.63043,24.58261,osm
 osm:w1273250431,,military,48.64575,38.28144,osm
 osm:w394907014,,military,48.65678,28.86948,osm
-osm:w401873072,,military,48.65953,24.79887,osm
 osm:r3247033,,military,48.67026,35.40068,osm
 osm:r11987575,Військова частина 2269 НГУ,military,48.67363,33.12847,osm
-osm:w401873070,,military,48.67382,24.79637,osm
 osm:w124200033,Oleksandriya Helicopter Base,military,48.67863,33.17734,osm
 osm:r10158044,,military,48.71536,35.37457,osm
 osm:w232179534,,military,48.73664,35.31973,osm
@@ -36255,7 +36302,7 @@ osm:w1258661582,Ochrané pásmo I. stupňa,military,49.09191,19.72477,osm
 osm:n1536969481,,military,49.09392,19.40394,osm
 osm:w368673422,Vojenský priestor po Sovietskej armáde,military,49.09398,19.40334,osm
 osm:w1258661583,Ochrané pásmo I. stupňa,military,49.09469,19.73640,osm
-osm:w1068391608,,military,49.09695,19.60148,osm
+osm:w1068391608,,military,49.09696,19.60165,osm
 osm:w30697633,,military,49.09858,22.87886,osm
 osm:w294038535,,military,49.10326,22.64563,osm
 osm:w1049545604,Střelnice,military,49.10775,17.81025,osm
@@ -36385,7 +36432,7 @@ osm:n5191834226,Забетонований ДОТ,military,49.47796,25.33521,osm
 osm:w230002153,Muniční sklady AČR,military,49.48101,15.61868,osm
 osm:w760265175,Kalynivka Air Base,military,49.48579,28.53934,osm
 osm:n8929322429,Шкільний тир,military,49.51244,22.76574,osm
-osm:w886437071,,military,49.51418,34.54178,osm
+osm:w886437071,,military,49.51424,34.54195,osm
 osm:w148732836,Muniční sklady AČR,military,49.51705,17.99110,osm
 osm:w1239300407,дзот,military,49.51941,26.26190,osm
 osm:n4255490466,Великі ями до Веселого,military,49.52045,39.47716,osm
@@ -36447,6 +36494,7 @@ osm:w1562690760,,military,49.63671,17.64663,osm
 osm:w311887734,,military,49.63984,34.46205,osm
 osm:w1018828488,Placówka Bieszczadzkiego Oddziału Straży Granicznej w Huwnikach,military,49.65176,22.71183,osm
 osm:r437075,Vojenský újezd Libavá,military,49.66870,17.52870,osm
+osm:w1593342075,21. Lekki Batalion Górski w Wojnarowej,military,49.66902,20.91034,osm
 osm:n5591132260,,military,49.67282,17.49687,osm
 osm:w1546781864,Centrum Kompetencji Dronowych,military,49.67537,21.74829,osm
 osm:w167406649,,military,49.67665,27.25334,osm
@@ -36760,7 +36808,7 @@ osm:w1107704726,,military,50.10574,22.01239,osm
 osm:n8024811636,Колишній полигон,military,50.10580,30.99327,osm
 osm:n5539215289,,military,50.10714,19.44159,osm
 osm:w1155373577,,military,50.10879,19.44021,osm
-osm:w232813413,,military,50.10963,19.85733,osm
+osm:w232813413,,military,50.10949,19.85748,osm
 osm:w1000625667,Armáda ČR,military,50.10982,14.39168,osm
 osm:r5843466,K-Am-S 43a,military,50.10989,16.60362,osm
 osm:w230002155,Muniční sklady AČR,military,50.10992,16.60534,osm
@@ -37135,8 +37183,8 @@ osm:w1346216963,"""Sitawina"" explosion site",military,50.43728,21.89214,osm
 osm:w609878395,,military,50.43864,16.68468,osm
 osm:n6284962301,,military,50.43966,19.09640,osm
 osm:w180751899,22 Karpacki Batalion Piechoty Górskiej,military,50.44015,16.68124,osm
-osm:r4082868,МВС України,military,50.44056,30.53469,osm
-osm:r4066852,Department of the State Guard of Ukraine,military,50.44071,30.53312,osm
+osm:r4082868,МВС України,military,50.44059,30.53457,osm
+osm:r4066852,Department of the State Guard of Ukraine,military,50.44073,30.53307,osm
 osm:w1104196508,,military,50.44089,36.12417,osm
 osm:w816466823,,military,50.44148,30.20404,osm
 osm:w816466258,,military,50.44149,30.20475,osm
@@ -37237,7 +37285,7 @@ osm:w1227983099,,military,50.50488,30.85441,osm
 osm:w1227983100,,military,50.50683,30.85185,osm
 osm:r9645737,,military,50.51631,27.78356,osm
 osm:w1154339747,371 Kompania Radiotechniczna,military,50.51776,22.38338,osm
-osm:w450271849,Ośrodek Badania Uzbrojenia Stalowa Wola,military,50.51883,21.96665,osm
+osm:w450271849,Ośrodek Badania Uzbrojenia Stalowa Wola,military,50.51891,21.96668,osm
 osm:w453821942,Wojskowe Centrum Rekrutacji w Nisku,military,50.51966,22.14440,osm
 osm:w401064990,Strzelnica,military,50.52621,22.09005,osm
 osm:w102265934,Garnizon Nisko,military,50.52688,22.12816,osm
@@ -37334,7 +37382,7 @@ osm:w1533342792,,military,50.73132,23.25466,osm
 osm:w1533342791,,military,50.73158,23.25387,osm
 osm:w531033777,,military,50.73914,25.47700,osm
 osm:w520260926,Strzelnica Wałbrzych / Fundacja Przetrwanie,military,50.74182,16.27035,osm
-osm:r14352025,Ośrodek Szkolenia Poligonowego Lipa,military,50.74455,22.00101,osm
+osm:r14352025,Ośrodek Szkolenia Poligonowego Lipa,military,50.74455,22.00110,osm
 osm:n11729772727,Тир,military,50.74838,25.59044,osm
 osm:w1562601476,,military,50.75312,15.04506,osm
 osm:r12018506,Волинський обласний військовий комісаріат,military,50.76036,25.38570,osm
@@ -37494,8 +37542,8 @@ osm:w1268641242,,military,51.08969,35.37504,osm
 osm:w215184380,,military,51.08986,17.01168,osm
 osm:w1268641324,,military,51.09006,35.32252,osm
 osm:w1563595224,,military,51.09068,17.01268,osm
+osm:w310480218,4 Regionalna Baza Logistyczna,military,51.09071,17.00982,osm
 osm:w1578760889,,military,51.09071,31.89816,osm
-osm:w310480218,4 Regionalna Baza Logistyczna,military,51.09073,17.00982,osm
 osm:w579786091,,military,51.09167,17.00893,osm
 osm:w907034341,Wieża obserwacyjna Straży Granicznej,military,51.09263,23.85982,osm
 osm:w1578760887,Контроль заходу на посадку,military,51.09283,31.90140,osm
@@ -38161,7 +38209,7 @@ osm:w788030121,JW 3561,military,52.19909,21.04587,osm
 osm:w867814610,Służba Ochrony Państwa,military,52.19954,20.99511,osm
 osm:w1385485420,,military,52.20314,32.20434,osm
 osm:w973147211,,military,52.20408,20.36574,osm
-osm:w373975687,,military,52.20470,18.25599,osm
+osm:w373975687,,military,52.20469,18.25592,osm
 osm:w1191662694,,military,52.20582,24.34374,osm
 osm:w283029209,General Staff of the Polish Armed Forces,military,52.20887,21.01179,osm
 osm:w239404426,памежны пункт пропуску,military,52.20971,31.41830,osm
@@ -38172,7 +38220,7 @@ osm:w996717192,,military,52.21159,21.02566,osm
 osm:w23470723,,military,52.21182,21.01227,osm
 osm:w128672630,10 Pułk Samochodowy,military,52.21233,21.04376,osm
 osm:n11757250262,Strzelnica,military,52.21265,21.28188,osm
-osm:w1339303432,,military,52.21271,20.98111,osm
+osm:w1339303432,,military,52.21272,20.98112,osm
 osm:w1408455775,,military,52.21272,21.02481,osm
 osm:w321065531,Ośrodek Sprawności Fizycznej,military,52.21286,20.94578,osm
 osm:w789018571,8-ая пагранічная застава «Агароднікі» імя І.П.Бяляева,military,52.21287,23.33706,osm
@@ -38285,7 +38333,7 @@ osm:w498755924,,military,52.29677,21.07432,osm
 osm:w498755906,,military,52.29679,21.07235,osm
 osm:w1281986513,,military,52.29700,17.03024,osm
 osm:w498755907,,military,52.29736,21.07289,osm
-osm:w782836050,Military Institute of Armament Technology,military,52.30041,21.17402,osm
+osm:w782836050,Military Institute of Armament Technology,military,52.30046,21.17398,osm
 osm:w713925858,Зябраўка,military,52.30201,31.16292,osm
 osm:w1385485399,,military,52.30295,32.22739,osm
 osm:w908674936,,military,52.30441,16.28836,osm
@@ -38387,7 +38435,7 @@ osm:w762459395,,military,52.42345,16.86439,osm
 osm:w99761801,,military,52.42352,20.99366,osm
 osm:w459015214,Гомельская памежная група в/ч 1242,military,52.42438,30.92363,osm
 osm:w241461821,Ваенкамат,military,52.42461,31.32005,osm
-osm:w408161938,2 Mazowiecki Pułk Saperów,military,52.42511,20.67396,osm
+osm:w408161938,2 Mazowiecki Pułk Saperów,military,52.42515,20.67372,osm
 osm:w449040364,Стрэлбішча «Прамень»,military,52.42522,30.88516,osm
 osm:w587826912,,military,52.42561,15.18703,osm
 osm:w1388638436,,military,52.42584,31.01698,osm
@@ -38409,7 +38457,7 @@ osm:w1381621817,,military,52.43477,31.00065,osm
 osm:w117738691,Strzelnica,military,52.43620,15.17608,osm
 osm:w194506511,JW 5700/ 17 Wielkopolska Brygada Zmechanizowana,military,52.43648,15.56910,osm
 osm:w117738690,,military,52.43822,15.21102,osm
-osm:w182429122,Centrum Kształcenia Służby Wywiadu Wojskowego,military,52.44069,20.80081,osm
+osm:w182429122,Centrum Kształcenia Służby Wywiadu Wojskowego,military,52.44044,20.80129,osm
 osm:w414861872,Obozowisko Nr 4,military,52.44085,15.20617,osm
 osm:w408399714,,military,52.44178,20.67204,osm
 osm:w307435871,,military,52.44210,15.21829,osm
@@ -38529,16 +38577,16 @@ osm:w355845246,Мішэнь у выглядзе ўзлётна-пасадачн�
 osm:w1321845155,,military,52.73488,15.22375,osm
 osm:w1089887463,,military,52.73710,32.17125,osm
 osm:w1301681385,Buffer zone at the Polish-Belarusian border,military,52.73822,23.92923,osm
-osm:r14512831,войсковая часть №30688,military,52.73846,32.21933,osm
+osm:r14512831,войсковая часть №30688,military,52.73838,32.21943,osm
 osm:w643069312,,military,52.74002,32.02566,osm
 osm:w1418132403,,military,52.74383,15.25272,osm
 osm:r14240769,,military,52.74414,32.24818,osm
 osm:w908177550,Танкавая калона,military,52.74424,24.88160,osm
 osm:r14240768,,military,52.74548,32.25379,osm
-osm:r14240770,войсковая часть №12721,military,52.74600,32.25001,osm
+osm:r14240770,войсковая часть №12721,military,52.74585,32.25014,osm
 osm:w908177549,Артылерыйская пазіцыя,military,52.74732,24.87148,osm
-osm:r7351123,"Air Force Polygon №210 ""Ryzhany""",military,52.75692,24.89401,osm
-osm:w1089890996,Военкомат города Клинцы,military,52.75864,32.21886,osm
+osm:r7351123,"Air Force Polygon №210 ""Ryzhany""",military,52.75697,24.89400,osm
+osm:w1089890996,Военкомат города Клинцы,military,52.75866,32.21882,osm
 osm:w908177548,Мішэнае поле з бранятэхнікай,military,52.76127,24.88010,osm
 osm:w543873582,"174th training ground of the Air Force and Air Defense Forces ""Damanava""",military,52.76855,25.66499,osm
 osm:w908177547,Стрэльбішча,military,52.77065,24.88460,osm
@@ -38635,7 +38683,7 @@ osm:r20152322,,military,52.98902,36.04616,osm
 osm:w283588247,,military,52.99019,36.04060,osm
 osm:w1168833956,,military,52.99806,35.98220,osm
 osm:w247793870,M/U 36857: 3666th aviation technical warehouse,military,52.99867,27.57407,osm
-osm:w983418564,,military,53.00089,18.62917,osm
+osm:w983418564,,military,53.00091,18.62915,osm
 osm:w173579798,,military,53.00677,27.53747,osm
 osm:w112953735,в/ч 18662,military,53.00833,27.53874,osm
 osm:w173579785,,military,53.00837,27.54109,osm
@@ -38725,7 +38773,7 @@ osm:w181654995,Wojskowe Zakłady Lotnicze Nr 2 w Bydgoszczy,military,53.11095,17
 osm:n5401283864,ДАК,military,53.11106,25.96476,osm
 osm:w413868689,БПРМ,military,53.11163,26.07359,osm
 osm:n5401283863,ДАК,military,53.11168,25.96549,osm
-osm:w305189058,Jednostka Wojskowa,military,53.11230,17.96293,osm
+osm:w305189058,Jednostka Wojskowa,military,53.11232,17.96293,osm
 osm:w1453408527,,military,53.11252,29.23054,osm
 osm:r14070691,,military,53.11319,25.97762,osm
 osm:w395442986,Magazyny Wojskowe,military,53.11328,17.95495,osm
@@ -38915,8 +38963,9 @@ osm:w882853406,,military,53.36329,14.58696,osm
 osm:w1380218140,Drogowy Odcinek Lotniskowy Wielbark,military,53.36683,20.78887,osm
 osm:n4947010540,ДАК,military,53.37422,25.99150,osm
 osm:w42784002,,military,53.37603,14.61202,osm
+osm:w1597844776,Стрельбище,military,53.37672,28.49367,osm
 osm:w267048412,Wieża wojskowa w Sadku,military,53.38428,20.72939,osm
-osm:w320382300,Drawsko Combat Training Center,military,53.38817,15.80578,osm
+osm:w320382300,Drawsko Combat Training Center,military,53.38914,15.80591,osm
 osm:w369499715,12. Baza Bezzałogowych Statków Powietrznych,military,53.39020,16.08751,osm
 osm:w665130571,,military,53.39337,16.12943,osm
 osm:n1042033907,Mirosławiec,military,53.39510,16.08280,osm
@@ -39015,8 +39064,10 @@ osm:w1106594516,,military,53.64146,14.07629,osm
 osm:n5017844497,,military,53.64210,21.55522,osm
 osm:w126442926,Ferdinand-von-Schill-Kaserne,military,53.64383,14.05064,osm
 osm:w39122706,Воінская часць №41780,military,53.64415,23.83573,osm
+osm:w1595409208,,military,53.64433,23.83744,osm
 osm:w39122703,Казарма,military,53.64513,23.83746,osm
-osm:w39122702,Казарма,military,53.64575,23.83670,osm
+osm:w276644079,,military,53.64536,23.83470,osm
+osm:w39122702,,military,53.64575,23.83670,osm
 osm:w1162443355,,military,53.64914,23.77058,osm
 osm:r4459514,6th Guards Kiev-Berlin Mechanized Brigade,military,53.65029,23.76600,osm
 osm:r7687940,,military,53.65030,17.52614,osm
@@ -39108,7 +39159,7 @@ osm:w510715274,Дырэктрыса БМП,military,53.86362,23.93668,osm
 osm:w135413848,,military,53.86395,27.68098,osm
 osm:r5894722,дывізіён 15-й зенітнай ракетнай брыгады,military,53.86492,27.07919,osm
 osm:r5894721,,military,53.86606,27.07241,osm
-osm:w579903324,в/ч 35703,military,53.86632,27.63880,osm
+osm:w579903324,в/ч 35703,military,53.86633,27.63885,osm
 osm:r5894720,,military,53.86697,27.07075,osm
 osm:w168289921,в/ч 5448,military,53.86805,27.57268,osm
 osm:w501159286,,military,53.86842,27.62113,osm
@@ -39137,7 +39188,7 @@ osm:w690999681,,military,53.89999,27.58123,osm
 osm:w1316608779,Straż Graniczna,military,53.90198,14.23461,osm
 osm:w1011386868,,military,53.90295,25.26812,osm
 osm:w775793110,,military,53.90319,14.24453,osm
-osm:w477564524,СПБТ «Алмаз» МУС,military,53.90407,27.53081,osm
+osm:w477564524,СПБТ «Алмаз» МУС,military,53.90406,27.53082,osm
 osm:w1004050574,Straż Graniczna,military,53.90487,23.25063,osm
 osm:w454888228,УУС Мінскай вобласці,military,53.90679,27.51824,osm
 osm:w431142031,,military,53.90764,27.51302,osm
@@ -39484,7 +39535,7 @@ osm:w164757072,Ośrodek Szkolenia Poligonowego Wojsk Specjalnych Strzepcz,milita
 osm:w442187244,,military,54.47484,26.89502,osm
 osm:w1173420336,,military,54.47570,17.03256,osm
 osm:w493609349,,military,54.47793,26.78218,osm
-osm:w430077170,Instalacja Przeciwrakietowa Aegis Ashore Missile Defense System w Redzikowie,military,54.47807,17.10863,osm
+osm:w430077170,Instalacja Przeciwrakietowa Aegis Ashore Missile Defense System w Redzikowie,military,54.47801,17.10868,osm
 osm:w595830784,Air defence,military,54.47978,19.91712,osm
 osm:w807971941,,military,54.48440,25.64697,osm
 osm:w1330889887,,military,54.48700,24.99723,osm
@@ -39731,6 +39782,7 @@ osm:w55718067,,military,54.72263,20.55629,osm
 osm:w44446644,в/ч 15029,military,54.72424,20.42421,osm
 osm:w1557630035,,military,54.72639,19.94777,osm
 osm:w131289866,,military,54.72695,20.17118,osm
+osm:w1593731635,,military,54.72835,20.56246,osm
 osm:w649137360,,military,54.72872,19.99787,osm
 osm:w549766073,,military,54.72886,19.99397,osm
 osm:w649137359,,military,54.72921,19.98858,osm
@@ -40153,7 +40205,7 @@ osm:w167268674,,military,56.88481,21.18328,osm
 osm:w167691609,,military,56.88956,21.16880,osm
 osm:r10919821,,military,56.89311,14.73009,osm
 osm:w206967462,Zemessardze,military,56.90757,23.93397,osm
-osm:w217106883,Nodrošinājuma pavēlniecība,military,56.92294,24.09056,osm
+osm:w217106883,Nodrošinājuma pavēlniecība,military,56.92294,24.09057,osm
 osm:w952357797,,military,56.93881,21.91687,osm
 osm:w627899624,,military,56.93939,24.06269,osm
 osm:r12748292,NATO Strategic Communications Centre of Excellence,military,56.94592,24.07539,osm
@@ -40234,19 +40286,19 @@ osm:w1233282660,,military,57.73547,27.43410,osm
 osm:w443239509,,military,57.74772,18.63639,osm
 osm:w443238288,,military,57.74796,18.65798,osm
 osm:w233385324,,military,57.75804,22.60087,osm
-osm:w282688042,,military,57.76350,26.78863,osm
+osm:w282688042,,military,57.76340,26.78883,osm
 osm:w441795983,,military,57.76352,19.03381,osm
 osm:w441795982,,military,57.76627,19.03365,osm
 osm:w545794170,Kaitseliidu Valgamaa malev,military,57.77235,26.04402,osm
-osm:r10442832,Nursipalu harjutusväli,military,57.79272,26.79988,osm
+osm:r10442832,Nursipalu harjutusväli,military,57.79227,26.79975,osm
 osm:w1203910649,,military,57.79302,27.22404,osm
 osm:w1453824182,Ruhnu kordon,military,57.80023,23.25990,osm
-osm:w26383112,,military,57.81133,26.94960,osm
+osm:w26383112,,military,57.81114,26.95028,osm
 osm:w1362259895,,military,57.81193,26.95123,osm
 osm:w282677135,,military,57.81639,26.84345,osm
 osm:w282677130,,military,57.81789,26.84215,osm
 osm:w282677139,,military,57.81932,26.84007,osm
-osm:w282667360,,military,57.82142,26.83897,osm
+osm:w282667360,,military,57.82138,26.83897,osm
 osm:w399879152,,military,57.82326,27.02050,osm
 osm:w276559309,Taara sõjaväelinnak,military,57.82437,27.02326,osm
 osm:w184111557,,military,57.82600,27.02060,osm
@@ -40366,13 +40418,13 @@ osm:w969806263,"Погранзастава ""Кукин берег""",military,5
 osm:w1237115606,,military,59.04855,23.16413,osm
 osm:w771056585,,military,59.06192,18.10664,osm
 osm:w1293021650,,military,59.06224,24.08085,osm
-osm:r10694827,Berga skjutfält,military,59.06248,18.12505,osm
+osm:r10694827,Berga skjutfält,military,59.06351,18.12619,osm
 osm:w1293021649,Piirsalu taktikaala,military,59.06830,24.06920,osm
 osm:w35764938,,military,59.06916,18.10835,osm
 osm:w282754807,Totalförsvarets forskningsinstitut,military,59.07380,17.83521,osm
 osm:w35764937,,military,59.07393,18.10697,osm
 osm:n472665840,Berga Navy Base,military,59.07407,18.13989,osm
-osm:r10694831,Amfibieregementets skjutfält,military,59.07458,18.13448,osm
+osm:r10694831,Amfibieregementets skjutfält,military,59.07536,18.13648,osm
 osm:w35764936,,military,59.07759,18.11545,osm
 osm:w206561471,,military,59.07931,26.51886,osm
 osm:w35764935,,military,59.08021,18.11794,osm
@@ -40527,7 +40579,7 @@ osm:w272354715,,military,59.51437,17.77518,osm
 osm:w272354705,,military,59.51437,17.77627,osm
 osm:w81177858,,military,59.51458,17.77796,osm
 osm:w272354710,,military,59.51513,17.77795,osm
-osm:r10627069,Kungsängens garnison,military,59.51538,17.77827,osm
+osm:r10627069,Kungsängens garnison,military,59.51538,17.77762,osm
 osm:w272354708,,military,59.51568,17.77796,osm
 osm:w272354713,,military,59.51622,17.77795,osm
 osm:w929672947,Skjutbana,military,59.52464,15.10345,osm
@@ -41275,7 +41327,7 @@ osm:w1027326910,Grytans skjufält,military,63.11154,14.84479,osm
 osm:w930194170,Grytans läger,military,63.11281,14.83419,osm
 osm:w776067415,,military,63.13826,17.31140,osm
 osm:w776062264,Tjärnmyrans skjutfält,military,63.14028,17.29843,osm
-osm:w167472989,,military,63.18047,14.44977,osm
+osm:w167472989,,military,63.18055,14.44996,osm
 osm:w304300418,,military,63.18587,17.40034,osm
 osm:r10930715,Dagsådalens övningsområde,military,63.21973,14.69960,osm
 osm:r10930716,Dagsådalens skjutfält,military,63.23339,14.70922,osm
@@ -41340,6 +41392,9 @@ osm:w270900071,Arvidsjaurs skjutfält,military,65.55304,19.11187,osm
 osm:w326199059,Taivalkosken KAVA-tutka-asema,military,65.56217,28.19187,osm
 osm:w340995230,,military,65.56307,22.38568,osm
 osm:w423233942,Norrlands dragonregemente,military,65.58088,19.16455,osm
+osm:n14539961638,,military,65.69492,21.76149,osm
+osm:n14539961639,,military,65.69499,21.76213,osm
+osm:n14539955678,Krigsflygfält 31 Unbyn avvecklat,military,65.69911,21.75636,osm
 osm:r9453774,Bodens södra skjutfält,military,65.74095,21.52107,osm
 osm:w1356124004,,military,65.74181,21.51650,osm
 osm:w1356124005,,military,65.74236,21.51196,osm
@@ -42050,7 +42105,7 @@ osm:w168877496,,oilgas,24.21114,49.01177,osm
 osm:w168877533,,oilgas,24.21150,48.98430,osm
 osm:w168877539,,oilgas,24.21445,48.98021,osm
 osm:w168877519,,oilgas,24.21479,49.05010,osm
-osm:w904880843,Al Dabb'iya Surface Faciliries,oilgas,24.21697,54.14488,osm
+osm:w904880843,Al Nouf Surface Facilities,oilgas,24.21697,54.14488,osm
 osm:w168877532,,oilgas,24.21782,49.07545,osm
 osm:w168877523,,oilgas,24.21822,49.00472,osm
 osm:w168877530,,oilgas,24.21863,49.02907,osm
@@ -42247,7 +42302,9 @@ gem:gem_oilgas_extraction.xlsx:1054,Hawiyah Gas Field (Saudi Arabia),oilgas,24.8
 osm:w1075202230,,oilgas,24.80251,53.66864,osm
 osm:w1075202247,,oilgas,24.80564,53.72608,osm
 osm:w1075202227,,oilgas,24.80661,53.68884,osm
+osm:w196544115,Hawiyah Natural Gas Plant,oilgas,24.80788,49.41556,osm
 osm:w1075202220,,oilgas,24.80888,53.60190,osm
+osm:w196543843,Hawiyah Gas Plant,oilgas,24.81168,49.35676,osm
 osm:w1075202218,,oilgas,24.81352,53.60941,osm
 osm:w1075202243,,oilgas,24.81570,53.73053,osm
 osm:w1075202242,,oilgas,24.82297,53.71852,osm
@@ -44142,7 +44199,6 @@ osm:w1497959459,,oilgas,26.11411,50.59487,osm
 osm:w289418291,Bahrain Oil Refinery,oilgas,26.11553,50.60678,osm
 gem:gem_oilgas_extraction.xlsx:882,Abqaiq Oil Field (Saudi Arabia),oilgas,26.16870,49.78410,gem
 gem:gem_lng_terminals.xlsx:815,Bahrain Hidd FLNG Terminal,oilgas,26.21043,50.70314,gem
-osm:w664669256,ارامكو,oilgas,26.33960,43.76190,osm
 gem:gem_oilgas_extraction.xlsx:1015,El Sharara Oil Field (Libya),oilgas,26.39400,11.93600,gem
 gem:gem_oilgas_extraction.xlsx:885,Abu Attifel Oil and Gas Field (Libya),oilgas,26.41800,18.37000,gem
 osm:w569090066,NC186,oilgas,26.43133,11.84996,osm
@@ -44558,7 +44614,6 @@ osm:w675833976,,oilgas,30.17146,50.37830,osm
 osm:w710611738,,oilgas,30.17464,50.91461,osm
 osm:w675833963,,oilgas,30.17662,50.31529,osm
 osm:w1450393874,South Rumaila Oil Field,oilgas,30.17798,47.39628,osm
-osm:w1566735925,,oilgas,30.17839,47.38911,osm
 osm:w1566735924,,oilgas,30.18207,47.38802,osm
 osm:w710612123,,oilgas,30.18773,50.91640,osm
 osm:w710612100,,oilgas,30.18821,50.89017,osm
@@ -44791,6 +44846,7 @@ osm:w692410708,,oilgas,30.37721,50.61198,osm
 osm:w692410707,,oilgas,30.37732,50.61201,osm
 osm:w692410705,,oilgas,30.37755,50.61245,osm
 osm:w692410591,,oilgas,30.37756,50.59081,osm
+osm:w1596564842,,oilgas,30.37766,47.61870,osm
 osm:w692410709,,oilgas,30.37805,50.61240,osm
 osm:w673443120,,oilgas,30.37818,50.18584,osm
 osm:w692410593,,oilgas,30.37919,50.59222,osm
@@ -45245,7 +45301,6 @@ osm:r20151944,Majnoon Oil Field,oilgas,31.07961,47.62036,osm
 osm:w940276597,Dhi Qar Oil Company,oilgas,31.08243,46.29995,osm
 osm:w1533483088,,oilgas,31.08863,47.27178,osm
 osm:w62325452,Arab Potash Refinery,oilgas,31.09322,35.51486,osm
-osm:w1528722159,,oilgas,31.10351,47.29604,osm
 gem:gem_oilgas_extraction.xlsx:1146,Marun Oil Field (Iran),oilgas,31.12170,49.30970,gem
 osm:w1474780795,Southern Cluster,oilgas,31.14539,47.87189,osm
 gem:gem_oilgas_extraction.xlsx:932,Azadegan North Oil Field (Iran),oilgas,31.16130,47.79450,gem
@@ -45382,7 +45437,7 @@ osm:w1564176588,Aqeel Qahtan Oxidized Asphalt Plant,oilgas,32.86401,44.72230,osm
 osm:w685800897,شرکت سیلندر پرکنی گاز مایع درمیان,oilgas,32.92224,60.00254,osm
 osm:w1368113203,Hasna Peutroleum,oilgas,32.96514,10.47814,osm
 osm:w1502671905,معمل غاز اللطيفية,oilgas,32.98024,44.36776,osm
-osm:w729244566,مستودع الكرخ,oilgas,32.98710,44.36917,osm
+osm:w729244566,مستودع الكرخ,oilgas,32.98900,44.36667,osm
 osm:w904048634,,oilgas,32.98931,46.17752,osm
 osm:w904056561,,oilgas,32.98983,46.19604,osm
 osm:w904043511,,oilgas,32.99566,46.15474,osm
@@ -45399,47 +45454,24 @@ osm:w904048953,,oilgas,33.01488,46.17749,osm
 osm:w904051245,,oilgas,33.01835,46.14161,osm
 osm:w904050235,,oilgas,33.02245,46.15705,osm
 osm:w904051919,,oilgas,33.02341,46.16999,osm
-osm:w904060145,,oilgas,33.02445,46.10082,osm
 osm:w544773897,شرکت نفت تنگ‌ فنی,oilgas,33.02491,47.76153,osm
-osm:w385753128,,oilgas,33.02635,46.12137,osm
 osm:w904043516,,oilgas,33.02644,46.13730,osm
 gem:gem_oilgas_extraction.xlsx:934,Azar Oil Field (Iran),oilgas,33.02970,46.60750,gem
-osm:w904060144,,oilgas,33.03210,46.10617,osm
 osm:w706467955,,oilgas,33.03297,46.02413,osm
 osm:w904043518,,oilgas,33.03340,46.15236,osm
 osm:w904043517,,oilgas,33.03351,46.14141,osm
 osm:w904060147,,oilgas,33.03667,46.09357,osm
 gem:gem_oilgas_extraction.xlsx:940,Badra Oil Field (Iraq),oilgas,33.03700,46.05600,gem
-osm:w904060910,,oilgas,33.03837,46.11853,osm
-osm:w385753129,,oilgas,33.04016,46.10266,osm
-osm:w904060137,,oilgas,33.04043,46.13275,osm
 osm:w904054920,,oilgas,33.04407,46.22783,osm
-osm:w904063284,,oilgas,33.04608,46.06871,osm
-osm:w385753130,,oilgas,33.04688,46.08418,osm
-osm:w904061238,,oilgas,33.04729,46.09829,osm
-osm:w904060683,,oilgas,33.04883,46.11063,osm
 osm:w1416370664,Badra Oil Field,oilgas,33.05214,46.07754,osm
-osm:w904063281,,oilgas,33.05349,46.03605,osm
-osm:w904064386,,oilgas,33.05659,46.05181,osm
-osm:w385753132,,oilgas,33.05665,46.06593,osm
-osm:w904065559,,oilgas,33.05709,46.08008,osm
 osm:w904064383,,oilgas,33.05718,46.05666,osm
-osm:w385753131,,oilgas,33.06017,46.09066,osm
 osm:w314108085,Abu Kammash Gas Complex 1042,oilgas,33.06284,11.81592,osm
-osm:w385753134,,oilgas,33.06625,46.03976,osm
-osm:w385753133,,oilgas,33.06669,46.05773,osm
-osm:w904065758,,oilgas,33.06712,46.07326,osm
-osm:w904063269,,oilgas,33.06717,46.02556,osm
-osm:w904063276,,oilgas,33.07509,46.02861,osm
-osm:w904064377,,oilgas,33.07601,46.04682,osm
-osm:w904063271,,oilgas,33.07603,46.01673,osm
 osm:w1052146768,RABAN AL SAFINA for Heavy Engineering Equipment,oilgas,33.13957,44.36086,osm
 osm:w1495958739,EBS Petroleum Co. S1 Project,oilgas,33.15532,44.78518,osm
 gem:gem_oilgas_extraction.xlsx:1132,Maleh Kuh Oil and Gas Field (Iran),oilgas,33.20510,47.62910,gem
 osm:w1467574841,East Baghdad Oil Field,oilgas,33.22822,44.77313,osm
 osm:w1447695887,,oilgas,33.25128,43.25131,osm
 osm:w551131529,Oita Petrochemical Complex,oilgas,33.26848,131.67495,osm
-osm:n12911346915,Yoshitake Sangyo Beppu Office,oilgas,33.27064,131.50629,osm
 gem:gem_lng_terminals.xlsx:841,Oita LNG Terminal,oilgas,33.27070,131.70770,gem
 osm:w614730310,JXTG Nippon Oil & Energy,oilgas,33.27227,131.68779,osm
 osm:w4235761,Dora Refinery,oilgas,33.27820,44.43555,osm
@@ -45480,11 +45512,9 @@ osm:w1458530358,,oilgas,34.55363,40.77986,osm
 osm:w1458530360,,oilgas,34.56403,40.76574,osm
 osm:w1458530363,,oilgas,34.57328,40.74206,osm
 osm:w1458530362,,oilgas,34.57571,40.73447,osm
-osm:w1338245624,,oilgas,34.71576,45.21584,osm
 gem:gem_oilgas_extraction.xlsx:1274,Sarqala Oil Field (Iraq),oilgas,34.71610,43.81050,gem
 osm:w150311838,Homs Refinery,oilgas,34.71718,36.63591,osm
 gem:gem_lng_terminals.xlsx:819,Cyprus FSRU,oilgas,34.72024,33.32384,gem
-osm:w1389107959,,oilgas,34.72904,45.16695,osm
 osm:w1373041427,Cyprus Organisation for Storage and Management of Oil Stocks,oilgas,34.72951,33.31663,osm
 osm:w1304147613,کەمپی کەوا چەرمۆ,oilgas,34.73205,45.19751,osm
 osm:w232297339,Sarqala Central Processing Facility,oilgas,34.75498,45.15190,osm
@@ -45585,7 +45615,7 @@ gem:gem_oilgas_extraction.xlsx:1018,Fadeh Oil Field (Syria),oilgas,35.23400,38.4
 osm:w1460841234,,oilgas,35.23565,40.75675,osm
 osm:w1460801871,,oilgas,35.23661,40.73506,osm
 osm:w734413262,Jambur Oil Field,oilgas,35.24039,44.43358,osm
-osm:w1526810685,Jambur North Degassing Station,oilgas,35.25039,44.42526,osm
+osm:w1526810685,Jambur North Degassing Station,oilgas,35.25028,44.42468,osm
 osm:n10015401622,پالایشکده عقاب گریس,oilgas,35.25343,52.23931,osm
 osm:w53805741,شرکت نفت تربت حیدریه,oilgas,35.29417,59.22005,osm
 osm:w1561352631,,oilgas,35.29819,43.97715,osm
@@ -45763,7 +45793,7 @@ osm:w383276911,,oilgas,36.18146,41.02060,osm
 osm:w1464421832,,oilgas,36.18149,41.02029,osm
 osm:w1464421844,,oilgas,36.18236,41.07999,osm
 osm:w1463688497,,oilgas,36.18674,41.01736,osm
-osm:r19166767,,oilgas,36.20122,43.72118,osm
+osm:r19166767,,oilgas,36.20106,43.72082,osm
 gem:gem_oilgas_extraction.xlsx:950,Banan Oil Field (Iraq),oilgas,36.22020,43.71600,gem
 osm:w951769333,انبار شرکت نفت,oilgas,36.22958,59.62833,osm
 osm:w1462389584,,oilgas,36.30747,40.99803,osm
@@ -45927,7 +45957,6 @@ osm:w1467647454,,oilgas,36.47918,40.97871,osm
 osm:w1467647453,,oilgas,36.48116,40.98125,osm
 osm:w308087004,,oilgas,36.48339,42.64421,osm
 osm:w1467271836,,oilgas,36.48362,40.98304,osm
-osm:w367993040,,oilgas,36.48363,44.02615,osm
 gem:gem_oilgas_extraction.xlsx:1041,Gouna Oil Field (Syria),oilgas,36.49590,40.83220,gem
 osm:w238845270,Wailiya Oil Refinery,oilgas,36.49941,42.62494,osm
 osm:w1561359062,,oilgas,36.52547,42.61412,osm
@@ -45944,7 +45973,6 @@ osm:w1561359054,,oilgas,36.63302,42.52963,osm
 osm:w1561359053,,oilgas,36.64285,42.52184,osm
 osm:w1561359052,,oilgas,36.65532,42.51293,osm
 osm:w369402990,,oilgas,36.67876,42.49537,osm
-osm:w1068975794,,oilgas,36.68858,44.07423,osm
 osm:w1068975792,,oilgas,36.69147,44.07296,osm
 osm:w1068975795,,oilgas,36.69181,44.07437,osm
 gem:gem_oilgas_extraction.xlsx:1293,Simrit Oil and Gas Field (Iraq),oilgas,36.69870,43.33960,gem
@@ -45960,12 +45988,8 @@ osm:w299132376,Production Facility-1 (PF1),oilgas,36.77482,43.32644,osm
 osm:w1098748762,SH-6,oilgas,36.77544,43.53995,osm
 osm:w299132374,SH-1 and SH-3,oilgas,36.77634,43.34590,osm
 osm:w299132375,SH-7 well site,oilgas,36.77811,43.35603,osm
-osm:w1098748153,SH-12,oilgas,36.77967,43.42419,osm
-osm:w1098748281,SH-13 and SH-14 Well,oilgas,36.78813,43.45751,osm
-osm:w301620169,SH-10 and SH-11,oilgas,36.78962,43.43788,osm
 osm:w1098748127,SH-16,oilgas,36.79235,43.40645,osm
 osm:w1561357881,,oilgas,36.81209,42.40597,osm
-osm:w479790131,,oilgas,36.81301,43.20161,osm
 osm:n9697433643,Ogaretcı Gıda,oilgas,36.81357,34.66801,osm
 gem:gem_oilgas_extraction.xlsx:1285,Shaikan Oil Field (Iraq),oilgas,36.82920,43.26700,gem
 gem:gem_lng_terminals.xlsx:823,Dörtyol FSRU,oilgas,36.85099,36.12598,gem
@@ -46066,16 +46090,8 @@ osm:w226836306,Galkynysh Gas Well Gas Cleaning Plant No. 1,oilgas,37.11481,62.35
 gem:gem_oilgas_extraction.xlsx:1407,Galkynysh Oil and Gas Project (Turkmenistan),oilgas,37.11620,62.35850,gem
 gem:gem_oilgas_extraction.xlsx:1337,Tawke Oil Field (Iraq),oilgas,37.11700,42.54600,gem
 osm:w605900079,Tawke Oil Field,oilgas,37.13474,42.79377,osm
-osm:w1150112370,,oilgas,37.15588,42.84653,osm
-osm:w1150111992,,oilgas,37.15760,42.86268,osm
-osm:w1150111945,,oilgas,37.15892,42.87004,osm
 osm:w1150111663,,oilgas,37.15949,42.90298,osm
-osm:w1150112369,,oilgas,37.16083,42.85908,osm
-osm:w1150111664,,oilgas,37.16176,42.89014,osm
-osm:w1150111910,,oilgas,37.16687,42.87151,osm
-osm:w1150111322,,oilgas,37.16732,42.91572,osm
 gem:gem_lng_terminals.xlsx:864,Samcheok LNG Terminal,oilgas,37.16830,129.35020,gem
-osm:w1150110896,,oilgas,37.16856,42.93898,osm
 osm:w705029867,한국가스공사 공급시설,oilgas,37.22077,127.08073,osm
 osm:n13334345243,شرکت سیال تجهیز کاسپین,oilgas,37.24046,49.54659,osm
 osm:w840264002,송산하수처리장,oilgas,37.25813,126.74367,osm
@@ -46957,7 +46973,7 @@ osm:w712475517,PGNiG Kopalnia Gazu Ziemnego Burzyn,oilgas,49.88209,21.06878,osm
 osm:w1550115221,,oilgas,49.89957,36.25359,osm
 osm:w1032047899,,oilgas,49.90751,19.48723,osm
 osm:w1032047900,,oilgas,49.90765,19.48812,osm
-osm:w174730735,Unimot Terminale,oilgas,49.90800,19.01701,osm
+osm:w174730735,Unimot Terminale,oilgas,49.90800,19.01718,osm
 osm:w184359536,Паливозаправна станція,oilgas,49.91454,36.28337,osm
 osm:w176540029,Писаревка,oilgas,49.91664,40.19045,osm
 gem:gem_oilgas_extraction.xlsx:1209,Pruchnik-Pantalowice Gas Field (Poland),oilgas,49.91810,22.49870,gem
@@ -47167,7 +47183,6 @@ osm:w278114712,Oil Farm,oilgas,51.40026,30.07525,osm
 osm:w749516425,Kopalnia Ropy Naftowej i Gazu Ziemnego w Amelinie (złoże Glinnik),oilgas,51.42677,22.36894,osm
 osm:w746769184,Tłocznia Gazu Wronów,oilgas,51.46064,22.04967,osm
 gem:gem_oilgas_extraction.xlsx:969,Borzęcin Gas Field (Poland),oilgas,51.47400,16.83570,gem
-osm:w410914224,Podziemny Magazyn Gazu Wierzchowice,oilgas,51.47515,17.30644,osm
 gem:gem_oilgas_extraction.xlsx:1385,Załęcze Gas Field (Poland),oilgas,51.47900,16.78700,gem
 osm:w373860249,PMG Wierzchowice,oilgas,51.48388,17.31917,osm
 osm:w326821838,КС Курская,oilgas,51.49751,36.08280,osm
@@ -47938,6 +47953,7 @@ osm:w833557492,,oilgas,53.91083,15.42978,osm
 osm:n5659163054,Armtek,oilgas,53.91194,27.45788,osm
 osm:n5749761318,Armtek,oilgas,53.91642,27.45170,osm
 osm:n5659163055,Armtek,oilgas,53.91652,27.45170,osm
+osm:w1598714167,,oilgas,53.91834,24.16580,osm
 osm:n5749738436,Армтек,oilgas,53.91930,27.50035,osm
 osm:n5749738504,Armtek,oilgas,53.93429,27.45764,osm
 osm:n5659163053,Armtek,oilgas,53.93798,27.57601,osm
@@ -47988,7 +48004,6 @@ osm:w643910499,Stacja Redukcyjna Gazu,oilgas,54.47138,17.12952,osm
 osm:n4660227818,Armtek,oilgas,54.47298,26.41935,osm
 osm:w605887288,,oilgas,54.48056,20.94918,osm
 osm:w1419445206,,oilgas,54.49047,20.87286,osm
-osm:w168816649,"Węzeł Rozdzielczy Gazu ""Wiczlino""",oilgas,54.50709,18.40349,osm
 osm:w760885876,Butrimonių dujų skirstymo stotis,oilgas,54.50720,24.24144,osm
 osm:n5390918341,Армтек,oilgas,54.51297,26.92860,osm
 osm:w605726641,,oilgas,54.51756,20.74761,osm
@@ -48081,7 +48096,6 @@ osm:w760895434,Pravienos dujų skirstymo stotis,oilgas,54.88230,24.21935,osm
 osm:w760914786,Nemenčinės dujų skirstymo stotis,oilgas,54.89228,25.55419,osm
 osm:w760914778,,oilgas,54.89417,25.61752,osm
 osm:w152307293,,oilgas,54.91183,27.72860,osm
-osm:w375210426,Zapyškio dujų skirstymo stotis,oilgas,54.92687,23.63555,osm
 osm:w627604742,АГРС Светлогорск,oilgas,54.93376,20.19642,osm
 osm:w760895417,,oilgas,54.94231,23.58754,osm
 osm:w922451808,,oilgas,54.95132,24.98711,osm
@@ -48098,8 +48112,6 @@ osm:w768969702,,oilgas,54.95923,23.62069,osm
 osm:w760664916,Janiūnų dujų kompresorių stotis,oilgas,54.96197,24.99780,osm
 osm:w760914780,Pabradės dujų skirstymo stotis,oilgas,54.96520,25.79429,osm
 osm:w760895423,,oilgas,54.96931,23.65082,osm
-osm:w323649894,Lekėčių dujų skirstymo stotis,oilgas,54.97313,23.50078,osm
-osm:w323649895,,oilgas,54.97736,23.91682,osm
 osm:w459008649,Širvintų dujų skirstymo stotis,oilgas,54.99170,24.96880,osm
 osm:w760895440,,oilgas,54.99928,24.97549,osm
 osm:w643633627,ШРП №1,oilgas,55.01607,27.77046,osm
@@ -48115,10 +48127,8 @@ osm:w649885693,ШРП №18,oilgas,55.19861,29.65366,osm
 osm:w760914796,,oilgas,55.22038,26.15608,osm
 osm:w760895442,Tauragės dujų skirstymo stotis,oilgas,55.23287,22.37059,osm
 osm:w760690291,,oilgas,55.24246,22.38688,osm
-osm:w228931338,Ukmergės dujų skirstymo stotis,oilgas,55.26637,24.80164,osm
 osm:w420905954,Kėdainių dujų skirstymo stotis,oilgas,55.27056,23.90471,osm
 osm:w760914795,,oilgas,55.27940,26.24211,osm
-osm:w760702720,,oilgas,55.33851,22.00933,osm
 osm:w762994155,,oilgas,55.34588,24.78650,osm
 osm:w762994166,,oilgas,55.37086,25.01782,osm
 osm:w760723460,Taujėnų dujų skirstymo stotis,oilgas,55.38523,24.75152,osm
@@ -48139,20 +48149,13 @@ osm:r8325691,ЛПДС «Дзісна»,oilgas,55.53230,28.21890,osm
 osm:w839394639,,oilgas,55.54076,21.11843,osm
 osm:w760914791,,oilgas,55.55953,26.45609,osm
 osm:w760914788,Visagino dujų skirstymo stotis,oilgas,55.56700,26.46839,osm
-osm:w331849208,Raguvos dujų skirstymo stotis,oilgas,55.56791,24.64231,osm
 osm:w760828144,,oilgas,55.64058,21.15548,osm
 gem:gem_lng_terminals.xlsx:837,Klaipeda FSRU,oilgas,55.66451,21.13762,gem
 gem:gem_lng_terminals.xlsx:838,Klaipeda Small-Scale LNG Terminal,oilgas,55.72408,21.10112,gem
 osm:w1062459819,РВУ Верхнядзвінскрайгаз,oilgas,55.76593,27.94115,osm
 osm:r15273849,NPS (crude oil pumping station) Skrudaliena,oilgas,55.79953,26.81139,osm
-osm:w762998695,,oilgas,55.80271,21.88396,osm
-osm:w762998696,,oilgas,55.80315,21.88403,osm
-osm:w760682190,Rietavo dujų skirstymo stotis,oilgas,55.80651,21.90907,osm
-osm:w760682188,,oilgas,55.80797,21.90793,osm
-osm:w760682189,,oilgas,55.80820,21.90758,osm
 osm:w404707837,Alksniupių dujų skirstymo stotis,oilgas,55.83012,23.76664,osm
 osm:r4679734,Radviliškio dujų skirstymo stotis,oilgas,55.83377,23.57823,osm
-osm:w243894584,Gegužinės dujų skirstymo stotis,oilgas,55.85441,24.34617,osm
 osm:w1081850717,Naftas bāze,oilgas,55.86914,26.56586,osm
 osm:w1307548325,,oilgas,55.87344,21.28673,osm
 osm:w760904700,,oilgas,55.87802,23.79489,osm
@@ -48167,11 +48170,9 @@ osm:w686484375,,oilgas,55.91695,26.54349,osm
 osm:w760904705,,oilgas,55.95249,22.96225,osm
 osm:w760904707,Daugėlių dujų skirstymo stotis,oilgas,55.97192,22.96652,osm
 osm:w760874776,,oilgas,55.97286,22.85604,osm
-osm:w294879092,Šiaulių dujų skirstymo stotis,oilgas,55.97300,23.31295,osm
 osm:w760895450,,oilgas,55.97972,23.16317,osm
 osm:w760895449,Kužių dujų skirstymo stotis,oilgas,55.98814,23.14807,osm
 osm:w760895452,,oilgas,55.99313,23.31273,osm
-osm:w760682193,Telšių dujų skirstymo stotis,oilgas,55.99411,22.27419,osm
 osm:r8115898,ORLEN Lietuva Būtingės terminalas,oilgas,56.05615,21.10471,osm
 osm:w760828132,,oilgas,56.07446,24.34374,osm
 osm:w760828131,Pasvalio dujų skirstymo stotis,oilgas,56.07487,24.34545,osm
@@ -48184,11 +48185,8 @@ osm:w760877033,,oilgas,56.25689,23.52046,osm
 osm:w760874784,,oilgas,56.25723,22.89034,osm
 osm:w760874783,,oilgas,56.26005,22.88974,osm
 osm:w760877034,,oilgas,56.26381,23.66926,osm
-osm:w760670409,,oilgas,56.26397,24.27576,osm
-osm:w760670408,Kiemėnų dujų apskaitos stotis,oilgas,56.26417,24.27474,osm
 osm:w662231888,,oilgas,56.26726,26.72153,osm
 osm:w662231891,"Gāzes regulēšanas stacija ""Preiļi""",oilgas,56.27203,26.72308,osm
-osm:w575645943,,oilgas,56.28327,24.27253,osm
 osm:w760874772,Naujosios Akmenės dujų skirstymo stotis,oilgas,56.30690,22.91579,osm
 osm:w813713215,,oilgas,56.31541,24.26395,osm
 osm:w813713217,,oilgas,56.31566,24.26671,osm
@@ -49097,6 +49095,7 @@ osm:r14374467,SCCT,port,31.20760,32.35681,osm
 osm:r14374024,Port Said West,port,31.24159,32.29991,osm
 osm:r18432567,נמל אשדוד,port,31.83179,34.65659,osm
 osm:r18432564,Southern Seaport,port,31.84736,34.64936,osm
+osm:w439029082,dar-i-khazineh port,port,31.91400,48.97558,osm
 osm:w325850874,Seaport el-Mreisseh,port,31.95210,19.94425,osm
 osm:w26329709,,port,32.36450,15.21690,osm
 osm:w1080766259,,port,32.66588,14.21597,osm
@@ -49241,7 +49240,7 @@ osm:w803243290,,port,40.13454,128.46151,osm
 osm:w803243380,,port,40.13463,128.47146,osm
 osm:w803243289,,port,40.13687,128.46499,osm
 osm:w819212111,,port,40.48135,129.05717,osm
-osm:r2548157,Port of Ch'ŏngjin,port,41.77559,129.82891,osm
+osm:r2548157,Port of Ch'ŏngjin,port,41.77535,129.82914,osm
 osm:w251119463,,port,42.32139,130.54023,osm
 osm:w230776503,Port of Zarubino,port,42.64217,131.08023,osm
 osm:w1497300597,Port Possiet Bay,port,42.65070,130.80810,osm
@@ -49397,7 +49396,7 @@ osm:w1278724250,,port,55.15569,20.85483,osm
 osm:w724020446,,port,55.65329,21.15809,osm
 osm:r21030625,,port,55.67295,21.14792,osm
 osm:w1286766676,,port,55.68846,21.13863,osm
-osm:w223242127,,port,55.69555,21.13305,osm
+osm:w223242127,,port,55.69561,21.13305,osm
 osm:w220695126,Sölvesborgs ytterhamn,port,56.03587,14.57841,osm
 osm:w1220356774,,port,56.15549,14.82582,osm
 osm:r6040820,Karlshamns Hamn,port,56.15956,14.82290,osm
@@ -49405,7 +49404,7 @@ osm:w108265737,,port,56.16565,15.63165,osm
 osm:w1272520322,,port,56.51507,20.99668,osm
 osm:w229930319,,port,56.51626,20.99104,osm
 osm:w63566335,,port,56.98019,24.09839,osm
-osm:w1300894326,,port,57.01658,24.10620,osm
+osm:w1300894326,,port,57.01653,24.10621,osm
 osm:r2420407,"SIA ""Osta ""Lejasvoleri""""",port,57.01695,24.08529,osm
 osm:r5657405,Freeport of Riga,port,57.02645,24.07046,osm
 osm:n8838495201,Inre hamnen,port,58.59583,16.20823,osm
@@ -49473,7 +49472,7 @@ osm:w757053335,Port of Rauma,port,61.12996,21.45061,osm
 osm:w1349751807,Port of Pori,port,61.59504,21.48897,osm
 osm:w1246915968,Reposaari fishing port,port,61.60555,21.45715,osm
 osm:w310068854,Port of Pori,port,61.63630,21.40258,osm
-osm:w778043360,,port,61.85698,28.92723,osm
+osm:w778043360,,port,61.85703,28.92715,osm
 osm:w1255039457,,port,61.89505,17.34626,osm
 osm:w1321964514,Akonniemen rahtisatama,port,62.27360,27.94112,osm
 osm:n11572144732,,port,62.33492,17.37061,osm
@@ -49825,7 +49824,7 @@ osm:w25912692,Ras Abu Fontas Power and Desalination Plant,power,25.20559,51.6173
 gem:gem_oilgas_power_plants.xlsx:2734,Ras Abu Fontas Peak Generation power plant,power,25.20566,51.61630,gem
 wri:GEODB0005018,Ras Abu Fontas A OCGT Cogen Power Plant Qatar,power,25.20580,51.61740,wri
 wri:GEODB0002017,Al Saliyah GT Power Plant Qatar,power,25.20650,51.39260,wri
-osm:w115326815,Faras Power Plant,power,25.20977,49.28511,osm
+osm:w115326815,Faras Power Plant,power,25.20979,49.28533,osm
 gem:gem_oilgas_power_plants.xlsx:2906,Faras power plant,power,25.21056,49.29026,gem
 osm:w196544836,Uthmaniyah Power Plant,power,25.21182,49.29935,osm
 osm:w385704363,Empower DIFC District Cooling Plant,power,25.21336,55.28456,osm
@@ -50554,10 +50553,10 @@ gem:gem_oilgas_power_plants.xlsx:3419,Hallim Complex power station,power,33.4028
 gem:gem_oilgas_power_plants.xlsx:4010,Hyundai Diesel power plant,power,33.41049,43.27234,gem
 wri:WRI1008705,Sadr,power,33.41780,44.46530,wri
 osm:w1452597754,North Baghdad (Al-Shaheed Ali Sabaa) Diesel Power Station,power,33.41803,44.31035,osm
-osm:w931183326,Al-Sadr Power Plant,power,33.41824,44.46634,osm
 osm:w143026173,Tishreen Thermal Power Plant,power,33.41826,36.68638,osm
 gem:gem_oilgas_power_plants.xlsx:2084,Ali Saba Diesal power station,power,33.41830,44.31233,gem
 wri:GEODB0041666,Teshreen (Tishrin) Thermal Power Project Syria,power,33.41860,36.68610,wri
+osm:w931183326,Al-Sadr Power Plant,power,33.41888,44.46678,osm
 gem:gem_oilgas_power_plants.xlsx:3553,Teshreen power station,power,33.41945,36.68872,gem
 wri:GEODB0041667,Teshreen (Tishrin) OCGT Power Project Syria,power,33.42140,36.68890,wri
 gem:gem_oilgas_power_plants.xlsx:4045,Taji -2 power plant,power,33.45069,44.28932,gem
@@ -50812,7 +50811,7 @@ osm:w640088063,Ulsan Oil-Fired & C.C Power Complex,power,35.47947,129.38079,osm
 gem:gem_coal_plants.xlsx:768,Ulsan Hanju power station,power,35.49213,129.32954,gem
 osm:w1432388151,Ulsan GPS power station,power,35.49228,129.35037,osm
 gem:gem_oilgas_power_plants.xlsx:3489,Ulsan GPS power station,power,35.49295,129.35085,gem
-osm:w814808445,KOSPO Youngnam Power Plant,power,35.51273,129.38322,osm
+osm:w814808445,KOSPO Youngnam Power Plant,power,35.51320,129.38344,osm
 gem:gem_oilgas_power_plants.xlsx:3498,Yeongnam power station,power,35.51399,129.38339,gem
 wri:WRI1000205,Yeongnam,power,35.51410,129.38350,wri
 osm:w28762557,Ray Gas Power Plant,power,35.52064,51.40912,osm
@@ -51053,7 +51052,7 @@ wri:GEODB0041677,Swedieh ( Suwaidiyah) OCGT Power Plant Syria,power,37.00250,42.
 gem:gem_oilgas_power_plants.xlsx:3475,Shin Pyeongtaek power station,power,37.00384,126.79463,gem
 wri:WRI1000197,Pyeongtaek,power,37.00410,126.79460,wri
 gem:gem_oilgas_power_plants.xlsx:3398,Daesan Refinery power station,power,37.00449,126.41496,gem
-osm:w642987971,Pyeongtaek Power Plant,power,37.00522,126.79634,osm
+osm:w642987971,Pyeongtaek Power Plant,power,37.00528,126.79634,osm
 gem:gem_oilgas_power_plants.xlsx:3455,Pyeongtaek power station,power,37.00580,126.79841,gem
 wri:WRI1029894,Hwasung KDHC,power,37.00650,126.79300,wri
 wri:WRI1000198,Pyeongtaek,power,37.00750,126.79530,wri
@@ -51134,7 +51133,7 @@ osm:w889154609,Yeoju Power Plant,power,37.36120,127.65909,osm
 wri:WRI1000190,Bundang,power,37.36420,127.14820,wri
 osm:w308365218,Bundang Power Plant,power,37.36622,127.14670,osm
 gem:gem_oilgas_power_plants.xlsx:3485,Songdo CHP power station,power,37.36992,126.64016,gem
-osm:w1278647866,원주 바이오가스,power,37.38951,127.93667,osm
+osm:w1278647866,원주 바이오가스,power,37.38950,127.93669,osm
 gem:gem_oilgas_power_plants.xlsx:3448,Pangyo CHP power station,power,37.39181,127.10335,gem
 wri:WRI1029882,Anyang CHP,power,37.39360,126.96710,wri
 osm:w682208740,Anyang Power plant,power,37.39411,126.96713,osm
@@ -51312,7 +51311,7 @@ wri:WRI1070745,Huaneng Dandong power station,power,39.83850,124.14570,wri
 osm:w599967436,Huaneng Dandong power station,power,39.84000,124.14651,osm
 wri:WRI1019822,Hamhung,power,39.85310,127.57890,wri
 gem:gem_oilgas_power_plants.xlsx:1434,Janub power station,power,39.89386,48.91855,gem
-osm:w350637198,Cənub İstilik Elektrik Stansiyası,power,39.89409,48.91762,osm
+osm:w350637198,Cənub İstilik Elektrik Stansiyası,power,39.89401,48.91750,osm
 wri:WRI1002188,Janub,power,39.89430,48.91730,wri
 wri:WRI1019829,River Chongchon,power,40.07070,124.55240,wri
 wri:WRI1070751,Dandong Jinshan power station,power,40.10550,124.31920,wri
@@ -51851,7 +51850,7 @@ wri:WRI1019206,Kladno,power,50.15320,14.12900,wri
 wri:WRI1019208,Kladno (TG6),power,50.15350,14.12700,wri
 gem:gem_coal_plants.xlsx:423,Kladno power station,power,50.15350,14.12858,gem
 osm:w562892779,Elektrárna Kladno,power,50.15368,14.12798,osm
-osm:r9399159,Elektrownia Jaworzno III,power,50.20618,19.20663,osm
+osm:r9399159,Elektrownia Jaworzno III,power,50.20626,19.20687,osm
 wri:WRI1019038,Jaworzno III,power,50.20640,19.20460,wri
 gem:gem_coal_plants.xlsx:584,Jaworzno power station,power,50.20724,19.20531,gem
 gem:gem_coal_plants.xlsx:590,Jaworzno power station,power,50.20777,19.20972,gem
@@ -51918,12 +51917,12 @@ osm:w28284525,Elektrárna Mělník,power,50.41506,14.40876,osm
 osm:w361288431,Ško-Energo,power,50.41573,14.93601,osm
 osm:n14434444439,Bioplynová stanice Radovesice,power,50.41659,14.06601,osm
 gem:gem_coal_plants.xlsx:447,Sko-Energo power station,power,50.41721,14.93293,gem
-osm:w1583655410,,power,50.42194,30.65292,osm
+osm:w1583655410,,power,50.42194,30.65291,osm
 osm:w112979890,,power,50.42377,30.50699,osm
 osm:n14434464342,BS Slatina,power,50.42941,14.04048,osm
 wri:WRI1019034,Połaniec,power,50.43650,21.33770,wri
 gem:gem_coal_plants.xlsx:629,Polaniec power station,power,50.43769,21.33769,gem
-osm:w130207099,Połaniec Power Station,power,50.43956,21.33872,osm
+osm:w130207099,Połaniec Power Station,power,50.43956,21.33880,osm
 osm:r1754517,Станція теплопостачання №1,power,50.44050,30.49407,osm
 osm:w1456741381,,power,50.44747,30.67284,osm
 wri:WRI1075854,Darnytska power station,power,50.44780,30.64290,wri
@@ -51939,7 +51938,7 @@ gem:gem_oilgas_power_plants.xlsx:4201,Kyiv mini-CHP 3 power station,power,50.523
 osm:n14434494109,Bioplynová stanice Julčín,power,50.52754,14.36802,osm
 osm:w106296381,Kyiv CHP-6 Power Plant,power,50.53122,30.66997,osm
 wri:WRI1005125,Kiev CHP-5,power,50.53200,30.66250,wri
-osm:w50778337,Elektrociepłownia Stalowa Wola,power,50.55213,22.08040,osm
+osm:r23185539,Elektrociepłownia Stalowa Wola,power,50.55202,22.07988,osm
 wri:WRI1019056,Stalowa Wola,power,50.55380,22.07870,wri
 gem:gem_oilgas_power_plants.xlsx:2711,Stalowa Wola power station,power,50.55386,22.07910,gem
 wri:WRI1003705,"GT-TPP (gas turbine TPP) ""Luch""",power,50.56090,36.58060,wri
@@ -52244,8 +52243,10 @@ osm:w1018817085,,power,52.88478,20.60550,osm
 osm:w766363527,Ciepłownia SEC Myślibórz,power,52.92803,14.87693,osm
 osm:w140991547,Orlovskaya Power Plant,power,52.98768,36.09876,osm
 wri:WRI1003776,Orel TPP,power,52.98790,36.09830,wri
+osm:w756587906,Geotermia Toruń,power,53.01635,18.52565,osm
 osm:w922412500,Elektrociepłownia PGE Toruń,power,53.04709,18.69350,osm
 wri:WRI1061497,EC Toruń,power,53.04750,18.69320,wri
+osm:w1593594621,Spitzen- und Reserveheizwerk,power,53.07018,14.26438,osm
 osm:w1104501386,Ciepłownia KPEC - Solec Kujawski,power,53.07515,18.23455,osm
 osm:w1151588204,,power,53.09242,25.39120,osm
 gem:gem_oilgas_power_plants.xlsx:1650,Schwedt Refinery power station,power,53.09590,14.23640,gem
@@ -52299,8 +52300,8 @@ osm:w763329533,Minsk-5 Power Plant,power,53.61101,27.94782,osm
 wri:GEODB0043039,Minsk-5 CHP CCGT Power Plant,power,53.61200,27.95400,wri
 osm:w284336219,,power,53.63789,27.21893,osm
 gem:gem_oilgas_power_plants.xlsx:1481,Grodno CHP-2 power station,power,53.66726,23.92766,gem
+osm:w223767630,Hrodna-2 CHP TPP,power,53.66749,23.92603,osm
 wri:GEODB0043044,Grodno CHP-2 Power Plant Belarus,power,53.66750,23.92720,wri
-osm:w223767630,Hrodna-2 CHP TPP,power,53.66755,23.92597,osm
 wri:WRI1019082,EC International Paper Kwidzyn,power,53.70020,18.92100,wri
 osm:w511774754,Міні-ЦЭЦ «Паўночная»,power,53.71305,23.81997,osm
 osm:w277984022,Кацельня «Дзевятоўка»,power,53.72051,23.82771,osm
@@ -52546,7 +52547,7 @@ gem:gem_oilgas_power_plants.xlsx:1639,Vaskiluotos power station,power,63.09026,2
 osm:w26844188,Vaskiluoto Power Plant,power,63.09113,21.55491,osm
 wri:WRI1002578,Vaskiluoto 2,power,63.09140,21.55390,wri
 osm:w879899717,Alholmens Kraft,power,63.70478,22.70153,osm
-osm:w194462564,Haapaveden voimalaitos,power,64.12271,25.41438,osm
+osm:w194462564,Haapaveden voimalaitos,power,64.12277,25.41471,osm
 gem:gem_oilgas_power_plants.xlsx:1631,Raahen Voima power station,power,64.65220,24.42520,gem
 wri:WRI1002357,Joensuu,power,64.66670,27.13330,wri
 osm:r15408660,Oulunsuun lämpökeskus,power,64.98826,25.54532,osm
@@ -52659,7 +52660,7 @@ gem:gem_steel_plants.xlsx:4272,Azna Steel Lorestan plant,steel,33.46435,49.39137
 gem:gem_steel_plants.xlsx:4312,Hadeed Metal Manufacturing Co Damascus steel plant,steel,33.62626,36.57497,gem
 gem:gem_steel_plants.xlsx:4350,Medsteel Adra steel plant,steel,33.62844,36.57259,gem
 osm:n5957881693,Al Zien for Industry,steel,33.82377,35.53114,osm
-osm:w88818243,"Nippon Steel, Yawata Works",steel,33.87893,130.79750,osm
+osm:w88818243,"Nippon Steel, Yawata Works",steel,33.87891,130.79757,osm
 gem:gem_steel_plants.xlsx:4417,Tokyo Steel Kyushu plant,steel,33.88143,130.75598,gem
 gem:gem_steel_plants.xlsx:4369,"Nippon Kyushu Works (Yawata Area, Kokura) steel plant",steel,33.89771,130.88243,gem
 gem:gem_steel_plants.xlsx:4370,"Nippon Kyushu Works (Yawata Area, Tobata) steel plant",steel,33.91180,130.83801,gem
@@ -52820,6 +52821,7 @@ osm:w197695806,"Zakłady Metalowe ""Postęp""",steel,50.32817,18.61022,osm
 gem:gem_steel_plants.xlsx:4261,ArcelorMittal Dąbrowa Górnicza steel plant,steel,50.34242,19.28504,gem
 gem:gem_steel_plants.xlsx:4303,Ferrostal Labedy Gliwice steel plant,steel,50.35744,18.61074,gem
 gem:gem_steel_plants.xlsx:4285,CMC Zawiercie steel plant,steel,50.48746,19.45676,gem
+osm:n14518906316,LÁF,steel,50.49557,15.51597,osm
 osm:w525126080,Ліварний цех,steel,50.50312,30.46392,osm
 gem:gem_steel_plants.xlsx:4316,Huta Czestochowa steel plant,steel,50.78261,19.16557,gem
 osm:n12138216183,Bumet,steel,50.90871,18.91897,osm
@@ -53240,6 +53242,7 @@ osm:w94816872,,substation,25.05073,55.11206,osm
 osm:w542583711,,substation,25.05250,55.11788,osm
 osm:w29497443,,substation,25.05529,55.11648,osm
 osm:w1078071281,,substation,25.05659,55.12189,osm
+osm:w1598154545,Ngrid 9094 Saad Substation,substation,25.05705,47.53488,osm
 osm:w542583718,,substation,25.05799,55.12321,osm
 osm:w187924742,,substation,25.06166,44.78741,osm
 osm:w29497493,,substation,25.06306,55.12475,osm
@@ -53645,7 +53648,7 @@ osm:w427790093,,substation,29.95153,32.50495,osm
 osm:w134148240,پست برق,substation,29.95433,56.62741,osm
 osm:w105191630,,substation,29.97955,32.47664,osm
 osm:w134067896,,substation,29.98294,55.84841,osm
-osm:w905189274,Sayid Dakhil 400KV Substation,substation,29.99757,48.41263,osm
+osm:w905189274,Sayid Dakhil 400KV Substation,substation,29.99735,48.41226,osm
 osm:w90608610,Suez Power Station,substation,30.02148,32.46645,osm
 osm:w312216556,پست برق,substation,30.03592,53.16783,osm
 osm:w1039086093,,substation,30.05397,50.20818,osm
@@ -53659,7 +53662,7 @@ osm:w993050062,,substation,30.40218,48.35617,osm
 osm:w1097415076,,substation,30.40263,48.35767,osm
 osm:w1300718117,,substation,30.40264,50.73513,osm
 osm:w105569178,,substation,30.40361,32.30956,osm
-osm:w133914154,نیروگاه برق عباس آباد,substation,30.42805,56.02316,osm
+osm:w133914154,نیروگاه برق عباس آباد,substation,30.42789,56.02331,osm
 osm:w177402053,محطه تحويل جهد 220ك,substation,30.43457,19.70719,osm
 osm:w310787835,Khorramshahr Power Plant Substation,substation,30.48097,48.24782,osm
 osm:w310703921,,substation,30.48124,49.08354,osm
@@ -54116,7 +54119,7 @@ osm:w607975474,پست برق,substation,35.75723,51.50828,osm
 osm:w310247604,Shin-Gimje Substation,substation,35.75778,127.00610,osm
 osm:w313319583,,substation,35.76018,50.10901,osm
 osm:w307965012,پست برق,substation,35.76539,51.04836,osm
-osm:w1174866744,,substation,35.76922,52.73719,osm
+osm:w1174866744,,substation,35.76888,52.73703,osm
 osm:w157046302,پست برق,substation,35.77025,51.29542,osm
 osm:w1590792356,,substation,35.78989,43.25381,osm
 osm:w206883216,Qeytarieh,substation,35.79319,51.43725,osm
@@ -54340,6 +54343,7 @@ osm:w885818826,,substation,37.70703,126.72879,osm
 osm:w884033655,,substation,37.71985,126.76350,osm
 osm:w312297594,Shin-Paju Substation,substation,37.74014,126.77110,osm
 osm:w734108649,Shin-Uijeongbu Substation,substation,37.75672,127.09035,osm
+osm:w1594593374,,substation,37.80305,40.34022,osm
 osm:w312297598,Shin-Deokeun Substation,substation,37.80543,126.76771,osm
 osm:w1049257428,Karapınar Güneş Enerjisi Santrali TM,substation,37.80682,33.58561,osm
 osm:w172934497,Karatay Trafo Merkezi,substation,37.84132,32.75197,osm
@@ -54414,7 +54418,7 @@ osm:w223820216,,substation,39.84026,124.14614,osm
 osm:w215319712,Ararat-2,substation,39.84491,44.74178,osm
 osm:w1317420247,Elektrik Yarımstansiyası,substation,39.87252,46.78454,osm
 osm:w195399527,Imishli,substation,39.88877,48.08663,osm
-osm:w1434214481,,substation,39.89480,48.91817,osm
+osm:w1434214481,,substation,39.89475,48.91803,osm
 osm:w223818539,,substation,39.89759,124.15590,osm
 osm:w672184681,,substation,39.91119,124.15234,osm
 osm:w194082258,Erzurum 3 TM,substation,39.92875,41.10590,osm
@@ -54539,7 +54543,6 @@ osm:w751722817,Владиславовка,substation,45.14368,35.41141,osm
 osm:w224849342,Tulcea Vest,substation,45.15204,28.75850,osm
 osm:w106240604,Витаминкомбинат,substation,45.16452,38.99681,osm
 osm:w398929804,Taman,substation,45.18985,37.20858,osm
-osm:w783759845,,substation,45.19394,36.69469,osm
 osm:w783759857,Порт-Тамань,substation,45.19833,36.66178,osm
 osm:w1307766351,,substation,45.20610,38.16979,osm
 osm:w237078047,Вышестеблиевская,substation,45.21456,36.98984,osm
@@ -54601,7 +54604,7 @@ osm:w107779287,Крыловская,substation,46.31685,39.93727,osm
 osm:w208452701,Fântânele,substation,46.42064,24.77134,osm
 osm:w155861889,Novoodeska,substation,46.45406,30.38665,osm
 osm:w234876695,Iernut,substation,46.46580,24.18292,osm
-osm:w97334781,Ungheni,substation,46.49520,24.47982,osm
+osm:w97334781,Ungheni,substation,46.49525,24.47977,osm
 osm:w155861891,Усатове,substation,46.51260,30.65931,osm
 osm:w363164818,Староминская,substation,46.53270,39.01773,osm
 osm:w208263479,Câmpia Turzii,substation,46.53415,23.87273,osm
@@ -54610,14 +54613,15 @@ osm:w696419403,,substation,46.55068,23.86528,osm
 osm:w370225586,Центроліт-220,substation,46.61808,30.82322,osm
 osm:w198276673,Munteni,substation,46.62350,27.72490,osm
 osm:w45203403,Открытое распределительное устройство (ОРУ),substation,46.63038,29.93468,osm
+osm:w1597698082,,substation,46.68280,35.42011,osm
 osm:w267616969,Mărișelu,substation,46.69911,23.18102,osm
 osm:w274598688,Аджалик-330,substation,46.69965,30.93118,osm
 osm:w266629200,Gheorgheni,substation,46.70878,25.57127,osm
 osm:w316571343,Каховська-750,substation,46.72389,33.19050,osm
 osm:w198283094,Cluj Florești,substation,46.73980,23.46013,osm
-osm:w269527797,Каховська-330,substation,46.75341,33.38301,osm
+osm:w269527797,Каховська-330,substation,46.75343,33.38283,osm
 osm:w274597272,Херсонська-330,substation,46.79440,32.72214,osm
-osm:w205252518,Cluj Est,substation,46.79532,23.63874,osm
+osm:w205252518,Cluj Est,substation,46.79515,23.63933,osm
 osm:w274598689,Доброславська,substation,46.80615,30.95554,osm
 osm:w123451079,Мелітопольська-330,substation,46.81385,35.28894,osm
 osm:w196557387,Gadalin Substation,substation,46.81710,23.85629,osm
@@ -54671,7 +54675,7 @@ osm:w696771903,,substation,47.79798,31.18100,osm
 osm:w749158903,Старобешівська ТЕС,substation,47.79851,38.00792,osm
 osm:w41794316,Bălţi,substation,47.79862,27.86963,osm
 osm:w293276295,Амвросіївка-220,substation,47.80715,38.42715,osm
-osm:w480639562,Rybnitsa,substation,47.81043,29.09846,osm
+osm:w480639562,Rybnitsa,substation,47.81049,29.09870,osm
 osm:w143358964,Гірнича-330,substation,47.81103,33.40038,osm
 osm:w325748197,,substation,47.81326,31.21437,osm
 osm:w28878309,,substation,47.81662,31.22067,osm
@@ -54891,7 +54895,7 @@ osm:w179138441,Stacja elektroenergetyczna 220/110kV „SE Świebodzice”,substa
 osm:w499854372,Бутурлиновка,substation,50.85487,40.60304,osm
 osm:w295492532,Лісова - 330,substation,50.87820,28.59399,osm
 osm:r8778546,Суми-330,substation,50.88259,34.84967,osm
-osm:w178756295,Stacja elektroenergetyczna 220/110kV „SE Cieplice”,substation,50.88719,15.68435,osm
+osm:w178756295,Stacja elektroenergetyczna 220/110kV „SE Cieplice”,substation,50.88716,15.68435,osm
 osm:w199098050,Stacja elektroenergetyczna 400/220kV „SE Kielce”,substation,50.89945,20.41559,osm
 osm:w228154083,Stacja elektroenergetyczna 220/110/30/15kV „SE Kielce Piaski”,substation,50.90479,20.63780,osm
 osm:w254235846,Stacja elektroenergetyczna 400/110kV „SE Ostrowiec Systemowa”,substation,50.93905,21.45174,osm
@@ -54939,7 +54943,7 @@ osm:w30164703,Graustein,substation,51.55335,14.47182,osm
 osm:w41402716,Южная,substation,51.58959,39.25647,osm
 osm:w224496033,Южная,substation,51.59137,39.25907,osm
 osm:w39066078,Кировская,substation,51.62553,39.27685,osm
-osm:w255293403,"Stacja elektroenergetyczna ""Ostrów"" 400/110 kV",substation,51.63662,17.84906,osm
+osm:w255293403,"Stacja elektroenergetyczna ""Ostrów"" 400/110 kV",substation,51.63660,17.84904,osm
 osm:w294034084,Yuzhnaya,substation,51.63976,35.95059,osm
 osm:w295414241,Чернігівська - 330,substation,51.64005,31.19832,osm
 osm:w173582810,"Stacja elektroenergetyczna 400/220/110kV ""Kozienice""",substation,51.66010,21.45667,osm
@@ -55118,6 +55122,7 @@ osm:w268781050,Bitėnų TP,substation,55.07562,22.06484,osm
 osm:w220065689,Jonavos TP,substation,55.08644,24.29049,osm
 osm:w258321412,Jurbarko TP,substation,55.09717,22.74235,osm
 osm:w1239120856,Piktupėnų VE TP,substation,55.13488,21.96722,osm
+osm:w1597212941,Madlinavos TP,substation,55.15874,24.26507,osm
 osm:w562565459,Pastavy,substation,55.27321,26.85113,osm
 osm:r22282221,Šyšos VE TP,substation,55.28045,21.80151,osm
 osm:r22282222,,substation,55.28103,21.80253,osm
@@ -55315,7 +55320,7 @@ osm:w900170041,,substation,62.54236,16.93417,osm
 osm:w471720387,,substation,62.60995,14.30434,osm
 osm:w471002835,,substation,62.72854,15.95611,osm
 osm:w471002829,,substation,62.75566,15.78168,osm
-osm:w123462491,Seinäjoen sähköasema,substation,62.78567,22.71408,osm
+osm:w123462491,Seinäjoen sähköasema,substation,62.78559,22.71422,osm
 osm:r12722201,,substation,62.79593,16.66604,osm
 osm:r12606773,Hölleforsen,substation,62.94754,16.66827,osm
 osm:w469402329,Stadsforsen,substation,62.97580,16.65888,osm
@@ -55354,7 +55359,7 @@ osm:w144383819,Uusnivalan sähköasema,substation,63.97244,24.87496,osm
 osm:w498549324,,substation,64.05905,15.68288,osm
 osm:w497608968,,substation,64.10280,17.28759,osm
 osm:w208979069,Vuolijoen sähköasema,substation,64.10576,27.21186,osm
-osm:w150282502,,substation,64.12107,25.41535,osm
+osm:w150282502,,substation,64.12101,25.41544,osm
 osm:w495727767,Stenkullafors,substation,64.28604,17.24266,osm
 osm:w551596913,Jylkän sähköasema,substation,64.28855,24.24023,osm
 osm:w1306874220,Valkeus sähköasema,substation,64.42278,24.56178,osm
