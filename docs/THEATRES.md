@@ -39,14 +39,14 @@ roles of one theatre, and a theatre with no core.
 
 ## Kinds of event
 
-Each event gets a kind from its three lists. Of the 170 events:
+Each event gets a kind from its three lists. Of the 176 events:
 
 | Kind | Rule | Events |
 |---|---|---:|
 | `wave` | Force hit three or more countries. | 5 |
-| `sea_air` | The event touched a lane, and hit fewer than three countries. | 40 |
-| `cross_border` | More than one country used force or was hit. | 99 |
-| `inside` | One country, its own ground. | 26 |
+| `sea_air` | The event touched a lane, and hit fewer than three countries. | 42 |
+| `cross_border` | More than one country used force or was hit. | 102 |
+| `inside` | One country, its own ground. | 27 |
 
 ## Which theatres an event labels
 
@@ -77,16 +77,16 @@ a member of the theatre it was filed under:
 They stay dropped: none had an Israeli actor, and none touched Iranian ground. The test `test_the_member_rule_keeps_every_filed_label_but_the_listed_ones`
 lists the seven, so any change to the rule or the files that drops another label fails CI.
 
-The rule adds 41 labels the filing did not have:
+The rule adds 42 labels the filing did not have:
 
 | Theatre | Filed | By the rule | Mostly |
 |---|---:|---:|---|
-| `israel` | 28 | 37 | Iran and Israel's exchanges, and Israel's strikes in Iran and Yemen |
-| `gulf` | 10 | 23 | Tanker attacks and seizures in Hormuz and the Gulf of Oman (through the lanes), and Gulf states' own strikes |
+| `israel` | 29 | 38 | Iran and Israel's exchanges, and Israel's strikes in Iran and Yemen |
+| `gulf` | 10 | 24 | Tanker attacks and seizures in Hormuz and the Gulf of Oman (through the lanes), and Gulf states' own strikes |
 | `ukraine` | 14 | 20 | Zapad 2021 and 2025, Allied Resolve in Belarus, events on the eastern flank, and Ukraine's strike in Benghazi |
-| `iran` | 36 | 37 | |
-| `iraq` | 9 | 11 | |
-| `yemen` | 25 | 26 | |
+| `iran` | 37 | 38 | |
+| `iraq` | 10 | 12 | |
+| `yemen` | 26 | 27 | |
 | `syria` | 17 | 18 | |
 | `southasia` | 4 | 5 | |
 
