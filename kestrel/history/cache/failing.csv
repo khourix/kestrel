@@ -17,4 +17,4 @@ navwarn_venezuela,2026-12-31T11:25,2027-01-02T07:21,17,not fetched: https://www.
 navwarn_yemen,2026-12-31T11:25,2027-01-02T07:21,17,not fetched: https://www.sealagom.com/ failed 3 times in a row this run
 pizza_index,2026-12-25T02:57,2026-12-26T23:14,17,HTTP Error 402: Payment Required Payment required DEPLOYMENT_DISABLED iad1::jh8g7-1798326882367-9cf6bf33781a @ https://w
 power_lt,2027-01-01T04:41,2027-01-02T06:37,11,HTTP Error 504: Gateway Time-out <html><body><h1>504 Gateway Time-out</h1> The server didn't respond in time. </body></h
-power_pl,2026-12-29T04:39,2027-01-02T05:07,34,HTTP Error 504: Gateway Time-out <html><body><h1>504 Gateway Time-out</h1> The server didn't respond in time. </body></h
+power_pl,2026-12-29T04:39,2027-01-02T08:21,35,HTTP Error 504: Gateway Time-out <html><body><h1>504 Gateway Time-out</h1> The server didn't respond in time. </body></h
