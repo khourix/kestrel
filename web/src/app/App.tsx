@@ -1522,6 +1522,7 @@ function Shell({ brief }: { brief: Brief }) {
                       setDay={chooseDay}
                       th={route.v === 'theatre' ? route.id : null}
                       fold={{ open: shown.time, toggle: () => pressPanel('time'), days: lay.timeDays }}
+                      away={page}
                     />
                   </Boundary>
                 </section>

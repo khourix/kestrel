@@ -40,6 +40,7 @@ export function Timeline({
   day,
   setDay,
   inline = false,
+  away = false,
   th = null,
   fold,
 }: {
@@ -47,6 +48,8 @@ export function Timeline({
   day: string | null
   setDay: (d: string | null) => void
   inline?: boolean
+  /* under a page, which has the arrow keys to itself: World stays drawn behind it */
+  away?: boolean
   th?: string | null
   fold?: { open: boolean; toggle: () => void; days: boolean }
 }) {
@@ -102,7 +105,7 @@ export function Timeline({
     }
   }, [playing, LAST])
   useArrowKeys(
-    !inline,
+    !inline && !away,
     () => step(at - 1),
     () => step(at + 1),
   )

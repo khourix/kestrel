@@ -148,6 +148,8 @@ type Tile = {
   /* null: not kept for that day */
   n: number | null
   words: string
+  /* what to hold the figure against, beside it: the week before, the whole, or its usual. Only where the data has it. */
+  beside?: string
   /* more of it: what is counted and from when, for a pointer and a screen reader */
   note: string
   bars?: number[]
@@ -161,11 +163,13 @@ function tilesOf(brief: Brief, days: string[], at: number, rp: Replay | null): T
   const attack = perDay(brief.feed, 'attack', days),
     base = perDay(brief.feed, 'base', days),
     tell = perDay(brief.feed, 'tell', days)
+  const before = at >= 13 ? `${week(attack, at - 7)} the week before` : undefined
   const ships: Tile = {
     id: 'ships',
+    beside: before,
     n: week(attack, at),
     words: `${week(attack, at) === 1 ? 'ship' : 'ships'} attacked in 7 days`,
-    note: 'Attacks on ships reported to UKMTO, the UK Navy\u2019s shipping office. Opens the reports.',
+    note: `Attacks on ships reported to UKMTO, the UK Navy\u2019s shipping office${before ? `, ${before}` : ''}. Opens the reports.`,
     bars: attack,
     color: INK,
     to: { v: 'list', list: 'ships' },
@@ -179,7 +183,7 @@ function tilesOf(brief: Brief, days: string[], at: number, rp: Replay | null): T
     /* heat is kept from heatFrom only: a day before it has no count */
     const old = !!rp.heatFrom && rp.day < rp.heatFrom
     return [
-      { ...ships, to: undefined, note: `Attacks on ships in the week to ${d}` },
+      { ...ships, to: undefined, note: `Attacks on ships in the week to ${d}${before ? `, ${before}` : ''}` },
       {
         id: 'sites',
         n: changed,
@@ -224,6 +228,7 @@ function tilesOf(brief: Brief, days: string[], at: number, rp: Replay | null): T
       id: 'sites',
       n: c.bases,
       words: c.bases === 1 ? 'site looks different' : 'sites look different',
+      beside: c.basesWatched ? `of ${c.basesWatched} watched` : undefined,
       note: `Changed on radar this week${c.basesWatched ? `, of ${c.basesWatched} watched` : ''}. Opens the list.`,
       bars: base,
       color: SITE,
@@ -233,6 +238,7 @@ function tilesOf(brief: Brief, days: string[], at: number, rp: Replay | null): T
       id: 'wires',
       n: c.tells,
       words: `${c.tells === 1 ? 'tripwire' : 'tripwires'} on in ${where} ${where === 1 ? 'theatre' : 'theatres'}`,
+      beside: usual ? `usually ${usual.median}` : undefined,
       note: `Fired this week${usual ? `, ${c.tells > usual.high ? 'above' : 'against'} a usual ${usual.median} (${usual.low} to ${usual.high})` : ''}. Opens the list.`,
       bars: tell,
       color: WIRE,
@@ -242,6 +248,7 @@ function tilesOf(brief: Brief, days: string[], at: number, rp: Replay | null): T
       id: 'signals',
       n: c.strong,
       words: `${c.strong === 1 ? 'signal' : 'signals'} far from usual`,
+      beside: brief.health?.statuses?.ok ? `of ${brief.health.statuses.ok.toLocaleString('en-GB')} scored` : undefined,
       note: `Far outside their usual range today${brief.health?.statuses?.ok ? `, of ${brief.health.statuses.ok} scored` : ''}. Opens the list.`,
       color: INK,
       to: { v: 'list', list: 'signals' },
@@ -271,9 +278,17 @@ export function Tiles({
       {tiles.map(t => {
         const body = (
           <>
-            <b data-count={t.n ?? ''} className="num text-xl font-medium leading-none tracking-tight text-fg">
-              {t.n == null ? '–' : <Count n={t.n} from={shown[t.id]} />}
-            </b>
+            <span className="flex items-baseline justify-between gap-2">
+              <b data-count={t.n ?? ''} className="num text-xl font-medium leading-none tracking-tight text-fg">
+                {t.n == null ? '–' : <Count n={t.n} from={shown[t.id]} />}
+              </b>
+              {/* said in the note for a screen reader */}
+              {t.beside && (
+                <span aria-hidden className="truncate text-2xs text-fg3">
+                  {t.beside}
+                </span>
+              )}
+            </span>
             <span className="text-2xs leading-snug text-fg2">
               {t.words}
               <span className="sr-only">. {t.note}</span>

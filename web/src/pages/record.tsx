@@ -125,7 +125,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           }
         />
       </button>
-      <button onClick={() => openAt('wires', 'rec-panel')} className="row-span-4 grid grid-rows-subgrid text-left">
+      <button onClick={() => openAt('wires', 'rec-body')} className="row-span-4 grid grid-rows-subgrid text-left">
         <ScoreTile
           className="transition-colors duration-hover hover:border-line2"
           q="When a tripwire fired, did an event follow?"
@@ -165,7 +165,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           meaning="Firings followed by an event within 7 days, every rule on every theatre. A reason to look, not a forecast."
         />
       </button>
-      <button onClick={() => openAt('unseen', 'rec-panel')} className="row-span-4 grid grid-rows-subgrid text-left">
+      <button onClick={() => openAt('unseen', 'rec-body')} className="row-span-4 grid grid-rows-subgrid text-left">
         <ScoreTile
           className="transition-colors duration-hover hover:border-line2"
           q="Is the data holding up today?"
@@ -328,7 +328,7 @@ export function RecordView({ brief, go, phone = false }: { brief: Brief; go: Go;
           ]}
         />
       </div>
-      <div id="rec-panel" className="relative min-h-0 flex-1 overflow-hidden">
+      <div id="rec-body" className="relative min-h-0 flex-1 overflow-hidden">
         <Slide k={tab} dir={dir} className="absolute inset-0">
           <div {...tabPanel('rec', tab)} className="h-full outline-none">
             {body}

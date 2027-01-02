@@ -318,6 +318,10 @@ button:not(:disabled) {
   background-color: var(--pick);
   color: var(--fg);
   box-shadow: inset 0 0 0 1px var(--edge);
+  /* a count beside the name: fg3 is under 4.5:1 on this ground in the dark */
+  & .text-fg3 {
+    color: var(--fg2);
+  }
 }
 
 /* every control answers a hit area of at least 24 px on a laptop and 44 px on a phone or any touch screen, centred on it, however
