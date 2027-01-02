@@ -165,8 +165,8 @@ misrata,apron,2026-12-30,2026-12-24,1,0,0
 misrata,ground,2026-12-30,2026-12-24,131,73,25
 morozovsk,apron,2026-12-31,2026-12-25,9,1,0
 morozovsk,ground,2026-12-31,2026-12-25,45,22,9
-mozdok,apron,2026-12-31,2026-12-25,3,3,0
-mozdok,ground,2026-12-31,2026-12-25,102,39,30
+mozdok,apron,2027-01-01,2026-12-20,2,2,0
+mozdok,ground,2027-01-01,2026-12-20,90,42,24
 muwaffaq_salti,apron,2026-12-29,2026-12-23,6,3,1
 muwaffaq_salti,ground,2026-12-29,2026-12-23,208,77,42
 myrhorod,apron,2026-12-31,2026-12-25,3,0,2
@@ -201,8 +201,8 @@ pk_sargodha_garrison,ground,2027-01-01,2026-12-20,75,29,26
 port_sudan,apron,2026-12-30,2026-12-24,4,2,5
 port_sudan,ground,2026-12-30,2026-12-24,19,6,11
 port_sudan,harbour,2026-12-30,2026-12-24,189,68,76
-powidz,apron,2026-12-29,2026-12-23,12,2,1
-powidz,ground,2026-12-29,2026-12-23,119,30,18
+powidz,apron,2027-01-01,2026-12-26,13,0,2
+powidz,ground,2027-01-01,2026-12-26,107,23,25
 prince_sultan,apron,2026-12-25,2026-12-13,45,13,14
 puerto_cabello,ground,2026-12-28,2026-12-22,56,24,41
 puerto_cabello,harbour,2026-12-28,2026-12-22,25,8,10
@@ -221,8 +221,8 @@ saky,apron,2027-01-01,2026-12-26,12,3,10
 saky,ground,2027-01-01,2026-12-26,236,150,252
 sanaa_dulaimi,apron,2026-12-29,2026-12-17,32,10,5
 sanaa_dulaimi,ground,2026-12-29,2026-12-17,71,5,13
-sargodha,apron,2026-12-28,2026-12-16,4,0,1
-sargodha,ground,2026-12-28,2026-12-16,73,16,15
+sargodha,apron,2027-01-01,2026-12-20,3,0,0
+sargodha,ground,2027-01-01,2026-12-20,73,13,21
 savasleyka,apron,2026-12-29,2026-12-23,1,0,3
 savasleyka,ground,2026-12-29,2026-12-23,16,14,398
 semnan_space,ground,2026-12-30,2026-12-18,0,0,0
